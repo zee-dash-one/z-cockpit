@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / SPA
+web/node_modules/
+web/dist/
+
+# Banco e artefatos locais
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+logs/
+script-candidates.json
+script-catalog.json
+producer.token
+.env
+.env.*
+!.env.example
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store
+
+# Graphify local workspace
+/.venv-graphify/
+/graphify-out/
