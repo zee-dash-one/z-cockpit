@@ -25,5 +25,6 @@
   .tone-warn .glyph { background: var(--warn); }
   .tone-fail { color: var(--fail); }
   .tone-fail .glyph { background: var(--fail); }
-  .tone-unknown { color: var(--unknown); }
+  .tone-unknown { color: var(--muted); }
+  .tone-unknown .glyph { background: var(--unknown); border-color: var(--unknown); }
 </style>
