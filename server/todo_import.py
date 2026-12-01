@@ -10,6 +10,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import hashlib
 import json
 import re
@@ -231,15 +232,70 @@ def summarize(records: list[TaskRecord]) -> dict:
     }
 
 
+def apply_records(records: list[TaskRecord], root: Path, db_path: str) -> dict:
+    """Grava as tarefas da janela. Idempotente: tarefa existente (projeto + código) é pulada."""
+    conn = sqlite3.connect(db_path, timeout=5)
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    counts = Counter()
+    try:
+        for r in records:
+            if r.kind != "tarefa":
+                continue
+            if r.code is None or r.status is None:
+                counts["pulada_sem_codigo_ou_status"] += 1
+                continue
+            project = conn.execute("SELECT id FROM projects WHERE slug = ?", (r.project,)).fetchone()
+            if project is None:
+                counts["pulada_projeto_inexistente"] += 1
+                continue
+            exists = conn.execute(
+                "SELECT 1 FROM tasks WHERE scope = 'projeto' AND project_id = ? AND code = ?",
+                (project[0], r.code),
+            ).fetchone()
+            if exists:
+                counts["ja_existia"] += 1
+                continue
+            body = (root / r.project / r.file).read_text(encoding="utf-8", errors="replace")
+            conn.execute(
+                "INSERT INTO tasks (scope, project_id, code, title, status, body, origin, source_hash, completed_at) "
+                "VALUES ('projeto', ?, ?, ?, ?, ?, ?, ?, ?)",
+                (project[0], r.code, r.title or r.code, r.status, body,
+                 f"import:{r.file}", r.source_hash,
+                 "now" if r.status == "feita" else None),
+            )
+            conn.execute(
+                "INSERT INTO task_events (task_id, task_ref, actor, action, detail_json) "
+                "VALUES (last_insert_rowid(), ?, 'import', 'import', ?)",
+                (f"{r.project}#{r.code}", json.dumps({"file": r.file, "source_hash": r.source_hash})),
+            )
+            counts["criada"] += 1
+        conn.commit()
+    finally:
+        conn.close()
+    return dict(counts)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--dry-run", action="store_true", help="só lê e relata (obrigatório nesta versão)")
     ap.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     ap.add_argument("--report", type=Path, help="grava o relatório completo em JSON")
+    ap.add_argument("--apply", action="store_true", help="grava as tarefas da janela no banco indicado por --db")
+    ap.add_argument("--db", help="caminho do banco (obrigatório com --apply)")
     args = ap.parse_args(argv)
 
+    if args.apply:
+        if not args.db:
+            print("--apply exige --db", file=sys.stderr)
+            return 2
+        records = scan(args.root)
+        result = apply_records(records, args.root, args.db)
+        print("Gravação:", result)
+        return 0
+
     if not args.dry_run:
-        print("Gravação ainda não implementada. Use --dry-run.", file=sys.stderr)
+        print("Use --dry-run (relatório) ou --apply --db <caminho> (gravação).", file=sys.stderr)
         return 2
 
     records = scan(args.root)
