@@ -34,18 +34,24 @@ Dois níveis, ambos existem:
 
 Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem concessão é recusada.
 
-**Pendente:** se a concessão distingue ações (criar, concluir, editar texto). A decisão ainda não foi tomada.
+**Ações separadas.** Cada concessão diz quais ações libera: **criar**, **concluir** e **editar**. Um agente pode, por exemplo, concluir tarefas sem poder criar outras.
+
+**Padrão:** agente nasce **sem** permissão de criar. Você pode conceder depois, por projeto ou para todos.
 
 ## Fluxo de escrita
 
 - Escrita do Hil: vale na hora.
 - Escrita de agente com permissão: entra como **proposta** e só vira tarefa depois da aprovação do Hil. Usa o mesmo fluxo de aprovação de jobs.
 
-**Pendente:** o agente com permissão pode criar tarefa direto, ou sempre passa por proposta?
+**Pendente:** quando um agente recebe a ação de criar, a tarefa entra direto ou como proposta?
 
 ## Migração dos `.todo/` existentes
 
 Antes de importar, o padrão é fixado e a base é limpa.
+
+- **Arquivos sem linha de status:** o importador propõe o status de cada um, lendo o arquivo, e o Hil confirma a lista antes de gravar.
+- **Arquivos que não são tarefa** (ex.: `34-policy-anterior.hujson`, uma política): saem do `.todo/` e não entram no banco.
+- **Registros de execução** (ex.: `execucoes-*.md` do z-server-01, logs de dias de trabalho): ficam como histórico, não como tarefa aberta.
 
 - **Padrão:** cada tarefa tem id, projeto, título, status, prioridade, dependências e checklist, no banco.
 - **Status:** `proposta`, `aberta`, `em andamento`, `feita`, `descartada`.
