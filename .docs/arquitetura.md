@@ -100,7 +100,7 @@ Regras:
 | todo | 10 min | `.todo/*.md` (checkbox) |
 | adr | 1 h | `docs/adr/*.md` e `.docs/` |
 | quotas | 1 h | `agent-control.sh status`, `rate-limiter.sh status` |
-| backups | 1 h | mtime de `/home/melchior/backups` |
+| backups | 1 h | mtime de `${COCKPIT_BACKUP_DIR}` |
 | sqlite | 15 min (stats); `quick_check` semanal <200MB, mensal >200MB, pula >2GB | registro `databases`, abertura `mode=ro` |
 | vault (fase 2) | 15 min | metadados do `zvault`, nunca valores |
 | notificações | 1 min | leitura de `notifications.db` (cópia) |
@@ -129,7 +129,7 @@ Não é pré-requisito do MVP.
 | coletor parado | bloco marcado `stale`, com idade; nunca esconde |
 | API fora | nginx continua servindo a casca e `snapshot.json`; a tela mostra o snapshot com selo de idade |
 | timer parado | `snapshot.json` envelhece e o selo de idade mostra isso; nunca aparece como atual |
-| banco | WAL + `busy_timeout`; backup diário em `/home/melchior/backups` |
+| banco | WAL + `busy_timeout`; backup diário em `${COCKPIT_BACKUP_DIR}` |
 | job órfão | expira em 24h |
 | pedido de coleta sem executor | fica `requested`; a tela mostra a idade do pedido |
 | dois escritores | WAL resolve; escrita curta e com retry |

@@ -41,7 +41,7 @@ Na **fase 2** (fora do MVP), inclui um **cofre de segredos por projeto e ambient
 | Notificações | `opencode-notify-api` em `127.0.0.1:9089` | aprovações e alertas no sino |
 | Projetos | `/data/git/z-one/*` | coletores de git, `.todo/` e `.docs/` |
 | Agentes e cotas | `agent-control.sh`, `rate-limiter.sh`, `agent-fallback.sh` | `agent_runs` e `quotas` |
-| Backups | `/home/melchior/backups` | idade do último backup |
+| Backups | `${COCKPIT_BACKUP_DIR}` | idade do último backup |
 
 ## Documentação
 

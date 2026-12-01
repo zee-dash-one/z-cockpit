@@ -11,7 +11,7 @@
 - Usuário de sistema `zcockpit` (sem `DynamicUser`) com ACLs de leitura nos caminhos dos coletores; nenhuma permissão de arquivo para MALICE/SIX
 - Unidades: `z-cockpit.service` (só `127.0.0.1`), `z-cockpit-collect.timer` (saída liberada; grava `snapshot.json`), `z-cockpit-runner`
 - Card "Cockpit" no array `apps` de `/opt/zlab/nginx/index.html`
-- Backup diário do banco em `/home/melchior/backups`
+- Backup diário do banco em `${COCKPIT_BACKUP_DIR}`
 - Smoke test por LAN e Tailscale
 
 ## Fora

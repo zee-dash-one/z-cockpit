@@ -20,7 +20,7 @@ Os três serviços rodam como o usuário de sistema `zcockpit`. Ele é dono de `
 
 - repositórios em `/data/git/z-one/*` (git, `.todo/`, `.docs/`, `docs/adr/`)
 - arquivos SQLite registrados em `databases` (e o diretório deles, para ler `-wal`/`-shm`)
-- `/home/melchior/backups` (idade dos backups)
+- `${COCKPIT_BACKUP_DIR}` (idade dos backups)
 - `~/.config/opencode/cron/notifications.db` e demais bancos de infra registrados
 
 MALICE e SIX são pessoas/agentes, **não usuários Linux**: acessam pela aplicação e não recebem permissão de arquivo nenhuma.

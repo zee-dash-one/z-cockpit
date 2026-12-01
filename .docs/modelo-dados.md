@@ -115,6 +115,6 @@ Limpeza por `z-cockpit-collect.timer` (job semanal), nunca por `DELETE` amplo se
 
 ## Backup
 
-1. Cópia consistente: `sqlite3 cockpit.db ".backup '/home/melchior/backups/z-cockpit-YYYYMMDD.db'"`
+1. Cópia consistente: `sqlite3 cockpit.db ".backup '${COCKPIT_BACKUP_DIR}/z-cockpit-YYYYMMDD.db'"`
 2. Diário, mantendo 7 dias.
 3. O próprio cockpit mostra a idade do backup na visão Infra — inclusive o dele.
