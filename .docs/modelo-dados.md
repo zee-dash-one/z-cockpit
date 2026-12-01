@@ -12,7 +12,7 @@ Banco: `/opt/data/z-cockpit/cockpit.db`, SQLite com WAL. DDL em [`../db/schema.s
 | --- | --- |
 | `projects` | uma linha por projeto; inclui `next_action`, `is_active`, `parking_lot` |
 | `project_links` | repo, deploy, runbook, docs, preview |
-| `milestones` | marcos com prazo |
+| `milestones` | marcos com prazo; fonte única do "próximo marco" |
 
 Campos importantes de `projects`:
 
@@ -22,6 +22,8 @@ Campos importantes de `projects`:
 - `parking_lot` — fora do foco, revisão mensal
 - `next_action` — o campo que sustenta o cockpit
 - `review_at` — próxima revisão
+
+Não há `status` nem `milestone`/`milestone_at` em `projects`: o estado do projeto é `stage` + `is_active`/`parking_lot`, e os marcos vivem só na tabela `milestones`.
 
 ## Observação (append-only)
 
@@ -47,7 +49,7 @@ Campos importantes de `projects`:
 
 `db_stats` guarda: tamanho (db + wal + shm), páginas, páginas livres, modo journal, hash do schema, `user_version`, última escrita, resultado do `quick_check` e tempo de abertura. Detalhes em [bancos.md](bancos.md).
 
-## Cofre
+## Cofre (fase 2)
 
 O cockpit **não guarda segredo**. Guarda o espelho de metadados do componente `zvault`:
 
@@ -62,10 +64,13 @@ O cockpit **não guarda segredo**. Guarda o espelho de metadados do componente `
 
 | Tabela | Conteúdo |
 | --- | --- |
-| `jobs` | pedido de execução com `state`, payload fixo, aprovação e resultado |
+| `jobs` | pedido de execução com `state`, payload fixo, aprovação e resultado; `template_id` quando criado pela UI a partir de modelo fixo |
+| `collect_requests` | pedido de coleta sob demanda (`/api/sync`, `/api/databases/{id}/check`); executado pelo timer de coletores |
 | `events` | incidente, decisão, nota, alerta; `resolved_at` para fechar |
 
 Estados de `jobs`: `requested` → `approved` ou `rejected` → `running` → `done` ou `failed`; `expired` após 24h sem aprovação.
+
+Estados de `collect_requests`: `requested` → `running` → `done` ou `failed`.
 
 ## Conhecimento
 
@@ -82,11 +87,12 @@ Não guarda o texto. O arquivo versionado no repositório é a fonte.
 | `last_commit` | linha mais recente do coletor git |
 | `uptime` | proporção de `checks.ok` na janela (24h/7d) |
 | `tls_days_left` | `certs` mais recente por host |
-| `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota, banco |
+| `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota, banco, segredo |
 | `db.health` | pior sinal entre os bancos `sqlite` do projeto (ver [bancos.md](bancos.md)) |
 | `vault.health` | pior sinal entre os segredos do projeto (ver [cofre.md](cofre.md)) |
 | `db.growth_24h` | `size_bytes` atual menos o de 24h atrás |
-| `rag.momentum` | pior entre commit e próxima ação |
+| `next_milestone` | marco de `milestones` com `done_at` nulo e menor `due_at` |
+| `rag.momentum` | pior entre commit e próxima ação (vazia: vermelho se ativo, amarelo se no parking lot) |
 | `rag.level` | pior entre os dois eixos |
 | `load` | ativos + aprovações + incidentes abertos + ativos sem próxima ação |
 
@@ -101,8 +107,9 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | `agent_runs` | 90 dias |
 | `events` | permanente |
 | `deploys`, `backups`, `quotas` | 1 ano |
-| `secret_access` | 1 ano (prod); 180 dias nos demais |
+| `secret_access` | 1 ano (prod); 180 dias (homol); 90 dias (dev) |
 | `jobs` | 90 dias |
+| `collect_requests` | 30 dias |
 
 Limpeza por `z-cockpit-collect.timer` (job semanal), nunca por `DELETE` amplo sem backup.
 

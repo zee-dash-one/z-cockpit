@@ -22,8 +22,10 @@ A tela mais importante. Layout:
 [ Agentes: rodando | falharam | aguardando aprovação ]
 [ Projetos parados há >14 dias ]
 [ Próximos marcos da semana ]
-[ Ações rápidas: repo | deploy | terminal | rodar agente ]
+[ Ações rápidas: repo | terminal | modelos de job (deploy, rodar agente…) ]
 ```
+
+Ações rápidas que executam algo (deploy, rodar agente, backup) **não executam**: criam um `job` a partir de um **modelo fixo definido no servidor**. A UI envia só o id do modelo, nunca conteúdo, e o job entra na fila de aprovação como qualquer outro.
 
 **Regra de ouro:** no máximo **3 projetos ativos**. O resto fica em *parking lot*, com revisão mensal. Sem isso o dashboard vira cemitério de cards.
 
@@ -39,17 +41,19 @@ Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o
 | uptime prod | 100% | 1 falha | 3 falhas seguidas |
 | backup | <3 dias | 3–7 dias | >7 dias |
 | banco de dados | `quick_check` ok, <80% do orçamento | 80–100%, WAL alto, fragmentação | corrompido, sem backup, não abre |
-| segredos | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, drift no `.env` | ausente, vencido, `.env` versionado |
+| segredos (fase 2) | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, cofre trancado | ausente, rotação vencida |
 | certificado | >14 dias | 7–14 dias | <7 dias |
 | quota | <70% | 70–90% | >90% |
 | commit | <7 dias | 7–14 dias | >14 dias |
-| próxima ação | definida | — | vazia com momentum vermelho |
+| próxima ação | definida | vazia, projeto no parking lot | vazia, projeto ativo (`is_active=1`) |
 
 ```
 Operação = pior(deploy, uptime, backup, cert, quota, banco, segredo)
 Momentum = pior(commit, próxima ação)
 RAG      = pior(Operação, Momentum) + motivo (qual eixo puxou)
 ```
+
+O sinal "segredos" só entra no cálculo quando o cofre (fase 2) existir; até lá, fica fora da Operação. Drift de `.env` é **não monitorado** e fica fora do MVP.
 
 `unknown` é estado válido: coletor que não rodou nas últimas 24h não é "tudo ok". Falha de health só derruba o status após 3 coletas seguidas (histerese).
 
@@ -70,12 +74,12 @@ Tabela filtrável, uma linha por projeto.
 | Estágio | Ideia, Protótipo, MVP, Beta, Produção, Manutenção, Arquivado |
 | Saúde (RAG) | Verde/Amarelo/Vermelho + motivo curto |
 | Próxima ação | "Configurar Stripe sandbox" |
-| Próximo marco | "Beta fechado em 15/01" |
+| Próximo marco | "Beta fechado em 15/01" (tabela `milestones`) |
 | Último commit/deploy | data |
 | Repo / Deploy / Runbook | links |
-| Quota/custo | % do free tier, custo mensal |
+| Quota | % da quota de agentes; free tier: "não monitorado" no MVP |
 | Bancos | 3 SQLite (2,4GB), 1 corrompido |
-| Segredos | dev 8/8, homol 8/8, prod 7/8 (1 vencido) |
+| Segredos (fase 2) | dev 8/8, homol 8/8, prod 7/8 (1 vencido) |
 | Risco atual | "Supabase perto do limite" |
 | Revisão | data da próxima revisão |
 
@@ -98,20 +102,20 @@ KPIs:
 - tempo médio até correção
 - fila de aprovações
 - falhas por projeto
-- saúde do 9router: latência, fallback, rate limit, provedor indisponível
+- saúde do 9router: **não monitorado** (sem coletor; fora do MVP)
 
-O valor está em **"o que precisa da sua aprovação"**, não em logs. Ação destrutiva nunca é botão direto.
+O valor está em **"o que precisa da sua aprovação"**, não em logs. Ação destrutiva nunca é botão direto. Só o `melchior` aprova; MALICE e SIX veem o painel em modo leitura (ver [seguranca.md](seguranca.md)).
 
 ## 4. Infra & Quotas
 
 - Homelab: CPU/RAM/disco, uptime, containers parados (consome o `zlab-dashboard`)
 - Bancos: tamanho, crescimento, fragmentação, WAL, integridade e backup por projeto
-- Cofre: segredos por projeto e ambiente, rotação vencida, ausentes, cofre trancado
+- Cofre (fase 2): segredos por projeto e ambiente, rotação vencida, ausentes, cofre trancado
 - Backups: idade do último backup por serviço
-- Certificados/TLS e DNS
-- Free tiers: Cloudflare, Supabase, Convex, Firebase — uso, limite, renovação
+- Certificados/TLS
 - Deploys: último status por projeto
-- Terminal web: acessos recentes e falhas de autenticação
+
+Sem coletor, exibidos como **"não monitorado"** e fora do MVP: DNS, free tiers (Cloudflare, Supabase, Convex, Firebase), terminal web (acessos e falhas de autenticação), 9router e drift de `.env`.
 
 Não construir do zero o que já existe. `zlab-dashboard` cobre o básico do host; Uptime Kuma entra só se for preciso histórico e alerta externo. Prometheus/Grafana é overkill para uma caixa e um usuário.
 
@@ -130,9 +134,9 @@ Não construir wiki. O índice lê o que já está versionado.
 - próxima ação definida? (sim/não)
 - saúde RAG por projeto
 - agentes: sucesso / falha / fila de aprovação
-- quotas de free tier >80%
+- quotas de agentes >80% (free tier: não monitorado no MVP)
 - bancos corrompidos ou sem backup
-- segredos ausentes ou vencidos
+- segredos ausentes ou vencidos (fase 2)
 - backups >7 dias
 - certificados <14 dias
 - deploys falhando

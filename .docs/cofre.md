@@ -1,5 +1,7 @@
 # Cofre de segredos de projeto
 
+> **Fase 2 — fora do MVP.** O MVP do cockpit é o plano dos dias 1–8 mais a publicação ([plano.md](plano.md)). Este documento descreve a fase seguinte.
+
 Cofre para credenciais de **projeto** — `dev`, `homol` e `prod` — separado do cofre de login do CUBU.
 
 ## Fronteira (o que fica onde)
@@ -24,14 +26,18 @@ zvault/
   audit.py      # registra acesso sem valor
   api.py        # put/get/list/rotate/delete
   broker.py     # UNIX socket: /run/z-vault/broker.sock
-  cli.py        # zvault set|get|list|rotate|lock
+  cli.py        # zvault set|get|list|rotate|lock|unlock
   tests/
 ```
 
 Regras do componente:
 
-- Chave de cifra em `ZVAULT_SECRET`, vinda de credencial do systemd. Nunca no banco, nunca no Git.
-- Sem segredo configurado, o cofre **falha fechado** (`VaultDisabled`), como na Anima.
+- **Duas chaves separadas**, nunca no banco nem no Git:
+  - **chave de dados** (`ZVAULT_SECRET`): cifra e decifra os valores (Fernet);
+  - **chave admin**: só deriva o `admin_token`. O broker **nunca vê** esta chave.
+- Sem chave de dados carregada, o cofre **falha fechado** (`VaultDisabled`), como na Anima.
+- **Trancar** (`zvault lock`, ou auto-lock por ociosidade) = a chave de dados sai da memória do broker. O broker não a recarrega sozinho; só volta com `zvault unlock` pela CLI.
+- Onde a CLI guarda e obtém as duas chaves (credencial do systemd, arquivo, digitação) é pendência de implementação.
 - Banco próprio em `/opt/data/z-vault/vault.db`, `0600`.
 - Listagem devolve **só metadados**; nenhuma rota de lista traz valor.
 - Duas autoridades: `admin` (CLI local, escreve e rotaciona) e `consumer` (broker, lê um valor por vez).
@@ -42,11 +48,13 @@ Regras do componente:
 Mesmo padrão da Anima, adaptado:
 
 ```
-admin_token    = HMAC(base, "zvault-admin-v1")     # CLI, escreve
-consumer_token = HMAC(base, "zvault-consumer-v1")  # broker, só lê
+admin_token    = HMAC(chave_admin, "zvault-admin-v1")     # CLI, escreve e rotaciona
+consumer_token = HMAC(chave_admin, "zvault-consumer-v1")  # entregue pronto ao broker, só lê
 ```
 
-O broker só conhece o `consumer_token`. O cockpit não consegue escrever nem rotacionar; rotação é um job executado pela CLI com `admin_token`.
+A chave admin é **separada** da chave de dados. O broker recebe a chave de dados (para decifrar) e o `consumer_token` já derivado; como nunca vê a chave admin, não consegue derivar o `admin_token`. O cockpit não consegue escrever nem rotacionar: rotação é só pela CLI com `admin_token`.
+
+Limite conhecido: o broker tem a chave de dados, então um comprometimento do processo do broker expõe os valores que ele consegue decifrar. A separação impede escrita e rotação pela interface do broker, não a leitura.
 
 ## Modelo
 
@@ -94,17 +102,19 @@ Prod não é revelado no navegador: a tela mostra presença, idade e último uso
 | chave obrigatória (`.env.example`) | presente | — | ausente no cofre |
 | cofre | destrancado e sincronizado | trancado | banco ausente/ilegível |
 | rotação | dentro do prazo | 80–100% do prazo | vencida |
-| drift `.env` | nenhum | chave só no `.env` | `.env` versionado no Git |
 | acesso | auditoria gravando | — | falha ao auditar |
+
+Drift de `.env` (chave só no `.env`, `.env` versionado) é **não monitorado**: não há coletor e fica fora do escopo até nova decisão.
 
 O cofre trancado aparece como **aviso**, nunca como verde. O cockpit não inventa estado.
 
 ## Rotação
 
+Rotação é **só na CLI** do `zvault`. O cockpit não tem rota, botão nem job de rotação.
+
 1. `zvault rotate <projeto> <env> <CHAVE>` gera valor forte (`secrets.token_urlsafe(32)`).
 2. Grava no cofre e devolve só um **fingerprint** (4 primeiros caracteres + hash), nunca o valor.
-3. No cockpit, a rotação é um `job` (`kind=rotate_secret`) aprovado na tela; o runner chama a CLI com `admin_token`.
-4. Depois de rotacionar, o cockpit mostra "pendente de deploy" até o projeto consumir o novo valor.
+3. O cockpit apenas lê os metadados (`rotate_days`, `last_rotated_at`) e mostra **"rotação vencida"** quando o prazo passa.
 
 ## Onde aparece
 
@@ -130,8 +140,8 @@ O cofre trancado aparece como **aviso**, nunca como verde. O cockpit não invent
 ## Fases
 
 1. **Componente:** `zvault` com crypto, store, tokens, auditoria, CLI e testes. Sem cockpit.
-2. **Broker:** socket UNIX, `consumer_token`, auto-lock por ociosidade.
-3. **Cockpit:** espelho de metadados, aba Segredos, reveal para dev/homol, rotação como job.
+2. **Broker:** socket UNIX, `consumer_token`, auto-lock por ociosidade, `lock`/`unlock` pela CLI.
+3. **Cockpit:** espelho de metadados, aba Segredos, reveal para dev/homol (só `melchior`), selo "rotação vencida".
 4. **Extrair:** virar repositório `z-vault` quando `z-cron` ou um agente precisar do mesmo cofre.
 
 ## O que não fazer
@@ -141,3 +151,5 @@ O cofre trancado aparece como **aviso**, nunca como verde. O cockpit não invent
 - Deixar a UI compor chave ou valor.
 - Revelar `prod` no navegador sem decisão explícita.
 - Logar valor, fingerprint completo ou payload de rotação.
+- Entregar a chave admin ao broker ou ao cockpit.
+- Rotacionar pelo cockpit (rota, botão ou job).

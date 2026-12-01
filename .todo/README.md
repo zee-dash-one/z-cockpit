@@ -2,14 +2,17 @@
 
 Índice único das frentes de trabalho do z-cockpit. Só o que está **ativo** permanece aqui. O plano completo está em [`.docs/plano.md`](../.docs/plano.md).
 
-## Tarefas abertas
+## Tarefas abertas — MVP (na ordem de execução)
 
 - [ ] [01 — Fundação: schema, API e Hoje](01-fundacao.md)
 - [ ] [02 — Coletores e RAG](02-coletores.md)
 - [ ] [03 — Agentes e aprovações](03-agentes-aprovacoes.md)
 - [ ] [04 — Infra e Conhecimento](04-infra-conhecimento.md)
-- [ ] [05 — Publicação: nginx, systemd e portal](05-publicacao.md)
-- [ ] [06 — Bancos SQLite por projeto](06-bancos-sqlite.md)
+- [ ] [06 — Bancos SQLite por projeto](06-bancos-sqlite.md) (junto com 04, dias 7–8)
+- [ ] [05 — Publicação: nginx, systemd e portal](05-publicacao.md) (último passo do MVP)
+
+## Fase 2 (fora do MVP)
+
 - [ ] [07 — Cofre de segredos por projeto](07-cofre.md)
 
 ## Como operar

@@ -6,7 +6,8 @@
 
 - Registro `databases` + CLI: `proj db add <slug> <path> --engine sqlite --scope local --role app --critical`
 - `proj db scan` apenas lista candidatos; nunca grava
-- Coletor `sqlite`: estatísticas a cada 15 min, `quick_check` 1×/dia para bancos <200MB
+- Coletor `sqlite`: estatísticas a cada 15 min; `quick_check` semanal abaixo de 200MB, mensal acima de 200MB, pula acima de 2GB ("não verificado")
+- `POST /api/databases/{id}/check` só grava `collect_requests`; o timer executa
 - `db_stats`: tamanho (db+wal+shm), páginas, freelist, `journal_mode`, `schema_hash`, `user_version`, última escrita, `open_ms`
 - Abertura `file:...?mode=ro` + `PRAGMA query_only=ON`; `busy_timeout=1500`
 - Seção "Bancos" no detalhe do projeto; bloco em Infra; alerta no Hoje

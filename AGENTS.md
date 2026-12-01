@@ -22,7 +22,8 @@ Um cockpit com cinco visões (Hoje, Portfólio, Agentes, Infra & Quotas, Conheci
 
 - O serviço escuta **somente** `127.0.0.1:9090`. Nada de `0.0.0.0`.
 - Nenhum handler HTTP executa comando. Execução só pelo runner, a partir de `jobs` com `state=approved`.
-- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. Payload é fixado na criação, nunca digitado na UI.
+- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. Payload é fixado na criação, nunca digitado na UI; a UI só cria job escolhendo o id de um modelo fixo do servidor.
+- Só `melchior` aprova jobs e revela segredos. MALICE e SIX só leem. O mecanismo de autenticação ainda está pendente.
 - Sem segredo no banco. Só nomes e referências.
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
 

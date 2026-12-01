@@ -29,7 +29,7 @@ Não são lidos dados de tabela. Só catálogo (`sqlite_master`, `sqlite_stat1`)
 | Sinal | Verde | Amarelo | Vermelho |
 | --- | --- | --- | --- |
 | abre | abre em <200ms | abre em >1s | não abre / locked |
-| `quick_check` | ok | não rodou na semana | erro |
+| `quick_check` | ok | não rodou na janela (semanal <200MB, mensal >200MB) | erro |
 | tamanho | <80% do orçamento | 80–100% | >100% |
 | crescimento 24h | <10% | 10–25% | >25% e >50MB |
 | fragmentação | <15% | 15–30% | >30% |
@@ -44,7 +44,8 @@ O banco entra no RAG de **Operação** do projeto: o pior banco manda.
 - URI `file:/caminho?mode=ro` e `PRAGMA query_only=ON`.
 - `busy_timeout=1500`; nunca esperar mais que isso.
 - **Nunca** `mode=rw`, `VACUUM`, `integrity_check` rotineiro ou escrita de qualquer tipo.
-- `quick_check` semanal para bancos <200MB; mensal acima. Pula >2GB e registra "não verificado".
+- `quick_check` semanal para bancos abaixo de 200MB; mensal acima de 200MB. Pula acima de 2GB e registra "não verificado".
+- O coletor roda como `zcockpit` com ACL só de leitura no arquivo e no diretório (ver [seguranca.md](seguranca.md)).
 - Se não abrir (lock, `-shm` ausente, permissão), grava `ok=0` com o erro. **Nunca inventa verde.**
 
 ## Registro curado, não varredura cega
@@ -65,7 +66,7 @@ proj db scan          # só lista candidatos, nunca grava
 | --- | --- | --- | --- |
 | devotio | Convex | `.data/devotio.sqlite` (9MB, WAL), `.data/bibles/corpus.sqlite` (5,6MB) | produção no Convex |
 | neon-maze | Supabase | — | produção no Supabase |
-| custo-zero | Cloudflare D1 | `.data/conteudo.sqlite`, `.data/contas.sqlite`, `automacao/ceagesp_prices.db` (200KB) | `.wrangler/` é artefato de dev |
+| custo-zero | Cloudflare D1 | `produtos/reserva-em-dia/portal/app/.data/conteudo.sqlite`, `produtos/reserva-em-dia/portal/app/.data/contas.sqlite`, `automacao/ceagesp_prices.db` (200KB) | `.wrangler/` é artefato de dev |
 | striviapp | SQLite | `web/data/app.db` (426KB), `win/data/app.db` (49KB) | dois alvos: web e Windows |
 | z-cockpit | SQLite | `/opt/data/z-cockpit/cockpit.db` | o próprio cockpit |
 | notificações | SQLite | `~/.config/opencode/cron/notifications.db` | infra |
@@ -93,6 +94,6 @@ Nunca marcar como verde o que não foi medido.
 
 - Banco em WAL aberto em `mode=ro` pode precisar criar `-shm`; se o diretório não permitir, reportar em vez de falhar calado.
 - Banco em SMB/NFS tem locking estranho; medir, não corrigir.
-- `quick_check` em banco grande consome I/O; por isso a janela semanal/mensal.
+- `quick_check` em banco grande consome I/O; por isso a janela semanal (<200MB) / mensal (>200MB) e o pulo acima de 2GB.
 - Contar `.wrangler/` ou `.mypy_cache` como banco de projeto é ruído.
 - A cópia local não prova nada sobre a produção.

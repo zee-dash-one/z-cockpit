@@ -6,7 +6,7 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 
 Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescimento, fragmentação, WAL, integridade e backup — sempre em modo somente leitura.
 
-E inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`), num componente separado (`zvault`), sem dividir chave nem banco com o cofre de login do CUBU.
+Na **fase 2** (fora do MVP), inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`), num componente separado (`zvault`), sem dividir chave nem banco com o cofre de login do CUBU.
 
 > **Estado:** desenho aprovado em 01/12/2026. Documentação e schema prontos; código ainda não iniciado.
 > Ordem de execução em [.docs/plano.md](.docs/plano.md).
@@ -16,14 +16,15 @@ E inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`
 | Tema | Decisão |
 | --- | --- |
 | Frontend | SPA estática (Vite + Svelte), sem runtime no servidor |
-| Escrita | A UI lê **e** edita: próxima ação, estágio, status, ativo, marco |
-| Aprovações | Acionáveis na tela, via fila de `jobs` + runner com allowlist |
+| Escrita | A UI lê **e** edita: próxima ação, estágio, ativo/parking lot, marcos |
+| Aprovações | Acionáveis na tela, via fila de `jobs` + runner com allowlist; a UI só cria job a partir de modelo fixo do servidor; só `melchior` aprova |
+| Papéis | `melchior` aprova e revela; MALICE e SIX só leem. Autenticação: **pendente** |
 | Acesso | Interno (LAN/Tailscale), atrás do TLS atual, em `/cockpit/` |
 | Dados | SQLite em `/opt/data/z-cockpit/cockpit.db` (WAL) |
-| Backend | Python/FastAPI em `127.0.0.1:9090` (porta verificada livre) |
-| Estático | Build da SPA servido pelo próprio backend (`web/dist`) |
+| Backend | Python/FastAPI em `127.0.0.1:9090` (porta verificada livre), usuário de sistema `zcockpit` |
+| Estático | Casca da SPA e `snapshot.json` servidos pelo nginx; a tela abre mesmo com a API fora |
 | Bancos | Registro curado por projeto; abertura read-only, nunca escrita |
-| Cofre | Componente `zvault` separado; cockpit guarda só metadados |
+| Cofre | Fase 2: componente `zvault` separado; cockpit guarda só metadados; rotação só na CLI |
 
 ## Princípios
 
@@ -61,9 +62,9 @@ E inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`
 
 ```
 navegador (LAN / Tailscale)
-  └─ https://z-server-01.../cockpit/     nginx :443
-       └─ 127.0.0.1:9090                 z-cockpit (FastAPI)
+  └─ https://z-server-01.../cockpit/     nginx :443 (casca + snapshot.json)
+       └─ /cockpit/api/ → 127.0.0.1:9090 z-cockpit (FastAPI)
             ├─ /opt/data/z-cockpit/cockpit.db
-            ├─ z-cockpit-collect.timer   coletores
+            ├─ z-cockpit-collect.timer   coletores, pedidos de coleta, snapshot.json
             └─ z-cockpit-runner          jobs aprovados
 ```

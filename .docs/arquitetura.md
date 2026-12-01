@@ -7,17 +7,26 @@ navegador (LAN / Tailscale)
   │ https://z-server-01.../cockpit/
   ▼
 nginx :443  (bloco TLS atual de /opt/zlab/nginx/nginx.conf)
-  ├─ /cockpit/        → 127.0.0.1:9090  (SPA + API no mesmo processo)
-  └─ /cockpit/api/    → 127.0.0.1:9090/api/
+  ├─ /cockpit/                 → estático: casca da SPA (/opt/data/z-cockpit/www/)
+  ├─ /cockpit/snapshot.json    → estático: último snapshot gravado pelo timer
+  └─ /cockpit/api/             → 127.0.0.1:9090/api/  (FastAPI)
                               │
                               ├─ SQLite  /opt/data/z-cockpit/cockpit.db  (WAL)
-                              ├─ coletores   z-cockpit-collect.timer (1–10 min)
+                              ├─ coletores   z-cockpit-collect.timer (1–10 min; executa collect_requests; grava snapshot.json)
                               ├─ runner      z-cockpit-runner (jobs aprovados)
-                              └─ broker      /run/z-vault/broker.sock
+                              └─ broker      /run/z-vault/broker.sock          (fase 2)
                                                  └─ z-vault  /opt/data/z-vault/vault.db
 ```
 
-Um processo HTTP, um banco, três unidades systemd. O runner é separado do servidor de propósito: **requisição HTTP nunca executa comando**.
+Um processo HTTP, um banco, três unidades systemd, todas com o usuário de sistema `zcockpit` (sem `DynamicUser`):
+
+| Unidade | Rede | Papel |
+| --- | --- | --- |
+| `z-cockpit.service` | só `127.0.0.1` (`IPAddressAllow=localhost`) | API HTTP |
+| `z-cockpit-collect.service` + `.timer` | saída liberada (http/tls) | coletores, pedidos de coleta, `snapshot.json` |
+| `z-cockpit-runner.service` | conforme o `kind` | jobs aprovados |
+
+O runner e os coletores são separados do servidor de propósito: **requisição HTTP nunca executa comando**.
 
 ## Stack
 
@@ -26,8 +35,8 @@ Um processo HTTP, um banco, três unidades systemd. O runner é separado do serv
 | Backend | Python 3 + FastAPI + Uvicorn | validação de payload e rotas claras; já é a linguagem do `zlab-dashboard` |
 | Banco | SQLite (WAL) | mesmo padrão de `notifications.db`; backup por cópia |
 | Frontend | Vite + Svelte, build estático | bundle pequeno, sem runtime; herda os tokens de cor do portal |
-| Estático | servido pelo FastAPI (`web/dist`) | um processo só; sem novo bind mount no nginx |
-| Unidade | systemd, `127.0.0.1` | padrão de `zlab-dashboard.service` |
+| Estático | servido pelo nginx (build de `web/dist` copiado para `/opt/data/z-cockpit/www/`, junto com `snapshot.json`) | a tela abre mesmo com a API fora; exige montar esse diretório no container do nginx |
+| Unidade | systemd, usuário `zcockpit`; HTTP só em `127.0.0.1` | hardening no padrão de `zlab-dashboard.service`, sem `DynamicUser` |
 
 **Por que não Supabase/Convex no cockpit:** eles são stack de produto (`devotio` usa Convex, `neon-maze` usa Supabase). No cockpit, uma nuvem externa vira dependência e custo para a única tela que precisa funcionar quando o resto está quebrado. O ecossistema já é local-first.
 
@@ -37,22 +46,23 @@ Um processo HTTP, um banco, três unidades systemd. O runner é separado do serv
 
 | Componente | Responsabilidade |
 | --- | --- |
-| `server/app.py` | rotas HTTP, validação, montagem do estático |
+| `server/app.py` | rotas HTTP e validação (o estático é do nginx) |
+| `server/snapshot.py` | grava `snapshot.json` (mesmo conteúdo de `/api/today`, com `sampled_at`) ao fim de cada ciclo do timer |
 | `server/db.py` | conexão WAL, migrações, `busy_timeout` |
 | `server/collectors/*` | cada fonte de observação, idempotente por `slug` |
 | `server/runner.py` | consome `jobs` aprovados, executa com timeout, grava resultado |
 | `web/` | SPA: 5 rotas + tabela de portfólio + edição inline |
-| `cli/proj` | escrita rápida no terminal (`next`, `active`, `stage`, `note`) |
+| `cli/proj` | escrita rápida no terminal (`next`, `active`, `stage`, `note`, `db add`, `db scan`) |
 | `db/schema.sql` | DDL |
 
-Componente externo: `zvault` (pacote próprio, banco e chave próprios), consumido pelo broker e pela CLI. O cockpit guarda só metadados. Ver [cofre.md](cofre.md).
+Componente externo (fase 2): `zvault` (pacote próprio, banco e chaves próprios), consumido pelo broker e pela CLI. O cockpit guarda só metadados. Ver [cofre.md](cofre.md).
 
 ## Fluxo de leitura
 
 1. Coletor escreve linhas append-only (`checks`, `deploys`, `agent_runs`…).
 2. `GET /api/today` e `GET /api/projects` calculam o estado atual (última linha por chave) e o RAG.
 3. Resposta com `sampled_at` por bloco. Se um bloco está velho, vem `stale: true` e a idade.
-4. A SPA renderiza; se a API falhar, mostra o último snapshot em `localStorage` com banner.
+4. A SPA renderiza; se a API falhar, lê `/cockpit/snapshot.json` (servido pelo nginx) e mostra o selo com a idade do snapshot.
 
 ## Fluxo de escrita e aprovação (duas fases)
 
@@ -62,6 +72,8 @@ produtor (agente/script)          UI (você)                 runner
       ├─ POST /api/jobs ────────────►│                        │
       │  state=requested             │                        │
       │  payload fixo                │                        │
+      │                              ├─ (ou) POST /api/jobs/from-template
+      │                              │  só o id do modelo     │
       │                              ├─ POST /api/jobs/:id/approve
       │                              │  state=approved        │
       │                              │                        ├─ pega approved
@@ -71,7 +83,7 @@ produtor (agente/script)          UI (você)                 runner
 
 Regras:
 
-- A UI **aprova jobs existentes**; ela nunca cria nem compõe comando.
+- A UI aprova jobs e só cria job a partir de **modelo fixo definido no servidor** (envia o id do modelo, nunca conteúdo). Ela nunca compõe comando. Todo job passa por aprovação, e só o `melchior` aprova.
 - `POST /api/jobs` exige token de produtor (`/opt/data/z-cockpit/producer.token`).
 - `kind` é fechado: `run_agent`, `deploy`, `restart_service`, `backup`.
 - Job não aprovado expira em 24h.
@@ -89,11 +101,15 @@ Regras:
 | adr | 1 h | `docs/adr/*.md` e `.docs/` |
 | quotas | 1 h | `agent-control.sh status`, `rate-limiter.sh status` |
 | backups | 1 h | mtime de `/home/melchior/backups` |
-| sqlite | 15 min (stats) / 1 dia (quick_check) | registro `databases`, abertura `mode=ro` |
-| vault | 15 min | metadados do `zvault`, nunca valores |
+| sqlite | 15 min (stats); `quick_check` semanal <200MB, mensal >200MB, pula >2GB | registro `databases`, abertura `mode=ro` |
+| vault (fase 2) | 15 min | metadados do `zvault`, nunca valores |
 | notificações | 1 min | leitura de `notifications.db` (cópia) |
 
-Todos são **pull**. O push existe só para deploy e agente, via `POST /api/jobs` e `POST /api/projects/:slug/events`.
+Todos são **pull**. O push existe só para deploy e agente, via `POST /api/jobs`, `POST /api/ingest/*` e `POST /api/projects/:slug/events`.
+
+**Coleta sob demanda:** `POST /api/sync` e `POST /api/databases/{id}/check` só gravam uma linha em `collect_requests`. O timer de coletores pega os pedidos pendentes no próximo ciclo, executa e registra o resultado na mesma linha.
+
+**Sem coletor ("não monitorado", fora do MVP):** 9router, free tiers, DNS, terminal web e drift de `.env`.
 
 O coletor de banco só lê: abre cada `databases.path` com `mode=ro` e `query_only`, mede tamanho/páginas/WAL e roda `quick_check` na janela definida. Nunca escreve, nunca faz `VACUUM`, nunca abre `mode=rw`. Regras completas em [bancos.md](bancos.md).
 
@@ -111,7 +127,9 @@ Não é pré-requisito do MVP.
 | Falha | Comportamento |
 | --- | --- |
 | coletor parado | bloco marcado `stale`, com idade; nunca esconde |
-| API fora | SPA usa último snapshot local + banner |
+| API fora | nginx continua servindo a casca e `snapshot.json`; a tela mostra o snapshot com selo de idade |
+| timer parado | `snapshot.json` envelhece e o selo de idade mostra isso; nunca aparece como atual |
 | banco | WAL + `busy_timeout`; backup diário em `/home/melchior/backups` |
 | job órfão | expira em 24h |
+| pedido de coleta sem executor | fica `requested`; a tela mostra a idade do pedido |
 | dois escritores | WAL resolve; escrita curta e com retry |

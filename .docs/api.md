@@ -3,6 +3,10 @@
 Base: `https://z-server-01.../cockpit/api/` → `127.0.0.1:9090/api/`.
 Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca.md](seguranca.md)).
 
+Papéis: só o `melchior` aprova/rejeita jobs e revela segredos; MALICE e SIX têm só leitura. **Pendência:** o mecanismo de autenticação que distingue esses papéis ainda não foi decidido (ver [seguranca.md](seguranca.md#pendência-autenticação-de-pessoas)).
+
+Nenhuma rota executa comando. As rotas que pedem execução só gravam um pedido (`jobs` ou `collect_requests`).
+
 ## Leitura
 
 | Método | Rota | Devolve |
@@ -12,10 +16,11 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 | GET | `/api/projects/{slug}` | detalhe, links, histórico e RAG |
 | GET | `/api/agents?range=7d` | execuções e KPIs por agente/modelo |
 | GET | `/api/jobs?state=requested` | fila de jobs |
+| GET | `/api/job-templates` | modelos fixos de job definidos no servidor (id, `kind`, resumo, projeto) |
 | GET | `/api/databases?slug=&engine=&scope=` | bancos registrados com a última coleta |
 | GET | `/api/databases/{id}` | histórico de `db_stats` e saúde |
-| GET | `/api/secrets?slug=&env=` | metadados dos segredos, nunca valores |
-| GET | `/api/secrets/health` | ausentes, vencidos, cofre trancado |
+| GET | `/api/secrets?slug=&env=` | (fase 2) metadados dos segredos, nunca valores |
+| GET | `/api/secrets/health` | (fase 2) ausentes, rotação vencida, cofre trancado |
 | GET | `/api/infra` | host, backups, certs, quotas, bancos, cofre, docker |
 | GET | `/api/knowledge` | índice de ADR, runbooks e `.docs/` |
 | GET | `/api/health` | estado do próprio cockpit |
@@ -61,8 +66,7 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
       "is_active": 1,
       "parking_lot": 0,
       "next_action": "Configurar Stripe sandbox",
-      "milestone": "Beta fechado",
-      "milestone_at": "2026-12-15",
+      "next_milestone": { "id": 3, "title": "Beta fechado", "due_at": "2026-12-15" },
       "rag": { "level": "amarelo", "operation": "verde", "momentum": "amarelo", "reason": "momentum: sem commit há 6d" },
       "last_commit": "2026-11-25T18:00:00Z",
       "last_deploy": "2026-11-24T10:00:00Z",
@@ -79,21 +83,29 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 
 | Método | Rota | Corpo |
 | --- | --- | --- |
-| PATCH | `/api/projects/{slug}` | `next_action`, `stage`, `status`, `is_active`, `parking_lot`, `milestone`, `milestone_at`, `review_at` |
+| PATCH | `/api/projects/{slug}` | `next_action`, `next_action_at`, `stage`, `is_active`, `parking_lot`, `review_at` |
+| POST | `/api/projects/{slug}/milestones` | `title`, `due_at` |
+| PATCH | `/api/milestones/{id}` | `title`, `due_at`, `done_at` |
 | POST | `/api/projects/{slug}/events` | `kind`, `severity`, `body` |
-| POST | `/api/jobs/{id}/approve` | `{ "confirm": true }` |
-| POST | `/api/jobs/{id}/reject` | `{ "reason": "..." }` |
+| POST | `/api/jobs/from-template` | `{ "template_id": "..." }`; cria job `requested` a partir do modelo fixo |
+| POST | `/api/jobs/{id}/approve` | `{ "confirm": true }`; só `melchior` |
+| POST | `/api/jobs/{id}/reject` | `{ "reason": "..." }`; só `melchior` |
 | POST | `/api/databases` | `slug`, `label`, `engine`, `scope`, `path`, `role`, `critical`, `budget_mb` |
 | PATCH | `/api/databases/{id}` | `label`, `critical`, `budget_mb`, `scope`, `notes` |
-| POST | `/api/databases/{id}/check` | roda a coleta agora |
-| POST | `/api/secrets/{id}/reveal` | `{ "confirm": true }`; devolve um valor, `no-store` |
-| POST | `/api/secrets/{id}/rotate` | cria `job` de rotação; nunca devolve o valor |
-| PATCH | `/api/secrets/{id}` | `required`, `rotate_days`, `sensitivity`, `notes` |
-| POST | `/api/secrets/sync` | puxa metadados do `zvault` |
-| POST | `/api/sync` | dispara coletores agora |
+| POST | `/api/databases/{id}/check` | grava pedido em `collect_requests`; `202` com `request_id` |
+| POST | `/api/secrets/{id}/reveal` | (fase 2) `{ "confirm": true }`; só `melchior`; devolve um valor, `no-store` |
+| PATCH | `/api/secrets/{id}` | (fase 2) `required`, `rotate_days`, `sensitivity`, `notes` |
+| POST | `/api/secrets/sync` | (fase 2) grava pedido de leitura de metadados do `zvault`; `202` |
+| POST | `/api/sync` | grava pedido em `collect_requests` (`collector`, padrão `all`); `202` com `request_id` |
 | POST | `/api/events/{id}/resolve` | fecha incidente |
 
-`PATCH` é parcial: só os campos enviados mudam. Resposta 200 com o projeto atualizado.
+`PATCH` é parcial: só os campos enviados mudam. Resposta 200 com o recurso atualizado.
+
+**Jobs pela UI:** `from-template` aceita só o id de um modelo definido no servidor. O `kind`, o projeto e o `payload` vêm do modelo; qualquer outro campo no corpo é recusado com 400. O job criado passa pela aprovação como qualquer outro.
+
+**Coleta sob demanda:** `/api/sync` e `/api/databases/{id}/check` não executam nada. O timer de coletores pega o pedido no próximo ciclo, executa e grava `state`, `ended_at` e `error` em `collect_requests`.
+
+**Rotação de segredo:** não existe rota. Rotação só pela CLI (`zvault rotate`); o cockpit mostra "rotação vencida" (ver [cofre.md](cofre.md)).
 
 ### Reveal
 
@@ -125,8 +137,8 @@ Exige token de produtor, não o header da UI.
 | --- | --- |
 | 400 | corpo inválido |
 | 401 | token de produtor ausente/errado |
-| 403 | escrita sem `X-Cockpit: 1` ou origem diferente |
-| 404 | slug/job inexistente |
+| 403 | escrita sem `X-Cockpit: 1`, origem diferente ou papel sem permissão (aprovar/revelar é só `melchior`) |
+| 404 | slug/job/modelo inexistente |
 | 409 | job já aprovado/executado; edição concorrente |
 | 422 | `kind` fora da allowlist ou payload inválido |
 | 429 | rate limit de escrita (60/min) |

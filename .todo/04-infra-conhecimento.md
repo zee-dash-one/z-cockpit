@@ -5,6 +5,7 @@
 ## Escopo
 
 - **Infra:** consumir `/snapshot` do `zlab-dashboard` (CPU/RAM/disco/portas), somar backups, certs, quotas, docker e deploys
+- Free tiers, DNS e terminal web aparecem como "não monitorado" (sem coletor; fora do MVP)
 - **Conhecimento:** índice de `docs/adr/*.md`, `.docs/` e runbooks; sem editor
 - Incidentes como `events` com `resolved_at`
 - Card de carga cognitiva no topo

@@ -34,7 +34,7 @@ O que se copia é o desenho e os testes de garantia. O que não se copia é a ta
 ## Contrato mínimo de um componente
 
 - Uma API Python (ou CLI) com poucas funções e erros nomeados.
-- Testes que provam as garantias de segurança, não só o caminho felizes.
+- Testes que provam as garantias de segurança, não só o caminho feliz.
 - Estado em caminho próprio (`/opt/data/<componente>/`), nunca no banco do hospedeiro.
 - Configuração por variável de ambiente ou credencial do systemd; nunca em arquivo versionado.
 - Falha fechada: sem configuração, recusa em vez de operar inseguro.

@@ -18,3 +18,4 @@
 
 - 01/12/2026: desenho fechado, schema escrito, código não iniciado.
 - Porta `127.0.0.1:9090` verificada livre (9087 e 9089 já em uso).
+- 01/12/2026: decisões de revisão aplicadas: MVP = dias 1–8 + publicação; cofre é fase 2; usuário `zcockpit`; snapshot servido pelo nginx; autenticação de pessoas **pendente** ([seguranca.md](seguranca.md)).

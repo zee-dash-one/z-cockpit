@@ -15,14 +15,11 @@ CREATE TABLE IF NOT EXISTS projects (
     name           TEXT    NOT NULL,
     category       TEXT    NOT NULL DEFAULT 'outro', -- saas|game|bot|infra|devocional|outro
     stage          TEXT    NOT NULL DEFAULT 'ideia', -- ideia|prototipo|mvp|beta|producao|manutencao|arquivado
-    status         TEXT    NOT NULL DEFAULT 'ativo', -- ativo|pausado|arquivado
     is_active      INTEGER NOT NULL DEFAULT 0,       -- regra dos 3: aviso, não bloqueio
     parking_lot    INTEGER NOT NULL DEFAULT 0,
     next_action    TEXT,
     next_action_at TEXT,
-    milestone      TEXT,
-    milestone_at   TEXT,
-    review_at      TEXT,
+    review_at      TEXT,                             -- marcos ficam em `milestones`
     created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
     CHECK (is_active   IN (0, 1)),
@@ -178,6 +175,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     id           INTEGER PRIMARY KEY,
     project_id   INTEGER REFERENCES projects(id) ON DELETE SET NULL,
     kind         TEXT    NOT NULL,                   -- run_agent|deploy|restart_service|backup
+    template_id  TEXT,                               -- modelo fixo do servidor, quando criado pela UI
     summary      TEXT    NOT NULL,
     payload_json TEXT    NOT NULL,                   -- fixado na criação, imutável
     state        TEXT    NOT NULL DEFAULT 'requested',
@@ -193,6 +191,22 @@ CREATE TABLE IF NOT EXISTS jobs (
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
+
+-- Pedido de coleta sob demanda (/api/sync, /api/databases/{id}/check).
+-- O handler HTTP só grava a linha; o timer de coletores executa e registra o resultado.
+CREATE TABLE IF NOT EXISTS collect_requests (
+    id           INTEGER PRIMARY KEY,
+    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|sqlite|notificacoes|vault
+    database_id  INTEGER REFERENCES databases(id) ON DELETE CASCADE, -- só para sqlite
+    requested_by TEXT    NOT NULL,
+    requested_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    state        TEXT    NOT NULL DEFAULT 'requested',
+    started_at   TEXT,
+    ended_at     TEXT,
+    error        TEXT,
+    CHECK (state IN ('requested', 'running', 'done', 'failed'))
+);
+CREATE INDEX IF NOT EXISTS idx_collect_requests_state ON collect_requests(state);
 
 CREATE TABLE IF NOT EXISTS events (
     id          INTEGER PRIMARY KEY,
@@ -215,11 +229,12 @@ CREATE TABLE IF NOT EXISTS decisions (
     title      TEXT    NOT NULL,
     decided_at TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS idx_decisions_path ON decisions(path);
+-- path é relativo ao repositório: único por projeto, não globalmente
+CREATE UNIQUE INDEX IF NOT EXISTS idx_decisions_project_path ON decisions(project_id, path);
 
 -- ---------------------------------------------------------------- cofre
 
--- Espelho de metadados do zvault. Nunca guarda valor.
+-- Fase 2 (fora do MVP). Espelho de metadados do zvault. Nunca guarda valor.
 CREATE TABLE IF NOT EXISTS secrets (
     id              INTEGER PRIMARY KEY,
     project_id      INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -250,9 +265,9 @@ CREATE TABLE IF NOT EXISTS secret_access (
     secret_id INTEGER NOT NULL REFERENCES secrets(id) ON DELETE CASCADE,
     ts        TEXT    NOT NULL DEFAULT (datetime('now')),
     actor     TEXT    NOT NULL,
-    action    TEXT    NOT NULL,                      -- reveal|copy|rotate_request|check|create|delete
+    action    TEXT    NOT NULL,                      -- reveal|copy|check|create|delete (rotação só na CLI do zvault)
     result    TEXT    NOT NULL,                      -- ok|denied|error
-    CHECK (action IN ('reveal', 'copy', 'rotate_request', 'check', 'create', 'delete')),
+    CHECK (action IN ('reveal', 'copy', 'check', 'create', 'delete')),
     CHECK (result IN ('ok', 'denied', 'error'))
 );
 CREATE INDEX IF NOT EXISTS idx_secret_access_secret_ts ON secret_access(secret_id, ts);
