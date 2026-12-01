@@ -1,0 +1,70 @@
+# Cérebro de tarefas e decisões
+
+O z-cockpit vira o registro central de tarefas dos projetos e o cérebro compartilhado dos agentes. Antes de implementar algo diretamente numa pasta de projeto, o agente consulta o cockpit.
+
+Decisões tomadas pelo Hil em 01/12/2026. Itens marcados **pendente** ainda não têm desenho fechado.
+
+## Princípios
+
+- **O cockpit manda.** A fonte das tarefas é o banco. Não existe outra fonte.
+- **Consultar antes de implementar.** Cada `AGENTS.md` de projeto manda o agente consultar o cockpit antes de editar a pasta. É instrução obrigatória, não sugestão.
+- **Quem escreve é o Hil.** Agentes escrevem só com permissão concedida, e a permissão pode ser por projeto ou para todos os projetos.
+
+## O que o cérebro guarda
+
+| Parte | Conteúdo | Quem escreve |
+| --- | --- | --- |
+| Tarefas | título, projeto, status, prioridade, dependências, checklist | Hil; agente com permissão |
+| Decisões / ADRs | decisão, contexto, projeto, data, substituída por | Hil; agente com permissão |
+
+Fora do escopo por enquanto: estado do servidor e o conteúdo dos `.docs/` (ver pendências).
+
+## Consulta pelo agente
+
+- API de leitura com **token próprio por agente**, revogável. O token fica fora do repo.
+- Endpoints de leitura: listar tarefas por projeto e status, ler uma tarefa, ler decisões do projeto.
+- Sem token, nada é lido. Os tokens entram no mesmo mecanismo de autenticação ainda pendente (ver [seguranca.md](seguranca.md)).
+
+## Permissões de escrita
+
+Dois níveis, ambos existem:
+
+1. **Agente por projeto**: pode criar e alterar tarefas só de um projeto.
+2. **Agente para todos os projetos**: pode criar e alterar tarefas em qualquer projeto.
+
+Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem concessão é recusada.
+
+**Pendente:** se a concessão distingue ações (criar, concluir, editar texto). A decisão ainda não foi tomada.
+
+## Fluxo de escrita
+
+- Escrita do Hil: vale na hora.
+- Escrita de agente com permissão: entra como **proposta** e só vira tarefa depois da aprovação do Hil. Usa o mesmo fluxo de aprovação de jobs.
+
+**Pendente:** o agente com permissão pode criar tarefa direto, ou sempre passa por proposta?
+
+## Migração dos `.todo/` existentes
+
+Antes de importar, o padrão é fixado e a base é limpa.
+
+- **Padrão:** cada tarefa tem id, projeto, título, status, prioridade, dependências e checklist, no banco.
+- **Status:** `proposta`, `aberta`, `em andamento`, `feita`, `descartada`.
+- **Feitas:** entram como `feita`, fora da lista ativa, como histórico.
+- **Obsoletas:** são **apagadas** do banco e dos arquivos `.todo/` dos projetos, em commit no repo de cada um. Recuperáveis só pelo histórico do git. Antes de apagar, o Hil confirma a lista.
+- **Normalização:** os formatos atuais (linha `Status:`, checklist `- [ ]`, sequência com dependências) viram o padrão acima. O importador não copia formato antigo.
+- **Fim dos arquivos:** depois da importação, cada projeto troca o `.todo/` por um link para a tela de tarefas do projeto. Esse passo muda o repo do projeto, então é feito projeto a projeto, cada um com commit e aprovação do Hil.
+
+Projetos com `.todo/` hoje: devotio, dev-tycoon-life, rastreio-gado, z-bots, z-cockpit, z-lab e z-server-01.
+
+## Regra nos projetos
+
+Cada `AGENTS.md` de projeto ganha a regra:
+
+> Antes de editar qualquer arquivo deste projeto, consulte as tarefas e decisões no z-cockpit. Se a tarefa não existir, proponha uma. Não implemente sem tarefa aprovada.
+
+**Pendente:** o que conta como "tarefa aprovada" para tarefa pequena (correção de uma linha, por exemplo).
+
+## Relação com outros documentos
+
+- Decisões técnicas do próprio cockpit continuam em [arquitetura.md](arquitetura.md) e [modelo-dados.md](modelo-dados.md).
+- O modelo de dados ganha as tabelas de agentes, concessões, tarefas e eventos de tarefa.

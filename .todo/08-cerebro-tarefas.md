@@ -1,0 +1,33 @@
+# 08 — Cérebro de tarefas e decisões
+
+**Objetivo:** o cockpit vira a fonte única das tarefas dos projetos e a consulta obrigatória dos agentes antes de implementar.
+
+**Desenho:** [.docs/cerebro.md](../.docs/cerebro.md). Decisões de 01/12/2026 registradas lá.
+
+**Depende de:** tarefa 01 (API e banco no ar).
+
+## Passos
+
+- [ ] Modelo: tabelas `agents`, `agent_grants` (por projeto ou global), `tasks`, `task_events`. Decisões/ADRs já existem em `decisions`.
+- [ ] API de leitura por token de agente, e endpoints de proposta e aprovação.
+- [ ] Tela de tarefas por projeto e de concessões de agentes.
+- [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).
+- [ ] Importador dos `.todo/` com normalização. Dry-run primeiro, com relatório.
+- [ ] Hil confirma a lista de obsoletas antes de apagar.
+- [ ] Apagar obsoletas do banco e dos `.todo/`, um commit por projeto.
+- [ ] Trocar `.todo/` por link, projeto a projeto, com aprovação.
+- [ ] Regra no `AGENTS.md` de cada projeto.
+
+## Pendências de decisão
+
+- Concessão distingue criar, concluir e editar?
+- Agente com permissão cria tarefa direto ou só propõe?
+- O que conta como tarefa aprovada para ajuste pequeno?
+- Estado do servidor e `.docs/` entram no cérebro depois?
+
+## Verificação
+
+- [ ] agente sem concessão recebe recusa de escrita
+- [ ] agente com concessão por projeto não escreve em outro projeto
+- [ ] dry-run da importação mostra contagem por projeto e por status antes de gravar
+- [ ] nenhum `.todo/` é apagado sem confirmação registrada

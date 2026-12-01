@@ -14,6 +14,7 @@
 ## Fase 2 (fora do MVP)
 
 - [ ] [07 — Cofre de segredos por projeto](07-cofre.md)
+- [ ] [08 — Cérebro de tarefas e decisões](08-cerebro-tarefas.md) (dependente da 01; desenho em `.docs/cerebro.md`)
 
 ## Como operar
 
