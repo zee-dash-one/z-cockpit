@@ -1,0 +1,155 @@
+"""API da fatia 01: saúde, Hoje e Portfólio (sem coletores, sem jobs).
+
+Regras (ver .docs/visoes.md e .docs/modelo-dados.md):
+- RAG da "próxima ação": vermelho = ativo sem próxima ação; amarelo = parking lot; verde = demais.
+- Regra dos 3: acima de 3 projetos ativos gera aviso em /api/today, nunca bloqueia.
+- Nenhum handler executa comando. Serviço escuta somente em 127.0.0.1 (ver uvicorn no README).
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from typing import Iterator, Literal, Optional
+
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException
+from pydantic import BaseModel, ConfigDict
+
+from server.db import connect, migrate
+
+Stage = Literal["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"]
+ACTIVE_LIMIT = 3
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    migrate()
+    yield
+
+
+app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan)
+
+
+def get_conn() -> Iterator[sqlite3.Connection]:
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _rag(row: sqlite3.Row) -> str:
+    if row["is_active"] and not (row["next_action"] or "").strip():
+        return "red"
+    if row["parking_lot"]:
+        return "yellow"
+    return "green"
+
+
+def _project_dict(row: sqlite3.Row) -> dict:
+    d = dict(row)
+    d["is_active"] = bool(d["is_active"])
+    d["parking_lot"] = bool(d["parking_lot"])
+    d["rag"] = _rag(row)
+    return d
+
+
+class ProjectPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    next_action: Optional[str] = None
+    next_action_at: Optional[str] = None
+    stage: Optional[Stage] = None
+    is_active: Optional[bool] = None
+
+
+@app.get("/api/health")
+def health(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    conn.execute("SELECT 1").fetchone()
+    return {"ok": True, "db": "ok", "sampled_at": _now()}
+
+
+@app.get("/api/projects")
+def list_projects(
+    include_archived: bool = False,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    sql = "SELECT * FROM projects"
+    if not include_archived:
+        sql += " WHERE stage != 'arquivado'"
+    sql += " ORDER BY is_active DESC, parking_lot DESC, name COLLATE NOCASE"
+    rows = conn.execute(sql).fetchall()
+    return {"sampled_at": _now(), "projects": [_project_dict(r) for r in rows]}
+
+
+@app.get("/api/today")
+def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    rows = conn.execute(
+        "SELECT * FROM projects WHERE is_active = 1 AND stage != 'arquivado' "
+        "ORDER BY name COLLATE NOCASE"
+    ).fetchall()
+    active = [_project_dict(r) for r in rows]
+    parked = conn.execute(
+        "SELECT COUNT(*) FROM projects WHERE parking_lot = 1 AND stage != 'arquivado'"
+    ).fetchone()[0]
+
+    warnings = []
+    if len(active) > ACTIVE_LIMIT:
+        warnings.append(
+            f"{len(active)} projetos ativos (limite recomendado: {ACTIVE_LIMIT}). Aviso, não bloqueio."
+        )
+    no_next = [p["slug"] for p in active if p["rag"] == "red"]
+    if no_next:
+        warnings.append("Ativos sem próxima ação: " + ", ".join(no_next))
+
+    return {
+        "sampled_at": _now(),
+        "active": active,
+        "parking_lot_count": parked,
+        "warnings": warnings,
+    }
+
+
+@app.patch("/api/projects/{slug}")
+def patch_project(
+    slug: str,
+    body: ProjectPatch,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="nenhum campo para alterar")
+
+    row = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="projeto não encontrado")
+
+    if "is_active" in changes:
+        changes["is_active"] = 1 if changes["is_active"] else 0
+        if changes["is_active"]:
+            # Ativo sai do parking lot.
+            changes["parking_lot"] = 0
+
+    sets = ", ".join(f"{k} = ?" for k in changes)
+    conn.execute(
+        f"UPDATE projects SET {sets}, updated_at = datetime('now') WHERE slug = ?",
+        (*changes.values(), slug),
+    )
+    conn.commit()
+
+    updated = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
+    payload = {"project": _project_dict(updated), "warnings": []}
+    active_count = conn.execute(
+        "SELECT COUNT(*) FROM projects WHERE is_active = 1 AND stage != 'arquivado'"
+    ).fetchone()[0]
+    if payload["project"]["is_active"] and active_count > ACTIVE_LIMIT:
+        payload["warnings"].append(
+            f"{active_count} projetos ativos (limite recomendado: {ACTIVE_LIMIT}). Aviso, não bloqueio."
+        )
+    return payload
