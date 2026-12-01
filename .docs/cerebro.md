@@ -36,6 +36,8 @@ Dois níveis, ambos existem:
 
 Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem concessão é recusada.
 
+**Regra geral (decidida pelo Hil em 01/12/2026):** todas as permissões são do Hil, primeiro. Agentes só recebem concessão e podem perder a concessão, a qualquer momento, por decisão do Hil.
+
 **Ações separadas.** Cada concessão diz quais ações libera: **criar**, **concluir** e **editar**. Um agente pode, por exemplo, concluir tarefas sem poder criar outras.
 
 **Padrão:** agente nasce **sem** permissão de criar. Você pode conceder depois, por projeto ou para todos.
