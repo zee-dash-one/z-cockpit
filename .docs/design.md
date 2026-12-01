@@ -10,12 +10,20 @@ O objetivo desta casca é validar a moldura, a navegação e a divisão das tela
 
 ## Regiões
 
+Duas regiões: menu à esquerda, área principal à direita.
+
 | Região | Papel |
 | --- | --- |
-| Topo (`SystemHeader`) | marca, horário local e estado da coleta |
-| Menu (`NavigationRail`) | cinco telas; a ativa fica marcada e é a única com contorno |
+| **1. Menu esquerdo** | coluna inteira, três zonas |
+| 1.1 topo | título e subtítulo |
+| 1.2 meio (cresce) | as cinco telas; a ativa fica marcada e é a única com contorno |
+| 1.3 pé | servidor: host, cpu, memória, disco, uptime, containers e link para Infra & Quotas |
+| **2. Área principal** | cabeçalho e palco |
+| 2.1 cabeçalho | versão à esquerda; data, hora, idioma e usuário (menu) à direita |
 | Palco (`stage`) | a página escolhida, carregada no centro |
 | Seções (`block`) | a divisão interna de cada tela, por enquanto só com nome e propósito |
+
+A zona 1.3 não repete o status da coleta de cada tela: mostra o servidor e diz "sem coleta" enquanto não houver leitura.
 
 ## Navegação
 
@@ -41,7 +49,7 @@ Cada seção tem uma cor de apoio, só para distinguir a estrutura. A cor não c
 - **Sem dado inventado.** Nenhum bloco mostra valor: todos dizem "sem dados" ou "sem coleta".
 - **Números são permitidos** quando são contagem observável (ativos contra o limite de três, pendências, horário).
 - **Sem animação** obrigatória; `prefers-reduced-motion` desliga o que houver.
-- **Tela estreita** empilha: o menu vira uma faixa horizontal, as seções ficam em uma coluna e não há rolagem horizontal.
+- **Tela estreita** empilha: o menu vira uma faixa no topo, a lista de telas quebra em linhas, o bloco do servidor fica só com o cabeçalho ("Servidor · sem coleta"), as seções ficam em uma coluna e não há rolagem horizontal.
 
 ## O que fica para depois
 
