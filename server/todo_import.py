@@ -33,6 +33,10 @@ STATUS_RULES = [
 ]
 STATUS_PREFIX_CHARS = 60
 
+# Projetos fora da importação, por decisão do Hil (01/12/2026).
+# devotio: pendências antigas abandonadas ou ignoradas; só decisões novas entram.
+EXCLUDED_PROJECTS = {"devotio": "pendências antigas ignoradas pelo Hil; só decisões novas entram"}
+
 NOT_TASK_NAMES = re.compile(r"^(readme|index)\b", re.I)
 GUIDE_NAMES = re.compile(r"leia|leia-me|00-", re.I)
 
@@ -143,6 +147,8 @@ def scan(root: Path) -> list[TaskRecord]:
         todo = proj / ".todo"
         if not proj.is_dir() or proj.name.startswith(".") or not todo.is_dir():
             continue
+        if proj.name in EXCLUDED_PROJECTS:
+            continue
         for path in sorted(todo.iterdir()):
             if path.is_file():
                 records.append(_parse_task(proj.name, path))
@@ -191,6 +197,8 @@ def main(argv: list[str] | None = None) -> int:
         args.report.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
     print(f"Arquivos lidos: {summary['total_files']}")
+    for proj, motivo in EXCLUDED_PROJECTS.items():
+        print(f"  fora da importação: {proj} ({motivo})")
     for proj, counts in summary["por_projeto"].items():
         print(f"  {proj}: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
     print("Flags:", summary["flags"])

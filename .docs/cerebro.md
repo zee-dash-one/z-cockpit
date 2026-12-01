@@ -43,12 +43,13 @@ Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem c
 - Escrita do Hil: vale na hora.
 - Escrita de agente com permissão: entra como **proposta** e só vira tarefa depois da aprovação do Hil. Usa o mesmo fluxo de aprovação de jobs.
 
-**Pendente:** quando um agente recebe a ação de criar, a tarefa entra direto ou como proposta?
+**Criar tarefa:** mesmo com a ação de criar, o agente gera **proposta**. Ela vira tarefa só depois da aprovação do Hil. Concluir e editar seguem a concessão.
 
 ## Migração dos `.todo/` existentes
 
 Antes de importar, o padrão é fixado e a base é limpa.
 
+- **Projeto devotio:** as pendências antigas do `.todo/` não entram. Ele está com o que precisa, e o resto ficou abandonado ou ignorado. Só decisões novas entram no cérebro, a partir de agora.
 - **Arquivos sem linha de status:** o importador propõe o status de cada um, lendo o arquivo, e o Hil confirma a lista antes de gravar.
 - **Arquivos que não são tarefa** (ex.: `34-policy-anterior.hujson`, uma política): saem do `.todo/` e não entram no banco.
 - **Registros de execução** (ex.: `execucoes-*.md` do z-server-01, logs de dias de trabalho): ficam como histórico, não como tarefa aberta.
