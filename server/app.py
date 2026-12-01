@@ -8,6 +8,7 @@ Regras (ver .docs/visoes.md e .docs/modelo-dados.md):
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import datetime, timezone
 from typing import Iterator, Literal, Optional
@@ -153,3 +154,36 @@ def patch_project(
             f"{active_count} projetos ativos (limite recomendado: {ACTIVE_LIMIT}). Aviso, não bloqueio."
         )
     return payload
+
+
+# ---------------------------------------------------------------- preferências de tela
+
+TODAY_LAYOUTS = ("cards", "list", "stage")
+
+
+class TodayLayout(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    layout: Literal["cards", "list", "stage"]
+
+
+@app.get("/api/settings/today_layout")
+def get_today_layout(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    row = conn.execute(
+        "SELECT value_json FROM ui_settings WHERE key = 'today_layout'"
+    ).fetchone()
+    if row is None:
+        return {"layout": "cards", "default": True}
+    return {**json.loads(row["value_json"]), "default": False}
+
+
+@app.put("/api/settings/today_layout")
+def put_today_layout(body: TodayLayout, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    value = json.dumps({"layout": body.layout})
+    conn.execute(
+        "INSERT INTO ui_settings (key, value_json, updated_at) VALUES ('today_layout', ?, datetime('now')) "
+        "ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at",
+        (value,),
+    )
+    conn.commit()
+    return {"layout": body.layout, "default": False}

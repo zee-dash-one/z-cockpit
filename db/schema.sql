@@ -271,3 +271,13 @@ CREATE TABLE IF NOT EXISTS secret_access (
     CHECK (result IN ('ok', 'denied', 'error'))
 );
 CREATE INDEX IF NOT EXISTS idx_secret_access_secret_ts ON secret_access(secret_id, ts);
+
+-- ---------------------------------------------------------------- preferências de tela
+
+-- Preferências pequenas da UI, guardadas no servidor (valem em qualquer navegador/PWA).
+-- Só chaves da allowlist de server/app.py são aceitas; o conteúdo das telas continua calculado.
+CREATE TABLE IF NOT EXISTS ui_settings (
+    key        TEXT PRIMARY KEY,                    -- ex.: today_layout
+    value_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
