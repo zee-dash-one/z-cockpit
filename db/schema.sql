@@ -410,3 +410,39 @@ CREATE TABLE IF NOT EXISTS project_docs (
     UNIQUE (project_id, kind, version)
 );
 CREATE INDEX IF NOT EXISTS idx_project_docs_vigente ON project_docs(project_id, kind, status);
+
+-- ---------------------------------------------------------------- agendamento e alertas (substitui z-cron notify)
+
+-- Agendamentos. O cockpit é o agendador; a execução usa o z-cron (scripts).
+CREATE TABLE IF NOT EXISTS schedules (
+    id           INTEGER PRIMARY KEY,
+    name         TEXT    NOT NULL UNIQUE,           -- ex.: agent-cron-reset-daily
+    kind         TEXT    NOT NULL,                  -- reset_cota|agente|monitor|outro
+    cron_expr    TEXT    NOT NULL,                  -- expressão cron (min hora dia mês dia-semana)
+    command_ref  TEXT    NOT NULL,                  -- caminho de script ou tipo de tarefa do z-cron; nunca texto livre
+    owner        TEXT    NOT NULL,                  -- server|malice|six
+    enabled      INTEGER NOT NULL DEFAULT 1,
+    last_run_at  TEXT,
+    last_state   TEXT,                              -- ok|falha|timeout
+    source       TEXT    NOT NULL,                  -- crontab|systemd|z-cron (de onde veio)
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (enabled IN (0, 1)),
+    CHECK (kind IN ('reset_cota', 'agente', 'monitor', 'outro')),
+    CHECK (owner IN ('server', 'malice', 'six')),
+    CHECK (source IN ('crontab', 'systemd', 'z-cron'))
+);
+
+-- Alertas do sininho. Migração: sem histórico; só alertas novos após a troca.
+CREATE TABLE IF NOT EXISTS alerts (
+    id          INTEGER PRIMARY KEY,
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    schedule_id INTEGER REFERENCES schedules(id) ON DELETE SET NULL,
+    task_name   TEXT    NOT NULL,
+    state       TEXT    NOT NULL,                   -- falha|timeout|aviso
+    summary     TEXT    NOT NULL,
+    log_path    TEXT,                               -- caminho do log, nunca conteúdo
+    read_at     TEXT,
+    hidden_at   TEXT,
+    CHECK (state IN ('falha', 'timeout', 'aviso'))
+);
+CREATE INDEX IF NOT EXISTS idx_alerts_visible ON alerts(hidden_at, created_at);

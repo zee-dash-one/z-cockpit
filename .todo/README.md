@@ -14,7 +14,8 @@
 ## Fase 2 (fora do MVP)
 
 - [ ] [07 — Cofre de segredos por projeto](07-cofre.md)
-- [ ] [08 — Cérebro de tarefas e decisões](08-cerebro-tarefas.md) (dependente da 01; desenho em `.docs/cerebro.md`)
+- [ ] [08 — Cérebro de tarefas e decisões](08-cerebro-tarefas.md)
+- [ ] [09 — Agendamento e alertas no cockpit](09-agendamento-alertas.md) (substitui cron do z-cron e sininho antigo) (dependente da 01; desenho em `.docs/cerebro.md`)
 
 ## Como operar
 
