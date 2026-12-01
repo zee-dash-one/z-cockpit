@@ -1,6 +1,6 @@
 # API do z-cockpit
 
-Estado: **v0.1, somente leitura**. Escrita desligada por padrão (`COCKPIT_READONLY=1`) até a autenticação de agentes e do Hil existir.
+Estado: **v0.1, escrita liberada sem autenticação** (`COCKPIT_READONLY=0` em `/etc/z-cockpit/cockpit.env`). Decisão do Hil (01/12/2026): deixar tudo permitido até o sistema funcionar; depois a trava volta, só para o usuário `zcockpit`. O padrão do código continua `COCKPIT_READONLY=1`.
 
 - Serviço: `uvicorn server.app:app` em `127.0.0.1:9090` (unidade `z-cockpit.service`, usuário `zcockpit`).
 - Acesso externo: `https://<COCKPIT_HOST>/cockpit/api/…` pelo nginx, só de `COCKPIT_LAN_CIDR`, loopback e `COCKPIT_TAILNET_CIDR`.
@@ -9,7 +9,7 @@ Estado: **v0.1, somente leitura**. Escrita desligada por padrão (`COCKPIT_READO
 
 ## Autenticação
 
-**Pendente.** Hoje não há token. A escrita está bloqueada, e a leitura depende só da rede (LAN ou Tailscale). Quando a autenticação existir, cada agente usa um token próprio (`Authorization: Bearer`), e o Hil usa o acesso dele. Ver [cerebro.md](cerebro.md).
+**Pendente.** Hoje não há token. Leitura e escrita dependem só da rede (LAN ou Tailscale), o que é aceito temporariamente. Quando a autenticação existir, cada agente usa um token próprio (`Authorization: Bearer`), e o Hil usa o acesso dele. Ver [cerebro.md](cerebro.md).
 
 ## Endpoints disponíveis
 
@@ -66,7 +66,7 @@ Layout escolhido para a tela Hoje.
 
 ## Endpoints de escrita
 
-Todos devolvem **403** enquanto `COCKPIT_READONLY=1`. A mensagem é a mesma em todos: `somente leitura: a escrita libera após a autenticação de agentes e do Hil`.
+Devolvem **403** quando `COCKPIT_READONLY=1` (padrão do código). Em produção hoje estão liberados.
 
 ### `PATCH /api/projects/{slug}`
 
@@ -84,7 +84,7 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 | Código | Quando |
 | --- | --- |
 | 400 | PATCH sem nenhum campo |
-| 403 | escrita com o serviço em modo somente leitura |
+| 403 | escrita com o serviço em modo somente leitura (`COCKPIT_READONLY=1`) |
 | 404 | projeto não encontrado |
 | 422 | campo desconhecido ou valor fora da lista |
 
