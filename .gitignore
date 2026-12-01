@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / SPA
+web/node_modules/
+web/dist/
+
+# Banco e artefatos locais
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+logs/
+producer.token
+.env
+.env.*
+
+# Editor e sistema
+.vscode/
+.idea/
+.DS_Store

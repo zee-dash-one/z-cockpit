@@ -1,0 +1,86 @@
+# Modelo de dados
+
+Banco: `/opt/data/z-cockpit/cockpit.db`, SQLite com WAL. DDL em [`../db/schema.sql`](../db/schema.sql).
+
+## Princípio
+
+**Append-only para observação, estado atual derivado.** `checks`, `deploys`, `agent_runs`, `quotas` só crescem. A situação atual é a última linha por chave. Histórico sai de graça e o banco pode ser reconstruído a partir dos eventos.
+
+## Núcleo
+
+| Tabela | Papel |
+| --- | --- |
+| `projects` | uma linha por projeto; inclui `next_action`, `is_active`, `parking_lot` |
+| `project_links` | repo, deploy, runbook, docs, preview |
+| `milestones` | marcos com prazo |
+
+Campos importantes de `projects`:
+
+- `slug` — chave estável, igual ao nome da pasta em `/data/git/z-one`
+- `stage` — ideia, prototipo, mvp, beta, producao, manutencao, arquivado
+- `is_active` — regra dos 3 (aviso, não bloqueio)
+- `parking_lot` — fora do foco, revisão mensal
+- `next_action` — o campo que sustenta o cockpit
+- `review_at` — próxima revisão
+
+## Observação (append-only)
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `checks` | status HTTP, latência por URL e instante |
+| `certs` | host, validade, dias restantes |
+| `deploys` | ref, origem, sucesso, nota |
+| `backups` | serviço, caminho, tamanho, sucesso |
+| `quotas` | provedor, janela, usado, limite, reset |
+| `agent_runs` | agente, modelo, tarefa, status, tokens, quota antes/depois, artefato, erro |
+
+`agent_runs.quota_before`/`quota_after` medem **consumo de free tier**, não dinheiro. Custo em R$ fica fora do escopo.
+
+## Ações e histórico
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `jobs` | pedido de execução com `state`, payload fixo, aprovação e resultado |
+| `events` | incidente, decisão, nota, alerta; `resolved_at` para fechar |
+
+Estados de `jobs`: `requested` → `approved` ou `rejected` → `running` → `done` ou `failed`; `expired` após 24h sem aprovação.
+
+## Conhecimento
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `decisions` | índice de ADR: caminho do markdown, título, data |
+
+Não guarda o texto. O arquivo versionado no repositório é a fonte.
+
+## Derivação (calculado na API, não gravado)
+
+| Valor | Regra |
+| --- | --- |
+| `last_commit` | linha mais recente do coletor git |
+| `uptime` | proporção de `checks.ok` na janela (24h/7d) |
+| `tls_days_left` | `certs` mais recente por host |
+| `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota |
+| `rag.momentum` | pior entre commit e próxima ação |
+| `rag.level` | pior entre os dois eixos |
+| `load` | ativos + aprovações + incidentes abertos + ativos sem próxima ação |
+
+Nada disso é coluna. Se a regra mudar, o histórico continua válido.
+
+## Retenção
+
+| Dado | Retenção |
+| --- | --- |
+| `checks` | 30 dias (agregação diária depois) |
+| `agent_runs` | 90 dias |
+| `events` | permanente |
+| `deploys`, `backups`, `quotas` | 1 ano |
+| `jobs` | 90 dias |
+
+Limpeza por `z-cockpit-collect.timer` (job semanal), nunca por `DELETE` amplo sem backup.
+
+## Backup
+
+1. Cópia consistente: `sqlite3 cockpit.db ".backup '/home/melchior/backups/z-cockpit-YYYYMMDD.db'"`
+2. Diário, mantendo 7 dias.
+3. O próprio cockpit mostra a idade do backup na visão Infra — inclusive o dele.

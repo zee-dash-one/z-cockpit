@@ -1,0 +1,169 @@
+-- z-cockpit — schema SQLite
+-- Banco: /opt/data/z-cockpit/cockpit.db (WAL)
+-- Aplicar com: sqlite3 cockpit.db < db/schema.sql
+-- Migrações são idempotentes (IF NOT EXISTS).
+
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+PRAGMA busy_timeout = 5000;
+
+-- ---------------------------------------------------------------- núcleo
+
+CREATE TABLE IF NOT EXISTS projects (
+    id             INTEGER PRIMARY KEY,
+    slug           TEXT    NOT NULL UNIQUE,          -- igual à pasta em /data/git/z-one
+    name           TEXT    NOT NULL,
+    category       TEXT    NOT NULL DEFAULT 'outro', -- saas|game|bot|infra|devocional|outro
+    stage          TEXT    NOT NULL DEFAULT 'ideia', -- ideia|prototipo|mvp|beta|producao|manutencao|arquivado
+    status         TEXT    NOT NULL DEFAULT 'ativo', -- ativo|pausado|arquivado
+    is_active      INTEGER NOT NULL DEFAULT 0,       -- regra dos 3: aviso, não bloqueio
+    parking_lot    INTEGER NOT NULL DEFAULT 0,
+    next_action    TEXT,
+    next_action_at TEXT,
+    milestone      TEXT,
+    milestone_at   TEXT,
+    review_at      TEXT,
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (is_active   IN (0, 1)),
+    CHECK (parking_lot IN (0, 1))
+);
+
+CREATE TABLE IF NOT EXISTS project_links (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind       TEXT    NOT NULL,                     -- repo|deploy|runbook|docs|preview
+    label      TEXT,
+    url        TEXT    NOT NULL,
+    env        TEXT                                  -- prod|preview|local
+);
+
+CREATE TABLE IF NOT EXISTS milestones (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    title      TEXT    NOT NULL,
+    due_at     TEXT,
+    done_at    TEXT
+);
+
+-- ------------------------------------------------- observação (append-only)
+
+CREATE TABLE IF NOT EXISTS checks (
+    id          INTEGER PRIMARY KEY,
+    project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    link_id     INTEGER REFERENCES project_links(id) ON DELETE SET NULL,
+    ts          TEXT    NOT NULL,
+    ok          INTEGER NOT NULL,
+    http_status INTEGER,
+    latency_ms  INTEGER,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_checks_project_ts ON checks(project_id, ts);
+
+CREATE TABLE IF NOT EXISTS certs (
+    id         INTEGER PRIMARY KEY,
+    host       TEXT    NOT NULL,
+    ts         TEXT    NOT NULL,
+    not_after  TEXT    NOT NULL,
+    days_left  INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_certs_host_ts ON certs(host, ts);
+
+CREATE TABLE IF NOT EXISTS deploys (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    ts         TEXT    NOT NULL,
+    ref        TEXT,
+    source     TEXT,                                 -- manual|ci|hook
+    ok         INTEGER NOT NULL,
+    note       TEXT,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_deploys_project_ts ON deploys(project_id, ts);
+
+CREATE TABLE IF NOT EXISTS backups (
+    id      INTEGER PRIMARY KEY,
+    service TEXT    NOT NULL,
+    ts      TEXT    NOT NULL,
+    path    TEXT,
+    size    INTEGER,
+    ok      INTEGER NOT NULL,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_backups_service_ts ON backups(service, ts);
+
+CREATE TABLE IF NOT EXISTS quotas (
+    id       INTEGER PRIMARY KEY,
+    provider TEXT    NOT NULL,
+    window   TEXT    NOT NULL,                       -- daily|weekly|monthly
+    ts       TEXT    NOT NULL,
+    used     INTEGER,
+    lim      INTEGER,
+    reset_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_quotas_provider_ts ON quotas(provider, ts);
+
+CREATE TABLE IF NOT EXISTS agent_runs (
+    id            INTEGER PRIMARY KEY,
+    project_id    INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+    job_id        INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
+    agent         TEXT    NOT NULL,                  -- claude|codex|gemini|opencode|agy
+    model         TEXT,
+    task          TEXT,
+    status        TEXT    NOT NULL,                  -- queued|running|success|failed|awaiting_approval
+    started_at    TEXT    NOT NULL,
+    ended_at      TEXT,
+    tokens_in     INTEGER,
+    tokens_out    INTEGER,
+    quota_before  INTEGER,
+    quota_after   INTEGER,
+    artifact      TEXT,
+    error         TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_project_ts ON agent_runs(project_id, started_at);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_status     ON agent_runs(status);
+
+-- ------------------------------------------------------------- ações
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id           INTEGER PRIMARY KEY,
+    project_id   INTEGER REFERENCES projects(id) ON DELETE SET NULL,
+    kind         TEXT    NOT NULL,                   -- run_agent|deploy|restart_service|backup
+    summary      TEXT    NOT NULL,
+    payload_json TEXT    NOT NULL,                   -- fixado na criação, imutável
+    state        TEXT    NOT NULL DEFAULT 'requested',
+    requested_by TEXT    NOT NULL,
+    requested_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    approved_by  TEXT,
+    approved_at  TEXT,
+    started_at   TEXT,
+    ended_at     TEXT,
+    exit_code    INTEGER,
+    log_path     TEXT,
+    CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup')),
+    CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
+);
+CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
+
+CREATE TABLE IF NOT EXISTS events (
+    id          INTEGER PRIMARY KEY,
+    project_id  INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now')),
+    kind        TEXT    NOT NULL,                    -- incident|decision|note|alert
+    severity    TEXT    NOT NULL DEFAULT 'info',     -- info|warning|critical
+    body        TEXT    NOT NULL,
+    resolved_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_events_project_ts ON events(project_id, ts);
+CREATE INDEX IF NOT EXISTS idx_events_severity   ON events(severity, resolved_at);
+
+-- --------------------------------------------------------- conhecimento
+
+CREATE TABLE IF NOT EXISTS decisions (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+    path       TEXT    NOT NULL,                     -- docs/adr/001-....md
+    title      TEXT    NOT NULL,
+    decided_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_decisions_path ON decisions(path);

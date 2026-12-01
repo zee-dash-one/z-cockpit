@@ -1,0 +1,60 @@
+# z-cockpit
+
+Cockpit pessoal de portfólio e operações do homelab. Cinco visões sobre uma única base SQLite: **Hoje**, **Portfólio**, **Agentes de IA**, **Infra & Quotas** e **Conhecimento/Decisões**.
+
+O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostrar o próximo passo certo.
+
+> **Estado:** desenho aprovado em 01/12/2026. Documentação e schema prontos; código ainda não iniciado.
+> Ordem de execução em [.docs/plano.md](.docs/plano.md).
+
+## Decisões fechadas
+
+| Tema | Decisão |
+| --- | --- |
+| Frontend | SPA estática (Vite + Svelte), sem runtime no servidor |
+| Escrita | A UI lê **e** edita: próxima ação, estágio, status, ativo, marco |
+| Aprovações | Acionáveis na tela, via fila de `jobs` + runner com allowlist |
+| Acesso | Interno (LAN/Tailscale), atrás do TLS atual, em `/cockpit/` |
+| Dados | SQLite em `/opt/data/z-cockpit/cockpit.db` (WAL) |
+| Backend | Python/FastAPI em `127.0.0.1:9090` (porta verificada livre) |
+| Estático | Build da SPA servido pelo próprio backend (`web/dist`) |
+
+## Princípios
+
+1. **Cockpit barato de manter.** Todo widget tem fallback e selo "desatualizado há X". Se um coletor morre, a tela diz que morreu em vez de mentir.
+2. **"Hoje" é calculado, nunca curado.** Se você tiver que montar a tela de manhã, ela morre na primeira semana.
+3. **A UI aprova; não compõe comando.** Nenhuma requisição HTTP executa shell. O runner só executa jobs já existentes, de uma allowlist.
+
+## O que já existe e é reaproveitado
+
+| Peça | Onde | Uso |
+| --- | --- | --- |
+| Portal do homelab | `/opt/zlab/nginx/index.html` | card de entrada para o cockpit |
+| Métricas do host | `zlab-dashboard` em `127.0.0.1:9087` | visão Infra consome o `/snapshot` |
+| Notificações | `opencode-notify-api` em `127.0.0.1:9089` | aprovações e alertas no sino |
+| Projetos | `/data/git/z-one/*` | coletores de git, `.todo/` e `.docs/` |
+| Agentes e cotas | `agent-control.sh`, `rate-limiter.sh`, `agent-fallback.sh` | `agent_runs` e `quotas` |
+| Backups | `/home/melchior/backups` | idade do último backup |
+
+## Documentação
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| [.docs/visoes.md](.docs/visoes.md) | as 5 visões, layout do Hoje, regras de RAG e KPIs |
+| [.docs/arquitetura.md](.docs/arquitetura.md) | componentes, fluxo de escrita, coletores |
+| [.docs/modelo-dados.md](.docs/modelo-dados.md) | tabelas, derivação e retenção |
+| [.docs/api.md](.docs/api.md) | endpoints e payloads |
+| [.docs/seguranca.md](.docs/seguranca.md) | acesso, token de produtor, allowlist |
+| [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
+| [db/schema.sql](db/schema.sql) | DDL SQLite |
+
+## Como vai rodar
+
+```
+navegador (LAN / Tailscale)
+  └─ https://z-server-01.../cockpit/     nginx :443
+       └─ 127.0.0.1:9090                 z-cockpit (FastAPI)
+            ├─ /opt/data/z-cockpit/cockpit.db
+            ├─ z-cockpit-collect.timer   coletores
+            └─ z-cockpit-runner          jobs aprovados
+```
