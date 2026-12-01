@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from server.config import readonly
 from server.db import connect, migrate
 
 Stage = Literal["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"]
@@ -39,6 +40,14 @@ def get_conn() -> Iterator[sqlite3.Connection]:
         yield conn
     finally:
         conn.close()
+
+
+def _require_write() -> None:
+    if readonly():
+        raise HTTPException(
+            status_code=403,
+            detail="somente leitura: a escrita libera após a autenticação de agentes e do Hil",
+        )
 
 
 def _now() -> str:
@@ -73,7 +82,7 @@ class ProjectPatch(BaseModel):
 @app.get("/api/health")
 def health(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     conn.execute("SELECT 1").fetchone()
-    return {"ok": True, "db": "ok", "sampled_at": _now()}
+    return {"ok": True, "db": "ok", "readonly": readonly(), "sampled_at": _now()}
 
 
 @app.get("/api/projects")
@@ -117,7 +126,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     }
 
 
-@app.patch("/api/projects/{slug}")
+@app.patch("/api/projects/{slug}", dependencies=[Depends(_require_write)])
 def patch_project(
     slug: str,
     body: ProjectPatch,
@@ -177,7 +186,7 @@ def get_today_layout(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {**json.loads(row["value_json"]), "default": False}
 
 
-@app.put("/api/settings/today_layout")
+@app.put("/api/settings/today_layout", dependencies=[Depends(_require_write)])
 def put_today_layout(body: TodayLayout, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     value = json.dumps({"layout": body.layout})
     conn.execute(
