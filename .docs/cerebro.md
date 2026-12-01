@@ -17,7 +17,9 @@ Decisões tomadas pelo Hil em 01/12/2026. Itens marcados **pendente** ainda não
 | Tarefas | título, projeto, status, prioridade, dependências, checklist | Hil; agente com permissão |
 | Decisões / ADRs | decisão, contexto, projeto, data, substituída por | Hil; agente com permissão |
 
-Fora do escopo por enquanto: estado do servidor e o conteúdo dos `.docs/` (ver pendências).
+| Saúde do servidor | estado dos serviços, containers, certificados, backups, quotas e bancos dos projetos | coletores do cockpit (o Hil não edita) |
+
+Decisão de 01/12/2026: a saúde do próprio servidor **entra** no cérebro. O cockpit é o cérebro do servidor e dos projetos, então os agentes consultam o estado do host antes de agir sobre ele. Os `.docs/` dos repos continuam auxiliares e não entram.
 
 ## Consulta pelo agente
 
