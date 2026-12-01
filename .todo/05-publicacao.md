@@ -32,5 +32,6 @@
 - [x] rota `/cockpit/` no nginx (bloco 443, só LAN, Tailscale e loopback) e `/cockpit/api/` para `127.0.0.1:9090`
 - [x] casca nova em `web/shell/index.html` (copiada para `/opt/data/z-cockpit/www`): menu de cinco telas e seções coloridas, sem imagens, sem percentual e sem dado inventado
 - [x] card "z-cockpit" no portal, com filtro por nome do serviço e do link
-- [ ] API no ar em `127.0.0.1:9090` (hoje `/cockpit/api/` responde 502)
-- [ ] unidade systemd e usuário `zcockpit`
+- [x] API no ar em `127.0.0.1:9090` (somente leitura), via `/cockpit/api/` (documentada em `.docs/api.md`)
+- [x] unidade `z-cockpit.service` e usuário `zcockpit`; banco de produção em `/opt/data/z-cockpit/cockpit.db`
+- [ ] autenticação de agentes e do Hil antes de liberar escrita (`COCKPIT_READONLY=0`)
