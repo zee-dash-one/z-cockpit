@@ -62,7 +62,7 @@ Na **fase 2** (fora do MVP), inclui um **cofre de segredos por projeto e ambient
 
 ```
 navegador (LAN / Tailscale)
-  └─ https://z-server-01.../cockpit/     nginx :443 (casca + snapshot.json)
+  └─ https://${COCKPIT_HOST}.../cockpit/     nginx :443 (casca + snapshot.json)
        └─ /cockpit/api/ → 127.0.0.1:9090 z-cockpit (FastAPI)
             ├─ /opt/data/z-cockpit/cockpit.db
             ├─ z-cockpit-collect.timer   coletores, pedidos de coleta, snapshot.json

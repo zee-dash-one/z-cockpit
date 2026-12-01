@@ -18,6 +18,7 @@ logs/
 producer.token
 .env
 .env.*
+!.env.example
 
 # Editor e sistema
 .vscode/

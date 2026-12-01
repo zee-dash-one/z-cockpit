@@ -8,8 +8,8 @@ Premissa: acesso **interno** (LAN e Tailscale), atrás do TLS atual. Isso reduz 
 | --- | --- |
 | Processo | escuta **só** `127.0.0.1:9090`; nunca `0.0.0.0` |
 | nginx | `location /cockpit/` no bloco `:443` existente; serve a casca da SPA e `snapshot.json` (estático) e faz proxy de `/cockpit/api/` |
-| Rede | `allow 192.168.2.0/24; allow 100.64.0.0/10; deny all;` |
-| TLS | certificado `z-server-01` já instalado |
+| Rede | `allow ${COCKPIT_LAN_CIDR}; allow ${COCKPIT_TAILNET_CIDR}; deny all;` |
+| TLS | certificado `${COCKPIT_HOST}` já instalado |
 | systemd | usuário de sistema dedicado `zcockpit` (sem login); `ProtectSystem=strict`, `ReadWritePaths=/opt/data/z-cockpit` |
 | Unidades | `z-cockpit.service` (HTTP): `IPAddressDeny=any`, `IPAddressAllow=localhost`. `z-cockpit-collect` (coletores): saída liberada para http/tls. `z-cockpit-runner`: jobs aprovados |
 | Banco | arquivo `0600`, dono `zcockpit`, fora do Git |

@@ -4,7 +4,7 @@
 
 ```
 navegador (LAN / Tailscale)
-  │ https://z-server-01.../cockpit/
+  │ https://${COCKPIT_HOST}.../cockpit/
   ▼
 nginx :443  (bloco TLS atual de /opt/zlab/nginx/nginx.conf)
   ├─ /cockpit/                 → estático: casca da SPA (/opt/data/z-cockpit/www/)

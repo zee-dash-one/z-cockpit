@@ -1,6 +1,6 @@
 # API
 
-Base: `https://z-server-01.../cockpit/api/` → `127.0.0.1:9090/api/`.
+Base: `https://${COCKPIT_HOST}.../cockpit/api/` → `127.0.0.1:9090/api/`.
 Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca.md](seguranca.md)).
 
 Papéis: só o `melchior` aprova/rejeita jobs e revela segredos; MALICE e SIX têm só leitura. **Pendência:** o mecanismo de autenticação que distingue esses papéis ainda não foi decidido (ver [seguranca.md](seguranca.md#pendência-autenticação-de-pessoas)).

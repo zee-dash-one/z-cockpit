@@ -5,7 +5,7 @@
 ## Escopo
 
 - `location /cockpit/` no bloco `:443` de `/opt/zlab/nginx/nginx.conf`
-- `allow 192.168.2.0/24; allow 100.64.0.0/10; deny all;`
+- `allow ${COCKPIT_LAN_CIDR}; allow ${COCKPIT_TAILNET_CIDR}; deny all;`
 - `client_max_body_size 16k` e `limit_except GET POST PATCH`
 - nginx serve a casca da SPA e `snapshot.json` de `/opt/data/z-cockpit/www/` e faz proxy de `/cockpit/api/` (exige montar o diretório no container do nginx; mudança no nginx só com o "sim" do Hil)
 - Usuário de sistema `zcockpit` (sem `DynamicUser`) com ACLs de leitura nos caminhos dos coletores; nenhuma permissão de arquivo para MALICE/SIX
@@ -22,7 +22,7 @@
 ## Verificação
 
 - [ ] nenhuma porta nova em `0.0.0.0`
-- [ ] acesso por `https://192.168.2.37/cockpit/` e pelo nome Tailscale
+- [ ] acesso por `https://${COCKPIT_LAN_IP}/cockpit/` e pelo nome Tailscale
 - [ ] com `z-cockpit.service` parado, o nginx serve a casca e `snapshot.json`, e a tela mostra o selo de idade
 - [ ] `systemctl status` limpo após reboot simulado da unidade
 - [ ] backup com 7 dias de retenção
