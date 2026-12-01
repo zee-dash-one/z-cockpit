@@ -13,7 +13,9 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import time
 import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
@@ -33,11 +35,14 @@ STATUS_RULES = [
 ]
 STATUS_PREFIX_CHARS = 60
 
-# Projetos fora da importação, por decisão do Hil (01/12/2026).
-# devotio: pendências antigas abandonadas ou ignoradas; só decisões novas entram.
-EXCLUDED_PROJECTS = {"devotio": "pendências antigas ignoradas pelo Hil; só decisões novas entram"}
+# Tabula rasa (decisão do Hil, 01/12/2026): só entra arquivo criado nos últimos WINDOW_DAYS dias.
+# Tudo o que é mais antigo fica de fora, em qualquer projeto.
+WINDOW_DAYS = 4
 
-# Status confirmados pelo Hil (01/12/2026) para arquivos sem linha de status.
+# Projeto fora da importação. devotio: o Hil ignora as pendências antigas dele.
+EXCLUDED_PROJECTS = {"devotio": "pendências antigas ignoradas pelo Hil"}
+
+# Status confirmados pelo Hil (01/12/2026) para arquivos da janela sem linha de status.
 # Chave: "projeto/.todo/arquivo". Valor: status final.
 CONFIRMED_STATUS = {
     "z-cockpit/.todo/01-fundacao.md": "em_andamento",
@@ -48,12 +53,7 @@ CONFIRMED_STATUS = {
     "z-cockpit/.todo/06-bancos-sqlite.md": "aberta",
     "z-cockpit/.todo/07-cofre.md": "aberta",
     "z-cockpit/.todo/08-cerebro-tarefas.md": "aberta",
-    "z-server-01/.todo/execucoes-web-skills.md": "feita",
-    "z-server-01/.todo/execucoes-workspace-hermes.md": "feita",
 }
-
-# Arquivos que não são tarefa e saem do .todo/ (decisão do Hil).
-NOT_A_TASK = {"z-server-01/.todo/34-policy-anterior.hujson"}
 
 NOT_TASK_NAMES = re.compile(r"^(readme|index)\b", re.I)
 GUIDE_NAMES = re.compile(r"leia|leia-me|00-", re.I)
@@ -116,6 +116,28 @@ def _map_status(raw: str) -> str | None:
     return best[1] if best else None
 
 
+def creation_timestamp(path: Path) -> tuple[float, str]:
+    """Data de criação: primeiro commit do arquivo no git; sem git, a mtime do arquivo."""
+    repo = path.parents[1]
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo), "log", "--diff-filter=A", "--follow", "--format=%ct",
+             "--", str(path.relative_to(repo))],
+            capture_output=True, text=True, timeout=20,
+        ).stdout.split()
+        if out:
+            return float(out[-1]), "git"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return path.stat().st_mtime, "mtime"
+
+
+def in_window(path: Path, now: float | None = None) -> bool:
+    now = time.time() if now is None else now
+    ts, _ = creation_timestamp(path)
+    return ts >= now - WINDOW_DAYS * 86400
+
+
 def _parse_task(project: str, path: Path) -> TaskRecord:
     text = path.read_text(encoding="utf-8", errors="replace")
     name = path.name
@@ -123,9 +145,6 @@ def _parse_task(project: str, path: Path) -> TaskRecord:
     rec = TaskRecord(project=project, file=str(path.relative_to(path.parents[1])), kind=kind)
     rec.source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
     key = f"{project}/{rec.file}"
-    if key in NOT_A_TASK:
-        rec.flags.append("sai_do_todo")
-        return rec
     if kind == "nao_tarefa" and re.search(r"anterior|antig|obsolet", name, re.I):
         rec.flags.append("obsoleta_candidata")
     if kind != "tarefa":
@@ -176,8 +195,13 @@ def scan(root: Path) -> list[TaskRecord]:
         if proj.name in EXCLUDED_PROJECTS:
             continue
         for path in sorted(todo.iterdir()):
-            if path.is_file():
-                records.append(_parse_task(proj.name, path))
+            if not path.is_file():
+                continue
+            if not in_window(path):
+                records.append(TaskRecord(project=proj.name, file=str(path.relative_to(proj)),
+                                          kind="fora_da_janela"))
+                continue
+            records.append(_parse_task(proj.name, path))
     return records
 
 
@@ -185,7 +209,9 @@ def summarize(records: list[TaskRecord]) -> dict:
     by_project: dict[str, Counter] = defaultdict(Counter)
     flags: Counter = Counter()
     for r in records:
-        if r.kind == "tarefa":
+        if r.kind == "fora_da_janela":
+            by_project[r.project]["[fora_da_janela]"] += 1
+        elif r.kind == "tarefa":
             by_project[r.project][r.status or "?"] += 1
         else:
             by_project[r.project][f"[{r.kind}]"] += 1

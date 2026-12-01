@@ -43,13 +43,14 @@ Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem c
 - Escrita do Hil: vale na hora.
 - Escrita de agente com permissão: entra como **proposta** e só vira tarefa depois da aprovação do Hil. Usa o mesmo fluxo de aprovação de jobs.
 
-**Criar tarefa:** mesmo com a ação de criar, o agente gera **proposta**. Ela vira tarefa só depois da aprovação do Hil. Concluir e editar seguem a concessão.
+**Criar tarefa (corrige a decisão anterior de 01/12/2026):** agente sem a ação de criar só gera **proposta**. Agente com a ação de criar pode criar a tarefa **automaticamente**, sem aprovação prévia. Concluir e editar seguem a concessão.
 
 ## Migração dos `.todo/` existentes
 
 Antes de importar, o padrão é fixado e a base é limpa.
 
-- **Projeto devotio:** as pendências antigas do `.todo/` não entram. Ele está com o que precisa, e o resto ficou abandonado ou ignorado. Só decisões novas entram no cérebro, a partir de agora.
+- **Tabula rasa:** só entra arquivo criado nos **últimos 4 dias**, em qualquer projeto. Tudo o mais fica de fora. A data de criação é o primeiro commit do arquivo no git (sem git, a mtime).
+- **Projeto devotio:** fora da importação. O Hil ignora as pendências antigas dele.
 - **Arquivos sem linha de status:** o importador propõe o status de cada um, lendo o arquivo, e o Hil confirma a lista antes de gravar.
 - **Arquivos que não são tarefa** (ex.: `34-policy-anterior.hujson`, uma política): saem do `.todo/` e não entram no banco.
 - **Registros de execução** (ex.: `execucoes-*.md` do z-server-01, logs de dias de trabalho): ficam como histórico, não como tarefa aberta.
@@ -84,7 +85,7 @@ Decisões de 01/12/2026:
 
 - **Gatilho:** regra no `AGENTS.md` de cada projeto. Depois de merge na `main`, push relevante, ou publicação em homol ou prod, o agente registra a mudança no cockpit.
 - **Formato:** campos fixos: data, ambiente (`repo`, `homol`, `prod`), tipo (`merge`, `push`, `deploy`, `outro`), referência (commit ou tag), o que mudou, por quê, arquivos principais, como foi verificado, e o que ficou pendente. Quem registrou também fica salvo.
-- **Resumo rolante:** quando um projeto passa de 30 registros completos, um agente gera um resumo dos mais antigos. Os recentes continuam completos. O resumo guarda o período e a quantidade de registros cobertos.
+- **Resumo rolante:** quando um projeto passa de 30 registros completos, o **agente que concluiu a tarefa** que causou a mudança gera o resumo dos mais antigos. Os recentes continuam completos. O resumo guarda o período e a quantidade de registros cobertos.
 - **Onde fica:** só no cockpit, na tabela `project_changes` e na `project_memory_summaries`. Nada vai para os repos, porque o repo `z-cockpit` é público e os projetos podem não ser.
 
 **Pendente:** a API de leitura dessa memória faz parte da mesma API de consulta do agente (token por agente). Os limites de 30 registros completos e de quem pode gerar o resumo ainda estão no texto, para revisão.
