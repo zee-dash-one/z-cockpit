@@ -81,3 +81,14 @@ Decisões de 01/12/2026:
 - **Onde fica:** só no cockpit, na tabela `project_changes` e na `project_memory_summaries`. Nada vai para os repos, porque o repo `z-cockpit` é público e os projetos podem não ser.
 
 **Pendente:** a API de leitura dessa memória faz parte da mesma API de consulta do agente (token por agente). Os limites de 30 registros completos e de quem pode gerar o resumo ainda estão no texto, para revisão.
+
+## Acesso dos agentes aos projetos
+
+Cada projeto guarda onde está e como acessar o repositório. A chave pertence ao agente, não ao projeto.
+
+Decisões de 01/12/2026:
+
+- **Projeto (`project_access`):** caminho local no servidor, URL do `origin` (vazio quando não há remote), branch de referência (`default_branch`, padrão `main`, não a branch atual) e se é git. Projetos sem remote ou que não são git são registrados assim.
+- **Chave (`agents.ssh_key_ref`):** uma chave por agente. As chaves já existem em `~/.ssh` (`claude`, `codex`, `gemini`, `opencode`, `malice`). A permissão de uso em cada projeto vem da concessão do agente.
+- **Banco:** guarda só o **nome** da chave. O material continua no `ssh-agent` do usuário. Quando o cofre existir (fase 2), o nome passa a apontar para o segredo lá.
+- **Uso:** o agente roda no usuário que já tem a chave carregada. A API entrega caminho, remote e nome da chave. Nunca o material.

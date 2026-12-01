@@ -290,6 +290,7 @@ CREATE TABLE IF NOT EXISTS agents (
     slug        TEXT    NOT NULL UNIQUE,             -- ex.: claude-code, codex, hermes
     name        TEXT    NOT NULL,
     token_hash  TEXT    NOT NULL,                    -- sha256 do token; o token nunca entra no banco
+    ssh_key_ref TEXT,                                -- nome da chave no ssh-agent do usuário; o material nunca entra no banco
     created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
     revoked_at  TEXT                                 -- NULL = ativo
 );
@@ -375,4 +376,16 @@ CREATE TABLE IF NOT EXISTS project_memory_summaries (
     body         TEXT    NOT NULL,
     created_by   TEXT    NOT NULL,
     created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Onde o projeto está e como o agente o acessa. A chave não fica aqui: ela pertence ao agente
+-- (agents.ssh_key_ref) e a concessão por projeto decide se ela pode ser usada.
+CREATE TABLE IF NOT EXISTS project_access (
+    project_id     INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+    local_path     TEXT    NOT NULL,                 -- pasta do projeto no servidor
+    git_remote     TEXT,                             -- URL do origin; NULL = sem remote
+    default_branch TEXT    NOT NULL DEFAULT 'main',  -- branch de referência, não a branch atual
+    is_git         INTEGER NOT NULL DEFAULT 1,
+    updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (is_git IN (0, 1))
 );
