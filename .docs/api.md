@@ -64,7 +64,64 @@ Layout escolhido para a tela Hoje.
 
 `layout` é `cards`, `list` ou `stage`. `default: true` quando o Hil ainda não escolheu.
 
-## Endpoints de escrita
+## Tarefas
+
+Tarefas de **servidor** (`scope=servidor`) são genéricas, sem projeto, com código `S-01`, `S-02`… Tarefas de **projeto** (`scope=projeto`) ficam dentro de um projeto, com código `01`, `02`… Ver [glossario.md](glossario.md).
+
+### `GET /api/tasks?scope=&project=&status=`
+
+Lista tarefas. Filtros opcionais. Devolve `{ "tasks": [ … ] }`.
+
+### `GET /api/tasks/{id}`
+
+Uma tarefa, com o `body` (objetivo e checklist em markdown).
+
+**Formato da tarefa:**
+
+| Campo | Significado |
+| --- | --- |
+| `id` | identificador |
+| `scope` | `servidor` ou `projeto` |
+| `project` | slug do projeto, ou `null` no escopo servidor |
+| `code` | código dentro do escopo |
+| `title`, `body` | título e texto |
+| `status` | `proposta`, `aberta`, `em_andamento`, `feita` ou `descartada` |
+| `priority` | `alta`, `media`, `baixa` ou `null` |
+| `depends_on` | lista de códigos do mesmo escopo |
+| `origin` | `api:<autor>` ou `import:<arquivo>` |
+| `proposed_by` | autor da proposta, quando houver |
+| `created_at`, `updated_at`, `completed_at` | datas (UTC) |
+
+### `POST /api/tasks` (escrita)
+
+Cria uma tarefa ou uma proposta.
+
+```json
+{ "scope": "projeto", "project": "z-cockpit", "title": "Validar a SPA no navegador", "status": "aberta" }
+```
+
+- `status`: `aberta` (padrão) ou `proposta`. Uma proposta espera aprovação do Hil.
+- `code`: opcional. Se vazio, é gerado (próximo número do escopo).
+- `project`: obrigatório no escopo `projeto`, proibido no escopo `servidor`.
+- Resposta: **201** com a tarefa. **409** se o código já existe no escopo.
+
+### `PATCH /api/tasks/{id}` (escrita)
+
+Altera `title`, `body`, `status`, `priority` ou `depends_on`. Campos desconhecidos geram **422**; corpo vazio gera **400**.
+
+- Mudar para `feita` grava `completed_at`. Reabrir limpa o campo.
+- Cada alteração gera um evento de auditoria (`create`, `propose`, `approve`, `update`, `complete`, `discard`).
+
+### `POST /api/tasks/{id}/approve` (escrita)
+
+Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
+
+**Autor:** o header `X-Actor` diz quem fez a ação (padrão `hil`). Letras minúsculas, números e hífen. Ainda não é autenticação: qualquer um pode declarar qualquer autor. Ver a seção de autenticação.
+
+**Concessões:** ainda não são aplicadas. Quando o Hil definir as regras, a checagem entra aqui.
+
+## Escrita (geral)
+
 
 Devolvem **403** quando `COCKPIT_READONLY=1` (padrão do código). Em produção hoje estão liberados.
 
@@ -95,7 +152,6 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | Rota | Para que | Tarefa |
 | --- | --- | --- |
 | `GET /api/agent/context?project=<slug>` | tudo o que o agente precisa antes de editar um projeto, incluindo as permissões dele | 08 |
-| `GET/POST /api/tasks`, `PATCH /api/tasks/{id}` | tarefas de servidor e de projeto; propostas; concluir e editar conforme a concessão | 08 |
 | `GET/POST /api/projects/{slug}/changes` | memória de mudanças e resumo | 08 |
 | `GET/POST /api/projects/{slug}/docs` | PRDs e especificações, com versão | 08 |
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |

@@ -18,8 +18,10 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from server.api_tasks import router as tasks_router
 from server.config import readonly
-from server.db import connect, migrate
+from server.db import migrate
+from server.deps import get_conn, require_write
 
 Stage = Literal["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"]
 ACTIVE_LIMIT = 3
@@ -32,22 +34,7 @@ async def _lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan)
-
-
-def get_conn() -> Iterator[sqlite3.Connection]:
-    conn = connect()
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-def _require_write() -> None:
-    if readonly():
-        raise HTTPException(
-            status_code=403,
-            detail="somente leitura: a escrita libera após a autenticação de agentes e do Hil",
-        )
+app.include_router(tasks_router)
 
 
 def _now() -> str:
@@ -126,7 +113,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     }
 
 
-@app.patch("/api/projects/{slug}", dependencies=[Depends(_require_write)])
+@app.patch("/api/projects/{slug}", dependencies=[Depends(require_write)])
 def patch_project(
     slug: str,
     body: ProjectPatch,
@@ -186,7 +173,7 @@ def get_today_layout(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {**json.loads(row["value_json"]), "default": False}
 
 
-@app.put("/api/settings/today_layout", dependencies=[Depends(_require_write)])
+@app.put("/api/settings/today_layout", dependencies=[Depends(require_write)])
 def put_today_layout(body: TodayLayout, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     value = json.dumps({"layout": body.layout})
     conn.execute(

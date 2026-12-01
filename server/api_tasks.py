@@ -1,0 +1,278 @@
+"""Endpoints de tarefas: servidor (genéricas) e projeto (dentro de um projeto).
+
+Regras (ver .docs/cerebro.md):
+- tarefa de servidor não tem projeto; tarefa de projeto tem.
+- criar com status 'proposta' é a forma de um agente sem a ação de criar.
+- aprovar uma proposta a transforma em 'aberta' (ação do Hil).
+- toda alteração gera uma linha em task_events.
+
+Autenticação ainda não existe. O autor da ação vem do header X-Actor (padrão 'hil').
+Concessões ainda não são aplicadas: a decisão de quem pode o quê fica para depois.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from datetime import datetime, timezone
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, Field
+
+from server.deps import get_conn, require_write
+
+router = APIRouter(prefix="/api/tasks", tags=["tarefas"])
+
+Status = Literal["proposta", "aberta", "em_andamento", "feita", "descartada"]
+Priority = Literal["alta", "media", "baixa"]
+Scope = Literal["servidor", "projeto"]
+
+ACTOR_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+SERVER_CODE_PREFIX = "S-"
+
+
+class TaskCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    scope: Scope
+    project: Optional[str] = Field(default=None, description="slug do projeto (obrigatório em escopo projeto)")
+    title: str = Field(min_length=3, max_length=200)
+    body: str = ""
+    status: Literal["proposta", "aberta"] = "aberta"
+    priority: Optional[Priority] = None
+    depends_on: list[str] = Field(default_factory=list, description="códigos de tarefas do mesmo escopo")
+    code: Optional[str] = Field(default=None, description="código manual; se vazio, é gerado")
+
+
+class TaskPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: Optional[str] = Field(default=None, min_length=3, max_length=200)
+    body: Optional[str] = None
+    status: Optional[Status] = None
+    priority: Optional[Priority] = None
+    depends_on: Optional[list[str]] = None
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _actor(x_actor: Optional[str]) -> str:
+    actor = (x_actor or "hil").strip().lower()
+    if not ACTOR_RE.match(actor):
+        raise HTTPException(status_code=422, detail="X-Actor inválido (use letras, números e hífen)")
+    return actor
+
+
+def _project_id(conn: sqlite3.Connection, slug: str) -> int:
+    row = conn.execute("SELECT id FROM projects WHERE slug = ?", (slug,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="projeto não encontrado")
+    return row["id"]
+
+
+def _task_row(conn: sqlite3.Connection, task_id: int) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT t.*, p.slug AS project_slug FROM tasks t "
+        "LEFT JOIN projects p ON p.id = t.project_id WHERE t.id = ?",
+        (task_id,),
+    ).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="tarefa não encontrada")
+    return row
+
+
+def _task_dict(row: sqlite3.Row) -> dict:
+    return {
+        "id": row["id"],
+        "scope": row["scope"],
+        "project": row["project_slug"],
+        "code": row["code"],
+        "title": row["title"],
+        "status": row["status"],
+        "priority": row["priority"],
+        "body": row["body"],
+        "depends_on": json.loads(row["depends_on"]) if row["depends_on"] else [],
+        "origin": row["origin"],
+        "proposed_by": row["proposed_by"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+        "completed_at": row["completed_at"],
+    }
+
+
+def _ref(scope: str, project_slug: Optional[str], code: str) -> str:
+    return f"{project_slug}#{code}" if scope == "projeto" else f"servidor#{code}"
+
+
+def _event(conn, task_id: int, ref: str, actor: str, action: str, detail: dict) -> None:
+    conn.execute(
+        "INSERT INTO task_events (task_id, task_ref, actor, action, detail_json) VALUES (?, ?, ?, ?, ?)",
+        (task_id, ref, actor, action, json.dumps(detail, ensure_ascii=False)),
+    )
+
+
+def _next_code(conn: sqlite3.Connection, scope: str, project_id: Optional[int]) -> str:
+    if scope == "servidor":
+        rows = conn.execute("SELECT code FROM tasks WHERE scope = 'servidor'").fetchall()
+        prefix = SERVER_CODE_PREFIX
+    else:
+        rows = conn.execute(
+            "SELECT code FROM tasks WHERE scope = 'projeto' AND project_id = ?", (project_id,)
+        ).fetchall()
+        prefix = ""
+    numbers = [int(r["code"][len(prefix):]) for r in rows if r["code"][len(prefix):].isdigit()]
+    return f"{prefix}{(max(numbers) + 1 if numbers else 1):02d}"
+
+
+@router.get("", summary="Listar tarefas")
+def list_tasks(
+    scope: Optional[Scope] = None,
+    project: Optional[str] = None,
+    status: Optional[Status] = None,
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    sql = (
+        "SELECT t.*, p.slug AS project_slug FROM tasks t "
+        "LEFT JOIN projects p ON p.id = t.project_id WHERE 1=1"
+    )
+    args: list = []
+    if scope:
+        sql += " AND t.scope = ?"
+        args.append(scope)
+    if project:
+        sql += " AND p.slug = ?"
+        args.append(project)
+    if status:
+        sql += " AND t.status = ?"
+        args.append(status)
+    sql += " ORDER BY t.scope, p.slug, t.code"
+    rows = conn.execute(sql, args).fetchall()
+    return {"tasks": [_task_dict(r) for r in rows]}
+
+
+@router.get("/{task_id}", summary="Ler uma tarefa")
+def get_task(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    return _task_dict(_task_row(conn, task_id))
+
+
+@router.post("", status_code=201, summary="Criar tarefa ou proposta", dependencies=[Depends(require_write)])
+def create_task(
+    body: TaskCreate,
+    x_actor: Optional[str] = Header(default=None),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    actor = _actor(x_actor)
+    if body.scope == "projeto":
+        if not body.project:
+            raise HTTPException(status_code=422, detail="tarefa de projeto exige 'project'")
+        project_id = _project_id(conn, body.project)
+        project_slug = body.project
+    else:
+        if body.project:
+            raise HTTPException(status_code=422, detail="tarefa de servidor não tem 'project'")
+        project_id = None
+        project_slug = None
+
+    code = body.code or _next_code(conn, body.scope, project_id)
+    try:
+        cur = conn.execute(
+            "INSERT INTO tasks (scope, project_id, code, title, status, priority, body, depends_on, "
+            "proposed_by, origin, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+            (
+                body.scope,
+                project_id,
+                code,
+                body.title,
+                body.status,
+                body.priority,
+                body.body,
+                json.dumps(body.depends_on) if body.depends_on else None,
+                actor if body.status == "proposta" else None,
+                f"api:{actor}",
+            ),
+        )
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail=f"já existe tarefa com código {code} neste escopo")
+
+    action = "propose" if body.status == "proposta" else "create"
+    _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, action,
+           {"title": body.title, "status": body.status})
+    conn.commit()
+    return _task_dict(_task_row(conn, cur.lastrowid))
+
+
+@router.patch("/{task_id}", summary="Editar ou mudar o status de uma tarefa", dependencies=[Depends(require_write)])
+def patch_task(
+    task_id: int,
+    body: TaskPatch,
+    x_actor: Optional[str] = Header(default=None),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    actor = _actor(x_actor)
+    changes = body.model_dump(exclude_unset=True)
+    if not changes:
+        raise HTTPException(status_code=400, detail="nenhum campo para alterar")
+
+    row = _task_row(conn, task_id)
+    old = {k: row[k] for k in ("title", "status", "priority")}
+    sets, args, detail = [], [], {}
+
+    for field in ("title", "body", "priority"):
+        if field in changes:
+            value = changes[field]
+            if field == "body":
+                detail["body_changed"] = True
+            elif old[field] != value:
+                detail[field] = [old[field], value]
+            sets.append(f"{field} = ?")
+            args.append(value)
+    if "depends_on" in changes:
+        sets.append("depends_on = ?")
+        args.append(json.dumps(changes["depends_on"]) if changes["depends_on"] else None)
+        detail["depends_on"] = True
+    if "status" in changes and changes["status"] != old["status"]:
+        new = changes["status"]
+        detail["status"] = [old["status"], new]
+        sets.append("status = ?")
+        args.append(new)
+        sets.append("completed_at = ?")
+        args.append(_now() if new == "feita" else None)
+
+    if not sets:
+        return _task_dict(row)
+
+    sets.append("updated_at = ?")
+    args.append(_now())
+    args.append(task_id)
+    conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ?", args)
+
+    new_status = changes.get("status", old["status"])
+    if "status" in detail:
+        action = {"feita": "complete", "descartada": "discard"}.get(new_status, "update")
+    else:
+        action = "update"
+    _event(conn, task_id, _ref(row["scope"], row["project_slug"], row["code"]), actor, action, detail)
+    conn.commit()
+    return _task_dict(_task_row(conn, task_id))
+
+
+@router.post("/{task_id}/approve", summary="Aprovar proposta (vira tarefa aberta)",
+             dependencies=[Depends(require_write)])
+def approve_task(
+    task_id: int,
+    x_actor: Optional[str] = Header(default=None),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    actor = _actor(x_actor)
+    row = _task_row(conn, task_id)
+    if row["status"] != "proposta":
+        raise HTTPException(status_code=409, detail="só propostas podem ser aprovadas")
+    conn.execute("UPDATE tasks SET status = 'aberta', updated_at = ? WHERE id = ?", (_now(), task_id))
+    _event(conn, task_id, _ref(row["scope"], row["project_slug"], row["code"]), actor, "approve",
+           {"status": ["proposta", "aberta"], "proposed_by": row["proposed_by"]})
+    conn.commit()
+    return _task_dict(_task_row(conn, task_id))
