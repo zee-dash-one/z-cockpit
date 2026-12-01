@@ -1,146 +1,108 @@
-# API
+# API do z-cockpit
 
-Base: `https://${COCKPIT_HOST}.../cockpit/api/` → `127.0.0.1:9090/api/`.
-Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca.md](seguranca.md)).
+Estado: **v0.1, somente leitura**. Escrita desligada por padrão (`COCKPIT_READONLY=1`) até a autenticação de agentes e do Hil existir.
 
-Papéis: só o `melchior` aprova/rejeita jobs e revela segredos; MALICE e SIX têm só leitura. **Pendência:** o mecanismo de autenticação que distingue esses papéis ainda não foi decidido (ver [seguranca.md](seguranca.md#pendência-autenticação-de-pessoas)).
+- Serviço: `uvicorn server.app:app` em `127.0.0.1:9090` (unidade `z-cockpit.service`, usuário `zcockpit`).
+- Acesso externo: `https://<COCKPIT_HOST>/cockpit/api/…` pelo nginx, só de `COCKPIT_LAN_CIDR`, loopback e `COCKPIT_TAILNET_CIDR`.
+- Documentação interativa local: `http://127.0.0.1:9090/docs` (OpenAPI gerado pelo FastAPI).
+- Tudo em JSON. Datas em UTC, ISO 8601.
 
-Nenhuma rota executa comando. As rotas que pedem execução só gravam um pedido (`jobs` ou `collect_requests`).
+## Autenticação
 
-## Leitura
+**Pendente.** Hoje não há token. A escrita está bloqueada, e a leitura depende só da rede (LAN ou Tailscale). Quando a autenticação existir, cada agente usa um token próprio (`Authorization: Bearer`), e o Hil usa o acesso dele. Ver [cerebro.md](cerebro.md).
 
-| Método | Rota | Devolve |
-| --- | --- | --- |
-| GET | `/api/today` | foco, alertas, aprovações, agentes, parados, marcos, carga |
-| GET | `/api/projects` | lista com filtros `stage`, `rag`, `active`, `tag` |
-| GET | `/api/projects/{slug}` | detalhe, links, histórico e RAG |
-| GET | `/api/agents?range=7d` | execuções e KPIs por agente/modelo |
-| GET | `/api/jobs?state=requested` | fila de jobs |
-| GET | `/api/job-templates` | modelos fixos de job definidos no servidor (id, `kind`, resumo, projeto) |
-| GET | `/api/databases?slug=&engine=&scope=` | bancos registrados com a última coleta |
-| GET | `/api/databases/{id}` | histórico de `db_stats` e saúde |
-| GET | `/api/secrets?slug=&env=` | (fase 2) metadados dos segredos, nunca valores |
-| GET | `/api/secrets/health` | (fase 2) ausentes, rotação vencida, cofre trancado |
-| GET | `/api/infra` | host, backups, certs, quotas, bancos, cofre, docker |
-| GET | `/api/knowledge` | índice de ADR, runbooks e `.docs/` |
-| GET | `/api/health` | estado do próprio cockpit |
+## Endpoints disponíveis
 
-### `/api/today`
+### `GET /api/health`
+
+Estado do próprio serviço.
 
 ```json
-{
-  "sampled_at": "2026-12-01T12:00:00Z",
-  "load": 6,
-  "focus": [
-    { "slug": "devotio", "next_action": "Configurar Stripe sandbox", "rag": "amarelo", "reason": "momentum: sem commit há 6d" }
-  ],
-  "alerts": [
-    { "severity": "critical", "kind": "cert", "slug": "neon-maze", "message": "TLS expira em 5 dias", "since": "2026-12-01T09:00:00Z" }
-  ],
-  "approvals": [
-    { "job_id": 42, "slug": "z-bots", "kind": "run_agent", "summary": "codex-light: revisar fila do Telegram", "requested_at": "2026-12-01T11:40:00Z" }
-  ],
-  "agents": { "running": 1, "failed_24h": 2, "queue": 3 },
-  "stalled": [
-    { "slug": "z-academy", "days": 21, "last_commit": "2026-11-10" }
-  ],
-  "milestones": [
-    { "slug": "devotio", "title": "Beta fechado", "due_at": "2026-12-15", "days": 14 }
-  ],
-  "stale": { "git": false, "http": false, "quotas": true }
-}
+{ "ok": true, "db": "ok", "readonly": true, "sampled_at": "2026-12-01T23:17:02Z" }
 ```
 
-`stale.*` indica coletor atrasado. A SPA mostra selo, não esconde o bloco.
+### `GET /api/today`
 
-### `/api/projects`
+Projetos ativos, contagem do parking lot e avisos.
+
+- `active`: lista de projetos ativos (formato do projeto, abaixo).
+- `parking_lot_count`: quantos projetos estão no parking lot (sem contar arquivados).
+- `warnings`: textos de aviso. Hoje: mais de 3 ativos, e ativos sem próxima ação.
+
+### `GET /api/projects?include_archived=false`
+
+Todos os projetos. Arquivados ficam de fora, a menos que `include_archived=true`.
 
 ```json
-{
-  "items": [
-    {
-      "slug": "devotio",
-      "name": "Devotio",
-      "category": "saas",
-      "stage": "beta",
-      "is_active": 1,
-      "parking_lot": 0,
-      "next_action": "Configurar Stripe sandbox",
-      "next_milestone": { "id": 3, "title": "Beta fechado", "due_at": "2026-12-15" },
-      "rag": { "level": "amarelo", "operation": "verde", "momentum": "amarelo", "reason": "momentum: sem commit há 6d" },
-      "last_commit": "2026-11-25T18:00:00Z",
-      "last_deploy": "2026-11-24T10:00:00Z",
-      "databases": [
-        { "id": 7, "label": "devotio", "engine": "sqlite", "scope": "local", "health": "amarelo", "size_bytes": 8986624, "growth_24h": 0 }
-      ],
-      "links": { "repo": "git@github.com:hilderney/devotio.git", "deploy": "https://..." }
-    }
-  ]
-}
+{ "sampled_at": "…", "projects": [ { "slug": "z-cockpit", "...": "..." } ] }
 ```
 
-## Escrita (UI)
+**Formato do projeto:**
 
-| Método | Rota | Corpo |
+| Campo | Tipo | Significado |
 | --- | --- | --- |
-| PATCH | `/api/projects/{slug}` | `next_action`, `next_action_at`, `stage`, `is_active`, `parking_lot`, `review_at` |
-| POST | `/api/projects/{slug}/milestones` | `title`, `due_at` |
-| PATCH | `/api/milestones/{id}` | `title`, `due_at`, `done_at` |
-| POST | `/api/projects/{slug}/events` | `kind`, `severity`, `body` |
-| POST | `/api/jobs/from-template` | `{ "template_id": "..." }`; cria job `requested` a partir do modelo fixo |
-| POST | `/api/jobs/{id}/approve` | `{ "confirm": true }`; só `melchior` |
-| POST | `/api/jobs/{id}/reject` | `{ "reason": "..." }`; só `melchior` |
-| POST | `/api/databases` | `slug`, `label`, `engine`, `scope`, `path`, `role`, `critical`, `budget_mb` |
-| PATCH | `/api/databases/{id}` | `label`, `critical`, `budget_mb`, `scope`, `notes` |
-| POST | `/api/databases/{id}/check` | grava pedido em `collect_requests`; `202` com `request_id` |
-| POST | `/api/secrets/{id}/reveal` | (fase 2) `{ "confirm": true }`; só `melchior`; devolve um valor, `no-store` |
-| PATCH | `/api/secrets/{id}` | (fase 2) `required`, `rotate_days`, `sensitivity`, `notes` |
-| POST | `/api/secrets/sync` | (fase 2) grava pedido de leitura de metadados do `zvault`; `202` |
-| POST | `/api/sync` | grava pedido em `collect_requests` (`collector`, padrão `all`); `202` com `request_id` |
-| POST | `/api/events/{id}/resolve` | fecha incidente |
+| `id` | inteiro | identificador interno |
+| `slug` | texto | nome da pasta em `/data/git/z-one` (chave das rotas) |
+| `name` | texto | nome exibido |
+| `category` | texto | `saas`, `game`, `bot`, `infra`, `devocional` ou `outro` |
+| `stage` | texto | `ideia`, `prototipo`, `mvp`, `beta`, `producao`, `manutencao` ou `arquivado` |
+| `is_active` | booleano | conta na regra dos 3 |
+| `parking_lot` | booleano | fora da regra dos 3, visível |
+| `next_action` | texto ou nulo | próxima ação |
+| `next_action_at` | data ou nulo | quando a próxima ação foi definida |
+| `review_at` | data ou nulo | próxima revisão |
+| `created_at`, `updated_at` | data | registros de criação e alteração |
+| `rag` | texto | `red` (ativo sem próxima ação), `yellow` (parking lot), `green` (demais) |
 
-`PATCH` é parcial: só os campos enviados mudam. Resposta 200 com o recurso atualizado.
+### `GET /api/settings/today_layout`
 
-**Jobs pela UI:** `from-template` aceita só o id de um modelo definido no servidor. O `kind`, o projeto e o `payload` vêm do modelo; qualquer outro campo no corpo é recusado com 400. O job criado passa pela aprovação como qualquer outro.
-
-**Coleta sob demanda:** `/api/sync` e `/api/databases/{id}/check` não executam nada. O timer de coletores pega o pedido no próximo ciclo, executa e grava `state`, `ended_at` e `error` em `collect_requests`.
-
-**Rotação de segredo:** não existe rota. Rotação só pela CLI (`zvault rotate`); o cockpit mostra "rotação vencida" (ver [cofre.md](cofre.md)).
-
-### Reveal
+Layout escolhido para a tela Hoje.
 
 ```json
-POST /api/secrets/12/reveal
-{ "confirm": true }
-
-200 {"value": "sk_live_...", "expires_in": 30, "env": "homol"}
-403 {"error": "prod_requires_terminal", "detail": "Use: zvault get devotio prod STRIPE_SECRET_KEY"}
+{ "layout": "cards", "default": true }
 ```
 
-O valor vai direto para a área de transferência com expiração; nunca entra no DOM, no `localStorage` ou em log. `prod` responde 403 por padrão.
+`layout` é `cards`, `list` ou `stage`. `default: true` quando o Hil ainda não escolheu.
 
-## Escrita (produtor)
+## Endpoints de escrita
 
-Exige token de produtor, não o header da UI.
+Todos devolvem **403** enquanto `COCKPIT_READONLY=1`. A mensagem é a mesma em todos: `somente leitura: a escrita libera após a autenticação de agentes e do Hil`.
 
-| Método | Rota | Corpo |
-| --- | --- | --- |
-| POST | `/api/jobs` | `kind`, `slug`, `summary`, `payload`, `requested_by` |
-| POST | `/api/ingest/deploy` | `slug`, `ref`, `ok`, `source` |
-| POST | `/api/ingest/agent-run` | `slug`, `agent`, `model`, `task`, `status`, `tokens` |
+### `PATCH /api/projects/{slug}`
 
-`payload` é validado contra o schema do `kind`. Comando arbitrário é recusado com 422.
+Altera campos de um projeto. Campos aceitos: `next_action`, `next_action_at`, `stage`, `is_active`. Qualquer outro campo gera **422**. Sem campos, gera **400**.
+
+- `is_active: true` tira o projeto do parking lot.
+- Resposta: `{ "project": {…}, "warnings": [] }`. Ultrapassar 3 ativos gera aviso, mas não bloqueia.
+
+### `PUT /api/settings/today_layout`
+
+Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **422**.
 
 ## Erros
 
 | Código | Quando |
 | --- | --- |
-| 400 | corpo inválido |
-| 401 | token de produtor ausente/errado |
-| 403 | escrita sem `X-Cockpit: 1`, origem diferente ou papel sem permissão (aprovar/revelar é só `melchior`) |
-| 404 | slug/job/modelo inexistente |
-| 409 | job já aprovado/executado; edição concorrente |
-| 422 | `kind` fora da allowlist ou payload inválido |
-| 429 | rate limit de escrita (60/min) |
+| 400 | PATCH sem nenhum campo |
+| 403 | escrita com o serviço em modo somente leitura |
+| 404 | projeto não encontrado |
+| 422 | campo desconhecido ou valor fora da lista |
 
-Formato: `{ "error": "codigo_curto", "detail": "texto para humano" }`.
+## Planejado (ainda não existe)
+
+Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem de nada além de autenticação e do que está na tarefa correspondente.
+
+| Rota | Para que | Tarefa |
+| --- | --- | --- |
+| `GET /api/agent/context?project=<slug>` | tudo o que o agente precisa antes de editar um projeto, incluindo as permissões dele | 08 |
+| `GET/POST /api/tasks`, `PATCH /api/tasks/{id}` | tarefas de servidor e de projeto; propostas; concluir e editar conforme a concessão | 08 |
+| `GET/POST /api/projects/{slug}/changes` | memória de mudanças e resumo | 08 |
+| `GET/POST /api/projects/{slug}/docs` | PRDs e especificações, com versão | 08 |
+| `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
+| `GET/POST /api/agents`, `POST/DELETE /api/grants` | cadastro de agentes e concessões (só o Hil) | 08 |
+| `GET /api/server/health` | saúde do servidor, lida pelos coletores | 02 |
+| `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho, com lido e ocultado | 09 |
+| `GET /api/schedules` | agendamentos do cockpit | 09 |
+| `GET /api/jobs`, `POST /api/jobs/{id}/approve` | fila de jobs e aprovação | 03 |
+
+Ver [arquitetura.md](arquitetura.md) para os componentes e [modelo-dados.md](modelo-dados.md) para as tabelas.
