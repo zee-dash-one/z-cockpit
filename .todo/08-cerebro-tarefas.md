@@ -11,7 +11,9 @@
 - [ ] Modelo: tabelas `agents`, `agent_grants` (por projeto ou global), `tasks`, `task_events`. Decisões/ADRs já existem em `decisions`.
 - [x] Modelo de memória de mudanças: `project_changes` e `project_memory_summaries` (ver `.docs/cerebro.md`).
 - [ ] Regra de registro de mudança no `AGENTS.md` de cada projeto (gatilho: merge na main, push, homol, prod).
-- [ ] Resumo rolante acima de 30 registros.
+- [x] Resumo rolante acima de 30 registros (decidido: 30 completos, resumo pelo agente que concluiu).
+- [x] Tabela `project_docs` para PRDs (preservados no cockpit; `.docs/` dos repos são auxiliares).
+- [ ] Aprovação, projeto a projeto, da regra do cérebro no `AGENTS.md`.
 - [ ] API de leitura por token de agente, e endpoints de proposta e aprovação.
 - [ ] Tela de tarefas por projeto e de concessões de agentes.
 - [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).

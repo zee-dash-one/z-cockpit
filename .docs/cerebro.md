@@ -70,7 +70,7 @@ Cada `AGENTS.md` de projeto ganha a regra:
 
 > Antes de editar qualquer arquivo deste projeto, consulte as tarefas e decisões no z-cockpit. Se a tarefa não existir, proponha uma. Não implemente sem tarefa aprovada.
 
-**Pendente:** o que conta como "tarefa aprovada" para tarefa pequena (correção de uma linha, por exemplo).
+**Ajuste pequeno (decidido em 01/12/2026):** não exige tarefa. Ajuste pequeno é o que **não** mexe em segurança, dados, funcionamento de serviços nem acessos. Exemplos: CSS, texto, arquivos de plano, testes, documentação auxiliar.
 
 ## Relação com outros documentos
 
@@ -88,7 +88,9 @@ Decisões de 01/12/2026:
 - **Resumo rolante:** quando um projeto passa de 30 registros completos, o **agente que concluiu a tarefa** que causou a mudança gera o resumo dos mais antigos. Os recentes continuam completos. O resumo guarda o período e a quantidade de registros cobertos.
 - **Onde fica:** só no cockpit, na tabela `project_changes` e na `project_memory_summaries`. Nada vai para os repos, porque o repo `z-cockpit` é público e os projetos podem não ser.
 
-**Pendente:** a API de leitura dessa memória faz parte da mesma API de consulta do agente (token por agente). Os limites de 30 registros completos e de quem pode gerar o resumo ainda estão no texto, para revisão.
+Limite de **30 registros completos** confirmado pelo Hil.
+
+A API de leitura dessa memória faz parte da mesma API de consulta do agente (token por agente).
 
 ## Acesso dos agentes aos projetos
 
@@ -100,3 +102,25 @@ Decisões de 01/12/2026:
 - **Chave (`agents.ssh_key_ref`):** uma chave por agente. As chaves já existem em `~/.ssh` (`claude`, `codex`, `gemini`, `opencode`, `malice`). A permissão de uso em cada projeto vem da concessão do agente.
 - **Banco:** guarda só o **nome** da chave. O material continua no `ssh-agent` do usuário. Quando o cofre existir (fase 2), o nome passa a apontar para o segredo lá.
 - **Uso:** o agente roda no usuário que já tem a chave carregada. A API entrega caminho, remote e nome da chave. Nunca o material.
+
+
+## Documentos de produto
+
+- **PRD e especificações** ficam no cockpit (tabela `project_docs`) e são preservados. Têm versão e status (`rascunho`, `vigente`, `substituido`).
+- **`.docs/` dos repos** são auxiliares de criação e melhoria. Podem ser descartados quando não servirem mais, e não entram no cockpit.
+
+## Regra que vai no AGENTS.md de cada projeto
+
+Texto proposto, para aprovação antes de qualquer commit em cada repo:
+
+> ## Cérebro (z-cockpit)
+>
+> Antes de editar qualquer arquivo deste projeto:
+>
+> 1. Consulte o z-cockpit: tarefas abertas, decisões e o PRD vigente deste projeto.
+> 2. Confira a sua concessão para este projeto: se pode criar, concluir ou editar tarefas.
+> 3. Se a mudança mexe em segurança, dados, funcionamento de serviços ou acessos, precisa de tarefa. Se tem a ação de criar, crie a tarefa; se não tem, proponha.
+> 4. Ajuste pequeno (estilo, texto, planos, testes, documentação auxiliar) não precisa de tarefa.
+> 5. Depois de uma mudança relevante (merge na main, push, homologação ou produção), registre no z-cockpit. Se o projeto passar de 30 registros completos, resuma os mais antigos.
+>
+> Sem consulta ao z-cockpit, não edite.

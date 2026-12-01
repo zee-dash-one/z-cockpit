@@ -389,3 +389,24 @@ CREATE TABLE IF NOT EXISTS project_access (
     updated_at     TEXT    NOT NULL DEFAULT (datetime('now')),
     CHECK (is_git IN (0, 1))
 );
+
+-- ---------------------------------------------------------------- documentos de produto
+
+-- PRDs e especificações ficam no cockpit e são preservados. Os .docs/ dos repos são
+-- auxiliares de criação e podem ser descartados; eles não entram aqui.
+CREATE TABLE IF NOT EXISTS project_docs (
+    id           INTEGER PRIMARY KEY,
+    project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind         TEXT    NOT NULL DEFAULT 'prd',     -- prd|spec
+    title        TEXT    NOT NULL,
+    version      INTEGER NOT NULL DEFAULT 1,
+    status       TEXT    NOT NULL DEFAULT 'rascunho', -- rascunho|vigente|substituido
+    body         TEXT    NOT NULL,
+    created_by   TEXT    NOT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    superseded_by INTEGER REFERENCES project_docs(id),
+    CHECK (kind IN ('prd', 'spec')),
+    CHECK (status IN ('rascunho', 'vigente', 'substituido')),
+    UNIQUE (project_id, kind, version)
+);
+CREATE INDEX IF NOT EXISTS idx_project_docs_vigente ON project_docs(project_id, kind, status);
