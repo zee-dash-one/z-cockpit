@@ -26,3 +26,11 @@
 - [ ] com `z-cockpit.service` parado, o nginx serve a casca e `snapshot.json`, e a tela mostra o selo de idade
 - [ ] `systemctl status` limpo após reboot simulado da unidade
 - [ ] backup com 7 dias de retenção
+
+## Progresso (01/12/2026)
+
+- [x] rota `/cockpit/` no nginx (bloco 443, só LAN, Tailscale e loopback) e `/cockpit/api/` para `127.0.0.1:9090`
+- [x] painel vazio servido de `/opt/data/z-cockpit/www` (montado no container como somente leitura)
+- [x] card "z-cockpit" no portal, com filtro por nome do serviço e do link
+- [ ] API no ar em `127.0.0.1:9090` (hoje `/cockpit/api/` responde 502)
+- [ ] unidade systemd e usuário `zcockpit`
