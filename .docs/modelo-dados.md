@@ -47,6 +47,17 @@ Campos importantes de `projects`:
 
 `db_stats` guarda: tamanho (db + wal + shm), páginas, páginas livres, modo journal, hash do schema, `user_version`, última escrita, resultado do `quick_check` e tempo de abertura. Detalhes em [bancos.md](bancos.md).
 
+## Cofre
+
+O cockpit **não guarda segredo**. Guarda o espelho de metadados do componente `zvault`:
+
+| Tabela | Papel |
+| --- | --- |
+| `secrets` | projeto, ambiente, chave, referência, sensibilidade, prazo, presença |
+| `secret_access` | auditoria de revelação, cópia e rotação, sem valor |
+
+`secrets.ref` aponta para o cofre (`z-vault://devotio/prod/STRIPE_SECRET_KEY`). O valor cifrado vive só no `vault.db` do `zvault`, com chave própria. Detalhes em [cofre.md](cofre.md).
+
 ## Ações e histórico
 
 | Tabela | Conteúdo |
@@ -73,6 +84,7 @@ Não guarda o texto. O arquivo versionado no repositório é a fonte.
 | `tls_days_left` | `certs` mais recente por host |
 | `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota, banco |
 | `db.health` | pior sinal entre os bancos `sqlite` do projeto (ver [bancos.md](bancos.md)) |
+| `vault.health` | pior sinal entre os segredos do projeto (ver [cofre.md](cofre.md)) |
 | `db.growth_24h` | `size_bytes` atual menos o de 24h atrás |
 | `rag.momentum` | pior entre commit e próxima ação |
 | `rag.level` | pior entre os dois eixos |
@@ -89,6 +101,7 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | `agent_runs` | 90 dias |
 | `events` | permanente |
 | `deploys`, `backups`, `quotas` | 1 ano |
+| `secret_access` | 1 ano (prod); 180 dias nos demais |
 | `jobs` | 90 dias |
 
 Limpeza por `z-cockpit-collect.timer` (job semanal), nunca por `DELETE` amplo sem backup.

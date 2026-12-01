@@ -39,13 +39,14 @@ Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o
 | uptime prod | 100% | 1 falha | 3 falhas seguidas |
 | backup | <3 dias | 3–7 dias | >7 dias |
 | banco de dados | `quick_check` ok, <80% do orçamento | 80–100%, WAL alto, fragmentação | corrompido, sem backup, não abre |
+| segredos | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, drift no `.env` | ausente, vencido, `.env` versionado |
 | certificado | >14 dias | 7–14 dias | <7 dias |
 | quota | <70% | 70–90% | >90% |
 | commit | <7 dias | 7–14 dias | >14 dias |
 | próxima ação | definida | — | vazia com momentum vermelho |
 
 ```
-Operação = pior(deploy, uptime, backup, cert, quota, banco)
+Operação = pior(deploy, uptime, backup, cert, quota, banco, segredo)
 Momentum = pior(commit, próxima ação)
 RAG      = pior(Operação, Momentum) + motivo (qual eixo puxou)
 ```
@@ -74,6 +75,7 @@ Tabela filtrável, uma linha por projeto.
 | Repo / Deploy / Runbook | links |
 | Quota/custo | % do free tier, custo mensal |
 | Bancos | 3 SQLite (2,4GB), 1 corrompido |
+| Segredos | dev 8/8, homol 8/8, prod 7/8 (1 vencido) |
 | Risco atual | "Supabase perto do limite" |
 | Revisão | data da próxima revisão |
 
@@ -104,6 +106,7 @@ O valor está em **"o que precisa da sua aprovação"**, não em logs. Ação de
 
 - Homelab: CPU/RAM/disco, uptime, containers parados (consome o `zlab-dashboard`)
 - Bancos: tamanho, crescimento, fragmentação, WAL, integridade e backup por projeto
+- Cofre: segredos por projeto e ambiente, rotação vencida, ausentes, cofre trancado
 - Backups: idade do último backup por serviço
 - Certificados/TLS e DNS
 - Free tiers: Cloudflare, Supabase, Convex, Firebase — uso, limite, renovação
@@ -129,6 +132,7 @@ Não construir wiki. O índice lê o que já está versionado.
 - agentes: sucesso / falha / fila de aprovação
 - quotas de free tier >80%
 - bancos corrompidos ou sem backup
+- segredos ausentes ou vencidos
 - backups >7 dias
 - certificados <14 dias
 - deploys falhando

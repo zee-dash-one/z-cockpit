@@ -12,7 +12,9 @@ nginx :443  (bloco TLS atual de /opt/zlab/nginx/nginx.conf)
                               │
                               ├─ SQLite  /opt/data/z-cockpit/cockpit.db  (WAL)
                               ├─ coletores   z-cockpit-collect.timer (1–10 min)
-                              └─ runner      z-cockpit-runner (jobs aprovados)
+                              ├─ runner      z-cockpit-runner (jobs aprovados)
+                              └─ broker      /run/z-vault/broker.sock
+                                                 └─ z-vault  /opt/data/z-vault/vault.db
 ```
 
 Um processo HTTP, um banco, três unidades systemd. O runner é separado do servidor de propósito: **requisição HTTP nunca executa comando**.
@@ -42,6 +44,8 @@ Um processo HTTP, um banco, três unidades systemd. O runner é separado do serv
 | `web/` | SPA: 5 rotas + tabela de portfólio + edição inline |
 | `cli/proj` | escrita rápida no terminal (`next`, `active`, `stage`, `note`) |
 | `db/schema.sql` | DDL |
+
+Componente externo: `zvault` (pacote próprio, banco e chave próprios), consumido pelo broker e pela CLI. O cockpit guarda só metadados. Ver [cofre.md](cofre.md).
 
 ## Fluxo de leitura
 
@@ -86,6 +90,7 @@ Regras:
 | quotas | 1 h | `agent-control.sh status`, `rate-limiter.sh status` |
 | backups | 1 h | mtime de `/home/melchior/backups` |
 | sqlite | 15 min (stats) / 1 dia (quick_check) | registro `databases`, abertura `mode=ro` |
+| vault | 15 min | metadados do `zvault`, nunca valores |
 | notificações | 1 min | leitura de `notifications.db` (cópia) |
 
 Todos são **pull**. O push existe só para deploy e agente, via `POST /api/jobs` e `POST /api/projects/:slug/events`.

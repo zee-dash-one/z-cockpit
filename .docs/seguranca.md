@@ -73,6 +73,16 @@ Regras:
 - `quick_check` tem janela (semanal/mensal) e teto de tamanho; banco grande fica "não verificado" em vez de travar o coletor.
 - Falha de abertura é registrada como erro, nunca como saúde verde.
 
+## Cofre de segredos
+
+- Componente separado (`zvault`): processo, banco e chave próprios. Nunca usa `ANIMA_KEYS_SECRET` nem o `vault.db` da Anima.
+- O cockpit guarda **só metadados** (`secrets`, `secret_access`); nenhum valor cifrado no banco do cockpit.
+- O broker fala por socket UNIX (`/run/z-vault/broker.sock`) com `consumer_token` derivado; escrita e rotação são da CLI com `admin_token`.
+- Sem `ZVAULT_SECRET`, o cofre falha fechado e a tela mostra "trancado" — nunca verde.
+- `dev` e `homol` podem ser revelados na tela, com confirmação; `prod` só por CLI/CUBU por padrão.
+- O valor revelado vai para a área de transferência com expiração e nunca entra no DOM, `localStorage` ou log.
+- Toda leitura, cópia, rotação e recusa grava auditoria sem o valor.
+
 ## O que não fazer
 
 - Expor `/cockpit/` pelo Tailscale Funnel (hoje o Funnel só publica `/cubu/app/`).
@@ -80,3 +90,5 @@ Regras:
 - Deixar a UI montar `payload` de job.
 - Guardar senha do 9router, Supabase ou Convex no banco.
 - Abrir banco de projeto em `mode=rw` ou deixar o coletor escrever nele.
+- Guardar valor de segredo no banco do cockpit ou reutilizar `ANIMA_KEYS_SECRET`.
+- Revelar `prod` no navegador sem decisão explícita.

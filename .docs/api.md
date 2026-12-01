@@ -14,7 +14,9 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 | GET | `/api/jobs?state=requested` | fila de jobs |
 | GET | `/api/databases?slug=&engine=&scope=` | bancos registrados com a última coleta |
 | GET | `/api/databases/{id}` | histórico de `db_stats` e saúde |
-| GET | `/api/infra` | host, backups, certs, quotas, bancos, docker |
+| GET | `/api/secrets?slug=&env=` | metadados dos segredos, nunca valores |
+| GET | `/api/secrets/health` | ausentes, vencidos, cofre trancado |
+| GET | `/api/infra` | host, backups, certs, quotas, bancos, cofre, docker |
 | GET | `/api/knowledge` | índice de ADR, runbooks e `.docs/` |
 | GET | `/api/health` | estado do próprio cockpit |
 
@@ -84,10 +86,26 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 | POST | `/api/databases` | `slug`, `label`, `engine`, `scope`, `path`, `role`, `critical`, `budget_mb` |
 | PATCH | `/api/databases/{id}` | `label`, `critical`, `budget_mb`, `scope`, `notes` |
 | POST | `/api/databases/{id}/check` | roda a coleta agora |
+| POST | `/api/secrets/{id}/reveal` | `{ "confirm": true }`; devolve um valor, `no-store` |
+| POST | `/api/secrets/{id}/rotate` | cria `job` de rotação; nunca devolve o valor |
+| PATCH | `/api/secrets/{id}` | `required`, `rotate_days`, `sensitivity`, `notes` |
+| POST | `/api/secrets/sync` | puxa metadados do `zvault` |
 | POST | `/api/sync` | dispara coletores agora |
 | POST | `/api/events/{id}/resolve` | fecha incidente |
 
 `PATCH` é parcial: só os campos enviados mudam. Resposta 200 com o projeto atualizado.
+
+### Reveal
+
+```json
+POST /api/secrets/12/reveal
+{ "confirm": true }
+
+200 {"value": "sk_live_...", "expires_in": 30, "env": "homol"}
+403 {"error": "prod_requires_terminal", "detail": "Use: zvault get devotio prod STRIPE_SECRET_KEY"}
+```
+
+O valor vai direto para a área de transferência com expiração; nunca entra no DOM, no `localStorage` ou em log. `prod` responde 403 por padrão.
 
 ## Escrita (produtor)
 

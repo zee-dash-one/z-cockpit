@@ -10,7 +10,9 @@
 | 4 | [api.md](api.md) | endpoints, payloads e erros |
 | 5 | [seguranca.md](seguranca.md) | acesso interno, CSRF, token de produtor, allowlist |
 | 6 | [bancos.md](bancos.md) | bancos por projeto: o que medir, saúde, abertura segura, inventário |
-| 7 | [plano.md](plano.md) | cronograma de 10 dias, fora de escopo, modos de falha |
+| 7 | [cofre.md](cofre.md) | cofre de segredos por projeto e ambiente, componente `zvault` |
+| 8 | [componentes.md](componentes.md) | modularização, contrato de componente, o que extrair |
+| 9 | [plano.md](plano.md) | cronograma, fora de escopo, modos de falha |
 
 ## Estado
 

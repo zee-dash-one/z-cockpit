@@ -10,6 +10,7 @@
 - [ ] [04 — Infra e Conhecimento](04-infra-conhecimento.md)
 - [ ] [05 — Publicação: nginx, systemd e portal](05-publicacao.md)
 - [ ] [06 — Bancos SQLite por projeto](06-bancos-sqlite.md)
+- [ ] [07 — Cofre de segredos por projeto](07-cofre.md)
 
 ## Como operar
 

@@ -6,6 +6,8 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 
 Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescimento, fragmentação, WAL, integridade e backup — sempre em modo somente leitura.
 
+E inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`), num componente separado (`zvault`), sem dividir chave nem banco com o cofre de login do CUBU.
+
 > **Estado:** desenho aprovado em 01/12/2026. Documentação e schema prontos; código ainda não iniciado.
 > Ordem de execução em [.docs/plano.md](.docs/plano.md).
 
@@ -21,6 +23,7 @@ Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescim
 | Backend | Python/FastAPI em `127.0.0.1:9090` (porta verificada livre) |
 | Estático | Build da SPA servido pelo próprio backend (`web/dist`) |
 | Bancos | Registro curado por projeto; abertura read-only, nunca escrita |
+| Cofre | Componente `zvault` separado; cockpit guarda só metadados |
 
 ## Princípios
 
@@ -49,6 +52,8 @@ Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescim
 | [.docs/api.md](.docs/api.md) | endpoints e payloads |
 | [.docs/seguranca.md](.docs/seguranca.md) | acesso, token de produtor, allowlist |
 | [.docs/bancos.md](.docs/bancos.md) | bancos por projeto: métricas, saúde, abertura segura |
+| [.docs/cofre.md](.docs/cofre.md) | cofre por projeto/ambiente e o componente `zvault` |
+| [.docs/componentes.md](.docs/componentes.md) | modularização, contrato de componente, extração |
 | [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
 | [db/schema.sql](db/schema.sql) | DDL SQLite |
 

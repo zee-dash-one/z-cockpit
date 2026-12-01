@@ -216,3 +216,43 @@ CREATE TABLE IF NOT EXISTS decisions (
     decided_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_decisions_path ON decisions(path);
+
+-- ---------------------------------------------------------------- cofre
+
+-- Espelho de metadados do zvault. Nunca guarda valor.
+CREATE TABLE IF NOT EXISTS secrets (
+    id              INTEGER PRIMARY KEY,
+    project_id      INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    env             TEXT    NOT NULL,                -- dev|homol|prod
+    key             TEXT    NOT NULL,                -- STRIPE_SECRET_KEY
+    provider        TEXT    NOT NULL DEFAULT 'zvault',
+    ref             TEXT,                            -- z-vault://devotio/prod/STRIPE_SECRET_KEY
+    sensitivity     TEXT    NOT NULL DEFAULT 'secret',
+    required        INTEGER NOT NULL DEFAULT 1,
+    rotate_days     INTEGER,
+    last_rotated_at TEXT,
+    last_seen_at    TEXT,
+    present         INTEGER,                         -- 1|0|NULL (desconhecido)
+    notes           TEXT,
+    created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (project_id, env, key),
+    CHECK (env IN ('dev', 'homol', 'prod')),
+    CHECK (provider IN ('zvault', 'bitwarden', 'envfile', 'manual')),
+    CHECK (sensitivity IN ('secret', 'config', 'public')),
+    CHECK (required IN (0, 1)),
+    CHECK (present IS NULL OR present IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_secrets_project_env ON secrets(project_id, env);
+
+CREATE TABLE IF NOT EXISTS secret_access (
+    id        INTEGER PRIMARY KEY,
+    secret_id INTEGER NOT NULL REFERENCES secrets(id) ON DELETE CASCADE,
+    ts        TEXT    NOT NULL DEFAULT (datetime('now')),
+    actor     TEXT    NOT NULL,
+    action    TEXT    NOT NULL,                      -- reveal|copy|rotate_request|check|create|delete
+    result    TEXT    NOT NULL,                      -- ok|denied|error
+    CHECK (action IN ('reveal', 'copy', 'rotate_request', 'check', 'create', 'delete')),
+    CHECK (result IN ('ok', 'denied', 'error'))
+);
+CREATE INDEX IF NOT EXISTS idx_secret_access_secret_ts ON secret_access(secret_id, ts);
