@@ -37,6 +37,24 @@ STATUS_PREFIX_CHARS = 60
 # devotio: pendências antigas abandonadas ou ignoradas; só decisões novas entram.
 EXCLUDED_PROJECTS = {"devotio": "pendências antigas ignoradas pelo Hil; só decisões novas entram"}
 
+# Status confirmados pelo Hil (01/12/2026) para arquivos sem linha de status.
+# Chave: "projeto/.todo/arquivo". Valor: status final.
+CONFIRMED_STATUS = {
+    "z-cockpit/.todo/01-fundacao.md": "em_andamento",
+    "z-cockpit/.todo/02-coletores.md": "aberta",
+    "z-cockpit/.todo/03-agentes-aprovacoes.md": "aberta",
+    "z-cockpit/.todo/04-infra-conhecimento.md": "aberta",
+    "z-cockpit/.todo/05-publicacao.md": "em_andamento",
+    "z-cockpit/.todo/06-bancos-sqlite.md": "aberta",
+    "z-cockpit/.todo/07-cofre.md": "aberta",
+    "z-cockpit/.todo/08-cerebro-tarefas.md": "aberta",
+    "z-server-01/.todo/execucoes-web-skills.md": "feita",
+    "z-server-01/.todo/execucoes-workspace-hermes.md": "feita",
+}
+
+# Arquivos que não são tarefa e saem do .todo/ (decisão do Hil).
+NOT_A_TASK = {"z-server-01/.todo/34-policy-anterior.hujson"}
+
 NOT_TASK_NAMES = re.compile(r"^(readme|index)\b", re.I)
 GUIDE_NAMES = re.compile(r"leia|leia-me|00-", re.I)
 
@@ -104,6 +122,10 @@ def _parse_task(project: str, path: Path) -> TaskRecord:
     kind = _classify_file(name)
     rec = TaskRecord(project=project, file=str(path.relative_to(path.parents[1])), kind=kind)
     rec.source_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+    key = f"{project}/{rec.file}"
+    if key in NOT_A_TASK:
+        rec.flags.append("sai_do_todo")
+        return rec
     if kind == "nao_tarefa" and re.search(r"anterior|antig|obsolet", name, re.I):
         rec.flags.append("obsoleta_candidata")
     if kind != "tarefa":
@@ -134,6 +156,10 @@ def _parse_task(project: str, path: Path) -> TaskRecord:
         else:
             rec.status = "aberta"
 
+    if key in CONFIRMED_STATUS:
+        rec.status = CONFIRMED_STATUS[key]
+        rec.flags = [f for f in rec.flags if f not in ("sem_status", "status_indefinido")]
+        rec.flags.append("status_confirmado")
     if rec.status == "descartada":
         rec.flags.append("obsoleta_candidata")
     if rec.status == "feita":
