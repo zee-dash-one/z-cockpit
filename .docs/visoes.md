@@ -14,16 +14,18 @@ Cada projeto tem um **micro-dashboard por template** (SaaS, Game, Bot, Infra), n
 
 ## 1. Hoje
 
-A tela mais importante. Layout:
+A tela mais importante. Layout em duas faixas:
 
 ```
-[ Foco do dia: 1–3 itens ]
-[ Alertas críticos: backup, cert, quota, deploy, agente ]
-[ Agentes: rodando | falharam | aguardando aprovação ]
-[ Projetos parados há >14 dias ]
-[ Próximos marcos da semana ]
-[ Ações rápidas: repo | terminal | modelos de job (deploy, rodar agente…) ]
+[ Hoje ]
+[ Herói: círculo do projeto em foco (captura de fundo, estágio, operação,
+  movimento, idade) com a próxima ação | menu dos 3 projetos ativos com detalhes ]
+[ Atenções e prioridades (alertas, bloqueios, prazos) | Agentes e contagens de projetos ]
 ```
+
+O herói tem um espaço reservado para a imagem de fundo de destaque. Sem captura, o círculo usa identidade tipográfica neutra — nunca uma imagem inventada. Selecionar um projeto no menu troca o foco, sem ativar, executar ou mudar prioridade.
+
+Aprovações, projetos parados e ações rápidas entram pela lista de atenções e pelo painel de agentes; não são um bloco novo da tela.
 
 Ações rápidas que executam algo (deploy, rodar agente, backup) **não executam**: criam um `job` a partir de um **modelo fixo definido no servidor**. A UI envia só o id do modelo, nunca conteúdo, e o job entra na fila de aprovação como qualquer outro.
 

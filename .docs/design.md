@@ -42,6 +42,25 @@ Cada seção tem uma cor de apoio, só para distinguir a estrutura. A cor não c
 | azul | `--blue` | infra, certificados, pulso |
 | rosa | `--rose` | capacidade, falhas, quotas |
 
+## Tela Hoje
+
+Duas faixas abaixo do título.
+
+**Herói.** O foco do projeto à esquerda e o menu dos três ativos à direita, sobre um espaço reservado para a imagem de fundo de destaque.
+
+- Círculo com a captura do projeto como fundo; sem captura, iniciais e "captura do projeto".
+- Ao lado: projeto, estágio, operação, movimento, idade dos dados e a próxima ação.
+- Menu: três linhas com posição, nome, estágio e dois pontos de estado; link para o Portfólio.
+- O fundo de destaque é uma moldura vazia por enquanto; recebe a imagem quando existir, sem cobrir o texto.
+
+**Faixa de baixo.** Atenções à esquerda; agentes e contagens à direita.
+
+- Atenções: alertas e prioridades, com gravidade, motivo, projeto e hora em cada linha.
+- Agentes: execuções de hoje, aprovações pendentes e falhas recentes.
+- Projetos: ativos contra o limite de três, geladeira, arquivados e total.
+
+Nada aqui é preenchido enquanto não houver coleta; os blocos dizem "sem dados" e os números ficam em travessão.
+
 ## Regras desta fase
 
 - **Sem imagens.** Nem captura de projeto, nem fundo, nem textura.
