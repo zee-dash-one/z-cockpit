@@ -12,7 +12,9 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 | GET | `/api/projects/{slug}` | detalhe, links, histórico e RAG |
 | GET | `/api/agents?range=7d` | execuções e KPIs por agente/modelo |
 | GET | `/api/jobs?state=requested` | fila de jobs |
-| GET | `/api/infra` | host, backups, certs, quotas, docker |
+| GET | `/api/databases?slug=&engine=&scope=` | bancos registrados com a última coleta |
+| GET | `/api/databases/{id}` | histórico de `db_stats` e saúde |
+| GET | `/api/infra` | host, backups, certs, quotas, bancos, docker |
 | GET | `/api/knowledge` | índice de ADR, runbooks e `.docs/` |
 | GET | `/api/health` | estado do próprio cockpit |
 
@@ -62,6 +64,9 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
       "rag": { "level": "amarelo", "operation": "verde", "momentum": "amarelo", "reason": "momentum: sem commit há 6d" },
       "last_commit": "2026-11-25T18:00:00Z",
       "last_deploy": "2026-11-24T10:00:00Z",
+      "databases": [
+        { "id": 7, "label": "devotio", "engine": "sqlite", "scope": "local", "health": "amarelo", "size_bytes": 8986624, "growth_24h": 0 }
+      ],
       "links": { "repo": "git@github.com:hilderney/devotio.git", "deploy": "https://..." }
     }
   ]
@@ -76,6 +81,9 @@ Tudo JSON. Leitura é `GET`. Escrita exige header `X-Cockpit: 1` (ver [seguranca
 | POST | `/api/projects/{slug}/events` | `kind`, `severity`, `body` |
 | POST | `/api/jobs/{id}/approve` | `{ "confirm": true }` |
 | POST | `/api/jobs/{id}/reject` | `{ "reason": "..." }` |
+| POST | `/api/databases` | `slug`, `label`, `engine`, `scope`, `path`, `role`, `critical`, `budget_mb` |
+| PATCH | `/api/databases/{id}` | `label`, `critical`, `budget_mb`, `scope`, `notes` |
+| POST | `/api/databases/{id}/check` | roda a coleta agora |
 | POST | `/api/sync` | dispara coletores agora |
 | POST | `/api/events/{id}/resolve` | fecha incidente |
 

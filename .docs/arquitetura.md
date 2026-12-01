@@ -85,9 +85,12 @@ Regras:
 | adr | 1 h | `docs/adr/*.md` e `.docs/` |
 | quotas | 1 h | `agent-control.sh status`, `rate-limiter.sh status` |
 | backups | 1 h | mtime de `/home/melchior/backups` |
+| sqlite | 15 min (stats) / 1 dia (quick_check) | registro `databases`, abertura `mode=ro` |
 | notificações | 1 min | leitura de `notifications.db` (cópia) |
 
 Todos são **pull**. O push existe só para deploy e agente, via `POST /api/jobs` e `POST /api/projects/:slug/events`.
+
+O coletor de banco só lê: abre cada `databases.path` com `mode=ro` e `query_only`, mede tamanho/páginas/WAL e roda `quick_check` na janela definida. Nunca escreve, nunca faz `VACUUM`, nunca abre `mode=rw`. Regras completas em [bancos.md](bancos.md).
 
 ## Integração com o portal
 

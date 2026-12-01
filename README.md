@@ -4,6 +4,8 @@ Cockpit pessoal de portfólio e operações do homelab. Cinco visões sobre uma 
 
 O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostrar o próximo passo certo.
 
+Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescimento, fragmentação, WAL, integridade e backup — sempre em modo somente leitura.
+
 > **Estado:** desenho aprovado em 01/12/2026. Documentação e schema prontos; código ainda não iniciado.
 > Ordem de execução em [.docs/plano.md](.docs/plano.md).
 
@@ -18,6 +20,7 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 | Dados | SQLite em `/opt/data/z-cockpit/cockpit.db` (WAL) |
 | Backend | Python/FastAPI em `127.0.0.1:9090` (porta verificada livre) |
 | Estático | Build da SPA servido pelo próprio backend (`web/dist`) |
+| Bancos | Registro curado por projeto; abertura read-only, nunca escrita |
 
 ## Princípios
 
@@ -45,6 +48,7 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 | [.docs/modelo-dados.md](.docs/modelo-dados.md) | tabelas, derivação e retenção |
 | [.docs/api.md](.docs/api.md) | endpoints e payloads |
 | [.docs/seguranca.md](.docs/seguranca.md) | acesso, token de produtor, allowlist |
+| [.docs/bancos.md](.docs/bancos.md) | bancos por projeto: métricas, saúde, abertura segura |
 | [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
 | [db/schema.sql](db/schema.sql) | DDL SQLite |
 

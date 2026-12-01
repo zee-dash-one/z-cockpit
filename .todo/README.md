@@ -9,6 +9,7 @@
 - [ ] [03 — Agentes e aprovações](03-agentes-aprovacoes.md)
 - [ ] [04 — Infra e Conhecimento](04-infra-conhecimento.md)
 - [ ] [05 — Publicação: nginx, systemd e portal](05-publicacao.md)
+- [ ] [06 — Bancos SQLite por projeto](06-bancos-sqlite.md)
 
 ## Como operar
 

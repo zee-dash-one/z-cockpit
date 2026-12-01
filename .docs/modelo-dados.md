@@ -36,6 +36,17 @@ Campos importantes de `projects`:
 
 `agent_runs.quota_before`/`quota_after` medem **consumo de free tier**, não dinheiro. Custo em R$ fica fora do escopo.
 
+## Bancos de dados
+
+| Tabela | Papel |
+| --- | --- |
+| `databases` | registro curado: projeto, motor, escopo, caminho, criticidade, orçamento |
+| `db_stats` | observação append-only por coleta |
+
+`databases.engine` aceita `sqlite`, `d1`, `convex`, `supabase`, `postgres`, `outro`. Só `sqlite` tem arquivo e, portanto, `db_stats`. `scope` separa `production` de `local`/`dev` — a cópia local nunca representa a produção.
+
+`db_stats` guarda: tamanho (db + wal + shm), páginas, páginas livres, modo journal, hash do schema, `user_version`, última escrita, resultado do `quick_check` e tempo de abertura. Detalhes em [bancos.md](bancos.md).
+
 ## Ações e histórico
 
 | Tabela | Conteúdo |
@@ -60,7 +71,9 @@ Não guarda o texto. O arquivo versionado no repositório é a fonte.
 | `last_commit` | linha mais recente do coletor git |
 | `uptime` | proporção de `checks.ok` na janela (24h/7d) |
 | `tls_days_left` | `certs` mais recente por host |
-| `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota |
+| `rag.operation` | pior sinal entre deploy, uptime, backup, cert, quota, banco |
+| `db.health` | pior sinal entre os bancos `sqlite` do projeto (ver [bancos.md](bancos.md)) |
+| `db.growth_24h` | `size_bytes` atual menos o de 24h atrás |
 | `rag.momentum` | pior entre commit e próxima ação |
 | `rag.level` | pior entre os dois eixos |
 | `load` | ativos + aprovações + incidentes abertos + ativos sem próxima ação |
@@ -72,6 +85,7 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | Dado | Retenção |
 | --- | --- |
 | `checks` | 30 dias (agregação diária depois) |
+| `db_stats` | 30 dias detalhado; 1 ano com uma amostra por dia |
 | `agent_runs` | 90 dias |
 | `events` | permanente |
 | `deploys`, `backups`, `quotas` | 1 ano |

@@ -65,9 +65,18 @@ Regras:
 - `jobs` guarda `requested_by`, `approved_by`, `approved_at`.
 - Retenção de `jobs` e `agent_runs`: 90 dias.
 
+## Bancos de outros projetos
+
+- Abertura **somente leitura**: `file:...?mode=ro` + `PRAGMA query_only=ON`.
+- Caminho precisa estar no registro `databases`; nada de abrir caminho vindo da requisição.
+- Nunca `VACUUM`, nunca `integrity_check` rotineiro, nunca escrita.
+- `quick_check` tem janela (semanal/mensal) e teto de tamanho; banco grande fica "não verificado" em vez de travar o coletor.
+- Falha de abertura é registrada como erro, nunca como saúde verde.
+
 ## O que não fazer
 
 - Expor `/cockpit/` pelo Tailscale Funnel (hoje o Funnel só publica `/cubu/app/`).
 - Dar ao cockpit acesso a `docker.sock` no processo HTTP.
 - Deixar a UI montar `payload` de job.
 - Guardar senha do 9router, Supabase ou Convex no banco.
+- Abrir banco de projeto em `mode=rw` ou deixar o coletor escrever nele.

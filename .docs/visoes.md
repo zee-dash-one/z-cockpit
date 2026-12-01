@@ -38,13 +38,14 @@ Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o
 | deploy | último ok | >7 dias sem deploy | último falhou |
 | uptime prod | 100% | 1 falha | 3 falhas seguidas |
 | backup | <3 dias | 3–7 dias | >7 dias |
+| banco de dados | `quick_check` ok, <80% do orçamento | 80–100%, WAL alto, fragmentação | corrompido, sem backup, não abre |
 | certificado | >14 dias | 7–14 dias | <7 dias |
 | quota | <70% | 70–90% | >90% |
 | commit | <7 dias | 7–14 dias | >14 dias |
 | próxima ação | definida | — | vazia com momentum vermelho |
 
 ```
-Operação = pior(deploy, uptime, backup, cert, quota)
+Operação = pior(deploy, uptime, backup, cert, quota, banco)
 Momentum = pior(commit, próxima ação)
 RAG      = pior(Operação, Momentum) + motivo (qual eixo puxou)
 ```
@@ -72,6 +73,7 @@ Tabela filtrável, uma linha por projeto.
 | Último commit/deploy | data |
 | Repo / Deploy / Runbook | links |
 | Quota/custo | % do free tier, custo mensal |
+| Bancos | 3 SQLite (2,4GB), 1 corrompido |
 | Risco atual | "Supabase perto do limite" |
 | Revisão | data da próxima revisão |
 
@@ -101,6 +103,7 @@ O valor está em **"o que precisa da sua aprovação"**, não em logs. Ação de
 ## 4. Infra & Quotas
 
 - Homelab: CPU/RAM/disco, uptime, containers parados (consome o `zlab-dashboard`)
+- Bancos: tamanho, crescimento, fragmentação, WAL, integridade e backup por projeto
 - Backups: idade do último backup por serviço
 - Certificados/TLS e DNS
 - Free tiers: Cloudflare, Supabase, Convex, Firebase — uso, limite, renovação
@@ -125,6 +128,7 @@ Não construir wiki. O índice lê o que já está versionado.
 - saúde RAG por projeto
 - agentes: sucesso / falha / fila de aprovação
 - quotas de free tier >80%
+- bancos corrompidos ou sem backup
 - backups >7 dias
 - certificados <14 dias
 - deploys falhando

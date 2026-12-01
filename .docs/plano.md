@@ -7,7 +7,7 @@
 | 1–2 | `schema.sql`, `db.py`, `/api/today`, `/api/projects`, `PATCH`; shell da SPA + Hoje + Portfólio | editar próxima ação na tela e ver refletido no `GET` |
 | 3–4 | coletores git, http, tls, todo; cálculo de RAG; selo `stale` | projeto com 3 falhas seguidas fica vermelho; coletor parado aparece como atrasado |
 | 5–6 | `jobs`, runner, token de produtor, wrapper do `agent-fallback.sh`; visão Agentes + aprovações | aprovar job na tela executa uma vez, com log e `event` |
-| 7–8 | Infra (consome `zlab-dashboard`, quotas, backups, certs) + Conhecimento (índice) | idade de backup e validade de cert corretas |
+| 7–8 | Infra (consome `zlab-dashboard`, quotas, backups, certs, bancos) + Conhecimento (índice) | idade de backup, validade de cert e saúde dos bancos corretas |
 | 9–10 | nginx `/cockpit/`, systemd, card no portal, backup diário do DB, smoke test | acesso por LAN e Tailscale; API fora ainda mostra último snapshot |
 
 ## Ordem de implementação
@@ -57,5 +57,6 @@
 - [ ] Editar próxima ação persiste e aparece no Hoje
 - [ ] Aprovar job executa com log e evento
 - [ ] Infra mostra backup, cert e quota
+- [ ] Bancos: tamanho, crescimento, integridade e backup por projeto
 - [ ] Acesso por LAN e Tailscale, sem porta nova em `0.0.0.0`
 - [ ] Backup do banco rodando há 7 dias

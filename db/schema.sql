@@ -103,6 +103,55 @@ CREATE TABLE IF NOT EXISTS quotas (
 );
 CREATE INDEX IF NOT EXISTS idx_quotas_provider_ts ON quotas(provider, ts);
 
+-- ---------------------------------------------------------- bancos de dados
+
+CREATE TABLE IF NOT EXISTS databases (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER REFERENCES projects(id) ON DELETE CASCADE,
+    label      TEXT    NOT NULL,
+    engine     TEXT    NOT NULL DEFAULT 'sqlite', -- sqlite|d1|convex|supabase|postgres|outro
+    scope      TEXT    NOT NULL DEFAULT 'local',  -- production|staging|local|dev|test
+    path       TEXT,                              -- só para sqlite; caminho absoluto
+    role       TEXT,                              -- app|queue|cache|analytics|auth
+    critical   INTEGER NOT NULL DEFAULT 0,
+    budget_mb  INTEGER,                           -- orçamento de tamanho
+    notes      TEXT,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (engine IN ('sqlite', 'd1', 'convex', 'supabase', 'postgres', 'outro')),
+    CHECK (scope  IN ('production', 'staging', 'local', 'dev', 'test')),
+    CHECK (critical IN (0, 1)),
+    CHECK (engine <> 'sqlite' OR path IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_databases_path
+    ON databases(path) WHERE path IS NOT NULL;
+
+CREATE TABLE IF NOT EXISTS db_stats (
+    id              INTEGER PRIMARY KEY,
+    database_id     INTEGER NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+    ts              TEXT    NOT NULL,
+    ok              INTEGER NOT NULL DEFAULT 1,
+    error           TEXT,
+    size_bytes      INTEGER,
+    wal_bytes       INTEGER,
+    shm_bytes       INTEGER,
+    page_size       INTEGER,
+    page_count      INTEGER,
+    freelist_count  INTEGER,
+    journal_mode    TEXT,
+    user_version    INTEGER,
+    table_count     INTEGER,
+    schema_hash     TEXT,
+    last_write_at   TEXT,
+    quick_check_ok  INTEGER,
+    quick_check_ms  INTEGER,
+    quick_check_msg TEXT,
+    open_ms         INTEGER,
+    CHECK (ok IN (0, 1)),
+    CHECK (quick_check_ok IS NULL OR quick_check_ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_db_stats_db_ts ON db_stats(database_id, ts);
+
 CREATE TABLE IF NOT EXISTS agent_runs (
     id            INTEGER PRIMARY KEY,
     project_id    INTEGER REFERENCES projects(id) ON DELETE SET NULL,
