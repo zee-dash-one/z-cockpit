@@ -1,15 +1,21 @@
-/* Tokens herdados do portal do homelab (/opt/zlab/nginx/index.html). Só tema escuro. */
+/* Tokens da especificação visual (Telas Z-cockpit). Paleta do portal: PENDENTE (ver PRD). */
 :root {
-  --bg: #10131b;
-  --panel: #191e2a;
-  --line: #2b3343;
-  --text: #eff2f8;
-  --muted: #a0acc1;
-  --accent: #b8a3ff;
-  --green: #77dfb0;
-  --amber: #f3ce84;
-  --red: #ff7b8a;
-  --radius: 10px;
+  --bg: #101219;
+  --surface: #1c1f2a;
+  --surface-2: #161923;
+  --geometry: #77738f;
+  --focus: #b7aedc;
+  --focus-soft: rgba(183, 174, 220, 0.16);
+  --ok: #83aa95;
+  --warn: #c0a16e;
+  --fail: #c98285;
+  --unknown: #777b8b;
+  --text: #e6e4ef;
+  --muted: #9a97ad;
+  --line: rgba(183, 174, 220, 0.14);
+  --radius: 14px;
+  --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   color-scheme: dark;
 }
 
@@ -19,7 +25,7 @@ html, body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 15px/1.5 var(--sans);
 }
 
 body { min-height: 100vh; }
@@ -27,14 +33,25 @@ body { min-height: 100vh; }
 button, input, select {
   font: inherit;
   color: var(--text);
-  background: var(--panel);
+  background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 10px;
+  border-radius: 10px;
+  padding: 7px 11px;
 }
 
-button { cursor: pointer; }
-button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
-input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { cursor: pointer; transition: border-color 160ms ease, color 160ms ease; }
+button:hover { border-color: rgba(183, 174, 220, 0.4); }
+button[aria-pressed='true'], button[aria-current='page'] { border-color: var(--focus); color: var(--focus); }
+input:focus, select:focus, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 
-a { color: var(--accent); }
+a { color: var(--focus); }
+
+.mono { font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.02em; }
+.muted { color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
