@@ -505,6 +505,27 @@ Notas:
 
 ---
 
+### 7.1 Prioridade de conteúdo (decidida pelo Hil, 01/12/2026)
+
+Ordem de importância no painel de projetos e agentes. Responde a duas perguntas: "o que faço agora?" e "algum agente precisa de mim?".
+
+| # | Conteúdo | Por quê | Dado disponível |
+| --- | --- | --- | --- |
+| 1 | Próxima ação por projeto e atenções do dia | núcleo do painel | sim (API) |
+| 2 | Aprovações pendentes dos agentes, com inspeção | único ponto em que o Hil age sobre um agente; se ficar escondido, o agente trava sem aviso | não (tarefa 03) |
+| 3 | Cota de cada agente: usado, limite, resta, renova | sem isso, o agente para por limite sem aviso prévio | não (coleta de agentes) |
+| 4 | Execuções, erros e logs dos agentes | responde o que rodou, o que falhou e por quê | não (coleta de agentes) |
+| 5 | Idade dos dados em cada painel ("há 3 min" ou "sem coleta") | impede confiar em verde antigo | parcial (idade da API) |
+| 6 | Limite de três ativos e geladeira, com escolha explícita | mantém o foco | sim (API); escolha na tela pendente |
+
+**Pode esperar:** detalhe de bancos e tarefas dentro do Portfólio, bloco de Conhecimento, infraestrutura além do host, e cofre (fase 2).
+
+**Faltam no protótipo e entram quando possível:**
+- filtro ou busca no Portfólio, quando a lista crescer;
+- data da próxima revisão de cada projeto (já existe na API), para não esquecer um projeto parado.
+
+**Ordem de implementação:** 1 e 6 primeiro (dados já existem). Depois 2 e 4, quando a fila de aprovações e a coleta de agentes existirem. 3 junto com a coleta de cota. 5 em todos os painéis, desde o início.
+
 ## 8. Estados e feedback
 
 **VERIFICADO** (spec 6 e 8). Os estados de saúde da spec: saudável, degradado, falha, desconhecido, não aplicável. Atualidade é um eixo transversal.
