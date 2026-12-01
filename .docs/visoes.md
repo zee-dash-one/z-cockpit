@@ -110,6 +110,8 @@ KPIs:
 
 O valor está em **"o que precisa da sua aprovação"**, não em logs. Ação destrutiva nunca é botão direto. Só o `melchior` aprova; MALICE e SIX veem o painel em modo leitura (ver [seguranca.md](seguranca.md)).
 
+**Layout:** um cartão por agente, em lista ou em grade. À esquerda, imagem, nome, apelido e o `/usage` (usado, limite, resta, renova, mensalidade). No canto direito, os três números principais (estado, pendências, falhas) e quatro menus resumidos: execuções, aprovações pendentes, erros e logs, histórico.
+
 ## 4. Infra & Quotas
 
 - Homelab: CPU/RAM/disco, uptime, containers parados (consome o `zlab-dashboard`)

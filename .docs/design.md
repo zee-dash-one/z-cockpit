@@ -69,6 +69,18 @@ Nada aqui é preenchido enquanto não houver coleta; os blocos dizem "sem dados"
 
 Selecionar uma linha só destaca a linha e alimenta o painel de detalhe; nada é executado. Em telas estreitas as linhas viram duas faixas, com rótulo ao lado de cada valor.
 
+## Tela Agentes de IA
+
+Um cartão por agente, com alternância entre **lista** e **cartões** no topo da página (a escolha fica salva no navegador).
+
+- **Esquerda:** imagem do agente (moldura tracejada enquanto não houver), nome, apelido e a linha `/usage` com usado, limite, resta, renova e mensalidade. Abaixo, modelo, janela de cota e última execução.
+- **Direita:** os três números principais — estado, pendências e falhas — e quatro menus resumidos: execuções, aprovações pendentes, erros e logs, histórico. Cada linha traz só a contagem; a lista completa abre quando houver dados.
+- **Lista:** um agente por faixa, com a coluna direita separada por uma linha vertical.
+- **Cartões:** grade de duas colunas em telas largas; a coluna direita desce para baixo do agente com uma linha horizontal.
+- Em telas estreitas o cartão empilha e os quatro menus ficam em duas colunas.
+
+Nada é executado a partir desta tela: os menus são atalhos de leitura. Aprovar continua sendo ato do `melchior`, com inspeção antes.
+
 ## Regras desta fase
 
 - **Sem imagens.** Nem captura de projeto, nem fundo, nem textura.
