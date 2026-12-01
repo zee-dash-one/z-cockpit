@@ -67,6 +67,8 @@ Um número só, exibido no topo. Serve para você perceber que assumiu contexto 
 
 ## 2. Portfólio
 
+**Layout:** detalhe do projeto escolhido à esquerda (nome, remote, caminho, tamanho, saúde, próxima ação); bancos e tarefas à direita; abaixo, a lista de todos os projetos com resumo e um menu de ações por linha.
+
 Tabela filtrável, uma linha por projeto.
 
 | Campo | Exemplo |

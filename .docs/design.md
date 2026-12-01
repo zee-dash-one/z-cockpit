@@ -61,6 +61,14 @@ Duas faixas abaixo do título.
 
 Nada aqui é preenchido enquanto não houver coleta; os blocos dizem "sem dados" e os números ficam em travessão.
 
+## Tela Portfólio
+
+**Detalhe do projeto escolhido.** À esquerda, nome, estágio, ativo, remote, caminho, tamanho, última atividade, operação, movimento e próxima ação. À direita, dois painéis: bancos do projeto (mecanismo, tamanho, integridade e idade) e tarefas (título, dono, prazo e estado).
+
+**Lista de projetos.** Abaixo, uma linha por projeto com nome, estágio, ativo, saúde e próxima ação. O botão `⋯` à direita abre o menu da linha: abrir detalhes, ver bancos e ver tarefas; editar próxima ação e arquivar ficam desabilitados até existir escrita.
+
+Selecionar uma linha só destaca a linha e alimenta o painel de detalhe; nada é executado. Em telas estreitas as linhas viram duas faixas, com rótulo ao lado de cada valor.
+
 ## Regras desta fase
 
 - **Sem imagens.** Nem captura de projeto, nem fundo, nem textura.

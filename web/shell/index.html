@@ -205,6 +205,7 @@
     padding: 7px 9px; border: 0; border-radius: 6px;
     background: transparent; color: var(--muted);
     font: inherit; font-size: 13px; cursor: pointer;
+    white-space: nowrap;
   }
   .menu button:hover:not(:disabled) { background: rgb(255 255 255 / 4%); color: var(--text); }
   .menu button:disabled { cursor: default; opacity: .65; }
@@ -451,6 +452,106 @@
   .panel-link { margin-top: 2px; font-size: 12px; text-decoration: none; }
   .panel-link:hover { text-decoration: underline; }
 
+  /* ================= Portfólio ================= */
+  .pdetail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .detail-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  }
+  .detail-name {
+    margin: 0;
+    font-size: 22px; font-weight: 600; line-height: 1.2;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .detail-sub { margin: 2px 0 12px; font-size: 13px; color: var(--muted); }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin: 0 0 12px;
+  }
+  .fields > div { min-width: 0; }
+  .fields dt {
+    font-size: 10px; letter-spacing: .4px; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .fields dd {
+    margin: 0;
+    font-size: 13px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .detail-note { margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+
+  .side-stack { display: grid; gap: 12px; align-content: start; }
+
+  /* lista de projetos */
+  .projects { --tone: var(--cyan); }
+  .phead, .prow {
+    --pcols: 24px minmax(0, 1.4fr) 80px 54px 72px minmax(0, 1fr) 32px;
+    display: grid;
+    grid-template-columns: var(--pcols);
+    align-items: center;
+    gap: 10px;
+  }
+  .phead {
+    margin-top: 4px;
+    padding: 0 10px;
+    font-size: 10px; letter-spacing: .4px; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .plist { display: grid; gap: 6px; }
+  .prow {
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: rgb(0 0 0 / 10%);
+  }
+  .prow:hover { background: var(--panel-2); }
+  .prow.is-selected {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+    background: color-mix(in srgb, var(--accent) 6%, var(--panel-2));
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .pnum {
+    display: grid; place-items: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1px solid var(--line);
+    font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .pname {
+    min-width: 0;
+    padding: 0;
+    border: 0; background: transparent;
+    color: var(--text); font: inherit; font-size: 13px;
+    text-align: left; cursor: pointer;
+  }
+  .pname:hover { color: var(--accent); }
+  .pname small { display: block; font-size: 11px; color: var(--muted); }
+  .psum { display: contents; }
+  .pcell {
+    min-width: 0;
+    font-size: 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .plabel { display: none; }
+  .row-menu { justify-self: end; }
+  .paction {
+    display: grid; place-items: center;
+    width: 26px; height: 26px;
+    padding: 0;
+    border: 1px solid var(--line); border-radius: 6px;
+    background: transparent; color: var(--muted);
+    font: inherit; font-size: 15px; line-height: 1; cursor: pointer;
+  }
+  .paction:hover { background: var(--panel-2); color: var(--text); }
+  .paction:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
   .foot {
     margin-top: 18px; font-size: 11px; color: var(--muted);
     font-variant-numeric: tabular-nums;
@@ -469,6 +570,24 @@
   @media (max-width: 980px) {
     .hero { grid-template-columns: minmax(0, 1fr); }
     .am-link { padding-top: 8px; }
+
+    .pdetail { grid-template-columns: minmax(0, 1fr); }
+    .phead { display: none; }
+    .prow {
+      grid-template-columns: 24px minmax(0, 1fr) auto;
+      grid-template-areas: "num name action" "num sum action";
+      row-gap: 3px;
+      align-items: start;
+    }
+    .pnum { grid-area: num; }
+    .pname { grid-area: name; }
+    .row-menu { grid-area: action; align-self: center; }
+    .psum { grid-area: sum; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+    .pcell { overflow: visible; white-space: normal; font-size: 11px; color: var(--muted); }
+    .plabel {
+      display: inline; margin-right: 4px;
+      font-size: 9px; letter-spacing: .3px; text-transform: uppercase;
+    }
   }
 
   @media (max-width: 860px) {
@@ -713,30 +832,174 @@
       <section class="page" data-page="portfolio" aria-labelledby="h-portfolio" hidden>
         <div class="page-head">
           <h1 id="h-portfolio">Portfólio</h1>
-          <p>Todos os projetos, estágio, foco e próxima ação. A edição acontece na própria linha.</p>
+          <p>Todos os projetos, com o detalhe do escolhido acima e as ações de cada linha à direita.</p>
         </div>
-        <div class="grid">
-          <article class="block wide" style="--tone: var(--violet)">
-            <h2>Lista de projetos</h2>
-            <p>Projeto, estágio, ativo, dois eixos de saúde e próxima ação.</p>
-            <span class="tag">sem dados</span>
-          </article>
-          <article class="block" style="--tone: var(--cyan)">
-            <h2>Edição em linha</h2>
-            <p>Estágio, ativo e próxima ação mudam na hora, com validação e conflito visível.</p>
-            <span class="tag">sem dados</span>
-          </article>
-          <article class="block" style="--tone: var(--amber)">
-            <h2>Regra dos três</h2>
-            <p>Ativar um quarto projeto obriga a escolher qual sai; nada é substituído em silêncio.</p>
-            <span class="tag">— de 3</span>
-          </article>
-          <article class="block" style="--tone: var(--green)">
-            <h2>Referências</h2>
-            <p>Repositório, site, banco e cofre de cada projeto, como links estáveis.</p>
-            <span class="tag">sem dados</span>
-          </article>
+
+        <!-- detalhe do projeto escolhido; bancos e tarefas à direita -->
+        <div class="pdetail" id="detalhe">
+          <section class="panel" style="--tone: var(--violet)" aria-labelledby="detalhe-nome">
+            <div class="detail-head">
+              <div>
+                <p class="eyebrow">projeto selecionado</p>
+                <h2 class="detail-name" id="detalhe-nome">—</h2>
+                <p class="detail-sub">estágio — · ativo —</p>
+              </div>
+              <span class="chip">sem dados</span>
+            </div>
+
+            <dl class="fields">
+              <div><dt>remote</dt><dd>—</dd></div>
+              <div><dt>caminho</dt><dd>—</dd></div>
+              <div><dt>tamanho</dt><dd>—</dd></div>
+              <div><dt>última atividade</dt><dd>—</dd></div>
+              <div><dt>operação</dt><dd>—</dd></div>
+              <div><dt>movimento</dt><dd>—</dd></div>
+            </dl>
+
+            <div class="next">
+              <span class="next-label">próxima ação</span>
+              <p class="next-value">—</p>
+            </div>
+            <p class="detail-note">Repositório, site e cofre aparecem quando houver dados.</p>
+          </section>
+
+          <div class="side-stack">
+            <section class="panel" id="bancos-panel" style="--tone: var(--green)" aria-labelledby="bancos-titulo">
+              <div class="panel-head">
+                <h2 id="bancos-titulo">Bancos do projeto</h2>
+                <span class="am-count">— de —</span>
+              </div>
+              <p class="panel-sub">Mecanismo, tamanho, integridade e idade de cada leitura.</p>
+              <div class="empty">
+                <strong>Sem dados</strong>
+                <span>Cada banco mostra o mecanismo, o tamanho e a saúde da última coleta.</span>
+              </div>
+            </section>
+
+            <section class="panel" id="tarefas-panel" style="--tone: var(--blue)" aria-labelledby="tarefas-titulo">
+              <div class="panel-head">
+                <h2 id="tarefas-titulo">Tarefas</h2>
+                <span class="am-count">— abertas</span>
+              </div>
+              <p class="panel-sub">Tarefas do projeto, por prazo e dono.</p>
+              <div class="empty">
+                <strong>Sem dados</strong>
+                <span>Cada tarefa trará título, dono, prazo e estado.</span>
+              </div>
+            </section>
+          </div>
         </div>
+
+        <!-- lista de projetos, com ações por linha -->
+        <section class="panel projects" aria-labelledby="lista-titulo">
+          <div class="panel-head">
+            <h2 id="lista-titulo">Projetos</h2>
+            <span class="am-count">— projetos</span>
+          </div>
+          <p class="panel-sub">Resumo de cada projeto. O botão à direita abre as ações.</p>
+
+          <div class="phead" aria-hidden="true">
+            <span></span>
+            <span>projeto</span>
+            <span>estágio</span>
+            <span>ativo</span>
+            <span>saúde</span>
+            <span>próxima ação</span>
+            <span></span>
+          </div>
+
+          <div class="plist" role="list">
+            <div class="prow is-selected" role="listitem" data-project="1">
+              <span class="pnum">1</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 1">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 1" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="2">
+              <span class="pnum">2</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 2">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 2" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="3">
+              <span class="pnum">3</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 3">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 3" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="4">
+              <span class="pnum">4</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 4">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 4" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p class="foot">Casca visual. Nenhum coletor rodando; os projetos e contagens aparecem quando a API responder.</p>
       </section>
 
       <!-- ================= Agentes ================= -->
@@ -890,6 +1153,30 @@
 
     window.addEventListener('hashchange', function () { show(fromHash()); });
     show(fromHash());
+
+    /* ---------- portfólio: seleção e ações da linha ---------- */
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.prow'));
+
+    function selectRow(row) {
+      rows.forEach(function (r) { r.classList.toggle('is-selected', r === row); });
+    }
+
+    rows.forEach(function (row) {
+      row.addEventListener('click', function (e) {
+        if (e.target.closest('.menu-wrap')) return;
+        selectRow(row);
+      });
+    });
+
+    document.querySelectorAll('[data-row-action]').forEach(function (item) {
+      item.addEventListener('click', function () {
+        var row = item.closest('.prow');
+        if (row) selectRow(row);
+        var alvo = { detail: '#detalhe', banks: '#bancos-panel', tasks: '#tarefas-panel' }[item.dataset.rowAction];
+        var el = alvo ? document.querySelector(alvo) : null;
+        if (el) el.scrollIntoView({ block: 'nearest' });
+      });
+    });
 
     /* ---------- data, hora ---------- */
     var dataEl = document.getElementById('data');
