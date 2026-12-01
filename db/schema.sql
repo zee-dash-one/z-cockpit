@@ -281,3 +281,62 @@ CREATE TABLE IF NOT EXISTS ui_settings (
     value_json TEXT NOT NULL,
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ---------------------------------------------------------------- cérebro de tarefas
+
+-- Agentes que consultam e, com concessão, escrevem tarefas. Só o hash do token é guardado.
+CREATE TABLE IF NOT EXISTS agents (
+    id          INTEGER PRIMARY KEY,
+    slug        TEXT    NOT NULL UNIQUE,             -- ex.: claude-code, codex, hermes
+    name        TEXT    NOT NULL,
+    token_hash  TEXT    NOT NULL,                    -- sha256 do token; o token nunca entra no banco
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    revoked_at  TEXT                                 -- NULL = ativo
+);
+
+-- Concessão de escrita. project_id NULL = todos os projetos.
+-- Uma concessão ativa por agente e alcance (projeto ou todos).
+CREATE TABLE IF NOT EXISTS agent_grants (
+    id          INTEGER PRIMARY KEY,
+    agent_id    INTEGER NOT NULL REFERENCES agents(id),
+    project_id  INTEGER REFERENCES projects(id),     -- NULL = todos os projetos
+    granted_by  TEXT    NOT NULL,
+    granted_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+    revoked_at  TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_grant_active
+    ON agent_grants(agent_id, COALESCE(project_id, 0)) WHERE revoked_at IS NULL;
+
+-- Tarefa de um projeto. O código (ex.: '08') identifica a tarefa dentro do projeto.
+CREATE TABLE IF NOT EXISTS tasks (
+    id            INTEGER PRIMARY KEY,
+    project_id    INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    code          TEXT    NOT NULL,                  -- '01', '08', ...
+    title         TEXT    NOT NULL,
+    status        TEXT    NOT NULL DEFAULT 'aberta', -- proposta|aberta|em_andamento|feita|descartada
+    priority      TEXT,                              -- alta|media|baixa (NULL = não definida)
+    body          TEXT    NOT NULL DEFAULT '',       -- objetivo e checklist em markdown
+    depends_on    TEXT,                              -- JSON: lista de códigos do mesmo projeto
+    proposed_by   TEXT,                              -- agente que propôs (NULL = Hil)
+    origin        TEXT,                              -- import:<arquivo> ou manual
+    source_hash   TEXT,                              -- hash do arquivo de origem (importação)
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+    updated_at    TEXT    NOT NULL DEFAULT (datetime('now')),
+    completed_at  TEXT,
+    CHECK (status IN ('proposta', 'aberta', 'em_andamento', 'feita', 'descartada')),
+    CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
+    UNIQUE (project_id, code)
+);
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(project_id, status);
+
+-- Auditoria. Não usa cascata: o histórico continua mesmo se a tarefa for apagada.
+CREATE TABLE IF NOT EXISTS task_events (
+    id          INTEGER PRIMARY KEY,
+    task_id     INTEGER REFERENCES tasks(id) ON DELETE SET NULL,
+    task_ref    TEXT    NOT NULL,                    -- 'projeto#código', guardado mesmo sem a tarefa
+    actor       TEXT    NOT NULL,                    -- 'hil', slug do agente ou 'import'
+    action      TEXT    NOT NULL,                    -- create|propose|approve|update|complete|discard|delete|import
+    detail_json TEXT,
+    ts          TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_task_events_ref ON task_events(task_ref, ts);
