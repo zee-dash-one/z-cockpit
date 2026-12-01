@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>z-cockpit</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #0f1219;
+    --panel: #151a24;
+    --panel-2: #1a202c;
+    --line: #2a3242;
+    --text: #eef1f7;
+    --muted: #9daaba;
+    --accent: #b8a3ff;
+    --violet: #b8a3ff;
+    --cyan: #6fd3e0;
+    --amber: #e6b567;
+    --green: #7fd6a6;
+    --blue: #86aef2;
+    --rose: #e08fb0;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  a { color: var(--accent); }
+
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 10;
+    background: var(--panel-2); color: var(--text);
+    padding: 10px 14px; border: 1px solid var(--line); border-radius: 0 0 8px 0;
+  }
+  .skip:focus { left: 0; }
+
+  .app {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    grid-template-rows: 56px minmax(0, 1fr);
+    grid-template-areas: "top top" "rail stage";
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* ---------- topo ---------- */
+  .top {
+    grid-area: top;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 0 max(16px, env(safe-area-inset-left, 0px)) 0 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 16px; font-weight: 600; letter-spacing: .2px;
+  }
+  .brand .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px rgb(184 163 255 / 12%);
+  }
+  .top-meta {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 12px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip {
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 9px; font-size: 11px; letter-spacing: .3px;
+    text-transform: uppercase; color: var(--muted);
+    background: var(--panel-2);
+    white-space: nowrap;
+  }
+  .chip.warn { color: var(--amber); border-color: rgb(230 181 103 / 35%); }
+
+  /* ---------- menu ---------- */
+  .rail {
+    grid-area: rail;
+    display: flex; flex-direction: column; gap: 2px;
+    padding: 14px 10px;
+    border-right: 1px solid var(--line);
+    background: var(--panel);
+    overflow-y: auto;
+  }
+  .rail button {
+    display: block; width: 100%; text-align: left;
+    padding: 9px 11px; border: 1px solid transparent; border-radius: 7px;
+    background: transparent; color: var(--muted);
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .rail button:hover { background: var(--panel-2); color: var(--text); }
+  .rail button:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 1px;
+  }
+  .rail button[aria-current="page"] {
+    background: var(--panel-2); color: var(--text);
+    border-color: var(--line);
+    box-shadow: inset 2px 0 0 var(--accent);
+    font-weight: 600;
+  }
+  .rail-foot {
+    margin-top: auto; padding: 14px 11px 4px;
+    border-top: 1px solid var(--line);
+    display: grid; gap: 4px;
+    font-size: 11px; color: var(--muted);
+  }
+  .rail-foot b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---------- palco ---------- */
+  .stage {
+    grid-area: stage;
+    padding: 20px max(20px, env(safe-area-inset-right, 0px)) 32px 20px;
+    overflow-y: auto;
+    min-width: 0;
+  }
+  .stage:focus { outline: none; }
+
+  .page[hidden] { display: none; }
+  .page-head { margin-bottom: 16px; }
+  .page-head h1 {
+    margin: 0; font-size: 20px; font-weight: 600; letter-spacing: .2px;
+  }
+  .page-head p {
+    margin: 4px 0 0; font-size: 13px; color: var(--muted); max-width: 70ch;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .block {
+    --tone: var(--violet);
+    position: relative;
+    display: flex; flex-direction: column; gap: 6px;
+    min-height: 116px;
+    padding: 14px 14px 12px;
+    border: 1px solid var(--line);
+    border-left: 2px solid var(--tone);
+    border-radius: 9px;
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 2%), transparent 60%),
+      color-mix(in srgb, var(--tone) 7%, var(--panel));
+  }
+  .block h2 {
+    margin: 0; font-size: 13px; font-weight: 600;
+    letter-spacing: .4px; text-transform: uppercase;
+    color: var(--tone);
+  }
+  .block p { margin: 0; font-size: 13px; color: var(--muted); }
+  .block .tag {
+    align-self: flex-start; margin-top: auto; padding-top: 8px;
+    font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .block .tag::before { content: "· "; color: var(--tone); }
+
+  .block.wide { grid-column: span 2; }
+
+  /* núcleo de foco: geometria neutra, sem imagem */
+  .focus-ring {
+    width: 132px; height: 132px; margin: 6px auto 2px;
+    border: 1px dashed color-mix(in srgb, var(--violet) 55%, transparent);
+    border-radius: 50%;
+    display: grid; place-items: center;
+    text-align: center;
+    font-size: 11px; line-height: 1.35; color: var(--muted);
+    padding: 16px;
+  }
+
+  .foot {
+    margin-top: 18px; font-size: 11px; color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- telas estreitas ---------- */
+  @media (max-width: 760px) {
+    .app {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 52px auto minmax(0, 1fr);
+      grid-template-areas: "top" "rail" "stage";
+    }
+    .rail {
+      flex-direction: row; flex-wrap: wrap; gap: 6px;
+      padding: 8px 10px; border-right: 0; border-bottom: 1px solid var(--line);
+      overflow: visible;
+    }
+    .rail button {
+      width: auto; white-space: nowrap; padding: 7px 12px;
+      border-color: var(--line);
+    }
+    .rail button[aria-current="page"] { box-shadow: none; }
+    .rail-foot { display: none; }
+    .stage { padding: 16px 14px 28px; }
+    .block.wide { grid-column: span 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="dot" aria-hidden="true"></span> z-cockpit</div>
+    <div class="top-meta">
+      <span id="clock" aria-label="Horário local">--:--</span>
+      <span class="chip warn" title="Nenhum coletor rodando: a tela não tem dados reais">sem coleta</span>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Telas do cockpit">
+    <button type="button" data-page="hoje" aria-current="page">Hoje</button>
+    <button type="button" data-page="portfolio">Portfólio</button>
+    <button type="button" data-page="agentes">Agentes de IA</button>
+    <button type="button" data-page="infra">Infra &amp; Quotas</button>
+    <button type="button" data-page="conhecimento">Conhecimento</button>
+    <div class="rail-foot">
+      <span>projetos ativos <b>—</b> / 3</span>
+      <span>revisão mensal pendente</span>
+      <span>casca v0 · sem dados</span>
+    </div>
+  </nav>
+
+  <main id="conteudo" class="stage" tabindex="-1">
+
+    <!-- ================= Hoje ================= -->
+    <section class="page" data-page="hoje" aria-labelledby="h-hoje">
+      <div class="page-head">
+        <h1 id="h-hoje">Hoje</h1>
+        <p>Calcular, não curar: o que merece atenção agora e qual é o próximo passo de cada projeto ativo.</p>
+      </div>
+      <div class="grid">
+        <article class="block wide" style="--tone: var(--violet)">
+          <h2>Núcleo de foco</h2>
+          <div class="focus-ring">nome, estágio,<br>próxima ação</div>
+          <p>Projeto selecionado. A próxima ação é editável; o resto abre na inspeção.</p>
+          <span class="tag">sem dados</span>
+        </article>
+
+        <article class="block" style="--tone: var(--cyan)">
+          <h2>Projetos ativos</h2>
+          <p>Até três. Selecionar aqui troca o núcleo sem ativar nem executar nada.</p>
+          <span class="tag">sem dados</span>
+        </article>
+
+        <article class="block" style="--tone: var(--amber)">
+          <h2>Atenções do dia</h2>
+          <p>Alertas, bloqueios e prazos, ordenados por gravidade e motivo.</p>
+          <span class="tag">sem dados</span>
+        </article>
+
+        <article class="block" style="--tone: var(--green)">
+          <h2>Solicitações de agentes</h2>
+          <p>Pedidos aguardando decisão. Só aprova depois de inspecionar escopo e risco.</p>
+          <span class="tag">sem dados</span>
+        </article>
+
+        <article class="block" style="--tone: var(--blue)">
+          <h2>Pulso de infra</h2>
+          <p>Rede, backups, bancos, certificados e quotas — com a idade de cada leitura.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+
+        <article class="block" style="--tone: var(--rose)">
+          <h2>Capacidade</h2>
+          <p>Contagem de ativos contra o limite de três, geladeira e revisão mensal.</p>
+          <span class="tag">contagem — / 3</span>
+        </article>
+      </div>
+      <p class="foot">Casca visual. Nenhum coletor rodando; nenhum número foi inventado.</p>
+    </section>
+
+    <!-- ================= Portfólio ================= -->
+    <section class="page" data-page="portfolio" aria-labelledby="h-portfolio" hidden>
+      <div class="page-head">
+        <h1 id="h-portfolio">Portfólio</h1>
+        <p>Todos os projetos, estágio, foco e próxima ação. A edição acontece na própria linha.</p>
+      </div>
+      <div class="grid">
+        <article class="block wide" style="--tone: var(--violet)">
+          <h2>Lista de projetos</h2>
+          <p>Projeto, estágio, ativo, dois eixos de saúde e próxima ação.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--cyan)">
+          <h2>Edição em linha</h2>
+          <p>Estágio, ativo e próxima ação mudam na hora, com validação e conflito visível.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--amber)">
+          <h2>Regra dos três</h2>
+          <p>Ativar um quarto projeto obriga a escolher qual sai; nada é substituído em silêncio.</p>
+          <span class="tag">contagem — / 3</span>
+        </article>
+        <article class="block" style="--tone: var(--green)">
+          <h2>Referências</h2>
+          <p>Repositório, site, banco e cofre de cada projeto, como links estáveis.</p>
+          <span class="tag">sem dados</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= Agentes ================= -->
+    <section class="page" data-page="agentes" aria-labelledby="h-agentes" hidden>
+      <div class="page-head">
+        <h1 id="h-agentes">Agentes de IA</h1>
+        <p>O que os agentes fizeram, o que pediram e o que depende da sua decisão.</p>
+      </div>
+      <div class="grid">
+        <article class="block" style="--tone: var(--violet)">
+          <h2>Execuções</h2>
+          <p>Quem rodou, quando, com qual modelo e qual foi o resultado.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--amber)">
+          <h2>Aprovações pendentes</h2>
+          <p>Pedido, alvo, efeitos, riscos e validade — inspeção antes do sim.</p>
+          <span class="tag">— pendentes</span>
+        </article>
+        <article class="block" style="--tone: var(--cyan)">
+          <h2>Cotas e limites</h2>
+          <p>Uso por agente, janela de 1 minuto e 30 minutos, reset do período.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--rose)">
+          <h2>Erros e logs</h2>
+          <p>Falhas, tempo esgotado e fallback usado, com link para o log.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--green)">
+          <h2>Histórico</h2>
+          <p>Decisões anteriores, quem aprovou e o que aconteceu depois.</p>
+          <span class="tag">sem dados</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= Infra ================= -->
+    <section class="page" data-page="infra" aria-labelledby="h-infra" hidden>
+      <div class="page-head">
+        <h1 id="h-infra">Infra &amp; Quotas</h1>
+        <p>O estado da casa: host, containers, bancos, backups, certificados e limites.</p>
+      </div>
+      <div class="grid">
+        <article class="block" style="--tone: var(--violet)">
+          <h2>Host</h2>
+          <p>Processador, memória, disco e tempo no ar, do painel que já existe.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--cyan)">
+          <h2>Containers</h2>
+          <p>Serviços no ar, parados e reiniciando, com a hora da última checagem.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--green)">
+          <h2>Bancos SQLite</h2>
+          <p>Tamanho, crescimento, páginas livres, WAL e integridade, só em leitura.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--amber)">
+          <h2>Backups</h2>
+          <p>Idade do último backup por serviço e falhas recentes.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--blue)">
+          <h2>Certificados</h2>
+          <p>Validade, emissor e renovação pendente de cada domínio.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--rose)">
+          <h2>Quotas de IA</h2>
+          <p>Requisições e tokens por período, com o reset de cada provedor.</p>
+          <span class="tag">sem coleta</span>
+        </article>
+        <article class="block" style="--tone: var(--violet)">
+          <h2>Cofre</h2>
+          <p>Segredos por projeto e ambiente: presença, idade e rotação vencida. Nunca o valor.</p>
+          <span class="tag">sem dados · fase 2</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= Conhecimento ================= -->
+    <section class="page" data-page="conhecimento" aria-labelledby="h-conhecimento" hidden>
+      <div class="page-head">
+        <h1 id="h-conhecimento">Conhecimento</h1>
+        <p>Decisões, runbooks e incidentes — o que já foi aprendido e não deve ser repetido.</p>
+      </div>
+      <div class="grid">
+        <article class="block wide" style="--tone: var(--violet)">
+          <h2>Decisões</h2>
+          <p>Cada decisão com data, motivo, alternativas e o projeto a que pertence.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--cyan)">
+          <h2>Runbooks</h2>
+          <p>Passo a passo para restaurar, rotacionar e publicar, com o dono de cada um.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--amber)">
+          <h2>Incidentes</h2>
+          <p>O que quebrou, por quanto tempo, o que resolveu e o que ficou pendente.</p>
+          <span class="tag">sem dados</span>
+        </article>
+        <article class="block" style="--tone: var(--green)">
+          <h2>Busca</h2>
+          <p>Procura por projeto, serviço, decisão e tarefa aberta.</p>
+          <span class="tag">sem dados</span>
+        </article>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  (function () {
+    var pages = document.querySelectorAll('.page');
+    var buttons = document.querySelectorAll('.rail button[data-page]');
+    var titles = {
+      hoje: 'Hoje',
+      portfolio: 'Portfólio',
+      agentes: 'Agentes de IA',
+      infra: 'Infra & Quotas',
+      conhecimento: 'Conhecimento'
+    };
+
+    function show(id) {
+      if (!titles[id]) id = 'hoje';
+      pages.forEach(function (p) { p.hidden = p.dataset.page !== id; });
+      buttons.forEach(function (b) {
+        if (b.dataset.page === id) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      document.title = 'z-cockpit · ' + titles[id];
+    }
+
+    function fromHash() {
+      return (location.hash || '').replace(/^#\/?/, '');
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.dataset.page;
+        if (fromHash() === id) show(id);
+        else location.hash = '/' + id;
+      });
+    });
+
+    window.addEventListener('hashchange', function () { show(fromHash()); });
+    show(fromHash());
+
+    function clock() {
+      var el = document.getElementById('clock');
+      if (!el) return;
+      var d = new Date();
+      el.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    clock();
+    setInterval(clock, 30000);
+  })();
+</script>
+</body>
+</html>

@@ -30,7 +30,7 @@
 ## Progresso (01/12/2026)
 
 - [x] rota `/cockpit/` no nginx (bloco 443, só LAN, Tailscale e loopback) e `/cockpit/api/` para `127.0.0.1:9090`
-- [x] painel vazio servido de `/opt/data/z-cockpit/www` (montado no container como somente leitura)
+- [x] casca nova em `web/shell/index.html` (copiada para `/opt/data/z-cockpit/www`): menu de cinco telas e seções coloridas, sem imagens, sem percentual e sem dado inventado
 - [x] card "z-cockpit" no portal, com filtro por nome do serviço e do link
 - [ ] API no ar em `127.0.0.1:9090` (hoje `/cockpit/api/` responde 502)
 - [ ] unidade systemd e usuário `zcockpit`

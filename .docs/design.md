@@ -1,0 +1,51 @@
+# Design da interface
+
+Camada visual do cockpit. A especificação de origem está em `/data/temp/Telas Z-cockpit/` (fora do repositório); este documento registra só o que foi **decidido e construído** aqui.
+
+## Estado atual: casca
+
+`web/shell/index.html` — uma página estática, sem build e sem API. É o que o nginx serve em `/cockpit/` (cópia em `/opt/data/z-cockpit/www/index.html`).
+
+O objetivo desta casca é validar a moldura, a navegação e a divisão das telas antes de ligar qualquer dado.
+
+## Regiões
+
+| Região | Papel |
+| --- | --- |
+| Topo (`SystemHeader`) | marca, horário local e estado da coleta |
+| Menu (`NavigationRail`) | cinco telas; a ativa fica marcada e é a única com contorno |
+| Palco (`stage`) | a página escolhida, carregada no centro |
+| Seções (`block`) | a divisão interna de cada tela, por enquanto só com nome e propósito |
+
+## Navegação
+
+Cinco rotas por hash: `#/hoje`, `#/portfolio`, `#/agentes`, `#/infra`, `#/conhecimento`. Hoje é o padrão. Sem JavaScript, só Hoje aparece — a casca não depende de script para ser lida.
+
+## Cores
+
+Cada seção tem uma cor de apoio, só para distinguir a estrutura. A cor não carrega informação: todo estado precisa de texto ou símbolo junto.
+
+| Cor | Token | Uso na casca |
+| --- | --- | --- |
+| violeta | `--violet` | foco, listas principais, cofre |
+| ciano | `--cyan` | seleção, edição, containers, runbooks |
+| âmbar | `--amber` | atenção, aprovação, backup, incidente |
+| verde | `--green` | saúde, bancos, busca, histórico |
+| azul | `--blue` | infra, certificados, pulso |
+| rosa | `--rose` | capacidade, falhas, quotas |
+
+## Regras desta fase
+
+- **Sem imagens.** Nem captura de projeto, nem fundo, nem textura.
+- **Sem porcentagem.** Barra e número só quando existir métrica real, denominador e origem. Enquanto não existir, traço (`—`).
+- **Sem dado inventado.** Nenhum bloco mostra valor: todos dizem "sem dados" ou "sem coleta".
+- **Números são permitidos** quando são contagem observável (ativos contra o limite de três, pendências, horário).
+- **Sem animação** obrigatória; `prefers-reduced-motion` desliga o que houver.
+- **Tela estreita** empilha: o menu vira uma faixa horizontal, as seções ficam em uma coluna e não há rolagem horizontal.
+
+## O que fica para depois
+
+- Controlador de foco e núcleo com projeto real (Hoje).
+- Superfície de inspeção (`DetailSurface`) para aprovações e detalhes.
+- Lista de projetos com edição em linha e regra dos três de verdade.
+- Percentual, imagem de projeto, fundo personalizável e geometria decorativa — só após decisão explícita e com dado que sustente.
