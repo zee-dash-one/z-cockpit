@@ -15,10 +15,11 @@
 - [x] Resumo rolante acima de 30 registros (decidido: 30 completos, resumo pelo agente que concluiu).
 - [x] Tabela `project_docs` para PRDs (preservados no cockpit; `.docs/` dos repos são auxiliares).
 - [ ] Aprovação, projeto a projeto, da regra do cérebro no `AGENTS.md`.
-- [ ] API de leitura por token de agente, e endpoints de proposta e aprovação.
+- [x] Endpoints de tarefas: listar, ler, criar, editar, propor e aprovar (`.docs/api.md`).
+- [ ] Autenticação por token de agente e aplicação das concessões (pendente: regras de acesso do Hil).
 - [ ] Tela de tarefas por projeto e de concessões de agentes.
 - [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).
-- [ ] Importador dos `.todo/` com normalização. Dry-run primeiro, com relatório.
+- [x] Importador dos `.todo/` com normalização. Dry-run e gravação (9 tarefas importadas em 01/12/2026).
 - [ ] Hil confirma a lista de obsoletas antes de apagar.
 - [ ] Apagar obsoletas do banco e dos `.todo/`, um commit por projeto.
 - [ ] Trocar `.todo/` por link, projeto a projeto, com aprovação.
