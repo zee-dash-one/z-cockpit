@@ -128,3 +128,10 @@ Texto proposto, para aprovação antes de qualquer commit em cada repo:
 > 5. Depois de uma mudança relevante (merge na main, push, homologação ou produção), registre no z-cockpit. Se o projeto passar de 30 registros completos, resuma os mais antigos.
 >
 > Sem consulta ao z-cockpit, não edite.
+
+## Escopo das tarefas
+
+- **Tarefa de servidor:** genérica do host, sem projeto. Ex.: rotacionar backup, renovar certificado.
+- **Tarefa de projeto:** dentro do escopo de um projeto. Só aparece no contexto daquele projeto.
+
+A separação serve para organizar e para mostrar onde o trabalho está acontecendo. Termos definidos em [glossario.md](glossario.md).

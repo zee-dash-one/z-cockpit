@@ -8,6 +8,7 @@
 
 ## Passos
 
+- [x] Escopo de tarefas: `servidor` (genérica) e `projeto` (dentro do projeto), na mesma tabela `tasks`.
 - [ ] Modelo: tabelas `agents`, `agent_grants` (por projeto ou global), `tasks`, `task_events`. Decisões/ADRs já existem em `decisions`.
 - [x] Modelo de memória de mudanças: `project_changes` e `project_memory_summaries` (ver `.docs/cerebro.md`).
 - [ ] Regra de registro de mudança no `AGENTS.md` de cada projeto (gatilho: merge na main, push, homol, prod).
@@ -25,10 +26,8 @@
 
 ## Pendências de decisão
 
-- Concessão distingue criar, concluir e editar?
-- Agente com permissão cria tarefa direto ou só propõe?
-- O que conta como tarefa aprovada para ajuste pequeno?
-- Estado do servidor e `.docs/` entram no cérebro depois?
+- Concessão de tarefas de servidor: separada ou incluída em "todos os projetos"? (pendente)
+- Glossário: `.docs/glossario.md`, para as regras dos agentes citarem (pendente: regras por agente, escritas pelo Hil)
 
 ## Verificação
 

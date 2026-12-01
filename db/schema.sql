@@ -311,8 +311,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_grant_active
 -- Tarefa de um projeto. O código (ex.: '08') identifica a tarefa dentro do projeto.
 CREATE TABLE IF NOT EXISTS tasks (
     id            INTEGER PRIMARY KEY,
-    project_id    INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    code          TEXT    NOT NULL,                  -- '01', '08', ...
+    scope         TEXT    NOT NULL DEFAULT 'projeto', -- servidor (genérica, do host) | projeto (dentro de um projeto)
+    project_id    INTEGER REFERENCES projects(id) ON DELETE CASCADE,  -- obrigatório só no escopo projeto
+    code          TEXT    NOT NULL,                  -- '01', '08', ... (único dentro do escopo)
     title         TEXT    NOT NULL,
     status        TEXT    NOT NULL DEFAULT 'aberta', -- proposta|aberta|em_andamento|feita|descartada
     priority      TEXT,                              -- alta|media|baixa (NULL = não definida)
@@ -326,9 +327,13 @@ CREATE TABLE IF NOT EXISTS tasks (
     completed_at  TEXT,
     CHECK (status IN ('proposta', 'aberta', 'em_andamento', 'feita', 'descartada')),
     CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
-    UNIQUE (project_id, code)
+    CHECK (scope IN ('servidor', 'projeto')),
+    CHECK ((scope = 'projeto' AND project_id IS NOT NULL) OR (scope = 'servidor' AND project_id IS NULL))
 );
-CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(project_id, status);
+-- Código único dentro do escopo: por projeto, ou entre as tarefas de servidor.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_projeto ON tasks(project_id, code) WHERE scope = 'projeto';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_servidor ON tasks(code) WHERE scope = 'servidor';
+CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(scope, project_id, status);
 
 -- Auditoria. Não usa cascata: o histórico continua mesmo se a tarefa for apagada.
 CREATE TABLE IF NOT EXISTS task_events (
