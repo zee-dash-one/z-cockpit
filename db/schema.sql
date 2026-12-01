@@ -340,3 +340,39 @@ CREATE TABLE IF NOT EXISTS task_events (
     ts          TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_task_events_ref ON task_events(task_ref, ts);
+
+-- ---------------------------------------------------------------- memória de mudanças por projeto
+
+-- Um registro por mudança relevante: merge na main, push, publicação em homol ou prod.
+-- Campos fixos para comparar entradas. Entradas antigas são resumidas (summary_id).
+CREATE TABLE IF NOT EXISTS project_changes (
+    id            INTEGER PRIMARY KEY,
+    project_id    INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    occurred_at   TEXT    NOT NULL,                  -- data da mudança (ISO 8601)
+    env           TEXT    NOT NULL,                  -- repo|homol|prod
+    kind          TEXT    NOT NULL,                  -- merge|push|deploy|outro
+    ref           TEXT,                              -- commit, tag ou versão
+    what_changed  TEXT    NOT NULL,
+    why           TEXT,
+    files         TEXT,                              -- principais arquivos, separados por vírgula
+    verification  TEXT,                              -- como foi verificado
+    pending       TEXT,                              -- o que ficou em aberto
+    actor         TEXT    NOT NULL,                  -- slug do agente ou 'hil'
+    recorded_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+    summary_id    INTEGER REFERENCES project_memory_summaries(id),  -- NULL = ainda completa
+    CHECK (env IN ('repo', 'homol', 'prod')),
+    CHECK (kind IN ('merge', 'push', 'deploy', 'outro'))
+);
+CREATE INDEX IF NOT EXISTS idx_project_changes_project ON project_changes(project_id, occurred_at);
+
+-- Resumo rolante: condensa registros antigos. Os recentes continuam completos.
+CREATE TABLE IF NOT EXISTS project_memory_summaries (
+    id           INTEGER PRIMARY KEY,
+    project_id   INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    covers_from  TEXT    NOT NULL,                   -- primeira data coberta
+    covers_to    TEXT    NOT NULL,                   -- última data coberta
+    covers_count INTEGER NOT NULL,                   -- quantos registros foram resumidos
+    body         TEXT    NOT NULL,
+    created_by   TEXT    NOT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now'))
+);

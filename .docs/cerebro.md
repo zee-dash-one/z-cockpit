@@ -68,3 +68,16 @@ Cada `AGENTS.md` de projeto ganha a regra:
 
 - Decisões técnicas do próprio cockpit continuam em [arquitetura.md](arquitetura.md) e [modelo-dados.md](modelo-dados.md).
 - O modelo de dados ganha as tabelas de agentes, concessões, tarefas e eventos de tarefa.
+
+## Memória de mudanças por projeto
+
+Cada projeto guarda o que mudou nele, para que o próximo agente saiba o que já foi feito antes de editar.
+
+Decisões de 01/12/2026:
+
+- **Gatilho:** regra no `AGENTS.md` de cada projeto. Depois de merge na `main`, push relevante, ou publicação em homol ou prod, o agente registra a mudança no cockpit.
+- **Formato:** campos fixos: data, ambiente (`repo`, `homol`, `prod`), tipo (`merge`, `push`, `deploy`, `outro`), referência (commit ou tag), o que mudou, por quê, arquivos principais, como foi verificado, e o que ficou pendente. Quem registrou também fica salvo.
+- **Resumo rolante:** quando um projeto passa de 30 registros completos, um agente gera um resumo dos mais antigos. Os recentes continuam completos. O resumo guarda o período e a quantidade de registros cobertos.
+- **Onde fica:** só no cockpit, na tabela `project_changes` e na `project_memory_summaries`. Nada vai para os repos, porque o repo `z-cockpit` é público e os projetos podem não ser.
+
+**Pendente:** a API de leitura dessa memória faz parte da mesma API de consulta do agente (token por agente). Os limites de 30 registros completos e de quem pode gerar o resumo ainda estão no texto, para revisão.
