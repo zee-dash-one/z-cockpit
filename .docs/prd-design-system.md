@@ -115,15 +115,19 @@ Fonte: portal existente, via pedido do Hil.
 | âmbar | `#f3ce84` | 12,35 |
 | vermelho | `#ff7b8a` | 7,47 |
 
-### 4.3 Conflito de paletas
+### 4.3 Paleta adotada
 
-**PENDÊNCIA — PENDENTE DE DECISÃO DO HIL.** As duas paletas coexistem. Este PRD não escolhe.
+**DECIDIDO pelo Hil (01/12/2026): paleta da especificação (4.1).** O portal mantém a sua paleta (4.2), porque está fora do repo do cockpit. Trocar a paleta do cockpit só muda valores de token; nomes e componentes não mudam.
 
-- A paleta da especificação é mais contida: verde, âmbar e vermelho dessaturados. Combina com "quase monocromática".
-- A paleta do portal é mais vívida e tem contraste maior em todos os estados.
-- Há uma terceira paleta na casca atual (`design.md`): violeta, ciano, âmbar, verde, azul e rosa, só para distinguir seções. Esse uso conflita com a regra "cor semântica só para gravidade". Ver decisão 1 na seção 11.
-
-Até a decisão, os tokens abaixo usam a paleta da especificação como valor de trabalho. Isso não é escolha. Trocar a paleta deve mudar só os valores dos tokens, nunca os nomes nem os componentes.
+- **Verificado** (contraste calculado sobre o fundo `#101219` e a superfície `#1C1F2A`):
+  - destaque `#B7AEDC`: 9,00:1 e 7,90:1;
+  - saudável `#83AA95`: 7,26:1 e 6,37:1;
+  - atenção `#C0A16E`: 7,63:1 e 6,70:1;
+  - falha `#C98285`: 6,25:1 e 5,49:1;
+  - desconhecido `#777B8B`: **4,45:1 e 3,90:1**, abaixo de 4,5:1 em texto;
+  - geometria `#77738F`: **4,13:1 e 3,62:1**, só decorativa.
+- **Regra decorrente:** texto de estado usa a cor *muted* (`#9A97AD`, 6,60:1 e 5,79:1). A cor de estado fica no símbolo, que precisa de 3:1.
+- **Pendência restante:** o portal (`/opt/zlab`) continua com a paleta própria. Trocá-la é trabalho fora do repo do cockpit.
 
 ### 4.4 Cores — texto e estados auxiliares
 
@@ -656,7 +660,7 @@ Ordem de importância no painel de projetos e agentes. Responde a duas perguntas
   - A. Paleta da especificação (fundo `#101219`, destaque `#B7AEDC`, verde `#83AA95`, âmbar `#C0A16E`, vermelho `#C98285`).
   - B. Paleta do portal (fundo `#10131b`, destaque `#b8a3ff`, verde `#77dfb0`, âmbar `#f3ce84`, vermelho `#ff7b8a`).
   - C. Híbrida: fundo e destaque da especificação, semânticos do portal.
-- **Recomendação:** A. Combina com "quase monocromática" e já tem contraste de 6,25:1 ou mais nos estados. Ajustar só `--color-geometry` e `--color-unknown` para texto. Se o portal e o cockpit devem parecer um só produto, escolher B e reduzir o brilho no cockpit. Em ambos os casos, aposentar as seis cores de seção da casca. **PENDENTE DE DECISÃO DO HIL.**
+- **DECIDIDO (01/12/2026): A.** Ver seção 4.3. Os seis tons de seção da casca estão aposentados no protótipo `web/shell/index.html`, que usa um tom só.
 
 ### 2. Nome: "Geladeira" ou "parking lot"
 
@@ -775,7 +779,7 @@ Ordem de importância no painel de projetos e agentes. Responde a duas perguntas
 ### 12.10 Divergências e pendências desta seção
 
 - **PENDÊNCIA — Agentes:** `design.md` descreve três números (estado, pendências e falhas), quatro menus resumidos e alternância entre lista e cartões, salva no navegador. O protótipo tem "3 mais urgentes", cinco abas e nenhuma alternância. **Qual vale?**
-- **PENDÊNCIA — Cor de seção:** os seis tons de seção do protótipo conflitam com a regra de cor semântica (seção 3). Ver seção 11.
+- **RESOLVIDO — Cor de seção:** o protótipo usa um tom só (violeta). Os seis tons anteriores foram aposentados. Ver seções 4.3 e 11.1.
 - **PENDÊNCIA — Fase atual x alvo:** a especificação pede captura de projeto, fundo e textura. `design.md` proíbe tudo isso nesta fase. Este PRD trata como fase atual o que `design.md` diz, e como alvo o que a especificação pede.
 - **DIVERGÊNCIA DE IMPLEMENTAÇÃO:** `web/src` (SPA, commit `373b5e1`) foi construído a partir da especificação, não do protótipo. Tem trilho lateral, anel de foco e três layouts de projetos ativos, mas não tem as abas, o menu de linha, os blocos de infraestrutura nem a sessão de agentes do protótipo. Alinhar é trabalho a fazer, depois da decisão de 12.10 sobre agentes.
 
