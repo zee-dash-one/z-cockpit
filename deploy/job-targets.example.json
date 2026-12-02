@@ -1,0 +1,5 @@
+{
+  "deploy": {"z-cockpit": "/opt/z-cockpit/bin/deploy.sh"},
+  "backup": {"z-cockpit": "/opt/z-cockpit/bin/backup-db.sh"},
+  "restart_service": {"z-cockpit": "z-cockpit.service"}
+}
