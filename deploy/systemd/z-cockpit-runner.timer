@@ -1,0 +1,11 @@
+[Unit]
+Description=z-cockpit runner de jobs a cada 1 minuto
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=z-cockpit-runner.service
+
+[Install]
+WantedBy=timers.target
