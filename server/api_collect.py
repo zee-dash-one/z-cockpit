@@ -18,7 +18,7 @@ from server.deps import actor_from, get_conn, require_write
 
 router = APIRouter(prefix="/api", tags=["coleta"])
 
-CollectorName = Literal["all", "git", "http", "tls", "docker", "todo", "adr", "quotas", "backups", "notificacoes"]
+CollectorName = Literal["all", "git", "http", "tls", "docker", "todo", "adr", "quotas", "backups", "notificacoes", "infra", "knowledge"]
 
 
 class SyncBody(BaseModel):

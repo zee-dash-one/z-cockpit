@@ -33,6 +33,14 @@ def backup_dir() -> str | None:
     return env_path("COCKPIT_BACKUP_DIR")
 
 
+ZLAB_SNAPSHOT_DEFAULT = "http://127.0.0.1:9087/snapshot"
+
+
+def zlab_snapshot_url() -> str:
+    """URL do /snapshot do zlab-dashboard. Fixa no servidor; o coletor só aceita loopback."""
+    return env_path("COCKPIT_ZLAB_SNAPSHOT_URL") or ZLAB_SNAPSHOT_DEFAULT
+
+
 def notifications_db() -> str | None:
     return env_path("COCKPIT_NOTIFICATIONS_DB")
 

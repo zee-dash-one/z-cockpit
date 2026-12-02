@@ -24,6 +24,8 @@ INTERVALS: dict[str, int] = {
     "quotas": 3600,
     "backups": 3600,
     "notificacoes": 60,
+    "infra": 60,
+    "knowledge": 3600,
 }
 NAMES = tuple(INTERVALS)
 STALE_FACTOR = 3

@@ -114,6 +114,7 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     cutoff_sql = cutoff.strftime("%Y-%m-%d %H:%M:%S")
     n = 0
     n += conn.execute("DELETE FROM checks WHERE ts < ?", (cutoff_iso,)).rowcount
+    n += conn.execute("DELETE FROM infra_samples WHERE ts < ?", (cutoff_iso,)).rowcount
     n += conn.execute("DELETE FROM git_state WHERE ts < ?", (cutoff_iso,)).rowcount
     n += conn.execute("DELETE FROM collector_runs WHERE started_at < ?", (cutoff_iso,)).rowcount
     n += conn.execute(

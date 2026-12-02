@@ -139,6 +139,36 @@ CREATE TABLE IF NOT EXISTS collector_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_collector_runs_name ON collector_runs(collector, id);
 
+-- Amostras do /snapshot do zlab-dashboard (coletor infra; retenção 30 dias). Valor inválido vira NULL.
+CREATE TABLE IF NOT EXISTS infra_samples (
+    id            INTEGER PRIMARY KEY,
+    ts            TEXT    NOT NULL,
+    cpu_percent   REAL,
+    mem_percent   REAL,
+    disks_json    TEXT,
+    services_json TEXT,
+    uptime_s      INTEGER,
+    ok            INTEGER NOT NULL,
+    error         TEXT,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_infra_samples_ts ON infra_samples(ts);
+
+-- Índice de conhecimento (coletor knowledge): só metadados, nunca o conteúdo do arquivo.
+CREATE TABLE IF NOT EXISTS knowledge_docs (
+    id         INTEGER PRIMARY KEY,
+    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind       TEXT    NOT NULL,                     -- adr|doc|runbook
+    path       TEXT    NOT NULL,                     -- relativo à raiz do projeto, sem '..'
+    title      TEXT    NOT NULL,
+    mtime      TEXT,
+    size       INTEGER,
+    seen_at    TEXT    NOT NULL,
+    CHECK (kind IN ('adr', 'doc', 'runbook'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_knowledge_project_path ON knowledge_docs(project_id, path);
+CREATE INDEX IF NOT EXISTS idx_knowledge_kind ON knowledge_docs(kind);
+
 -- ---------------------------------------------------------- bancos de dados
 
 CREATE TABLE IF NOT EXISTS databases (
@@ -251,7 +281,7 @@ END;
 -- O handler HTTP só grava a linha; o timer de coletores executa e registra o resultado.
 CREATE TABLE IF NOT EXISTS collect_requests (
     id           INTEGER PRIMARY KEY,
-    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|sqlite|notificacoes|vault
+    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|infra|knowledge|sqlite|notificacoes|vault
     database_id  INTEGER REFERENCES databases(id) ON DELETE CASCADE, -- só para sqlite
     requested_by TEXT    NOT NULL,
     requested_at TEXT    NOT NULL DEFAULT (datetime('now')),
