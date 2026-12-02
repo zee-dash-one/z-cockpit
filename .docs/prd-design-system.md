@@ -156,39 +156,40 @@ Prioridade (alta, média, baixa) usa texto sempre. A imagem mostra "alta" em tom
 
 ### 4.6 Tipografia
 
-**VERIFICADO** (spec 7): tipografia legível para conteúdo, monoespaçada para metadados. A imagem usa mono em títulos de seção, rótulos, horário e prioridades.
+**DECIDIDO (01/12/2026, aplicado em `web/shell/index.html`):** tipografia **monoespaçada em toda a casca**, como na imagem de referência (títulos, menu, listas, rótulos e horário). A spec pede mono para metadados; a referência visual estende isso a todo o conteúdo, e o Hil escolheu seguir a referência.
 
-| Token | Uso | Valor |
-| --- | --- | --- |
-| `--font-sans` | conteúdo, nomes, próxima ação | pilha de sistema `ui-sans-serif, system-ui, "Segoe UI", sans-serif` (PROPOSTA; o SVG de anatomia usa essa pilha) |
-| `--font-mono` | metadados, idade, horário, códigos, rótulos de seção | `ui-monospace, "SF Mono", Menlo, Consolas, monospace` (PROPOSTA) |
-
-Escala (PROPOSTA, base 16 px, razão aproximada 1,2):
+| Token | Valor |
+| --- | --- |
+| `--mono` | `"JetBrains Mono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace` (fontes locais; nenhuma é baixada da internet) |
 
 | Token | Tamanho | Uso |
 | --- | --- | --- |
-| `--text-xs` | 12 px | metadados mono, idade |
-| `--text-sm` | 14 px | linhas de lista, rótulos |
-| `--text-md` | 16 px | corpo |
-| `--text-lg` | 20 px | título de seção |
-| `--text-xl` | 28 px | título de tela |
-| `--text-core` | 32 px | nome do projeto no núcleo |
+| `--fs-xs` | 11 px | metadados, contagens, estado |
+| `--fs-sm` | 12,5 px | linhas secundárias, rótulos |
+| `--fs-md` | 14 px | corpo, linhas de lista |
+| `--fs-lg` | 17 px | nome de projeto em cartão |
+| `--fs-xl` | 22 px | nome em detalhe |
+| `--fs-2xl` | 36 px | título de tela |
+| (núcleo) | 34 px (28 px vazio; 22 px em tela estreita) | nome do projeto em foco |
 
-Pesos: 400 e 600 (PROPOSTA). Altura de linha: 1,5 em corpo, 1,25 em títulos (PROPOSTA). Mínimo de 12 px em qualquer texto.
+Títulos de seção: 18 px, peso 400, prefixo `//` em itálico na cor de geometria. Peso 400 em quase tudo; 500 no nome da marca. Mínimo de 11 px.
 
 ### 4.7 Espaçamento
 
 PROPOSTA. Escala de 4 px: `--space-1` 4, `--space-2` 8, `--space-3` 12, `--space-4` 16, `--space-5` 24, `--space-6` 32, `--space-7` 48. Gutter mínimo lateral em tela estreita: 16 px.
 
-### 4.8 Raios
+### 4.8 Raios e chanfro
 
-PROPOSTA. A imagem usa cantos chanfrados em cartões e cantos pequenos em botões.
+**DECIDIDO (aplicado).**
 
 | Token | Valor | Uso |
 | --- | --- | --- |
-| `--radius-sm` | 3 px | botões, campos |
-| `--radius-md` | 6 px | cartões, superfícies |
-| `--radius-full` | 9999 px | pontos, núcleo |
+| `--r-sm` | 6 px | botões, cartões, linhas de lista |
+| `--r-md` | 10 px | menus, cartão de solicitação |
+| `--r-lg` | 22 px | painéis das demais telas, bloco de infraestrutura |
+| `--r-xl` | 40 px | contornos orgânicos (projetos ativos, atenções, agentes pendentes, regra dos três) |
+| `--chamfer` | 12 px | canto inferior direito cortado nos cartões de projeto e nas linhas do Portfólio |
+| pílula | 999 px | próxima ação, chips |
 
 ### 4.9 Espessura de linha
 
@@ -275,6 +276,19 @@ PROPOSTA.
 Em qualquer largura: sem rolagem horizontal obrigatória. Em tela estreita, o núcleo vira um bloco compacto com nome, estado e próxima ação. Os arcos podem desaparecer sem perda de informação.
 
 ---
+
+### 5.4 Linguagem visual aplicada (referência: `Tela conceitual Cockpit.png`)
+
+**DECIDIDO (01/12/2026, aplicado em `web/shell/index.html`).** Sem imagens nesta fase.
+
+- **Fundo:** gradiente do `--bg` ao `--bg-deep`, com dois brilhos radiais lilás (canto superior direito e centro). Fixo.
+- **Camada de geometria:** um SVG fixo atrás de tudo, com curvas finas (1,2 px, lilás a 10 %) no canto superior direito e uma no rodapé. Decorativo, `aria-hidden`, não intercepta clique.
+- **Menu:** marca "Z" em quadrado com brilho interno; trilha vertical com um ponto por tela; item ativo com gradiente lilás que vai até a borda do menu, e ponto da trilha aceso. Ícones de traço (1,5 px) em todas as telas. Infraestrutura no pé do menu, em contorno com canto inferior esquerdo de 40 px.
+- **Núcleo de foco:** anel com três arcos grossos (2,4 px) e brilho (`drop-shadow`), quatro marcas curtas à esquerda e um ponto de ancoragem à direita. O centro é um círculo escuro com texto alinhado à esquerda: rótulo "projeto (foco)", nome, estágio, medidores em segmentos (vazios até existir métrica), "próxima ação" em pílula.
+- **Conector:** linha fina com ponto, ligando o núcleo ao projeto em foco no trilho. Some abaixo de 1100 px.
+- **Cartões de projeto:** chanfrados, com ícone em coluna separada por linha, nome, indicador em quatro segmentos e "op — | mov —". O em foco tem borda lilás e fundo em gradiente.
+- **Contornos orgânicos:** seções abertas com só duas bordas e um canto de 40 px (atenções: esquerda e base; agentes pendentes: topo e esquerda; regra dos três: topo).
+- **Medidores:** segmentos vazios quando não há métrica. Nunca preencher sem dado real (seção 3).
 
 ## 6. Componentes
 

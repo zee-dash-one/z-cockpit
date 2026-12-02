@@ -17,49 +17,37 @@ Duas regiões: menu à esquerda, área principal à direita.
 | **1. Menu esquerdo** | coluna inteira, três zonas |
 | 1.1 topo | título e subtítulo |
 | 1.2 meio (cresce) | as cinco telas; a ativa fica marcada e é a única com contorno |
-| 1.3 pé | servidor: host, cpu, memória, disco, uptime, containers e link para Infra & Quotas |
+| 1.3 pé | infraestrutura: rede, backup, bancos e certificados, com estado, e link para Infra & Quotas |
 | **2. Área principal** | cabeçalho e palco |
 | 2.1 cabeçalho | versão à esquerda; data, hora, idioma e usuário (menu) à direita |
 | Palco (`stage`) | a página escolhida, carregada no centro |
 | Seções (`block`) | a divisão interna de cada tela, por enquanto só com nome e propósito |
 
-A zona 1.3 não repete o status da coleta de cada tela: mostra o servidor e diz "sem coleta" enquanto não houver leitura.
+A zona 1.3 segue a referência: mostra a infraestrutura e diz "sem coleta" enquanto não houver leitura. Host, cpu, memória, disco e containers ficam na tela Infra & Quotas.
 
 ## Navegação
 
 Cinco rotas por hash: `#/hoje`, `#/portfolio`, `#/agentes`, `#/infra`, `#/conhecimento`. Hoje é o padrão. Sem JavaScript, só Hoje aparece — a casca não depende de script para ser lida.
 
-## Cores
+## Cores e linguagem visual
 
-Cada seção tem uma cor de apoio, só para distinguir a estrutura. A cor não carrega informação: todo estado precisa de texto ou símbolo junto.
+Paleta da especificação (ver `.docs/prd-design-system.md`, seção 4.3). Uma cor de apoio só, o lilás de foco (`--focus`). Cor de estado (saudável, atenção, falha, desconhecido) aparece só quando há estado, sempre com texto ou símbolo. As seis cores de seção da primeira casca foram aposentadas.
 
-| Cor | Token | Uso na casca |
-| --- | --- | --- |
-| violeta | `--violet` | foco, listas principais, cofre |
-| ciano | `--cyan` | seleção, edição, containers, runbooks |
-| âmbar | `--amber` | atenção, aprovação, backup, incidente |
-| verde | `--green` | saúde, bancos, busca, histórico |
-| azul | `--blue` | infra, certificados, pulso |
-| rosa | `--rose` | capacidade, falhas, quotas |
+A linguagem visual segue a `Tela conceitual Cockpit.png`: tipografia mono em toda a casca, curvas finas no fundo, menu com trilha e ícones, núcleo de foco com arcos luminosos, cartões chanfrados e seções com contorno orgânico. Detalhes no PRD, seção 5.4.
 
 ## Tela Hoje
 
-Duas faixas abaixo do título.
+Segue a `Tela conceitual Cockpit.png`, sem imagens.
 
-**Herói.** O foco do projeto à esquerda e o menu dos três ativos à direita, sobre um espaço reservado para a imagem de fundo de destaque.
+**Herói, três colunas.**
 
-- Círculo com a captura do projeto como fundo; sem captura, iniciais e "captura do projeto".
-- Ao lado: projeto, estágio, operação, movimento, idade dos dados e a próxima ação.
-- Menu: três linhas com posição, nome, estágio e dois pontos de estado; link para o Portfólio.
-- O fundo de destaque é uma moldura vazia por enquanto; recebe a imagem quando existir, sem cobrir o texto.
+- **Núcleo de foco:** anel com arcos luminosos; dentro, "projeto (foco)", nome, estágio, operação e movimento em segmentos, e a próxima ação em pílula. Sem projeto, o nome diz "sem foco".
+- **Projetos ativos (—/3):** três cartões chanfrados com ícone, nome, indicador em segmentos e "op — | mov —". Uma linha com ponto liga o núcleo ao cartão em foco. Link "ver portfólio →".
+- **Camada de fundo personalizável:** moldura com cantos e ícone de imagem, e o texto explicando que nesta fase não há imagem.
 
-**Faixa de baixo.** Atenções à esquerda; agentes e contagens à direita.
+**Faixa de baixo.** Atenções de hoje à esquerda; à direita, agentes pendentes (com Aprovar e Recusar desabilitados) e a regra dos três ("ativos: —/3 | na geladeira: —").
 
-- Atenções: alertas e prioridades, com gravidade, motivo, projeto e hora em cada linha.
-- Agentes: execuções de hoje, aprovações pendentes e falhas recentes.
-- Projetos: ativos contra o limite de três, geladeira, arquivados e total.
-
-Nada aqui é preenchido enquanto não houver coleta; os blocos dizem "sem dados" e os números ficam em travessão.
+Nada é preenchido enquanto não houver coleta: os nomes ficam em travessão, os segmentos vazios e os botões desabilitados.
 
 ## Tela Portfólio
 
