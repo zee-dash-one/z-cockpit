@@ -21,7 +21,12 @@ _SECRET_RES = [
 ]
 
 
+_CONTROL_RE = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")
+
+
 def redact(text: str) -> str:
+    """Tira segredos e caracteres de controle (ANSI, NUL) antes de gravar ou exibir."""
+    text = _CONTROL_RE.sub("", text)
     for rx, rep in _SECRET_RES:
         text = rx.sub(rep, text)
     return text

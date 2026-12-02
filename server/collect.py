@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sqlite3
 import sys
 import threading
@@ -20,7 +21,7 @@ from typing import Optional
 
 from server.collectors import INTERVALS, NAMES, CollectResult, clip, get_collector, iso, parse_iso
 from server.collectors._util import redact
-from server.db import connect
+from server.db import connect, db_path
 
 COLLECTOR_TIMEOUT = 60.0
 RETENTION_EVERY = timedelta(days=1)
@@ -205,6 +206,27 @@ def run_cycle(now: Optional[datetime] = None, *, only: Optional[list[str]] = Non
     return summary
 
 
+def _acquire_lock():
+    """Trava exclusiva ao lado do banco, para duas coletas nunca rodarem ao mesmo tempo.
+
+    Devolve o arquivo aberto (mantém a trava viva), False se outra coleta segura a trava,
+    ou None se não deu para criar o arquivo (segue sem trava; a reivindicação atômica
+    dos pedidos continua valendo).
+    """
+    import fcntl
+    path = os.environ.get("COCKPIT_COLLECT_LOCK") or (db_path() + ".collect.lock")
+    try:
+        fh = open(path, "a")
+    except OSError:
+        return None
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        fh.close()
+        return False
+    return fh
+
+
 def main(argv: Optional[list[str]] = None, *, sources: Optional[dict] = None, now: Optional[datetime] = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m server.collect")
     ap.add_argument("--once", action="store_true", help="um ciclo e sair (padrão do timer)")
@@ -216,6 +238,10 @@ def main(argv: Optional[list[str]] = None, *, sources: Optional[dict] = None, no
     if bad:
         print(f"coletor desconhecido: {', '.join(bad)}", file=sys.stderr)
         return 2
+    lock = _acquire_lock()
+    if lock is False:
+        print("outra coleta em andamento; saindo", file=sys.stderr)
+        return 0
     try:
         summary = run_cycle(now, only=only or None, sources=sources, timeout=args.timeout)
     except sqlite3.Error as exc:
