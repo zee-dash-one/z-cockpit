@@ -78,7 +78,9 @@ Regras:
 
 - Arquivo `/opt/data/z-cockpit/producer.token`, dono `zcockpit`. Como os produtores (scripts e agentes que rodam como `melchior`) leem o token é pendência de implementação.
 - Lido só pelo servidor; nunca exposto em resposta, log ou SPA.
-- Rotação manual: gerar novo, reiniciar o serviço, atualizar quem consome.
+- Rotação manual: gerar novo e atualizar quem consome. O arquivo é lido a cada requisição, sem reiniciar.
+- Falha fechada: arquivo ausente, vazio, com menos de 16 caracteres ou com caractere não imprimível dá 503. Quebra de linha final é ignorada.
+- Geração: `install -m 600 -o zcockpit` e `openssl rand -hex 32` no host, nunca impresso (ver `deploy/README.md`).
 - Comparação em tempo constante (`hmac.compare_digest`).
 
 ## Segredos
@@ -122,3 +124,22 @@ Regras:
 - Abrir banco de projeto em `mode=rw` ou deixar o coletor escrever nele.
 - Guardar valor de segredo no banco do cockpit ou reutilizar `ANIMA_KEYS_SECRET`.
 - Revelar `prod` no navegador sem decisão explícita.
+
+## Jobs e runner (implementado na tarefa 03)
+
+- `payload` validado por kind com `extra="forbid"` e tipos estritos; `target` é um **nome** que o servidor resolve na allowlist
+  (`COCKPIT_JOB_TARGETS_FILE`: script absoluto ou `*.service`); o runner revalida na hora de executar. Trigger no SQLite
+  impede editar `payload_json`/`kind` e reabrir job em estado final.
+- Runner: `shell=False`, lista de argumentos, ambiente mínimo (PATH, LANG; HOME só para `run_agent`), timeout por kind
+  (agente 900s, deploy 300s, restart 60s, backup 3600s), grupo de processos morto no timeout, saída guardada até 1 MB.
+  O prompt vai como um único argumento.
+- Log do job em `COCKPIT_JOB_LOG_DIR/{id}.log`, `0600`, aberto com `O_NOFOLLOW`, passado por `redact`; `jobs.error`,
+  `agent_runs.error` e `events` também. O prompt nunca vai para o log nem para eventos.
+- Cada job roda uma vez: `approved → running` é reivindicação atômica (`BEGIN IMMEDIATE`). Job `running` há mais de 2h vira
+  `failed` (runner interrompido) e não é reexecutado.
+- Confirmação dupla: token de uso único (5 min), só o sha256 no banco. **Não é defesa contra um cliente com acesso à API**
+  (quem pode aprovar também recebe o token); protege contra clique acidental. A defesa real é a autenticação pendente.
+- Pendências para o Hil: autenticação de quem aprova (hoje `X-Actor` não é prova); permissão de `restart_service` para
+  `zcockpit` (polkit); credenciais e escrita do `agent-fallback.sh` para `zcockpit`; como os produtores leem o token.
+- `run_agent` não define diretório de trabalho: o projeto só vincula o registro. Quota "depois" é do agente pedido,
+  mesmo que o `agent-fallback.sh` troque de agente.

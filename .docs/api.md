@@ -246,6 +246,54 @@ Troca as ações (`{ "actions": [...] }`) ou revoga a concessão.
 
 As permissões aparecem em `GET /api/agent/context`. As rotas de escrita ainda não as aplicam (decisão do Hil: travar depois).
 
+## Jobs e aprovações (tarefa 03; no ar depois do deploy)
+
+Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`.
+`kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`. Estados: `requested → approved → running → done|failed`,
+mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no runner).
+
+### `POST /api/jobs` (produtor)
+
+`Authorization: Bearer <token de produtor>` (arquivo `COCKPIT_PRODUCER_TOKEN_FILE`). Corpo
+`{"kind", "payload", "summary"?}`, tudo com campos extras proibidos. Payload por kind:
+`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?}`;
+`deploy|restart_service|backup` = `{target}` com o alvo na allowlist do servidor (`COCKPIT_JOB_TARGETS_FILE`).
+Respostas: 201 com o job; 401 token ausente/errado; 503 token não configurado (falha fechada); 422 kind/payload/projeto
+inválido (a resposta nunca ecoa o payload); 413 corpo acima de 2 MB; 429 fila com 200 `requested`.
+`requested_by` vira `producer` ou `producer:<X-Actor>`.
+
+### `GET /api/job-templates` · `POST /api/jobs/from-template`
+
+Modelos fixos do servidor (`server/job_templates.py`), com `available` (alvo na allowlist) e `needs_double_confirm`.
+`from-template` aceita **somente** `{"template_id": "..."}`: qualquer outro campo ou formato dá **400**; modelo
+desconhecido 404; modelo sem alvo na allowlist 422. O job criado fica `requested`.
+
+### `GET /api/jobs?state=&limit=` · `GET /api/jobs/{id}`
+
+`state` fora da lista dá 422. A leitura expira os jobs vencidos antes de responder. Nunca devolve `confirm_hash`.
+
+### `POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (escrita)
+
+Só `X-Actor: hil` (ausente = `hil`); outro valor dá 403 apontando a autenticação pendente. Transição atômica:
+decidir de novo, aprovar rejeitado ou expirado dá **409**. `deploy` e `restart_service`: o 1º approve devolve
+**428** com `confirm_token` (uso único, 5 min, guardado só como sha256); o 2º approve manda
+`{"confirm_token": "..."}`. Token errado, de outro job, usado ou vencido dá 403; pedir de novo gera outro e invalida o anterior.
+
+## Agentes: execuções e visão geral
+
+Estas rotas são registradas **antes** de `/api/agents/{slug}`, por isso `runs` e `overview` não viram slug
+(e esses slugs são reservados no cadastro de agentes).
+
+### `GET /api/agents/runs?agent=&status=&limit=`
+
+`agent_runs` mais recentes primeiro (`limit` 1..200, padrão 50). `quota_before`/`quota_after` = tokens usados do agente
+em `agent-control.sh status` (janela mais longa disponível), NULL se o script faltar ou vier malformado.
+
+### `GET /api/agents/overview`
+
+`recent_runs` (10), `failures_24h`, `queue` (`requested`, `approved`, `running`), `quota` (última linha por provider e janela)
+e `"9router": "não monitorado"`.
+
 ## Escrita (geral)
 
 
@@ -266,7 +314,9 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 
 | Código | Quando |
 | --- | --- |
-| 400 | PATCH sem nenhum campo |
+| 400 | PATCH sem nenhum campo; `from-template` com campo além de `template_id` |
+| 409 | job não está `requested` (aprovar/rejeitar de novo, expirado ou rejeitado) |
+| 428 | `deploy`/`restart_service`: falta o `confirm_token` (a resposta traz o token) |
 | 403 | escrita com o serviço em modo somente leitura (`COCKPIT_READONLY=1`) |
 | 404 | projeto não encontrado |
 | 422 | campo desconhecido ou valor fora da lista (inclui `collector` inválido em `/api/sync`) |
@@ -281,6 +331,5 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
 | `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho, com lido e ocultado | 09 |
 | `GET /api/schedules` | agendamentos do cockpit | 09 |
-| `GET /api/jobs`, `POST /api/jobs/{id}/approve` | fila de jobs e aprovação | 03 |
 
 Ver [arquitetura.md](arquitetura.md) para os componentes e [modelo-dados.md](modelo-dados.md) para as tabelas.

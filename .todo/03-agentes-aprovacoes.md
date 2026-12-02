@@ -20,9 +20,9 @@
 
 ## Verificação
 
-- [ ] nenhuma rota HTTP executa comando
-- [ ] aprovar job executa **uma vez**, com `log_path` e `event`
-- [ ] job recusado com `kind` fora da allowlist retorna 422
-- [ ] `from-template` com qualquer campo além de `template_id` retorna 400; job criado fica `requested`
-- [ ] `agent_runs` registra quota antes/depois
-- [ ] job sem aprovação vira `expired` em 24h
+- [x] nenhuma rota HTTP executa comando (test_no_http_route_executes_a_command)
+- [x] aprovar job executa **uma vez**, com `log_path` e `event` (test_approve_runs_once_with_log_path_and_event; red: test_two_runners_never_run_the_same_job, test_concurrent_approve_exactly_one_wins)
+- [x] job recusado com `kind` fora da allowlist retorna 422 (test_kind_outside_allowlist_is_422)
+- [x] `from-template` com qualquer campo além de `template_id` retorna 400; job criado fica `requested` (test_from_template_any_extra_or_bad_shape_is_400_and_creates_nothing, test_from_template_creates_requested)
+- [x] `agent_runs` registra quota antes/depois (test_agent_runs_records_quota_before_and_after)
+- [x] job sem aprovação vira `expired` em 24h (test_requested_expires_after_24h_on_read_and_in_runner)
