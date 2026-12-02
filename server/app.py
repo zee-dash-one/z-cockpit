@@ -18,7 +18,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from server import derive
 from server.api_agents import router as agents_router
+from server.api_collect import router as collect_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
 from server.api_memory import router as memory_router
@@ -43,26 +45,25 @@ app.include_router(memory_router)
 app.include_router(docs_router)
 app.include_router(context_router)
 app.include_router(agents_router)
+app.include_router(collect_router)
 
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _rag(row: sqlite3.Row) -> str:
-    if row["is_active"] and not (row["next_action"] or "").strip():
-        return "red"
-    if row["parking_lot"]:
-        return "yellow"
-    return "green"
-
-
-def _project_dict(row: sqlite3.Row) -> dict:
+def _project_dict(row: sqlite3.Row, detail: dict) -> dict:
     d = dict(row)
     d["is_active"] = bool(d["is_active"])
     d["parking_lot"] = bool(d["parking_lot"])
-    d["rag"] = _rag(row)
+    d["rag"] = detail["level"]
+    d["rag_detail"] = detail
     return d
+
+
+def _projects_with_rag(conn: sqlite3.Connection, rows) -> list[dict]:
+    details = derive.derive_projects(conn, rows)
+    return [_project_dict(r, d) for r, d in zip(rows, details)]
 
 
 class ProjectPatch(BaseModel):
@@ -90,7 +91,7 @@ def list_projects(
         sql += " WHERE stage != 'arquivado'"
     sql += " ORDER BY is_active DESC, parking_lot DESC, name COLLATE NOCASE"
     rows = conn.execute(sql).fetchall()
-    return {"sampled_at": _now(), "projects": [_project_dict(r) for r in rows]}
+    return {"sampled_at": _now(), "projects": _projects_with_rag(conn, rows)}
 
 
 @app.get("/api/today")
@@ -99,7 +100,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "SELECT * FROM projects WHERE is_active = 1 AND stage != 'arquivado' "
         "ORDER BY name COLLATE NOCASE"
     ).fetchall()
-    active = [_project_dict(r) for r in rows]
+    active = _projects_with_rag(conn, rows)
     parked = conn.execute(
         "SELECT COUNT(*) FROM projects WHERE parking_lot = 1 AND stage != 'arquivado'"
     ).fetchone()[0]
@@ -109,7 +110,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         warnings.append(
             f"{len(active)} projetos ativos (limite recomendado: {ACTIVE_LIMIT}). Aviso, não bloqueio."
         )
-    no_next = [p["slug"] for p in active if p["rag"] == "red"]
+    no_next = [p["slug"] for p in active if not (p["next_action"] or "").strip()]
     if no_next:
         warnings.append("Ativos sem próxima ação: " + ", ".join(no_next))
 
@@ -118,6 +119,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "active": active,
         "parking_lot_count": parked,
         "warnings": warnings,
+        "load": derive.load(conn),
     }
 
 
@@ -149,7 +151,7 @@ def patch_project(
     conn.commit()
 
     updated = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
-    payload = {"project": _project_dict(updated), "warnings": []}
+    payload = {"project": _projects_with_rag(conn, [updated])[0], "warnings": []}
     active_count = conn.execute(
         "SELECT COUNT(*) FROM projects WHERE is_active = 1 AND stage != 'arquivado'"
     ).fetchone()[0]

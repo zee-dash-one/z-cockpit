@@ -17,6 +17,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, Query
 
+from server import derive
 from server.api_docs import current_docs
 from server.api_memory import memory_snapshot
 from server.deps import actor_from, get_conn, project_row
@@ -37,14 +38,6 @@ RULES = [
     "Se a resposta do registro trouxer needs_summary=true, quem concluiu a tarefa escreve o resumo em "
     "POST /api/projects/{slug}/changes/summaries.",
 ]
-
-
-def _rag(row: sqlite3.Row) -> str:
-    if row["is_active"] and not (row["next_action"] or "").strip():
-        return "red"
-    if row["parking_lot"]:
-        return "yellow"
-    return "green"
 
 
 def _tasks(conn: sqlite3.Connection, project_id: Optional[int]) -> list[dict]:
@@ -115,11 +108,12 @@ def agent_context(
         "SELECT title, path, decided_at FROM decisions WHERE project_id = ? ORDER BY decided_at DESC", (p["id"],)
     ).fetchall()
     memory = memory_snapshot(conn, p["id"], MEMORY_IN_CONTEXT)
+    rag = derive.derive_projects(conn, [p])[0]
     return {
         "project": {
             "slug": p["slug"], "name": p["name"], "category": p["category"], "stage": p["stage"],
             "is_active": bool(p["is_active"]), "parking_lot": bool(p["parking_lot"]),
-            "next_action": p["next_action"], "review_at": p["review_at"], "rag": _rag(p),
+            "next_action": p["next_action"], "review_at": p["review_at"], "rag": rag["level"], "rag_detail": rag,
         },
         "access": None if access is None else {
             "local_path": access["local_path"], "git_remote": access["git_remote"],
@@ -134,8 +128,7 @@ def agent_context(
             "full_count": memory["full_count"],
             "needs_summary": memory["needs_summary"],
         },
-        "server_health": {"state": "sem coleta", "sampled_at": None,
-                          "note": "coletores ainda não existem (tarefa 02)"},
+        "server_health": derive.server_health(conn),
         "permissions": permissions(conn, actor, p["id"]),
         "rules": RULES,
     }
