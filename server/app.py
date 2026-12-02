@@ -18,6 +18,9 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from server.api_context import router as context_router
+from server.api_docs import router as docs_router
+from server.api_memory import router as memory_router
 from server.api_tasks import router as tasks_router
 from server.config import readonly
 from server.db import migrate
@@ -35,6 +38,9 @@ async def _lifespan(_app: FastAPI):
 
 app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan)
 app.include_router(tasks_router)
+app.include_router(memory_router)
+app.include_router(docs_router)
+app.include_router(context_router)
 
 
 def _now() -> str:

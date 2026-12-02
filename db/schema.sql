@@ -295,18 +295,24 @@ CREATE TABLE IF NOT EXISTS agents (
     revoked_at  TEXT                                 -- NULL = ativo
 );
 
--- Concessão de escrita. project_id NULL = todos os projetos.
--- Uma concessão ativa por agente e alcance (projeto ou todos).
+-- Concessão de escrita, sempre dada pelo Hil e revogável.
+-- scope 'projetos': project_id = um projeto, ou NULL = todos os projetos.
+-- scope 'servidor': tarefas genéricas do host (project_id NULL). Separada de "todos os projetos".
+-- actions: JSON com as ações liberadas, entre "criar", "concluir" e "editar".
+--          Sem "criar", o agente só propõe. Padrão: nenhuma ação.
+-- Uma concessão ativa por agente, escopo e alcance.
 CREATE TABLE IF NOT EXISTS agent_grants (
     id          INTEGER PRIMARY KEY,
     agent_id    INTEGER NOT NULL REFERENCES agents(id),
-    project_id  INTEGER REFERENCES projects(id),     -- NULL = todos os projetos
+    project_id  INTEGER REFERENCES projects(id),     -- NULL = todos os projetos (ou servidor)
     granted_by  TEXT    NOT NULL,
     granted_at  TEXT    NOT NULL DEFAULT (datetime('now')),
-    revoked_at  TEXT
+    revoked_at  TEXT,
+    scope       TEXT    NOT NULL DEFAULT 'projetos', -- projetos|servidor
+    actions     TEXT    NOT NULL DEFAULT '[]'         -- JSON: ["criar","concluir","editar"]
 );
-CREATE UNIQUE INDEX IF NOT EXISTS uq_grant_active
-    ON agent_grants(agent_id, COALESCE(project_id, 0)) WHERE revoked_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_grant_active_scope
+    ON agent_grants(agent_id, scope, COALESCE(project_id, 0)) WHERE revoked_at IS NULL;
 
 -- Tarefa de um projeto. O código (ex.: '08') identifica a tarefa dentro do projeto.
 CREATE TABLE IF NOT EXISTS tasks (

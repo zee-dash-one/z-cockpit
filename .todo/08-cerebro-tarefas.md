@@ -16,7 +16,12 @@
 - [x] Tabela `project_docs` para PRDs (preservados no cockpit; `.docs/` dos repos são auxiliares).
 - [ ] Aprovação, projeto a projeto, da regra do cérebro no `AGENTS.md`.
 - [x] Endpoints de tarefas: listar, ler, criar, editar, propor e aprovar (`.docs/api.md`).
-- [ ] Autenticação por token de agente e aplicação das concessões (pendente: regras de acesso do Hil).
+- [x] Memória de mudanças: registrar, ler e resumir acima de 30 (`/api/projects/{slug}/changes`).
+- [x] PRDs e especificações com versão e vigente única (`/api/projects/{slug}/docs`).
+- [x] Contexto do agente (`GET /api/agent/context`), com permissões informadas.
+- [x] Concessão com escopo (`projetos` ou `servidor`) e ações (`criar`, `concluir`, `editar`).
+- [x] `project_access` preenchido pelas pastas de `/data/git/z-one` (`server/seed_access.py`).
+- [ ] Autenticação por token de agente e aplicação das concessões nas rotas de escrita (pendente: regras de acesso do Hil).
 - [ ] Tela de tarefas por projeto e de concessões de agentes.
 - [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).
 - [x] Importador dos `.todo/` com normalização. Dry-run e gravação (9 tarefas importadas em 01/12/2026).

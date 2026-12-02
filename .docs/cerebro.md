@@ -42,6 +42,8 @@ Concessão e revogação são feitas pela tela. Qualquer escrita de agente sem c
 
 **Padrão:** agente nasce **sem** permissão de criar. Você pode conceder depois, por projeto ou para todos.
 
+**No banco (`agent_grants`):** `scope` = `projetos` (com `project_id` de um projeto, ou vazio para todos) ou `servidor`; `actions` = lista JSON com `criar`, `concluir` e `editar`. Conceder para todos os projetos não dá acesso ao servidor. O agente consulta as próprias ações em `GET /api/agent/context`.
+
 ## Fluxo de escrita
 
 - Escrita do Hil: vale na hora.

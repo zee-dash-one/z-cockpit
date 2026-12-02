@@ -120,6 +120,69 @@ Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
 
 **Concessões:** ainda não são aplicadas. Quando o Hil definir as regras, a checagem entra aqui.
 
+## Memória de mudanças
+
+Depois de merge na `main`, push relevante, homologação ou produção, o agente registra a mudança. Os 30 registros mais recentes ficam completos; acima disso, quem concluiu a tarefa escreve um resumo dos mais antigos.
+
+### `GET /api/projects/{slug}/changes?limit=30`
+
+Devolve `full_count`, `full_limit` (30), `needs_summary`, `summaries` (mais novo primeiro) e `changes` (registros completos, mais novo primeiro).
+
+### `POST /api/projects/{slug}/changes` (escrita)
+
+```json
+{ "env": "prod", "kind": "deploy", "ref": "abc123", "what_changed": "…", "why": "…",
+  "files": ["server/app.py"], "verification": "…", "pending": "…" }
+```
+
+- `env`: `repo`, `homol` ou `prod`. `kind`: `merge`, `push`, `deploy` ou `outro`.
+- `occurred_at`: opcional (padrão: agora, UTC). `files`: lista ou texto separado por vírgula.
+- Resposta **201** com o registro, `full_count` e `needs_summary`. Com `needs_summary: true`, o agente deve resumir.
+
+### `POST /api/projects/{slug}/changes/summaries` (escrita)
+
+Corpo: `{ "body": "resumo…" }`. Resume todos os registros completos fora dos 30 mais recentes e guarda o período e a quantidade cobertos. **409** se não houver o que resumir.
+
+## PRDs e especificações
+
+O conteúdo de uma versão não muda: mudar o texto é criar uma nova versão. Só uma versão vigente por projeto e tipo.
+
+### `GET /api/projects/{slug}/docs?kind=&status=`
+
+Lista as versões, sem o corpo.
+
+### `GET /api/projects/{slug}/docs/{id}`
+
+Uma versão, com o corpo em markdown.
+
+### `POST /api/projects/{slug}/docs` (escrita)
+
+Corpo: `{ "kind": "prd" | "spec", "title": "…", "body": "…", "status": "rascunho" | "vigente" }`. A versão é numerada automaticamente. Criar como `vigente` marca a vigente anterior como `substituido`, com `superseded_by` apontando para a nova.
+
+### `PATCH /api/projects/{slug}/docs/{id}` (escrita)
+
+Corpo: `{ "status": "vigente" | "substituido" }`. Só a versão vigente pode ser marcada como substituída (senão **409**).
+
+## Contexto do agente
+
+### `GET /api/agent/context?project=<slug>`
+
+A chamada que o agente faz antes de editar um projeto. Header `X-Actor` com o slug do agente.
+
+| Campo | Conteúdo |
+| --- | --- |
+| `project` | slug, nome, categoria, estágio, ativo, geladeira, próxima ação, revisão, sinal |
+| `access` | caminho local, remote (sem credenciais), branch de referência, se é git |
+| `tasks` | tarefas abertas do projeto e do servidor (`proposta`, `aberta`, `em_andamento`) |
+| `decisions` | decisões (ADR) do projeto |
+| `docs` | versões vigentes de PRD e especificação, sem o corpo |
+| `memory` | último resumo, 10 registros recentes, `full_count`, `needs_summary` |
+| `server_health` | hoje sempre "sem coleta" (coletores pendentes, tarefa 02) |
+| `permissions` | ações do autor (`criar`, `concluir`, `editar`) no projeto e no servidor, a partir das concessões; `enforced: false` |
+| `rules` | as regras de trabalho com o cockpit |
+
+Permissões: `hil` tem todas. Um agente cadastrado tem as ações das concessões ativas (por projeto, para todos os projetos, ou de servidor). Um autor desconhecido não tem nenhuma. As rotas de escrita ainda não aplicam essas permissões.
+
 ## Escrita (geral)
 
 
@@ -151,9 +214,6 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 
 | Rota | Para que | Tarefa |
 | --- | --- | --- |
-| `GET /api/agent/context?project=<slug>` | tudo o que o agente precisa antes de editar um projeto, incluindo as permissões dele | 08 |
-| `GET/POST /api/projects/{slug}/changes` | memória de mudanças e resumo | 08 |
-| `GET/POST /api/projects/{slug}/docs` | PRDs e especificações, com versão | 08 |
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
 | `GET/POST /api/agents`, `POST/DELETE /api/grants` | cadastro de agentes e concessões (só o Hil) | 08 |
 | `GET /api/server/health` | saúde do servidor, lida pelos coletores | 02 |
