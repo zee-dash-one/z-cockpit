@@ -1,0 +1,77 @@
+"""Fixtures comuns: banco temporário por teste (nunca o de produção) e TestClient."""
+
+from __future__ import annotations
+
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+NOW = datetime(2026, 12, 2, 12, 0, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_env(tmp_path, monkeypatch):
+    monkeypatch.setenv("COCKPIT_DB", str(tmp_path / "cockpit.db"))
+    monkeypatch.setenv("COCKPIT_READONLY", "0")
+    monkeypatch.setenv("COCKPIT_BUSY_TIMEOUT_MS", "300")
+    for var in ("COCKPIT_BACKUP_DIR", "COCKPIT_NOTIFICATIONS_DB", "COCKPIT_DOCKER_MAP", "COCKPIT_DOCKER_MAP_FILE",
+                "COCKPIT_AGENT_CONTROL", "COCKPIT_RATE_LIMITER"):
+        monkeypatch.delenv(var, raising=False)
+    from server.db import migrate
+
+    migrate()
+
+
+@pytest.fixture
+def now():
+    return NOW
+
+
+@pytest.fixture
+def conn():
+    from server.db import connect
+
+    c = connect()
+    c.executemany(
+        "INSERT INTO projects (slug, name, is_active, parking_lot, next_action, stage) VALUES (?,?,?,?,?,?)",
+        [("alpha", "Alpha", 1, 0, "fazer x", "producao"),
+         ("beta", "Beta", 1, 0, None, "mvp"),
+         ("gamma", "Gamma", 0, 1, None, "ideia")],
+    )
+    c.commit()
+    yield c
+    c.close()
+
+
+@pytest.fixture
+def pid(conn):
+    return {r["slug"]: r["id"] for r in conn.execute("SELECT id, slug FROM projects")}
+
+
+@pytest.fixture
+def client(conn):
+    from fastapi.testclient import TestClient
+
+    from server.app import app
+
+    with TestClient(app) as c:
+        yield c
+
+
+def add_link(conn, project_id, url, env="prod", internal=0):
+    cur = conn.execute("INSERT INTO project_links (project_id, kind, url, env, internal) VALUES (?, 'deploy', ?, ?, ?)",
+                       (project_id, url, env, internal))
+    conn.commit()
+    return cur.lastrowid
+
+
+def add_access(conn, project_id, path, is_git=1):
+    conn.execute("INSERT OR REPLACE INTO project_access (project_id, local_path, is_git) VALUES (?,?,?)",
+                 (project_id, str(path), is_git))
+    conn.commit()
