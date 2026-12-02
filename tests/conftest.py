@@ -20,8 +20,15 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("COCKPIT_DB", str(tmp_path / "cockpit.db"))
     monkeypatch.setenv("COCKPIT_READONLY", "0")
     monkeypatch.setenv("COCKPIT_BUSY_TIMEOUT_MS", "300")
+    # Jobs/runner: nunca os caminhos de produção, nada executável por padrão.
+    monkeypatch.setenv("COCKPIT_PRODUCER_TOKEN_FILE", str(tmp_path / "no-producer.token"))
+    monkeypatch.setenv("COCKPIT_JOB_TARGETS_FILE", str(tmp_path / "no-targets.json"))
+    monkeypatch.setenv("COCKPIT_JOB_LOG_DIR", str(tmp_path / "joblogs"))
+    monkeypatch.setenv("COCKPIT_AGENT_FALLBACK", str(tmp_path / "no-agent-fallback.sh"))
+    monkeypatch.setenv("COCKPIT_SYSTEMCTL", str(tmp_path / "no-systemctl"))
+    monkeypatch.setenv("COCKPIT_AGENT_CONTROL", str(tmp_path / "no-agent-control.sh"))
     for var in ("COCKPIT_BACKUP_DIR", "COCKPIT_NOTIFICATIONS_DB", "COCKPIT_DOCKER_MAP", "COCKPIT_DOCKER_MAP_FILE",
-                "COCKPIT_AGENT_CONTROL", "COCKPIT_RATE_LIMITER"):
+                "COCKPIT_RATE_LIMITER"):
         monkeypatch.delenv(var, raising=False)
     from server.db import migrate
 
