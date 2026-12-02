@@ -1,0 +1,11 @@
+[Unit]
+Description=z-cockpit coletores a cada 1 minuto (cada coletor respeita o próprio intervalo)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=z-cockpit-collect.service
+
+[Install]
+WantedBy=timers.target
