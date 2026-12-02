@@ -18,11 +18,19 @@ def db_path() -> str:
     return os.environ.get("COCKPIT_DB", DEFAULT_DB)
 
 
+def busy_timeout_ms() -> int:
+    try:
+        return max(0, min(int(os.environ.get("COCKPIT_BUSY_TIMEOUT_MS", "5000")), 60000))
+    except ValueError:
+        return 5000
+
+
 def connect(path: str | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(path or db_path(), timeout=5, check_same_thread=False)
+    busy_ms = busy_timeout_ms()
+    conn = sqlite3.connect(path or db_path(), timeout=busy_ms / 1000, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA busy_timeout = 5000")
+    conn.execute(f"PRAGMA busy_timeout = {busy_ms}")
     conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
@@ -33,6 +41,7 @@ def connect(path: str | None = None) -> sqlite3.Connection:
 COLUMN_MIGRATIONS = [
     ("agent_grants", "scope", "TEXT NOT NULL DEFAULT 'projetos'"),
     ("agent_grants", "actions", "TEXT NOT NULL DEFAULT '[]'"),
+    ("project_links", "internal", "INTEGER NOT NULL DEFAULT 0"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

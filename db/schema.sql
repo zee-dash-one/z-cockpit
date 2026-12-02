@@ -32,7 +32,8 @@ CREATE TABLE IF NOT EXISTS project_links (
     kind       TEXT    NOT NULL,                     -- repo|deploy|runbook|docs|preview
     label      TEXT,
     url        TEXT    NOT NULL,
-    env        TEXT                                  -- prod|preview|local
+    env        TEXT,                                 -- prod|preview|local
+    internal   INTEGER NOT NULL DEFAULT 0            -- 1 = link de rede interna: o coletor http pode usar loopback/link-local
 );
 
 CREATE TABLE IF NOT EXISTS milestones (
@@ -92,13 +93,51 @@ CREATE INDEX IF NOT EXISTS idx_backups_service_ts ON backups(service, ts);
 CREATE TABLE IF NOT EXISTS quotas (
     id       INTEGER PRIMARY KEY,
     provider TEXT    NOT NULL,
-    window   TEXT    NOT NULL,                       -- daily|weekly|monthly
+    window   TEXT    NOT NULL,                       -- daily|weekly|monthly (cota); 1m|30m (rate limit)
     ts       TEXT    NOT NULL,
     used     INTEGER,
     lim      INTEGER,
     reset_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_quotas_provider_ts ON quotas(provider, ts);
+
+-- Estado do git por coleta (uma linha por projeto e coleta; retenção 30 dias).
+CREATE TABLE IF NOT EXISTS git_state (
+    id             INTEGER PRIMARY KEY,
+    project_id     INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    ts             TEXT    NOT NULL,
+    ok             INTEGER NOT NULL,
+    last_commit_at TEXT,
+    dirty          INTEGER,                          -- arquivos alterados (status --porcelain)
+    error          TEXT,
+    CHECK (ok IN (0, 1))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_git_state_project_ts ON git_state(project_id, ts);
+
+-- Contagem de checkboxes de .todo/*.md: só o estado atual (uma linha por projeto).
+CREATE TABLE IF NOT EXISTS todo_state (
+    project_id  INTEGER PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+    ts          TEXT    NOT NULL,
+    open_count  INTEGER NOT NULL,
+    done_count  INTEGER NOT NULL,
+    files       INTEGER NOT NULL,
+    skipped     INTEGER NOT NULL DEFAULT 0
+);
+
+-- Execuções dos coletores: sustenta o selo stale/unknown. `error` leva o erro (ok=0) ou os avisos
+-- (ok=1), truncado e sem segredo. `detail` é um JSON curto (docker, notificações).
+CREATE TABLE IF NOT EXISTS collector_runs (
+    id         INTEGER PRIMARY KEY,
+    collector  TEXT    NOT NULL,
+    started_at TEXT    NOT NULL,
+    ended_at   TEXT,
+    ok         INTEGER NOT NULL,
+    items      INTEGER NOT NULL DEFAULT 0,
+    error      TEXT,
+    detail     TEXT,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_collector_runs_name ON collector_runs(collector, id);
 
 -- ---------------------------------------------------------- bancos de dados
 
