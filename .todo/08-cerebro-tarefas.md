@@ -21,6 +21,7 @@
 - [x] Contexto do agente (`GET /api/agent/context`), com permissões informadas.
 - [x] Concessão com escopo (`projetos` ou `servidor`) e ações (`criar`, `concluir`, `editar`).
 - [x] `project_access` preenchido pelas pastas de `/data/git/z-one` (`server/seed_access.py`).
+- [x] Cadastro de agentes (token gerado uma vez, só o hash no banco) e concessões (`/api/agents`, `/api/grants`).
 - [ ] Autenticação por token de agente e aplicação das concessões nas rotas de escrita (pendente: regras de acesso do Hil).
 - [ ] Tela de tarefas por projeto e de concessões de agentes.
 - [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).

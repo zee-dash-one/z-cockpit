@@ -183,6 +183,42 @@ A chamada que o agente faz antes de editar um projeto. Header `X-Actor` com o sl
 
 Permissões: `hil` tem todas. Um agente cadastrado tem as ações das concessões ativas (por projeto, para todos os projetos, ou de servidor). Um autor desconhecido não tem nenhuma. As rotas de escrita ainda não aplicam essas permissões.
 
+## Agentes e concessões
+
+Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Revogar nunca apaga: grava `revoked_at`, e o histórico fica.
+
+### `GET /api/agents?include_revoked=false` · `GET /api/agents/{slug}`
+
+Agentes com as concessões ativas. Nunca devolve token nem hash.
+
+### `POST /api/agents` (escrita)
+
+Corpo: `{ "slug": "codex", "name": "Codex CLI", "ssh_key_ref": "id_ed25519_codex_zserver01" }`. O `slug` é o `X-Actor` do agente; `hil` é reservado. Resposta **201** com o agente e o **token, mostrado só nesta resposta** (começa com `zc_`). O banco guarda apenas o sha256. **409** se o slug existe.
+
+### `PATCH /api/agents/{slug}` · `POST /api/agents/{slug}/token` · `DELETE /api/agents/{slug}` (escrita)
+
+Muda nome ou chave; troca o token (o anterior deixa de valer e o novo aparece só na resposta); revoga o agente e todas as concessões dele.
+
+### `GET /api/grants?agent=&project=&include_revoked=false`
+
+Concessões, com agente, escopo, projeto, ações, quem concedeu e quando.
+
+### `POST /api/grants` (escrita)
+
+```json
+{ "agent": "codex", "scope": "projetos", "project": "z-cockpit", "actions": ["concluir", "editar"] }
+```
+
+- `scope`: `projetos` (com `project`, ou sem ele para todos os projetos) ou `servidor` (sem `project`).
+- `actions`: subconjunto de `criar`, `concluir`, `editar`. Sem `criar`, o agente só propõe tarefas.
+- **409** se já há concessão ativa para o mesmo agente, escopo e projeto (use `PATCH`).
+
+### `PATCH /api/grants/{id}` · `DELETE /api/grants/{id}` (escrita)
+
+Troca as ações (`{ "actions": [...] }`) ou revoga a concessão.
+
+As permissões aparecem em `GET /api/agent/context`. As rotas de escrita ainda não as aplicam (decisão do Hil: travar depois).
+
 ## Escrita (geral)
 
 
@@ -215,7 +251,6 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | Rota | Para que | Tarefa |
 | --- | --- | --- |
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
-| `GET/POST /api/agents`, `POST/DELETE /api/grants` | cadastro de agentes e concessões (só o Hil) | 08 |
 | `GET /api/server/health` | saúde do servidor, lida pelos coletores | 02 |
 | `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho, com lido e ocultado | 09 |
 | `GET /api/schedules` | agendamentos do cockpit | 09 |

@@ -18,6 +18,7 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+from server.api_agents import router as agents_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
 from server.api_memory import router as memory_router
@@ -41,6 +42,7 @@ app.include_router(tasks_router)
 app.include_router(memory_router)
 app.include_router(docs_router)
 app.include_router(context_router)
+app.include_router(agents_router)
 
 
 def _now() -> str:
