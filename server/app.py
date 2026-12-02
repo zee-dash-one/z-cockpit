@@ -19,10 +19,12 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
 from server import derive
+from server.api_agent_runs import router as agent_runs_router
 from server.api_agents import router as agents_router
 from server.api_collect import router as collect_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
+from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
 from server.api_tasks import router as tasks_router
 from server.config import readonly
@@ -44,7 +46,10 @@ app.include_router(tasks_router)
 app.include_router(memory_router)
 app.include_router(docs_router)
 app.include_router(context_router)
+# agent_runs antes de agents: /api/agents/runs e /overview não podem cair em /api/agents/{slug}.
+app.include_router(agent_runs_router)
 app.include_router(agents_router)
+app.include_router(jobs_router)
 app.include_router(collect_router)
 
 

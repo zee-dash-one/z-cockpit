@@ -1,0 +1,58 @@
+"""Visão Agentes (leitura): execuções, falhas 24h, fila e última cota por agente.
+
+Registrado ANTES de api_agents no app: `/api/agents/runs` e `/api/agents/overview` precisam ganhar
+de `/api/agents/{slug}`. Por isso os slugs `runs` e `overview` são reservados no cadastro de agentes.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Literal, Optional
+
+from fastapi import APIRouter, Depends, Query
+
+from server import jobs_core as jc
+from server.collectors import iso
+from server.deps import get_conn
+
+router = APIRouter(prefix="/api/agents", tags=["agentes"])
+
+RUN_COLS = ("id, project_id, job_id, agent, model, task, status, started_at, ended_at, tokens_in, tokens_out, "
+            "quota_before, quota_after, artifact, error")
+RunStatus = Literal["queued", "running", "success", "failed", "awaiting_approval"]
+
+
+@router.get("/runs", summary="Execuções de agentes (mais recentes primeiro)")
+def runs(agent: Optional[str] = Query(default=None, pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$"),
+         status: Optional[RunStatus] = None, limit: int = Query(default=50, ge=1, le=200),
+         conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    where, args = [], []
+    if agent:
+        where.append("agent = ?")
+        args.append(agent)
+    if status:
+        where.append("status = ?")
+        args.append(status)
+    sql = f"SELECT {RUN_COLS} FROM agent_runs" + (" WHERE " + " AND ".join(where) if where else "")
+    rows = conn.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
+    return {"sampled_at": iso(jc.utcnow()), "runs": [dict(r) for r in rows]}
+
+
+@router.get("/overview", summary="Execuções recentes, falhas 24h, fila e cota")
+def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    jc.expire_stale(conn)
+    now = jc.utcnow()
+    since = iso(now - jc.EXPIRE_AFTER)
+    recent = conn.execute(f"SELECT {RUN_COLS} FROM agent_runs ORDER BY id DESC LIMIT 10").fetchall()
+    failures = conn.execute(
+        "SELECT COUNT(*) FROM agent_runs WHERE status = 'failed' AND julianday(started_at) >= julianday(?)",
+        (since,)).fetchone()[0]
+    queue = {s: conn.execute("SELECT COUNT(*) FROM jobs WHERE state = ?", (s,)).fetchone()[0]
+             for s in ("requested", "approved", "running")}
+    quota = [dict(r) for r in conn.execute(
+        "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q "
+        "JOIN (SELECT provider, window, MAX(ts) ts FROM quotas WHERE window IN ('daily','weekly','monthly') "
+        "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
+        "GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
+    return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
+            "queue": queue, "quota": quota, "9router": "não monitorado"}

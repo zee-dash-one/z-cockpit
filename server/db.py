@@ -42,6 +42,9 @@ COLUMN_MIGRATIONS = [
     ("agent_grants", "scope", "TEXT NOT NULL DEFAULT 'projetos'"),
     ("agent_grants", "actions", "TEXT NOT NULL DEFAULT '[]'"),
     ("project_links", "internal", "INTEGER NOT NULL DEFAULT 0"),
+    ("jobs", "error", "TEXT"),
+    ("jobs", "confirm_hash", "TEXT"),
+    ("jobs", "confirm_expires_at", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

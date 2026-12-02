@@ -1,0 +1,317 @@
+"""Jobs: fila, aprovação humana e modelos fixos (tarefa 03).
+
+Nenhum handler aqui executa comando, abre rede ou lê arquivo de projeto. O runner (server/runner.py)
+é um processo separado e só executa o que está `approved`.
+
+- POST /api/jobs: produtor com `Authorization: Bearer <token>` (arquivo COCKPIT_PRODUCER_TOKEN_FILE).
+- approve/reject: só `X-Actor: hil` por enquanto (autenticação pendente; ver .docs/seguranca.md).
+- deploy e restart_service exigem confirmação dupla: 1º approve devolve 428 com confirm_token
+  (uso único, 5 min, guardado só como sha256); o 2º approve manda o token.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import secrets
+import sqlite3
+from datetime import timedelta
+from typing import Any, Literal, Optional
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+from server import job_templates as tpl
+from server import jobs_core as jc
+from server.collectors import iso
+from server.collectors._util import redact
+from server.config import producer_token_file
+from server.deps import ACTOR_RE, get_conn, require_write
+
+router = APIRouter(prefix="/api", tags=["jobs"])
+
+MIN_TOKEN_LEN = 16
+MAX_BODY = 2_000_000            # acima disso: 413 (o nginx já corta em 16k)
+APPROVER = "hil"
+
+
+# ---------------------------------------------------------------- token de produtor
+
+def _producer_token() -> bytes:
+    try:
+        with open(producer_token_file(), "rb") as fh:
+            raw = fh.read(4096)
+    except OSError:
+        raw = b""
+    token = raw.strip()
+    if len(token) < MIN_TOKEN_LEN or not all(0x21 <= b <= 0x7E for b in token):
+        raise HTTPException(status_code=503, detail="token de produtor não configurado no servidor")
+    return token
+
+
+def require_producer(authorization: Optional[str] = Header(default=None)) -> None:
+    expected = _producer_token()            # sem arquivo ou token fraco: falha fechada (503)
+    scheme, _, cred = (authorization or "").partition(" ")
+    ok = scheme.lower() == "bearer" and hmac.compare_digest(cred.encode("utf-8", "replace"), expected)
+    if not ok:
+        raise HTTPException(status_code=401, detail="token de produtor ausente ou inválido",
+                            headers={"WWW-Authenticate": "Bearer"})
+
+
+# ---------------------------------------------------------------- saída
+
+def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
+    slug = None
+    if r["project_id"] is not None:
+        p = conn.execute("SELECT slug FROM projects WHERE id = ?", (r["project_id"],)).fetchone()
+        slug = p["slug"] if p else None
+    expires = None
+    if r["state"] == "requested":
+        from server.collectors import parse_iso
+        t = parse_iso(r["requested_at"])
+        expires = iso(t + jc.EXPIRE_AFTER) if t else None
+    return {
+        "id": r["id"], "kind": r["kind"], "state": r["state"], "summary": r["summary"],
+        "template_id": r["template_id"], "project": slug, "payload": json.loads(r["payload_json"]),
+        "requested_by": r["requested_by"], "requested_at": r["requested_at"], "expires_at": expires,
+        "approved_by": r["approved_by"], "approved_at": r["approved_at"], "started_at": r["started_at"],
+        "ended_at": r["ended_at"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
+        "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
+    }
+
+
+async def _json_body(request: Request, limit: int = MAX_BODY) -> Any:
+    raw = await request.body()
+    if len(raw) > limit:
+        raise HTTPException(status_code=413, detail="corpo grande demais")
+    try:
+        return json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+        raise HTTPException(status_code=400, detail="JSON inválido") from None
+
+
+def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_id: Optional[int],
+                summary: str, requested_by: str, template_id: Optional[str]) -> int:
+    now = jc.utcnow()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE state = 'requested'").fetchone()[0]
+        if pending >= jc.MAX_PENDING:
+            conn.rollback()
+            raise HTTPException(status_code=429, detail="fila de aprovação cheia")
+        cur = conn.execute(
+            "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, requested_at) "
+            "VALUES (?, ?, ?, ?, ?, 'requested', ?, ?)",
+            (project_id, kind, template_id, summary, json.dumps(payload, ensure_ascii=False, sort_keys=True),
+             requested_by, iso(now)))
+        jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by} (aguarda aprovação)")
+        conn.commit()
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    return cur.lastrowid
+
+
+# ---------------------------------------------------------------- criação
+
+class JobIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    kind: Literal["run_agent", "deploy", "restart_service", "backup"]
+    payload: dict[str, Any]
+    summary: Optional[str] = Field(default=None, max_length=200)
+
+
+def _422(errors: list[dict]) -> HTTPException:
+    return HTTPException(status_code=422, detail=errors)
+
+
+@router.post("/jobs", status_code=201, dependencies=[Depends(require_write), Depends(require_producer)],
+             summary="Produtor cria um job (fica requested até a aprovação)")
+async def create_job(request: Request, x_actor: Optional[str] = Header(default=None),
+                     conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    body = await _json_body(request)
+    try:
+        job_in = JobIn.model_validate(body)
+    except ValidationError as exc:
+        raise _422(jc._clean_errors(exc)) from None
+    try:
+        payload, project_id = jc.validate_payload(job_in.kind, job_in.payload, conn)
+    except jc.PayloadError as exc:
+        raise _422(exc.errors) from None
+    who = (x_actor or "").strip().lower()
+    requested_by = "producer:" + who if who and ACTOR_RE.match(who) else "producer"
+    target = payload.get("target") or payload.get("agent")
+    summary = redact(job_in.summary or f"{job_in.kind}: {target}")[:200]
+    job_id = _insert_job(conn, kind=job_in.kind, payload=payload, project_id=project_id, summary=summary,
+                         requested_by=requested_by, template_id=None)
+    return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())
+
+
+@router.get("/job-templates", summary="Modelos fixos de job (definidos no servidor)")
+def job_templates() -> dict:
+    targets = jc.load_targets()
+    return {"templates": [tpl.describe(t, targets) for t in tpl.TEMPLATES]}
+
+
+@router.post("/jobs/from-template", status_code=201, dependencies=[Depends(require_write)],
+             summary="Cria job a partir de um modelo fixo (corpo: só template_id)")
+async def create_from_template(request: Request, x_actor: Optional[str] = Header(default=None),
+                               conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    body = await _json_body(request, limit=16_384)
+    if not isinstance(body, dict) or set(body) != {"template_id"} or not isinstance(body["template_id"], str):
+        raise HTTPException(status_code=400, detail="o corpo aceita somente {\"template_id\": \"...\"}")
+    t = tpl.BY_ID.get(body["template_id"])
+    if t is None:
+        raise HTTPException(status_code=404, detail="modelo desconhecido")
+    who = (x_actor or APPROVER).strip().lower()
+    if not ACTOR_RE.match(who):
+        raise HTTPException(status_code=422, detail="X-Actor inválido")
+    try:
+        payload, project_id = jc.validate_payload(t.kind, t.payload_dict(), conn)
+    except jc.PayloadError as exc:
+        raise HTTPException(status_code=422, detail={"msg": "modelo indisponível neste servidor",
+                                                     "errors": exc.errors}) from None
+    job_id = _insert_job(conn, kind=t.kind, payload=payload, project_id=project_id, summary=t.title,
+                         requested_by=who, template_id=t.id)
+    return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())
+
+
+# ---------------------------------------------------------------- leitura
+
+@router.get("/jobs", summary="Listar jobs (expira os vencidos antes de ler)")
+def list_jobs(state: Optional[Literal["requested", "approved", "rejected", "running", "done", "failed", "expired"]] = None,
+              limit: int = 100, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    jc.expire_stale(conn)
+    limit = max(1, min(limit, 500))
+    sql, args = "SELECT * FROM jobs", []
+    if state:
+        sql += " WHERE state = ?"
+        args.append(state)
+    rows = conn.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
+    return {"sampled_at": iso(jc.utcnow()), "jobs": [_job_out(conn, r) for r in rows]}
+
+
+@router.get("/jobs/{job_id}", summary="Ler um job")
+def get_job(job_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    jc.expire_stale(conn)
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="job não encontrado")
+    return _job_out(conn, row)
+
+
+# ---------------------------------------------------------------- aprovação
+
+class DecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    confirm_token: Optional[str] = Field(default=None, max_length=200)
+
+
+def _actor_must_be_hil(x_actor: Optional[str]) -> str:
+    actor = (x_actor or APPROVER).strip().lower()
+    if actor != APPROVER:
+        raise HTTPException(
+            status_code=403,
+            detail="somente o hil aprova ou rejeita; a autenticação de pessoas está pendente (ver .docs/seguranca.md)")
+    return actor
+
+
+def _sha(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
+
+
+async def _decision_body(request: Request) -> DecisionIn:
+    raw = await request.body()
+    if not raw.strip():
+        return DecisionIn()
+    if len(raw) > 4096:
+        raise HTTPException(status_code=413, detail="corpo grande demais")
+    try:
+        data = json.loads(raw)
+        return DecisionIn.model_validate(data)
+    except ValueError as exc:
+        if isinstance(exc, ValidationError):
+            raise _422(jc._clean_errors(exc)) from None
+        raise HTTPException(status_code=400, detail="JSON inválido") from None
+
+
+def _load_requested(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row:
+    jc.expire_stale(conn)
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="job não encontrado")
+    if row["state"] != "requested":
+        raise HTTPException(status_code=409, detail=f"job está '{row['state']}', não 'requested'")
+    return row
+
+
+@router.post("/jobs/{job_id}/approve", dependencies=[Depends(require_write)],
+             summary="Aprova (deploy e restart_service: dois passos com confirm_token)")
+async def approve(job_id: int, request: Request, x_actor: Optional[str] = Header(default=None),
+                  conn: sqlite3.Connection = Depends(get_conn)):
+    actor = _actor_must_be_hil(x_actor)
+    body = await _decision_body(request)
+    row = _load_requested(conn, job_id)
+    now = jc.utcnow()
+    cutoff = iso(now - jc.EXPIRE_AFTER)
+
+    if row["kind"] in jc.DOUBLE_CONFIRM_KINDS:
+        token = body.confirm_token
+        if not token:
+            new = secrets.token_urlsafe(24)
+            expires = iso(now + jc.CONFIRM_TTL)
+            cur = conn.execute(
+                "UPDATE jobs SET confirm_hash = ?, confirm_expires_at = ? "
+                "WHERE id = ? AND state = 'requested' AND julianday(requested_at) > julianday(?)",
+                (_sha(new), expires, job_id, cutoff))
+            conn.commit()
+            if cur.rowcount != 1:
+                raise HTTPException(status_code=409, detail="job não está mais 'requested'")
+            return JSONResponse(status_code=428, content={
+                "detail": "confirmação dupla: repita o approve com este confirm_token (uso único)",
+                "confirm_token": new, "expires_at": expires})
+        stored = row["confirm_hash"] or ""
+        if not stored or not hmac.compare_digest(_sha(token).encode(), stored.encode()) \
+                or (row["confirm_expires_at"] or "") < iso(now):
+            raise HTTPException(status_code=403, detail="confirm_token inválido, já usado ou vencido; "
+                                                        "repita o approve sem token para receber outro")
+        cur = conn.execute(
+            "UPDATE jobs SET state = 'approved', approved_by = ?, approved_at = ?, confirm_hash = NULL, "
+            "confirm_expires_at = NULL WHERE id = ? AND state = 'requested' AND confirm_hash = ? "
+            "AND julianday(requested_at) > julianday(?)",
+            (actor, iso(now), job_id, stored, cutoff))
+    else:
+        cur = conn.execute(
+            "UPDATE jobs SET state = 'approved', approved_by = ?, approved_at = ? "
+            "WHERE id = ? AND state = 'requested' AND julianday(requested_at) > julianday(?)",
+            (actor, iso(now), job_id, cutoff))
+    if cur.rowcount != 1:
+        conn.rollback()
+        raise HTTPException(status_code=409, detail="job não está mais 'requested' (já decidido ou expirado)")
+    jc.add_event(conn, row["project_id"], f"job #{job_id} {row['kind']} aprovado por {actor}")
+    conn.commit()
+    return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())
+
+
+@router.post("/jobs/{job_id}/reject", dependencies=[Depends(require_write)], summary="Rejeita um job requested")
+async def reject(job_id: int, request: Request, x_actor: Optional[str] = Header(default=None),
+                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    actor = _actor_must_be_hil(x_actor)
+    await _decision_body(request)
+    row = _load_requested(conn, job_id)
+    cur = conn.execute(
+        "UPDATE jobs SET state = 'rejected', approved_by = ?, approved_at = ?, ended_at = ?, confirm_hash = NULL, "
+        "confirm_expires_at = NULL WHERE id = ? AND state = 'requested'",
+        (actor, iso(jc.utcnow()), iso(jc.utcnow()), job_id))
+    if cur.rowcount != 1:
+        conn.rollback()
+        raise HTTPException(status_code=409, detail="job não está mais 'requested'")
+    jc.add_event(conn, row["project_id"], f"job #{job_id} {row['kind']} rejeitado por {actor}")
+    conn.commit()
+    return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())

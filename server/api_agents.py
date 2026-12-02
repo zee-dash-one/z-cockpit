@@ -25,6 +25,7 @@ from server.deps import ACTOR_RE, actor_from, get_conn, now_utc, project_row, re
 
 router = APIRouter(tags=["agentes"])
 
+RESERVED_SLUGS = {"hil", "runs", "overview"}  # runs/overview são rotas da visão Agentes
 Action = Literal["criar", "concluir", "editar"]
 
 
@@ -44,8 +45,8 @@ class AgentIn(BaseModel):
     @classmethod
     def _slug(cls, v: str) -> str:
         v = v.strip().lower()
-        if not ACTOR_RE.match(v) or v == "hil":
-            raise ValueError("slug inválido (letras minúsculas, números e hífen; 'hil' é reservado)")
+        if not ACTOR_RE.match(v) or v in RESERVED_SLUGS:
+            raise ValueError("slug inválido (letras minúsculas, números e hífen; 'hil', 'runs' e 'overview' são reservados)")
         return v
 
 

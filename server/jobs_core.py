@@ -1,0 +1,183 @@
+"""Núcleo compartilhado de jobs: relógio, allowlists, validação de payload, expiração e eventos.
+
+Usado pela API (server/api_jobs.py) e pelo runner (server/runner.py). Nada aqui executa comando.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+from datetime import datetime, timedelta, timezone
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+
+from server.collectors import iso
+from server.config import job_targets_file
+
+KINDS = ("run_agent", "deploy", "restart_service", "backup")
+STATES = ("requested", "approved", "rejected", "running", "done", "failed", "expired")
+DOUBLE_CONFIRM_KINDS = ("deploy", "restart_service")
+AGENTS = ("claude", "codex", "gemini", "opencode", "agy")
+TIERS = ("light", "heavy")
+
+EXPIRE_AFTER = timedelta(hours=24)
+CONFIRM_TTL = timedelta(minutes=5)
+MAX_PROMPT = 4000
+MAX_PENDING = 200          # jobs `requested` ao mesmo tempo; acima disso a criação recusa (429)
+
+TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
+SLUG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$")
+UNIT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,100}\.service$")
+
+
+def utcnow() -> datetime:
+    """Relógio do módulo (os testes trocam esta função)."""
+    return datetime.now(timezone.utc)
+
+
+# ---------------------------------------------------------------- allowlist de alvos
+
+def _valid_script(value: Any) -> bool:
+    return (isinstance(value, str) and value.startswith("/") and "\x00" not in value
+            and ".." not in value.split("/") and len(value) < 4096)
+
+
+def load_targets() -> dict[str, dict[str, str]]:
+    """Alvos permitidos por kind, lidos do arquivo do servidor a cada chamada.
+
+    Formato: {"deploy": {"nome": "/caminho/absoluto/script"}, "backup": {...},
+              "restart_service": {"nome": "unidade.service"}}.
+    Entrada inválida é descartada. Sem arquivo, nenhum alvo (deploy/backup/restart recusados).
+    """
+    out: dict[str, dict[str, str]] = {"deploy": {}, "restart_service": {}, "backup": {}}
+    try:
+        path = job_targets_file()
+        if os.path.getsize(path) > 65536:
+            return out
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return out
+    if not isinstance(data, dict):
+        return out
+    for kind in out:
+        section = data.get(kind)
+        if not isinstance(section, dict):
+            continue
+        for name, value in section.items():
+            if not isinstance(name, str) or not TARGET_RE.match(name):
+                continue
+            ok = bool(UNIT_RE.match(value)) if kind == "restart_service" and isinstance(value, str) \
+                else _valid_script(value)
+            if ok:
+                out[kind][name] = value
+    return out
+
+
+# ---------------------------------------------------------------- payloads por kind
+
+class RunAgentPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    agent: Literal["claude", "codex", "gemini", "opencode", "agy"]
+    tier: Literal["light", "heavy"]
+    prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
+    project: Optional[str] = Field(default=None, max_length=80)
+
+    @field_validator("prompt")
+    @classmethod
+    def _prompt(cls, v: str) -> str:
+        if "\x00" in v:
+            raise ValueError("prompt não pode conter NUL")
+        if not v.strip():
+            raise ValueError("prompt vazio")
+        return v
+
+    @field_validator("project")
+    @classmethod
+    def _project(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and not SLUG_RE.match(v):
+            raise ValueError("slug de projeto inválido")
+        return v
+
+
+class TargetPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    target: str = Field(min_length=1, max_length=64)
+
+    @field_validator("target")
+    @classmethod
+    def _target(cls, v: str) -> str:
+        if not TARGET_RE.match(v):
+            raise ValueError("target inválido")
+        return v
+
+
+class PayloadError(Exception):
+    def __init__(self, errors: list[dict]):
+        super().__init__("payload inválido")
+        self.errors = errors
+
+
+def _clean_errors(exc: ValidationError) -> list[dict]:
+    return [{"loc": [str(x) for x in e["loc"]], "msg": str(e["msg"])[:200], "type": e["type"]}
+            for e in exc.errors(include_input=False, include_url=False, include_context=False)][:10]
+
+
+def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dict, Optional[int]]:
+    """Valida o payload do kind. Devolve (payload normalizado, project_id). Levanta PayloadError."""
+    if kind not in KINDS:
+        raise PayloadError([{"loc": ["kind"], "msg": "kind fora da allowlist", "type": "literal_error"}])
+    if not isinstance(raw, dict):
+        raise PayloadError([{"loc": ["payload"], "msg": "payload deve ser um objeto", "type": "dict_type"}])
+    model = RunAgentPayload if kind == "run_agent" else TargetPayload
+    try:
+        parsed = model.model_validate(raw)
+    except ValidationError as exc:
+        raise PayloadError(_clean_errors(exc)) from None
+    data = parsed.model_dump()
+    project_id = None
+    if kind == "run_agent":
+        if data["project"] is not None:
+            row = conn.execute("SELECT id FROM projects WHERE slug = ?", (data["project"],)).fetchone()
+            if row is None:
+                raise PayloadError([{"loc": ["payload", "project"], "msg": "projeto não existe",
+                                     "type": "value_error"}])
+            project_id = row["id"]
+    else:
+        if data["target"] not in load_targets()[kind]:
+            raise PayloadError([{"loc": ["payload", "target"], "msg": "target fora da allowlist do servidor",
+                                 "type": "value_error"}])
+    return data, project_id
+
+
+# ---------------------------------------------------------------- expiração e eventos
+
+def add_event(conn: sqlite3.Connection, project_id: Optional[int], body: str, severity: str = "info") -> None:
+    conn.execute("INSERT INTO events (project_id, ts, kind, severity, body) VALUES (?, ?, 'note', ?, ?)",
+                 (project_id, iso(utcnow()), severity, body[:500]))
+
+
+def expire_stale(conn: sqlite3.Connection, now: Optional[datetime] = None) -> int:
+    """`requested` há mais de 24h vira `expired`. Idempotente; seguro com vários processos."""
+    now = now or utcnow()
+    cutoff = iso(now - EXPIRE_AFTER)
+    ids = conn.execute(
+        "SELECT id, project_id FROM jobs WHERE state = 'requested' AND julianday(requested_at) <= julianday(?)",
+        (cutoff,)).fetchall()
+    n = 0
+    for row in ids:
+        cur = conn.execute(
+            "UPDATE jobs SET state = 'expired', ended_at = ?, confirm_hash = NULL, confirm_expires_at = NULL "
+            "WHERE id = ? AND state = 'requested' AND julianday(requested_at) <= julianday(?)",
+            (iso(now), row["id"], cutoff))
+        if cur.rowcount == 1:
+            add_event(conn, row["project_id"], f"job #{row['id']} expirou sem aprovação em 24h", "warning")
+            n += 1
+    if ids:
+        conn.commit()
+    return n

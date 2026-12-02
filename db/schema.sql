@@ -226,10 +226,26 @@ CREATE TABLE IF NOT EXISTS jobs (
     ended_at     TEXT,
     exit_code    INTEGER,
     log_path     TEXT,
+    error        TEXT,                               -- motivo da falha, redigido e truncado
+    confirm_hash TEXT,                               -- sha256 do confirm_token (deploy/restart_service); uso único
+    confirm_expires_at TEXT,
     CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
+-- estados finais não voltam atrás (a API só transita por UPDATE ... WHERE state='...').
+CREATE TRIGGER IF NOT EXISTS trg_jobs_terminal_state
+BEFORE UPDATE OF state ON jobs
+WHEN OLD.state IN ('done', 'failed', 'rejected', 'expired') AND NEW.state != OLD.state
+BEGIN
+    SELECT RAISE(ABORT, 'job em estado final não muda de estado');
+END;
+-- payload e kind são imutáveis depois da criação (a API também não tem rota de edição).
+CREATE TRIGGER IF NOT EXISTS trg_jobs_payload_immutable
+BEFORE UPDATE OF payload_json, kind ON jobs
+BEGIN
+    SELECT RAISE(ABORT, 'payload e kind do job são imutáveis');
+END;
 
 -- Pedido de coleta sob demanda (/api/sync, /api/databases/{id}/check).
 -- O handler HTTP só grava a linha; o timer de coletores executa e registra o resultado.

@@ -57,3 +57,45 @@ def docker_map() -> dict[str, str]:
             if k.strip() and v.strip():
                 out[k.strip()] = v.strip()
     return out
+
+
+# ---------------------------------------------------------------- jobs e runner (tarefa 03)
+
+PRODUCER_TOKEN_DEFAULT = "/opt/data/z-cockpit/producer.token"
+JOB_LOG_DIR_DEFAULT = "/opt/data/z-cockpit/logs"
+JOB_TARGETS_DEFAULT = "/etc/z-cockpit/job-targets.json"
+AGENT_FALLBACK_DEFAULT = "/opt/data/MALICE/scripts/agent-fallback.sh"
+SYSTEMCTL_DEFAULT = "/usr/bin/systemctl"
+
+# Timeout (segundos) por kind. Sobrescreve com COCKPIT_JOB_TIMEOUT_<KIND>.
+JOB_TIMEOUTS = {"run_agent": 900, "deploy": 300, "restart_service": 60, "backup": 3600}
+
+
+def producer_token_file() -> str:
+    return env_path("COCKPIT_PRODUCER_TOKEN_FILE") or PRODUCER_TOKEN_DEFAULT
+
+
+def job_log_dir() -> str:
+    return env_path("COCKPIT_JOB_LOG_DIR") or JOB_LOG_DIR_DEFAULT
+
+
+def job_targets_file() -> str:
+    return env_path("COCKPIT_JOB_TARGETS_FILE") or JOB_TARGETS_DEFAULT
+
+
+def agent_fallback_path() -> str:
+    return env_path("COCKPIT_AGENT_FALLBACK") or AGENT_FALLBACK_DEFAULT
+
+
+def systemctl_path() -> str:
+    return env_path("COCKPIT_SYSTEMCTL") or SYSTEMCTL_DEFAULT
+
+
+def job_timeout(kind: str) -> float:
+    raw = env_path(f"COCKPIT_JOB_TIMEOUT_{kind.upper()}")
+    if raw:
+        try:
+            return max(0.1, min(float(raw), 7200.0))
+        except ValueError:
+            pass
+    return float(JOB_TIMEOUTS[kind])
