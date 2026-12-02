@@ -24,6 +24,8 @@ from server.api_agents import router as agents_router
 from server.api_collect import router as collect_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
+from server.api_events import router as events_router
+from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
 from server.api_tasks import router as tasks_router
@@ -51,6 +53,8 @@ app.include_router(agent_runs_router)
 app.include_router(agents_router)
 app.include_router(jobs_router)
 app.include_router(collect_router)
+app.include_router(infra_router)
+app.include_router(events_router)
 
 
 def _now() -> str:

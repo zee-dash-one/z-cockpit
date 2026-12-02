@@ -25,6 +25,7 @@ GREEN, YELLOW, RED, UNKNOWN = "green", "yellow", "red", "unknown"
 RANK = {GREEN: 0, YELLOW: 1, RED: 2}
 UPTIME_STRIKES = 3
 RATE_WINDOWS = ("1m", "30m")
+FUTURE_TOLERANCE_S = 3600        # mtime de backup além disso no futuro é suspeito
 
 
 def _utcnow() -> datetime:
@@ -168,9 +169,12 @@ def backup_signal(conn, slug: str, now: datetime, states: dict) -> Optional[dict
     gap = _collector_gap(states, "backups")
     if gap:
         return sig(UNKNOWN, None, gap)
-    age = _age_s(now, parse_iso(row["ts"]))
+    when = parse_iso(row["ts"])
+    age = _age_s(now, when)
     days = (age or 0) / 86400
     value = {"ts": row["ts"], "age_days": round(days, 1)}
+    if when is not None and (when - now).total_seconds() > FUTURE_TOLERANCE_S:
+        return sig(YELLOW, value, "mtime do backup no futuro (relógio ou arquivo suspeito)")
     if not row["ok"]:
         return sig(RED, value, "último backup vazio")
     if days < 3:
@@ -178,6 +182,19 @@ def backup_signal(conn, slug: str, now: datetime, states: dict) -> Optional[dict
     if days <= 7:
         return sig(YELLOW, value, f"backup com {int(days)} dias")
     return sig(RED, value, f"backup com {int(days)} dias")
+
+
+def cert_level(days: int) -> str:
+    """>14 verde, 7 a 14 amarelo, <7 vermelho (vencido = negativo = vermelho)."""
+    return GREEN if days > 14 else YELLOW if days >= 7 else RED
+
+
+def cert_days(not_after: Optional[str], days_left: int, now: datetime) -> int:
+    """Dias até o vencimento, recalculados com a hora atual (days_left gravado envelhece até 1 h)."""
+    na = parse_iso(not_after)
+    if na is None:
+        return days_left
+    return int((na - now).total_seconds() // 86400)
 
 
 def cert_signal(conn, project_id: int, states: dict) -> Optional[dict]:
@@ -204,7 +221,7 @@ def cert_signal(conn, project_id: int, states: dict) -> Optional[dict]:
     if not days:
         return sig(UNKNOWN, None, "sem leitura de certificado ainda")
     d = min(days)
-    level = GREEN if d > 14 else YELLOW if d >= 7 else RED
+    level = cert_level(d)
     return sig(level, {"days_left": d}, f"certificado vence em {d} dias" if d >= 0 else "certificado vencido")
 
 
@@ -316,8 +333,11 @@ def load(conn: sqlite3.Connection) -> dict:
     pending = conn.execute("SELECT COUNT(*) FROM tasks WHERE status = 'proposta'").fetchone()[0]
     pending += conn.execute("SELECT COUNT(*) FROM jobs WHERE state = 'requested'").fetchone()[0]
     incidents = conn.execute("SELECT COUNT(*) FROM events WHERE kind = 'incident' AND resolved_at IS NULL").fetchone()[0]
-    return {"value": active + pending + incidents + no_next,
-            "active": active, "pending_approvals": pending, "open_incidents": incidents, "active_without_next": no_next}
+    total = active + pending + incidents + no_next
+    return {"value": total, "total": total,
+            "active": active, "pending_approvals": pending, "open_incidents": incidents, "active_without_next": no_next,
+            "parts": {"ativos": active, "aprovacoes": pending, "incidentes": incidents,
+                      "sem_proxima_acao": no_next}}
 
 
 # ---------------------------------------------------------------- resumo do servidor
