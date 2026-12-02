@@ -28,6 +28,7 @@ Projetos ativos, contagem do parking lot e avisos.
 - `active`: lista de projetos ativos (formato do projeto, abaixo).
 - `parking_lot_count`: quantos projetos estão no parking lot (sem contar arquivados).
 - `warnings`: textos de aviso. Hoje: mais de 3 ativos, e ativos sem próxima ação.
+- `load`: carga cognitiva, `{value, active, pending_approvals, open_incidents, active_without_next}`; `value` = soma das quatro parcelas.
 
 ### `GET /api/projects?include_archived=false`
 
@@ -52,7 +53,8 @@ Todos os projetos. Arquivados ficam de fora, a menos que `include_archived=true`
 | `next_action_at` | data ou nulo | quando a próxima ação foi definida |
 | `review_at` | data ou nulo | próxima revisão |
 | `created_at`, `updated_at` | data | registros de criação e alteração |
-| `rag` | texto | `red` (ativo sem próxima ação), `yellow` (parking lot), `green` (demais) |
+| `rag` | texto | `red`, `yellow` ou `green`: o pior entre Operação e Momentum (ver `rag_detail`) |
+| `rag_detail` | objeto | `level`, `reason` (qual eixo puxou), `unknown` (sinais sem dado), `operation` e `momentum`, cada um com `level` (`green`, `yellow`, `red` ou `unknown`) e `signals` (`level`, `value`, `reason` por sinal) |
 
 ### `GET /api/settings/today_layout`
 
@@ -163,6 +165,31 @@ Corpo: `{ "kind": "prd" | "spec", "title": "…", "body": "…", "status": "rasc
 
 Corpo: `{ "status": "vigente" | "substituido" }`. Só a versão vigente pode ser marcada como substituída (senão **409**).
 
+## Coleta
+
+Os coletores rodam fora da API (`python -m server.collect`, pelo `z-cockpit-collect.timer`). A API só pede e mostra.
+
+### `POST /api/sync` (escrita)
+
+Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista, campo extra ou `X-Actor` inválido geram **422**. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
+
+### `GET /api/collect/status`
+
+```json
+{ "sampled_at": "…", "pending_requests": 1, "oldest_pending_age_s": 42,
+  "collectors": [ { "name": "git", "state": "ok", "interval_s": 300, "age_s": 61,
+                    "last_ok_at": "…", "last_run_at": "…", "items": 18, "error": null } ] }
+```
+
+`state`: `ok` (última execução ok dentro de 3x o intervalo), `stale` (sem execução ok há mais de 3x o intervalo; `age_s` mostra a idade), `failed` (a última execução falhou ou o recurso está `unavailable`; `error` diz por quê) e `unknown` (nunca rodou). Só `ok` vale como dado; os demais viram `unknown` no RAG e nunca aparecem como verde. Em execução ok, `error` carrega os avisos (por exemplo URL recusada).
+
+### Regras do RAG (resumo; completas em [visoes.md](visoes.md))
+
+- Uptime: vermelho só com 3 falhas seguidas em um link de produção; 1 ou 2 falhas, amarelo.
+- Commit: verde <7 dias, amarelo 7 a 14, vermelho >14. Certificado: >14 verde, 7 a 14 amarelo, <7 vermelho. Backup (serviço com o nome do projeto): <3 dias verde, 3 a 7 amarelo, >7 vermelho. Cota: <70% verde, 70 a 90% amarelo, >90% vermelho; a cota é do servidor e entra na Operação dos projetos ativos.
+- Sinal sem dado é `unknown`: não piora o RAG para vermelho, aparece em `rag_detail.reason` ("sem dado: ...") e Operação sem nenhum sinal conhecido é `unknown`, não verde.
+- Próxima ação definida: verde; vazia em projeto ativo: vermelho; vazia nos demais: amarelo.
+
 ## Contexto do agente
 
 ### `GET /api/agent/context?project=<slug>`
@@ -177,7 +204,7 @@ A chamada que o agente faz antes de editar um projeto. Header `X-Actor` com o sl
 | `decisions` | decisões (ADR) do projeto |
 | `docs` | versões vigentes de PRD e especificação, sem o corpo |
 | `memory` | último resumo, 10 registros recentes, `full_count`, `needs_summary` |
-| `server_health` | hoje sempre "sem coleta" (coletores pendentes, tarefa 02) |
+| `server_health` | resumo real dos coletores: `state` (`ok`, `degraded` ou `unknown`), `collectors` (estado e idade), `problems`, `never_ran`, pior `quota`, último `backup`, `cert` mais próximo, `docker` e `notifications` |
 | `permissions` | ações do autor (`criar`, `concluir`, `editar`) no projeto e no servidor, a partir das concessões; `enforced: false` |
 | `rules` | as regras de trabalho com o cockpit |
 
@@ -242,7 +269,8 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 | 400 | PATCH sem nenhum campo |
 | 403 | escrita com o serviço em modo somente leitura (`COCKPIT_READONLY=1`) |
 | 404 | projeto não encontrado |
-| 422 | campo desconhecido ou valor fora da lista |
+| 422 | campo desconhecido ou valor fora da lista (inclui `collector` inválido em `/api/sync`) |
+| 202 | `POST /api/sync`: pedido gravado, ainda não executado |
 
 ## Planejado (ainda não existe)
 
@@ -251,7 +279,6 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | Rota | Para que | Tarefa |
 | --- | --- | --- |
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
-| `GET /api/server/health` | saúde do servidor, lida pelos coletores | 02 |
 | `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho, com lido e ocultado | 09 |
 | `GET /api/schedules` | agendamentos do cockpit | 09 |
 | `GET /api/jobs`, `POST /api/jobs/{id}/approve` | fila de jobs e aprovação | 03 |

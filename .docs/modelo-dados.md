@@ -109,9 +109,20 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | `deploys`, `backups`, `quotas` | 1 ano |
 | `secret_access` | 1 ano (prod); 180 dias (homol); 90 dias (dev) |
 | `jobs` | 90 dias |
-| `collect_requests` | 30 dias |
+| `collect_requests` (`done`/`failed`), `git_state`, `collector_runs` | 30 dias |
 
-Limpeza por `z-cockpit-collect.timer` (job semanal), nunca por `DELETE` amplo sem backup.
+Limpeza pelo `server.collect`, uma vez por dia, só com `DELETE ... WHERE ts < corte` (nunca amplo). Hoje aplicada a `checks`, `git_state`, `collector_runs` e `collect_requests`; `deploys`, `backups` e `quotas` (1 ano) ficam para depois.
+
+### Tabelas dos coletores (tarefa 02)
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `git_state` | uma linha por projeto e coleta: `last_commit_at`, `dirty`, `ok`, `error` |
+| `todo_state` | estado atual por projeto: checkboxes abertos e feitos, arquivos lidos e ignorados |
+| `collector_runs` | cada execução de coletor: `ok`, `items`, `error` (ou avisos), `detail` JSON curto; sustenta `stale`/`unknown` |
+| `project_links.internal` | 1 = link de rede interna, o coletor http aceita loopback/link-local |
+
+`quotas.provider` é `<agente>:<unidade>` (`codex:tokens`); `window` é `daily`, `weekly`, `monthly` ou, do rate limiter, `1m` e `30m`.
 
 ## Backup
 

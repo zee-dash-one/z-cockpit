@@ -57,6 +57,8 @@ RAG      = pior(Operação, Momentum) + motivo (qual eixo puxou)
 
 O sinal "segredos" só entra no cálculo quando o cofre (fase 2) existir; até lá, fica fora da Operação. Drift de `.env` é **não monitorado** e fica fora do MVP.
 
+Cota é um sinal do servidor (agentes), não de um projeto: entra na Operação dos projetos ativos. O backup de um projeto é o do serviço com o nome do projeto; sem backup com esse nome, o sinal não se aplica. Só o uptime tem histerese (3 falhas seguidas, contadas pela ordem de coleta).
+
 `unknown` é estado válido: coletor que não rodou nas últimas 24h não é "tudo ok". Falha de health só derruba o status após 3 coletas seguidas (histerese).
 
 ### Carga cognitiva
