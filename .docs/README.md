@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | 1 | [visoes.md](visoes.md) | o produto: 5 visões, layout do Hoje, RAG, KPIs, templates |
 | 2 | [design.md](design.md) | casca visual: regiões, navegação, cores e regras desta fase |
+| 2a | [prd-design-system.md](prd-design-system.md) | PRD do design system: tokens, tipografia, geometria, componentes, telas e prioridade |
+| 2b | [glossario.md](glossario.md) | termos oficiais usados nas regras dos agentes e na tela |
 | 3 | [arquitetura.md](arquitetura.md) | componentes, fluxo de escrita e aprovação, coletores |
 | 4 | [modelo-dados.md](modelo-dados.md) | tabelas, estado derivado, retenção e backup |
 | 5 | [api.md](api.md) | endpoints, payloads e erros |
@@ -14,6 +16,8 @@
 | 8 | [cofre.md](cofre.md) | cofre de segredos por projeto e ambiente, componente `zvault` |
 | 9 | [componentes.md](componentes.md) | modularização, contrato de componente, o que extrair |
 | 10 | [plano.md](plano.md) | cronograma, fora de escopo, modos de falha |
+| 11 | [cerebro.md](cerebro.md) | cérebro dos agentes: tarefas, concessões, memória de mudanças, PRDs, acesso aos projetos |
+| 12 | [agendamento.md](agendamento.md) | agendamento do z-cron e alertas no cockpit |
 
 ## Estado
 

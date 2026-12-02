@@ -1,40 +1,101 @@
 # Orientações para agentes — z-cockpit
 
-Este repositório é o cockpit pessoal de portfólio e operações do Hil. Leia este arquivo antes de mexer em qualquer coisa.
+Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos agentes: tarefas, decisões, memória dos projetos e saúde do servidor. Leia este arquivo antes de mexer em qualquer coisa.
 
 ## Regra única
 
 1. Faça o que o Hil pedir acima de tudo.
 2. Documentação em português. Código e commits em inglês.
-3. Este projeto **documenta e constrói** o cockpit. Ele não é autorização para alterar o host, o nginx ou outros projetos.
+3. Este projeto **documenta e constrói** o cockpit. Ele não autoriza alterar o host, o nginx ou outros projetos sem pedido explícito.
 4. Trabalhar na `main`, sem branch por tarefa, salvo pedido explícito. Commits por escopo, com motivo, alteração e validação.
-5. Nunca imprimir senha, token, chave ou conteúdo de `.env` em log, commit ou resposta.
+5. Nunca imprimir senha, token, chave ou conteúdo de `.env` em log, commit ou resposta. Valores de rede ficam no `.env` (modelo em [`.env.example`](.env.example)).
+6. Separe, no texto, o que foi **verificado**, a **decisão** e a **pendência**. Documento antigo não reabre decisão já substituída.
 
 ## Ordem de leitura
 
-[`README.md`](README.md) → este arquivo → [`.docs/README.md`](.docs/README.md) → documento do assunto.
+[`README.md`](README.md) → este arquivo → [`.docs/README.md`](.docs/README.md) → [`.todo/README.md`](.todo/README.md) → documento do assunto.
 
-## O que é o produto
+## Documentação
 
-Um cockpit com cinco visões (Hoje, Portfólio, Agentes, Infra & Quotas, Conhecimento) sobre uma base SQLite. As decisões de produto estão em [.docs/visoes.md](.docs/visoes.md); as técnicas, em [.docs/arquitetura.md](.docs/arquitetura.md).
+### Produto e interface
+
+| Documento | Conteúdo |
+| --- | --- |
+| [.docs/visoes.md](.docs/visoes.md) | as cinco visões, layout do Hoje, regras de sinal (RAG) e KPIs |
+| [.docs/prd-design-system.md](.docs/prd-design-system.md) | PRD do design system: tokens, tipografia, geometria, componentes, telas, prioridade de conteúdo e decisões pendentes |
+| [.docs/design.md](.docs/design.md) | casca visual construída: regiões, navegação, cores e regras desta fase |
+| [.docs/glossario.md](.docs/glossario.md) | termos oficiais (concessão, proposta, ajuste pequeno, registro de mudança, PRD…) |
+
+### Cérebro dos agentes
+
+| Documento | Conteúdo |
+| --- | --- |
+| [.docs/cerebro.md](.docs/cerebro.md) | tarefas de servidor e de projeto, concessões, memória de mudanças, PRDs, acesso dos agentes aos projetos, regra para o `AGENTS.md` de cada projeto |
+| [.docs/agendamento.md](.docs/agendamento.md) | o cockpit como agendador do z-cron e substituto do sininho de alertas |
+
+### Técnica
+
+| Documento | Conteúdo |
+| --- | --- |
+| [.docs/arquitetura.md](.docs/arquitetura.md) | componentes, fluxo de escrita e aprovação, coletores, degradação |
+| [.docs/modelo-dados.md](.docs/modelo-dados.md) | tabelas, estado derivado, retenção e backup |
+| [db/schema.sql](db/schema.sql) | DDL SQLite (fonte do schema) |
+| [.docs/api.md](.docs/api.md) | endpoints no ar (v0.1) e planejados |
+| [.docs/seguranca.md](.docs/seguranca.md) | acesso interno, token de produtor, allowlist, autenticação pendente |
+| [.docs/bancos.md](.docs/bancos.md) | bancos SQLite por projeto, sempre em leitura |
+| [.docs/cofre.md](.docs/cofre.md) | cofre de segredos por projeto e ambiente (`zvault`, fase 2) |
+| [.docs/componentes.md](.docs/componentes.md) | modularização e contrato de componente |
+| [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
+
+### Tarefas
+
+Índice em [.todo/README.md](.todo/README.md).
+
+| Tarefa | Assunto |
+| --- | --- |
+| [01](.todo/01-fundacao.md) | fundação: schema, API e Hoje |
+| [02](.todo/02-coletores.md) | coletores e RAG |
+| [03](.todo/03-agentes-aprovacoes.md) | agentes e aprovações |
+| [04](.todo/04-infra-conhecimento.md) | infra e conhecimento |
+| [05](.todo/05-publicacao.md) | publicação: nginx, systemd e portal |
+| [06](.todo/06-bancos-sqlite.md) | bancos SQLite por projeto |
+| [07](.todo/07-cofre.md) | cofre (fase 2) |
+| [08](.todo/08-cerebro-tarefas.md) | cérebro de tarefas e decisões |
+| [09](.todo/09-agendamento-alertas.md) | agendamento e alertas |
+
+## Onde fica cada coisa
+
+| O quê | Onde |
+| --- | --- |
+| Código da API | [`server/`](server/) (FastAPI); serviço `z-cockpit.service` em `127.0.0.1:9090` |
+| Casca visual publicada | [`web/shell/index.html`](web/shell/index.html), copiada para `/opt/data/z-cockpit/www/` e servida em `/cockpit/` |
+| SPA (Vite + Svelte) | [`web/src/`](web/src/) — ainda não publicada |
+| Banco de produção | `/opt/data/z-cockpit/cockpit.db` (dono `zcockpit`, modo 600) |
+| Deploy do código | `/opt/z-cockpit/app` (cópia do commit) e `/opt/z-cockpit/venv` |
+| Ambiente do serviço | `/etc/z-cockpit/cockpit.env` (fora do repo) |
+
+Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/index.html`, guardando a versão anterior como backup. Mudança na API exige atualizar `/opt/z-cockpit/app` e reiniciar `z-cockpit.service`.
 
 ## Limites de segurança (não negociáveis)
 
 - O serviço escuta **somente** `127.0.0.1:9090`. Nada de `0.0.0.0`.
 - Nenhum handler HTTP executa comando. Execução só pelo runner, a partir de `jobs` com `state=approved`.
-- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. Payload é fixado na criação, nunca digitado na UI; a UI só cria job escolhendo o id de um modelo fixo do servidor.
-- Só `melchior` aprova jobs e revela segredos. MALICE e SIX só leem. O mecanismo de autenticação ainda está pendente.
-- Sem segredo no banco. Só nomes e referências.
+- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. A UI só cria job escolhendo o id de um modelo fixo do servidor.
+- Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Só `melchior` aprova jobs e revela segredos; MALICE e SIX só leem.
+- Sem segredo no banco. Só nomes e referências (inclusive chaves SSH: só o nome).
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
+
+**Estado atual (01/12/2026):** a escrita da API está liberada sem autenticação, por decisão do Hil, até o sistema funcionar. Depois a trava volta para o `zcockpit`. Ver [.docs/api.md](.docs/api.md).
 
 ## Onde documentar
 
 | O quê | Onde |
 | --- | --- |
 | Visão de produto e regras | `.docs/visoes.md` |
+| Design system e telas | `.docs/prd-design-system.md` e `.docs/design.md` |
+| Termos | `.docs/glossario.md` |
+| Cérebro, tarefas e permissões | `.docs/cerebro.md` |
 | Componentes e fluxo | `.docs/arquitetura.md` |
 | Schema | `db/schema.sql` e `.docs/modelo-dados.md` |
 | Contrato da API | `.docs/api.md` |
-| Tarefas abertas | `.todo/README.md` |
-
-Documento antigo não reabre decisão já substituída. Separe, no texto, o que foi **verificado**, a **decisão** e a **pendência**.
+| Tarefas abertas | `.todo/README.md` e o arquivo da tarefa |
