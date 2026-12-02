@@ -1,0 +1,185 @@
+"""Runner de jobs: processo separado do HTTP. Uso: python -m server.runner --once [--max-jobs N].
+
+- Reivindica um job `approved` de forma atômica (approved -> running): cada job roda uma só vez,
+  mesmo com vários runners.
+- Executa por lista de argumentos, shell=False, timeout por kind e ambiente mínimo.
+- Comandos por kind vêm da configuração do servidor (allowlist), nunca do payload:
+  run_agent -> wrapper; restart_service -> systemctl restart <unidade>; deploy/backup -> script fixo.
+- Grava done|failed, exit_code, log_path (0600, sem segredo) e um event.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sqlite3
+import sys
+from datetime import timedelta
+from typing import Optional
+
+from server import jobs_core as jc
+from server.agent_wrapper import run_agent_job
+from server.collectors import iso
+from server.collectors._util import redact
+from server.config import job_log_dir, job_timeout, systemctl_path
+from server.db import connect, migrate
+from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
+
+ABANDON_AFTER = timedelta(hours=2)     # `running` além disso: o runner morreu no meio
+ERROR_MAX = 500
+
+
+def claim(conn: sqlite3.Connection) -> Optional[sqlite3.Row]:
+    """Reivindicação atômica: o primeiro runner a trocar approved -> running leva o job."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute("SELECT id FROM jobs WHERE state = 'approved' ORDER BY approved_at, id LIMIT 1").fetchone()
+        if row is None:
+            conn.rollback()
+            return None
+        cur = conn.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE id = ? AND state = 'approved'",
+                           (iso(jc.utcnow()), row["id"]))
+        if cur.rowcount != 1:
+            conn.rollback()
+            return None
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    return conn.execute("SELECT * FROM jobs WHERE id = ?", (row["id"],)).fetchone()
+
+
+def reap_abandoned(conn: sqlite3.Connection) -> int:
+    cutoff = iso(jc.utcnow() - ABANDON_AFTER)
+    rows = conn.execute("SELECT id, project_id FROM jobs WHERE state = 'running' AND julianday(started_at) <= julianday(?)",
+                        (cutoff,)).fetchall()
+    n = 0
+    for r in rows:
+        cur = conn.execute(
+            "UPDATE jobs SET state = 'failed', ended_at = ?, error = 'runner interrompido durante a execução' "
+            "WHERE id = ? AND state = 'running'", (iso(jc.utcnow()), r["id"]))
+        if cur.rowcount == 1:
+            jc.add_event(conn, r["project_id"], f"job #{r['id']} abandonado (runner interrompido); não será reexecutado",
+                         "warning")
+            n += 1
+    if rows:
+        conn.commit()
+    return n
+
+
+def _write_log(job_id: int, header: str, body: bytes, dropped: int, footer: str) -> str:
+    directory = job_log_dir()
+    os.makedirs(directory, mode=0o700, exist_ok=True)
+    path = os.path.join(directory, f"{int(job_id)}.log")
+    text = redact(body.decode("utf-8", errors="replace"))
+    if dropped:
+        text += f"\n[... {dropped} bytes descartados ...]"
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(header + text + ("\n" if text and not text.endswith("\n") else "") + footer + "\n")
+    os.chmod(path, 0o600)
+    return path
+
+
+def _build(kind: str, payload: dict) -> list[str]:
+    """argv do kind, resolvido pela allowlist do servidor. Levanta LookupError se o alvo não existe mais."""
+    targets = jc.load_targets()
+    if kind == "restart_service":
+        return [systemctl_path(), "restart", targets[kind][payload["target"]]]
+    if kind in ("deploy", "backup"):
+        return [targets[kind][payload["target"]]]
+    raise LookupError("kind sem comando")
+
+
+def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[str], error: str) -> None:
+    conn.execute(
+        "UPDATE jobs SET state = ?, ended_at = ?, exit_code = ?, log_path = ?, error = ? WHERE id = ? AND state = 'running'",
+        (state, iso(jc.utcnow()), exit_code, log_path, error[:ERROR_MAX] or None, row["id"]))
+    undo = {"deploy": "reverter o deploy manualmente (ver o log)", "restart_service": "iniciar a unidade de novo se parou",
+            "backup": "nada a desfazer", "run_agent": "descartar o artefato do agente"}[row["kind"]]
+    summary = redact(row["summary"])[:120]
+    jc.add_event(conn, row["project_id"],
+                 f"job #{row['id']} {row['kind']} {state} exit={exit_code} ({summary}); como voltar: {undo}"
+                 + (f"; erro: {error[:160]}" if error else ""),
+                 "info" if state == "done" else "warning")
+    conn.commit()
+
+
+def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    kind = row["kind"]
+    try:
+        payload = json.loads(row["payload_json"])
+        if kind not in jc.KINDS or not isinstance(payload, dict):
+            raise ValueError("job inválido")
+    except ValueError:
+        _finish(conn, row, "failed", None, None, "payload ilegível")
+        return {"id": row["id"], "state": "failed"}
+
+    header = f"# job {row['id']} kind={kind} target={payload.get('target', payload.get('agent', '-'))}\n"
+    result = ExecResult(rc=1, output=b"")
+    error = ""
+    try:
+        if kind == "run_agent":
+            result, error = run_agent_job(conn, job_id=row["id"], project_id=row["project_id"], payload=payload)
+        else:
+            try:
+                argv = _build(kind, payload)
+            except (LookupError, KeyError, TypeError):
+                result.rc = 1
+                error = "target não está mais na allowlist do servidor"
+            else:
+                try:
+                    result = run_limited(argv, timeout=job_timeout(kind), env=minimal_env())
+                    if result.rc != 0:
+                        error = redact(result.output.decode("utf-8", errors="replace"))[-ERROR_MAX:] \
+                            or f"saiu com código {result.rc}"
+                except ExecTimeout as exc:
+                    result, error = exc.result, f"timeout após {job_timeout(kind):g}s"
+                    result.rc = 124
+                except FileNotFoundError:
+                    result.rc, error = 127, f"executável não encontrado: {argv[0]}"
+                except PermissionError:
+                    result.rc, error = 126, f"sem permissão para executar: {argv[0]}"
+    except Exception as exc:  # noqa: BLE001 - o job termina como failed, nunca derruba o runner
+        result.rc, error = 1, f"falha ao executar: {type(exc).__name__}"
+
+    ok = result.rc == 0
+    try:
+        log_path = _write_log(row["id"], header, result.output, result.dropped,
+                              f"# exit={result.rc}" + (f" erro={redact(error)[:200]}" if error else ""))
+    except OSError as exc:
+        log_path, error = None, (error + f" | log não gravado ({type(exc).__name__})").strip(" |")
+    _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error)
+    return {"id": row["id"], "state": "done" if ok else "failed", "exit_code": result.rc}
+
+
+def run_once(max_jobs: int = 1) -> list[dict]:
+    migrate()
+    conn = connect()
+    done: list[dict] = []
+    try:
+        jc.expire_stale(conn)
+        reap_abandoned(conn)
+        for _ in range(max(1, max_jobs)):
+            row = claim(conn)
+            if row is None:
+                break
+            done.append(execute(conn, row))
+    finally:
+        conn.close()
+    return done
+
+
+def main(argv: Optional[list[str]] = None) -> int:
+    ap = argparse.ArgumentParser(prog="server.runner", description="Executa jobs aprovados do z-cockpit")
+    ap.add_argument("--once", action="store_true", required=True, help="processa e termina")
+    ap.add_argument("--max-jobs", type=int, default=1)
+    args = ap.parse_args(argv)
+    results = run_once(args.max_jobs)
+    print(json.dumps({"ran": results}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

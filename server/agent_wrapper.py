@@ -1,0 +1,92 @@
+"""Wrapper de agente: roda `agent-fallback.sh` e grava `agent_runs` com a cota antes e depois.
+
+Cota = tokens usados do agente em `agent-control.sh status`, na janela mais longa disponível
+(monthly, weekly, daily). Saída malformada ou script ausente deixa a cota NULL, sem derrubar nada.
+O prompt vai como argumento único; nada passa por shell.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Optional
+
+from server import jobs_core as jc
+from server.collectors import iso
+from server.collectors._util import redact
+from server.collectors.quotas import parse_agent_control
+from server.config import agent_control_path, agent_fallback_path, job_timeout
+from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
+
+TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
+STATUS_TIMEOUT = 15
+PERIOD_ORDER = ("monthly", "weekly", "daily")
+ERROR_MAX = 500
+
+
+def task_type(agent: str, tier: str) -> str:
+    """Tipo de tarefa de agent-fallback.sh para (agent, tier)."""
+    if agent == "opencode":
+        return "opencode"
+    if agent == "gemini":
+        return "gemini-light" if tier == "light" else "gemini-pro"
+    return f"{agent}-{tier}"
+
+
+def quota_tokens(agent: str) -> Optional[int]:
+    """Tokens usados do agente segundo `agent-control.sh status`; None se indisponível ou malformado."""
+    try:
+        res = run_limited([agent_control_path(), "status"], timeout=STATUS_TIMEOUT, env=minimal_env())
+        if res.rc != 0:
+            return None
+        rows, _ = parse_agent_control(res.output.decode("utf-8", errors="replace"))
+    except Exception:  # noqa: BLE001 - qualquer falha aqui só deixa a cota vazia
+        return None
+    by_window = {w: used for provider, w, used, _lim in rows if provider == f"{agent}:tokens"}
+    for window in PERIOD_ORDER:
+        if window in by_window:
+            return by_window[window]
+    return None
+
+
+def _tail(text: str) -> str:
+    return redact(text)[-ERROR_MAX:]
+
+
+def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional[int], payload: dict) -> tuple[ExecResult, str]:
+    """Executa o job `run_agent`. Devolve (resultado, erro_redigido). `agent_runs` é gravado aqui."""
+    agent, tier, prompt = payload["agent"], payload["tier"], payload["prompt"]
+    before = quota_tokens(agent)
+    cur = conn.execute(
+        "INSERT INTO agent_runs (project_id, job_id, agent, task, status, started_at, quota_before) "
+        "VALUES (?, ?, ?, ?, 'running', ?, ?)",
+        (project_id, job_id, agent, redact(prompt)[:200], iso(jc.utcnow()), before))
+    run_id = cur.lastrowid
+    conn.commit()
+
+    result = ExecResult(rc=-1, output=b"")
+    error = ""
+    try:
+        argv = [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
+        result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True))
+        if result.rc != 0:
+            error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
+    except ExecTimeout as exc:
+        result = exc.result
+        error = "timeout: " + _tail(result.output.decode("utf-8", errors="replace"))
+        result.rc = 124
+    except FileNotFoundError:
+        result.rc = 127
+        error = "executável não encontrado (agent-fallback.sh)"
+    except PermissionError:
+        result.rc = 126
+        error = "sem permissão para executar agent-fallback.sh"
+    except Exception as exc:  # noqa: BLE001
+        result.rc = 1
+        error = f"falha ao executar: {type(exc).__name__}"
+    finally:
+        after = quota_tokens(agent)
+        conn.execute(
+            "UPDATE agent_runs SET status = ?, ended_at = ?, quota_after = ?, error = ? WHERE id = ?",
+            ("success" if result.rc == 0 else "failed", iso(jc.utcnow()), after, error[:ERROR_MAX] or None, run_id))
+        conn.commit()
+    return result, error
