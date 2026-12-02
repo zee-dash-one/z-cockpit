@@ -17,7 +17,7 @@
 
 ## Verificação
 
-- [ ] idade do backup e validade do cert corretas
-- [ ] quota >80% aparece em amarelo
-- [ ] ADR novo em um repo aparece no índice após o coletor
-- [ ] incidente aberto entra no `load` e some ao resolver
+- [x] idade do backup e validade do cert corretas (`test_backup_age_bands_and_borders`, `test_cert_days_and_bands_in_api`, `test_cert_days_recomputed_with_current_time`)
+- [x] quota >80% aparece em amarelo (`test_quota_over_80_is_yellow`)
+- [x] ADR novo em um repo aparece no índice após o coletor (`test_new_adr_appears_after_collector`)
+- [x] incidente aberto entra no `load` e some ao resolver (`test_open_incident_enters_load_and_leaves_on_resolve`)

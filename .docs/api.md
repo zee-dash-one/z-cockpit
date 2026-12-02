@@ -28,7 +28,7 @@ Projetos ativos, contagem do parking lot e avisos.
 - `active`: lista de projetos ativos (formato do projeto, abaixo).
 - `parking_lot_count`: quantos projetos estão no parking lot (sem contar arquivados).
 - `warnings`: textos de aviso. Hoje: mais de 3 ativos, e ativos sem próxima ação.
-- `load`: carga cognitiva, `{value, active, pending_approvals, open_incidents, active_without_next}`; `value` = soma das quatro parcelas.
+- `load`: carga cognitiva, `{value, total, parts, active, pending_approvals, open_incidents, active_without_next}`; `total` (= `value`) é a soma das quatro parcelas e `parts` as traz como `{ativos, aprovacoes, incidentes, sem_proxima_acao}`. `aprovacoes` = jobs `requested` + tarefas em `proposta`; `incidentes` = `events` com `kind=incident` e `resolved_at` vazio. Os campos planos antigos continuam.
 
 ### `GET /api/projects?include_archived=false`
 
@@ -171,7 +171,7 @@ Os coletores rodam fora da API (`python -m server.collect`, pelo `z-cockpit-coll
 
 ### `POST /api/sync` (escrita)
 
-Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista, campo extra ou `X-Actor` inválido geram **422**. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
+Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" | "infra" | "knowledge" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista, campo extra ou `X-Actor` inválido geram **422**. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
 
 ### `GET /api/collect/status`
 
@@ -309,6 +309,24 @@ Altera campos de um projeto. Campos aceitos: `next_action`, `next_action_at`, `s
 ### `PUT /api/settings/today_layout`
 
 Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **422**.
+
+## Infra, conhecimento e incidentes (tarefa 04)
+
+### `GET /api/infra`
+
+Só leitura. Blocos: `host` (último sample do `zlab-dashboard`: `state` ok|stale|indisponível|sem dado, `cpu_percent`, `mem_percent`, `disks`, `uptime_s`, `ts`, `age_s`, `stale`; stale = idade acima de 3x o intervalo de 1 min ou coletor fora de `ok`), `services` (`items`, `down`), `backups` (por serviço: `level`, `value.age_days`, `reason`), `certs` (por host: `days_left` recalculado de `not_after` com a hora atual, `level`), `quotas` (último valor por provider e window: `used`, `limit`, `pct`, `level`), `docker` (último estado do coletor: `total`, `running`, `down`), `deploys` (10 mais recentes) e `cofre`. `free_tiers`, `dns` e `terminal_web` vêm como `{"state":"não monitorado"}`; `cofre` como `{"state":"não monitorado","note":"zvault ainda não existe (projeto /data/git/z-one/zvault)"}`.
+
+Faixas: backup <3 dias verde, 3 a 7 amarelo, >7 vermelho (mtime mais de 1 h no futuro: amarelo); cert >14 verde, 7 a 14 amarelo, <7 vermelho (vencido = dias negativos = vermelho); quota **>80% amarelo, >90% vermelho** (`.todo/04`; o RAG dos projetos, em `derive.quota_overview`, segue 70/90 de [visoes.md](visoes.md)). Dado de coletor `stale`, `failed` ou nunca executado vira `unknown`, nunca verde.
+
+O coletor `infra` lê `COCKPIT_ZLAB_SNAPSHOT_URL` (padrão `http://127.0.0.1:9087/snapshot`), que só pode apontar para loopback (senão `unavailable`, sem requisição), sem redirecionamento nem proxy, resposta de até 256 KB. Campo inválido (tipo trocado, NaN, Infinity, percentual fora de 0..100) vira NULL; `schema` diferente de 1 gera aviso. Amostras em `infra_samples`, retenção de 30 dias.
+
+### `GET /api/knowledge?project=&kind=&q=&limit=`
+
+Índice de metadados (`project`, `kind` adr|doc|runbook, `path` relativo, `title`, `mtime`, `size`, `seen_at`); o conteúdo nunca é guardado e não há editor. `q` busca no título (LIKE com `%`, `_` e `\` escapados; máximo 100 caracteres, sem caracteres de controle, senão 422). `project` desconhecido: 404. O coletor `knowledge` (1 h) indexa `docs/adr/*.md`, `.docs/*.md`, `docs/runbooks/*.md` e `RUNBOOK*.md` na raiz de cada projeto com caminho; não segue symlink para fora do projeto, ignora arquivo acima de 1 MB, fora de UTF-8 ou que não é regular, e remove do índice o que sumiu do disco.
+
+### `POST /api/events` (escrita) · `POST /api/events/{id}/resolve` (escrita) · `GET /api/events?open=1&kind=&project=&limit=`
+
+Corpo do POST: `{ "kind": "incident|decision|note|alert", "severity": "info|warning|critical" (padrão info), "body": "1 a 4000 caracteres", "project": "slug opcional" }`; campo extra, valor fora da lista ou corpo maior: 422; projeto inexistente: 404; `X-Actor` inválido: 422. O corpo passa pelo `redact`. `resolve` marca `resolved_at`: id inexistente 404, já resolvido **409**. Incidente aberto conta no `load` até ser resolvido.
 
 ## Erros
 
