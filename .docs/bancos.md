@@ -119,3 +119,18 @@ Nunca marcar como verde o que não foi medido.
 - `quick_check` em banco grande consome I/O; por isso a janela semanal (<200MB) / mensal (>200MB) e o pulo acima de 2GB.
 - Contar `.wrangler/` ou `.mypy_cache` como banco de projeto é ruído.
 - A cópia local não prova nada sobre a produção.
+
+## Modo de monitoramento por banco (03/12/2026)
+
+| `databases.monitor` | O que o coletor faz |
+| --- | --- |
+| `full` (padrão) | abre em `mode=ro`, mede páginas, schema e roda `quick_check` na janela da régua |
+| `metadata` | só `lstat` do arquivo, do `-wal` e do `-shm` (tamanho e última escrita). **Nunca abre nem lê o banco**, nem o cabeçalho. Para bancos sensíveis (ex.: `anima.db` do CUBU) |
+
+No modo `metadata`, se o `zcockpit` não tiver acesso à pasta, os números vêm do retrato do host
+(`db-meta.tsv`, gravado pelo root em `host-snapshot.sh`, também só com `stat`). Assim o `zcockpit` não
+recebe permissão nenhuma na pasta do banco. Registro: `dbreg add <caminho> --metadata-only` ou
+`"monitor": "metadata"` na API.
+
+Arquivo de 0 bytes é aceito no registro e aparece **amarelo, "vazio: candidato a limpeza"**. Nunca é
+aberto, porque abrir criaria um banco novo (decisão do Hil: é bom saber que esses arquivos existem).

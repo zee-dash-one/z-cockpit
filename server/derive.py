@@ -349,6 +349,8 @@ def database_level(db, st, qc, th: thr.Thresholds) -> tuple[str, str]:
         return UNKNOWN, "sem coleta ainda"
     if not st["ok"]:
         return RED, st["error"] or "não abre"
+    if (st["size_bytes"] or 0) == 0 and not (st["wal_bytes"] or 0):
+        return YELLOW, "arquivo vazio (0 bytes): candidato a limpeza"
     found: list[tuple[str, str]] = []
     if qc is not None and qc["quick_check_ok"] == 0:
         found.append((RED, f"quick_check falhou ({qc['quick_check_msg'] or 'sem mensagem'})"))
@@ -367,7 +369,8 @@ def database_level(db, st, qc, th: thr.Thresholds) -> tuple[str, str]:
         if free > c.freelist_warn_pct:
             found.append((YELLOW, f"{free:.0f}% de páginas livres (aviso acima de {c.freelist_warn_pct:g}%)"))
     if not found:
-        return GREEN, "saudável"
+        meta = "monitor" in db.keys() and db["monitor"] == "metadata"
+        return GREEN, "saudável (só metadados: tamanho e última escrita)" if meta else "saudável"
     top = worst(lv for lv, _ in found)
     return top, "; ".join(r for lv, r in found if lv == top)
 

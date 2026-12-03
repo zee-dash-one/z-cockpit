@@ -38,6 +38,7 @@ class DatabaseBody(BaseModel):
     role: Optional[Literal["app", "queue", "cache", "analytics", "auth"]] = None
     critical: bool = False
     budget_mb: Optional[int] = Field(default=None, ge=1, le=10_000_000)
+    monitor: Literal["full", "metadata"] = "full"
 
 
 def _row(conn: sqlite3.Connection, db_id: int) -> sqlite3.Row:
@@ -100,7 +101,8 @@ def create_database(body: DatabaseBody, principal: Principal = Depends(require_h
                     conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     try:
         rec = add_database(conn, path=body.path, engine=body.engine, label=body.label, project=body.project,
-                           scope=body.scope, role=body.role, critical=body.critical, budget_mb=body.budget_mb)
+                           scope=body.scope, role=body.role, critical=body.critical, budget_mb=body.budget_mb,
+                           monitor=body.monitor)
     except RegError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc))
     return rec

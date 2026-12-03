@@ -57,13 +57,71 @@ def test_corrupted_db_is_red_and_cycle_survives(conn, now, tmp_path):
     assert r["ok"] == 0 or r["quick_check_ok"] == 0
 
 
-def test_zero_byte_db(conn, now, tmp_path, client):
+def test_zero_byte_db_is_yellow_cleanup_candidate_and_never_opened(conn, now, tmp_path, client, monkeypatch):
+    # Decisão do Hil (03/12/2026): arquivos vazios entram no registro para ele saber que existem.
     p = tmp_path / "z.db"
     p.write_bytes(b"")
-    i = reg(conn, p)
+    assert client.post("/api/databases", json={"path": str(p)}).status_code == 201
+    i = conn.execute("SELECT id FROM databases WHERE path = ?", (str(p),)).fetchone()[0]
+    opened = []
+    real = sqlite3.connect
+    monkeypatch.setattr(sq.sqlite3, "connect", lambda *a, **k: opened.append(a) or real(*a, **k))
     collect_now(conn, now)
-    assert last(conn, i)["ok"] == 0 and "0 bytes" in last(conn, i)["error"]
+    assert not any(str(p) in str(a) for a in opened), "abrir um arquivo vazio criaria um banco"
+    assert p.stat().st_size == 0
+    item = level_of(conn, i)
+    assert item["level"] == "yellow" and "candidato a limpeza" in item["reason"]
+
+
+def test_text_file_still_refused_at_registration(tmp_path, client):
+    p = tmp_path / "t.db"
+    p.write_text("não sou banco")
     assert client.post("/api/databases", json={"path": str(p)}).status_code == 422
+
+
+def test_metadata_only_never_opens_or_reads_the_database(conn, now, tmp_path, client, monkeypatch):
+    p = tmp_path / "secreto.db"
+    mkdb(p, wal=True)
+    assert client.post("/api/databases", json={"path": str(p), "monitor": "metadata"}).status_code == 201
+    i = conn.execute("SELECT id FROM databases WHERE path = ?", (str(p),)).fetchone()[0]
+    opened, read = [], []
+    real_connect, real_open = sqlite3.connect, open
+    monkeypatch.setattr(sq.sqlite3, "connect", lambda *a, **k: opened.append(a) or real_connect(*a, **k))
+    before = (p.stat().st_mtime, digest(p))
+    import builtins
+    def spy_open(f, *a, **k):
+        if str(f).startswith(str(p)):
+            read.append(str(f))
+        return real_open(f, *a, **k)
+    monkeypatch.setattr(builtins, "open", spy_open)
+    collect_now(conn, now)
+    monkeypatch.setattr(builtins, "open", real_open)
+    assert not any(str(p) in str(a) for a in opened)
+    assert read == []
+    row = last(conn, i)
+    assert row["ok"] == 1 and row["size_bytes"] > 0 and row["page_count"] is None and row["schema_hash"] is None
+    assert row["quick_check_ok"] is None and "só metadados" in row["quick_check_msg"]
+    assert (p.stat().st_mtime, digest(p)) == before
+    item = level_of(conn, i)
+    assert item["level"] == "green" and "só metadados" in item["reason"]
+
+
+def test_metadata_only_missing_file_is_red(conn, now, tmp_path, client):
+    p = tmp_path / "m.db"
+    mkdb(p)
+    assert client.post("/api/databases", json={"path": str(p), "monitor": "metadata"}).status_code == 201
+    i = conn.execute("SELECT id FROM databases WHERE path = ?", (str(p),)).fetchone()[0]
+    p.unlink()
+    collect_now(conn, now)
+    assert level_of(conn, i)["level"] == "red"
+
+
+def test_monitor_mode_rejects_other_values(tmp_path, client, conn):
+    p = tmp_path / "x.db"
+    mkdb(p)
+    assert client.post("/api/databases", json={"path": str(p), "monitor": "full; DROP"}).status_code == 422
+    with pytest.raises(dbreg.RegError):
+        dbreg.add_database(conn, path=str(p), monitor="raw")
 
 
 def test_symlink_to_shadow_never_read(conn, now, tmp_path, client, monkeypatch):
@@ -519,3 +577,45 @@ def test_crashed_wal_db_without_shm_is_read_not_checkpointed(conn, now, tmp_path
     collect_now(conn, now, sqlite_force_check=True)
     assert last(conn, i)["ok"] == 1
     assert (digest(p), os.stat(p).st_mtime_ns, digest(str(p) + "-wal")) == before
+
+
+def test_metadata_only_unreadable_dir_uses_host_snapshot(conn, now, tmp_path, monkeypatch):
+    import time as _t
+    from server.collectors import sqlite as sqmod
+    p = "/root/nao-acessivel/anima.db"   # o zcockpit (e o teste) não alcança esta pasta
+    i = dbreg.add_database(conn, path=p, monitor="metadata")["id"]
+    snap = tmp_path / "host"
+    snap.mkdir()
+    monkeypatch.setenv("COCKPIT_HOST_SNAPSHOT_DIR", str(snap))
+    real_lstat = os.lstat
+    def deny(f, *a, **k):
+        if str(f).startswith("/root/"):
+            raise PermissionError(f)
+        return real_lstat(f, *a, **k)
+    monkeypatch.setattr(sqmod.os, "lstat", deny)
+    collect_now(conn, now)
+    assert last(conn, i)["ok"] == 0 and "retrato" in last(conn, i)["error"]
+    mt = int(_t.time())
+    (snap / "db-meta.tsv").write_text(f"{p}\t204800\t{mt}\n{p}-wal\t4096\t{mt}\n{p}-shm\t-\t-\n")
+    collect_now(conn, now)
+    row = last(conn, i)
+    assert row["ok"] == 1 and row["size_bytes"] == 204800 and row["wal_bytes"] == 4096 and row["shm_bytes"] == 0
+    (snap / "db-meta.tsv").write_text(f"{p}\t-\t-\n")
+    collect_now(conn, now)
+    assert "não existe" in last(conn, i)["error"]
+
+
+def test_metadata_snapshot_garbage_lines_ignored(conn, tmp_path, monkeypatch):
+    from server.collectors import sqlite as sqmod
+    snap = tmp_path / "h"
+    snap.mkdir()
+    monkeypatch.setenv("COCKPIT_HOST_SNAPSHOT_DIR", str(snap))
+    (snap / "db-meta.tsv").write_text("lixo\n/x.db\tabc\t1\n/x.db\t\x1b[31m\t2\n\n")
+    assert sqmod._snapshot_meta("/y.db") is None
+    assert sqmod._snapshot_meta("/x.db") == {"db": None, "wal": None, "shm": None}
+
+
+def test_full_mode_still_refuses_unreadable_path(conn, monkeypatch):
+    monkeypatch.setattr(dbreg.os, "lstat", lambda f: (_ for _ in ()).throw(PermissionError(f)))
+    with pytest.raises(dbreg.RegError):
+        dbreg.add_database(conn, path="/root/x.db")

@@ -42,7 +42,7 @@ class RegError(ValueError):
         self.status = status
 
 
-def validate_sqlite_path(path: object) -> str:
+def validate_sqlite_path(path: object, allow_unreadable: bool = False) -> str:
     """Caminho normalizado de um banco SQLite registrável; levanta RegError se não servir."""
     why = valid_path(path)
     if why:
@@ -57,13 +57,21 @@ def validate_sqlite_path(path: object) -> str:
         st = os.lstat(norm)
     except FileNotFoundError:
         raise RegError("arquivo não existe") from None
+    except PermissionError:
+        if allow_unreadable:
+            # Só metadados: o zcockpit não precisa (nem deve) ter acesso à pasta; o retrato do host,
+            # feito pelo root, confere existência, tamanho e mtime.
+            return norm
+        raise RegError("arquivo ilegível (PermissionError)") from None
     except OSError as exc:
         raise RegError(f"arquivo ilegível ({type(exc).__name__})") from None
     if stat.S_ISLNK(st.st_mode):
         raise RegError("symlink não aceito; registre o arquivo real")
     if not stat.S_ISREG(st.st_mode):
         raise RegError("não é arquivo regular")
-    if not has_sqlite_header(norm):
+    # Arquivo de 0 bytes é aceito: aparece como 'vazio, candidato a limpeza' (decisão do Hil: é bom saber
+    # que existe). Fora isso, exige o cabeçalho SQLite.
+    if st.st_size > 0 and not has_sqlite_header(norm):
         raise RegError("não é um banco SQLite (cabeçalho 'SQLite format 3' ausente)")
     return norm
 
@@ -105,13 +113,15 @@ def scan(roots: list[str]) -> list[dict]:
 
 def add_database(conn: sqlite3.Connection, *, path: Optional[str], engine: str = "sqlite", label: Optional[str] = None,
                  project: Optional[str] = None, scope: str = "local", role: Optional[str] = None,
-                 critical: bool = False, budget_mb: Optional[int] = None) -> dict:
+                 critical: bool = False, budget_mb: Optional[int] = None, monitor: str = "full") -> dict:
+    if monitor not in ("full", "metadata"):
+        raise RegError("monitor deve ser full ou metadata")
     if engine not in ENGINES or scope not in SCOPES or (role is not None and role not in ROLES):
         raise RegError("engine, scope ou role fora da lista")
     if budget_mb is not None and not (1 <= budget_mb <= 10_000_000):
         raise RegError("budget_mb fora da faixa (1 a 10000000)")
     if engine == "sqlite":
-        norm = validate_sqlite_path(path)
+        norm = validate_sqlite_path(path, allow_unreadable=(monitor == "metadata"))
     else:
         if path:
             raise RegError("só banco sqlite tem caminho; os outros motores aparecem como 'não monitorado'")
@@ -129,14 +139,15 @@ def add_database(conn: sqlite3.Connection, *, path: Optional[str], engine: str =
         project_id = row["id"]
     try:
         cur = conn.execute(
-            "INSERT INTO databases (project_id, label, engine, scope, path, role, critical, budget_mb) "
-            "VALUES (?,?,?,?,?,?,?,?)", (project_id, label, engine, scope, norm, role, 1 if critical else 0, budget_mb))
+            "INSERT INTO databases (project_id, label, engine, scope, path, role, critical, budget_mb, monitor) "
+            "VALUES (?,?,?,?,?,?,?,?,?)", (project_id, label, engine, scope, norm, role, 1 if critical else 0, budget_mb,
+                                         monitor))
         conn.commit()
     except sqlite3.IntegrityError:
         conn.rollback()
         raise RegError("banco já registrado (mesmo caminho)", 409) from None
     return {"id": cur.lastrowid, "label": label, "engine": engine, "scope": scope, "path": norm, "project": project,
-            "role": role, "critical": bool(critical), "budget_mb": budget_mb}
+            "role": role, "critical": bool(critical), "budget_mb": budget_mb, "monitor": monitor}
 
 
 def remove_database(conn: sqlite3.Connection, db_id: int) -> bool:
@@ -146,7 +157,7 @@ def remove_database(conn: sqlite3.Connection, db_id: int) -> bool:
 
 
 def list_databases(conn: sqlite3.Connection) -> list[dict]:
-    rows = conn.execute("SELECT d.id, d.label, d.engine, d.scope, d.role, d.critical, d.budget_mb, d.path, p.slug project "
+    rows = conn.execute("SELECT d.id, d.label, d.engine, d.scope, d.role, d.critical, d.budget_mb, d.monitor, d.path, p.slug project "
                         "FROM databases d LEFT JOIN projects p ON p.id = d.project_id ORDER BY d.id").fetchall()
     return [{**dict(r), "critical": bool(r["critical"])} for r in rows]
 
@@ -166,6 +177,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     sa.add_argument("--role", choices=ROLES)
     sa.add_argument("--critical", action="store_true")
     sa.add_argument("--budget-mb", type=int)
+    sa.add_argument("--metadata-only", action="store_true",
+                    help="só tamanho e última escrita; nunca abre o banco (para bancos sensíveis)")
     sub.add_parser("list", help="lista o registro")
     sr = sub.add_parser("remove", help="remove do registro (não toca no arquivo)")
     sr.add_argument("id", type=int)
@@ -185,7 +198,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             if args.cmd == "add":
                 print(json.dumps(add_database(conn, path=args.path, engine=args.engine, label=args.label,
                                               project=args.project, scope=args.scope, role=args.role,
-                                              critical=args.critical, budget_mb=args.budget_mb), ensure_ascii=False))
+                                              critical=args.critical, budget_mb=args.budget_mb,
+                                              monitor="metadata" if args.metadata_only else "full"), ensure_ascii=False))
             elif args.cmd == "list":
                 for d in list_databases(conn):
                     print(json.dumps(d, ensure_ascii=False))

@@ -181,6 +181,7 @@ CREATE TABLE IF NOT EXISTS databases (
     role       TEXT,                              -- app|queue|cache|analytics|auth
     critical   INTEGER NOT NULL DEFAULT 0,
     budget_mb  INTEGER,                           -- orçamento de tamanho
+    monitor    TEXT    NOT NULL DEFAULT 'full',   -- full|metadata (metadata: só stat do arquivo, nunca abre o banco)
     notes      TEXT,
     created_at TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT    NOT NULL DEFAULT (datetime('now')),

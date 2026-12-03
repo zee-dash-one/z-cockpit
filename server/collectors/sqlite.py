@@ -28,7 +28,8 @@ from urllib.parse import quote
 
 from server import thresholds as thr
 from server.collectors import CollectResult, clip, iso, parse_iso
-from server.collectors._util import redact
+from server.config import host_snapshot_dir
+from server.collectors._util import read_snapshot as read_snapshot,  redact
 
 BUSY_MS = 1500
 DEADLINE_S = 45.0           # o executor corta o coletor em 60 s; paramos antes e avisamos
@@ -144,8 +145,56 @@ def _error_row(msg: str, sizes: dict) -> dict:
     return {**sizes, "ok": 0, "error": clean(msg)}
 
 
-def measure(path: str, c: thr.Database, now: datetime, last_check_at: Optional[str], force: bool) -> dict:
-    """Mede um banco. Nunca levanta: qualquer falha vira `ok=0` com a mensagem."""
+def _snapshot_meta(path: str) -> Optional[dict]:
+    """Tamanho e mtime do banco, do -wal e do -shm vistos pelo root (retrato do host, `db-meta.tsv`).
+
+    Usado no modo só metadados quando o zcockpit não tem acesso à pasta do banco. None se não houver retrato
+    recente ou se o caminho não estiver nele.
+    """
+    snap = host_snapshot_dir()
+    if not snap:
+        return None
+    try:
+        text = read_snapshot(os.path.join(snap, "db-meta.tsv"))
+    except (OSError, TimeoutError):
+        return None
+    seen: dict[str, Optional[tuple[int, float]]] = {}
+    for line in text.splitlines():
+        parts = line.split("\t")
+        if len(parts) != 3:
+            continue
+        f, size, mtime = parts
+        if size == "-" or not size.isdigit() or not mtime.isdigit():
+            seen[f] = None
+        else:
+            seen[f] = (int(size), float(mtime))
+    if path not in seen:
+        return None
+    return {"db": seen.get(path), "wal": seen.get(path + "-wal"), "shm": seen.get(path + "-shm")}
+
+
+def _measure_from_snapshot(path: str) -> dict:
+    meta = _snapshot_meta(path)
+    if meta is None:
+        return _error_row("sem acesso à pasta e sem retrato do host para este banco (só metadados)", {})
+    if meta["db"] is None:
+        return _error_row("arquivo não existe (retrato do host)", {})
+    size, mt = meta["db"]
+    mts = [mt] + ([meta["wal"][1]] if meta["wal"] else [])
+    sizes = {"size_bytes": size, "wal_bytes": meta["wal"][0] if meta["wal"] else 0,
+             "shm_bytes": meta["shm"][0] if meta["shm"] else 0,
+             "last_write_at": iso(datetime.fromtimestamp(max(mts), tz=timezone.utc))}
+    return {**sizes, "ok": 1, "error": None, "quick_check_ok": None, "quick_check_ms": None,
+            "quick_check_msg": "não verificado (só metadados, via retrato do host)"}
+
+
+def measure(path: str, c: thr.Database, now: datetime, last_check_at: Optional[str], force: bool,
+            metadata_only: bool = False) -> dict:
+    """Mede um banco. Nunca levanta: qualquer falha vira `ok=0` com a mensagem.
+
+    metadata_only: só `lstat` do arquivo, do -wal e do -shm (tamanho e última escrita). O banco nunca é
+    aberto nem lido (nem o cabeçalho): para bancos sensíveis, como o anima.db do CUBU.
+    """
     why = valid_path(path)
     if why:
         return _error_row(why, {})
@@ -153,6 +202,10 @@ def measure(path: str, c: thr.Database, now: datetime, last_check_at: Optional[s
         lst = os.lstat(path)
     except FileNotFoundError:
         return _error_row("arquivo não existe", {})
+    except PermissionError:
+        if metadata_only:
+            return _measure_from_snapshot(path)
+        return _error_row("arquivo ilegível (PermissionError)", {})
     except OSError as exc:
         return _error_row(f"arquivo ilegível ({type(exc).__name__})", {})
     if stat.S_ISLNK(lst.st_mode):
@@ -165,7 +218,12 @@ def measure(path: str, c: thr.Database, now: datetime, last_check_at: Optional[s
     sizes = {"size_bytes": size, "wal_bytes": wal or 0, "shm_bytes": shm or 0,
              "last_write_at": iso(datetime.fromtimestamp(max(mt), tz=timezone.utc))}
     if size == 0:
-        return _error_row("arquivo vazio (0 bytes)", sizes)
+        # Vazio não é banco quebrado: é candidato a limpeza. Nunca é aberto (abrir criaria um banco).
+        return {**sizes, "ok": 1, "error": None, "quick_check_ok": None, "quick_check_ms": None,
+                "quick_check_msg": "não verificado (arquivo vazio)"}
+    if metadata_only:
+        return {**sizes, "ok": 1, "error": None, "quick_check_ok": None, "quick_check_ms": None,
+                "quick_check_msg": "não verificado (só metadados)"}
     if not has_sqlite_header(path):
         return _error_row("não é um banco SQLite (cabeçalho inválido)", sizes)
     if is_wal_header(path) and shm is None and not os.access(os.path.dirname(path) or "/", os.W_OK):
@@ -261,7 +319,8 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         if time.monotonic() - t0 > DEADLINE_S:
             skipped += 1
             continue
-        row = measure(db["path"], cfg, now, _last_check_at(conn, db["id"]), force)
+        metadata_only = (db["monitor"] if "monitor" in db.keys() else "full") == "metadata"
+        row = measure(db["path"], cfg, now, _last_check_at(conn, db["id"]), force, metadata_only)
         _store(conn, db, row, now)
         done += 1
         if not row["ok"]:
