@@ -15,7 +15,8 @@ from pydantic import BaseModel, ConfigDict, Field
 from server import derive
 from server.collectors import iso
 from server.collectors._util import redact
-from server.deps import actor_from, get_conn, project_row, require_write
+from server.auth import Principal, authorize, require_principal
+from server.deps import get_conn, project_row, require_write
 
 router = APIRouter(prefix="/api", tags=["eventos"])
 
@@ -41,9 +42,9 @@ def _one(conn: sqlite3.Connection, event_id: int) -> Optional[dict]:
 
 
 @router.post("/events", status_code=201, dependencies=[Depends(require_write)], summary="Registra um evento")
-def create_event(body: EventIn, x_actor: Optional[str] = Header(default=None),
+def create_event(body: EventIn, principal: Principal = Depends(require_principal),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
+    authorize(conn, principal, "editar", "servidor")
     text = redact(body.body).strip()
     if not text:
         raise HTTPException(status_code=422, detail="corpo vazio")
@@ -55,9 +56,9 @@ def create_event(body: EventIn, x_actor: Optional[str] = Header(default=None),
 
 
 @router.post("/events/{event_id}/resolve", dependencies=[Depends(require_write)], summary="Resolve um evento")
-def resolve_event(event_id: int = Path(ge=1, le=2 ** 62), x_actor: Optional[str] = Header(default=None),
+def resolve_event(event_id: int = Path(ge=1, le=2 ** 62), principal: Principal = Depends(require_principal),
                   conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
+    authorize(conn, principal, "editar", "servidor")
     cur = conn.execute("UPDATE events SET resolved_at = ? WHERE id = ? AND resolved_at IS NULL",
                        (iso(derive._utcnow()), event_id))
     conn.commit()

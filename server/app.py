@@ -31,6 +31,9 @@ from server.api_memory import router as memory_router
 from server.api_tasks import router as tasks_router
 from server.config import readonly
 from server.db import migrate
+from server.auth import Principal, authorize, require_human_owner, require_principal, validate_config
+from server.auth.core import reads_gate
+from server.auth.routes import router as auth_router
 from server.deps import get_conn, require_write
 
 Stage = Literal["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"]
@@ -39,11 +42,13 @@ ACTIVE_LIMIT = 3
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    validate_config()   # modo stub sem ACK, modo inválido ou oidc sem implementação: o serviço não sobe
     migrate()
     yield
 
 
-app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan)
+app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan, dependencies=[Depends(reads_gate)])
+app.include_router(auth_router)
 app.include_router(tasks_router)
 app.include_router(memory_router)
 app.include_router(docs_router)
@@ -136,6 +141,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
 def patch_project(
     slug: str,
     body: ProjectPatch,
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     changes = body.model_dump(exclude_unset=True)
@@ -145,6 +151,7 @@ def patch_project(
     row = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="projeto não encontrado")
+    authorize(conn, principal, "editar", "projetos", row["id"])
 
     if "is_active" in changes:
         changes["is_active"] = 1 if changes["is_active"] else 0
@@ -193,7 +200,8 @@ def get_today_layout(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
 
 
 @app.put("/api/settings/today_layout", dependencies=[Depends(require_write)])
-def put_today_layout(body: TodayLayout, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+def put_today_layout(body: TodayLayout, _owner: Principal = Depends(require_human_owner),
+                     conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     value = json.dumps({"layout": body.layout})
     conn.execute(
         "INSERT INTO ui_settings (key, value_json, updated_at) VALUES ('today_layout', ?, datetime('now')) "

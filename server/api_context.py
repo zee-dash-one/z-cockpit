@@ -3,10 +3,10 @@
 GET /api/agent/context?project=<slug>
 
 Devolve acesso ao projeto, tarefas abertas (do projeto e do servidor), decisões, PRDs vigentes,
-memória de mudanças, saúde do servidor e as permissões do autor (X-Actor).
+memória de mudanças, saúde do servidor e as permissões de quem pergunta.
 
-Permissões ainda não são aplicadas nas rotas de escrita (decisão do Hil: travar depois).
-Aqui elas só são informadas, para o agente saber o que pode fazer.
+Quem pergunta: `Authorization: Bearer zc_...` (agente) ou a sessão/provedor humano. As permissões são
+as mesmas que as rotas de escrita aplicam (`enforced: true`); sem credencial, tudo falso.
 """
 
 from __future__ import annotations
@@ -15,12 +15,14 @@ import json
 import sqlite3
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Query
 
 from server import derive
 from server.api_docs import current_docs
 from server.api_memory import memory_snapshot
-from server.deps import actor_from, get_conn, project_row
+from server.auth import Principal, optional_principal
+from server.auth.core import permissions_for
+from server.deps import get_conn, project_row
 
 router = APIRouter(prefix="/api/agent", tags=["agente"])
 
@@ -58,50 +60,12 @@ def _tasks(conn: sqlite3.Connection, project_id: Optional[int]) -> list[dict]:
     ]
 
 
-def permissions(conn: sqlite3.Connection, actor: str, project_id: int) -> dict:
-    """Ações do autor no projeto e no servidor, a partir das concessões ativas."""
-    if actor == "hil":
-        full = {a: True for a in ALL_ACTIONS}
-        return {"actor": actor, "is_owner": True, "known_agent": True,
-                "project": full, "servidor": full, "enforced": False}
-
-    agent = conn.execute("SELECT * FROM agents WHERE slug = ? AND revoked_at IS NULL", (actor,)).fetchone()
-    project_actions: set[str] = set()
-    server_actions: set[str] = set()
-    ssh_key_ref = None
-    if agent is not None:
-        ssh_key_ref = agent["ssh_key_ref"]
-        grants = conn.execute(
-            "SELECT scope, project_id, actions FROM agent_grants WHERE agent_id = ? AND revoked_at IS NULL",
-            (agent["id"],),
-        ).fetchall()
-        for g in grants:
-            try:
-                acts = {a for a in json.loads(g["actions"] or "[]") if a in ALL_ACTIONS}
-            except json.JSONDecodeError:
-                acts = set()
-            if g["scope"] == "servidor":
-                server_actions |= acts
-            elif g["project_id"] is None or g["project_id"] == project_id:
-                project_actions |= acts
-    return {
-        "actor": actor,
-        "is_owner": False,
-        "known_agent": agent is not None,
-        "ssh_key_ref": ssh_key_ref,
-        "project": {a: a in project_actions for a in ALL_ACTIONS},
-        "servidor": {a: a in server_actions for a in ALL_ACTIONS},
-        "enforced": False,
-    }
-
-
 @router.get("/context", summary="Contexto do agente para um projeto")
 def agent_context(
     project: str = Query(description="slug do projeto"),
-    x_actor: Optional[str] = Header(default=None),
+    principal: Optional[Principal] = Depends(optional_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = actor_from(x_actor)
     p = project_row(conn, project)
     access = conn.execute("SELECT * FROM project_access WHERE project_id = ?", (p["id"],)).fetchone()
     decisions = conn.execute(
@@ -129,6 +93,6 @@ def agent_context(
             "needs_summary": memory["needs_summary"],
         },
         "server_health": derive.server_health(conn),
-        "permissions": permissions(conn, actor, p["id"]),
+        "permissions": permissions_for(conn, principal, p["id"]),
         "rules": RULES,
     }

@@ -14,7 +14,8 @@ from typing import Literal, Optional, Union
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from server.deps import actor_from, get_conn, now_utc, project_row, require_write
+from server.auth import Principal, authorize, require_principal
+from server.deps import get_conn, now_utc, project_row, require_write
 
 router = APIRouter(prefix="/api/projects/{slug}", tags=["memória"])
 
@@ -113,11 +114,12 @@ def list_changes(
 def add_change(
     slug: str,
     body: ChangeIn,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = actor_from(x_actor)
+    actor = principal.id
     project = project_row(conn, slug)
+    authorize(conn, principal, "editar", "projetos", project["id"])
     files = body.files
     if isinstance(files, list):
         files = ", ".join(f.strip() for f in files if f.strip()) or None
@@ -138,12 +140,13 @@ def add_change(
 def summarize(
     slug: str,
     body: SummaryIn,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     """Resume todos os registros completos que ficam fora dos 30 mais recentes."""
-    actor = actor_from(x_actor)
+    actor = principal.id
     project = project_row(conn, slug)
+    authorize(conn, principal, "editar", "projetos", project["id"])
     old = conn.execute(
         "SELECT id, occurred_at FROM project_changes WHERE project_id = ? AND summary_id IS NULL "
         "ORDER BY occurred_at DESC, id DESC LIMIT -1 OFFSET ?",

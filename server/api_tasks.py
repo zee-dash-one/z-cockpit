@@ -21,6 +21,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from server.auth import Principal, authorize, can, require_human_owner, require_principal
 from server.deps import get_conn, require_write
 
 router = APIRouter(prefix="/api/tasks", tags=["tarefas"])
@@ -58,13 +59,6 @@ class TaskPatch(BaseModel):
 
 def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def _actor(x_actor: Optional[str]) -> str:
-    actor = (x_actor or "hil").strip().lower()
-    if not ACTOR_RE.match(actor):
-        raise HTTPException(status_code=422, detail="X-Actor inválido (use letras, números e hífen)")
-    return actor
 
 
 def _project_id(conn: sqlite3.Connection, slug: str) -> int:
@@ -162,10 +156,10 @@ def get_task(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict
 @router.post("", status_code=201, summary="Criar tarefa ou proposta", dependencies=[Depends(require_write)])
 def create_task(
     body: TaskCreate,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = _actor(x_actor)
+    actor = principal.id
     if body.scope == "projeto":
         if not body.project:
             raise HTTPException(status_code=422, detail="tarefa de projeto exige 'project'")
@@ -177,6 +171,18 @@ def create_task(
         project_id = None
         project_slug = None
 
+    # Com 'criar' no escopo, cria normal. Agente sem 'criar' só propõe: o status é forçado a 'proposta'.
+    status, note = body.status, None
+    perm_scope = "servidor" if body.scope == "servidor" else "projetos"
+    if principal.kind == "agent":
+        if not can(conn, principal, "criar", perm_scope, project_id):
+            if status != "proposta":
+                note = (f"'{actor}' não tem a ação 'criar' neste escopo: registrada como proposta "
+                        "(o Hil aprova em POST /api/tasks/{id}/approve)")
+            status = "proposta"
+    else:
+        authorize(conn, principal, "criar", perm_scope, project_id)
+
     code = body.code or _next_code(conn, body.scope, project_id)
     try:
         cur = conn.execute(
@@ -187,37 +193,52 @@ def create_task(
                 project_id,
                 code,
                 body.title,
-                body.status,
+                status,
                 body.priority,
                 body.body,
                 json.dumps(body.depends_on) if body.depends_on else None,
-                actor if body.status == "proposta" else None,
+                actor if status == "proposta" else None,
                 f"api:{actor}",
             ),
         )
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail=f"já existe tarefa com código {code} neste escopo")
 
-    action = "propose" if body.status == "proposta" else "create"
+    action = "propose" if status == "proposta" else "create"
     _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, action,
-           {"title": body.title, "status": body.status})
+           {"title": body.title, "status": status})
     conn.commit()
-    return _task_dict(_task_row(conn, cur.lastrowid))
+    out = _task_dict(_task_row(conn, cur.lastrowid))
+    if note:
+        out["note"] = note
+    return out
 
 
 @router.patch("/{task_id}", summary="Editar ou mudar o status de uma tarefa", dependencies=[Depends(require_write)])
 def patch_task(
     task_id: int,
     body: TaskPatch,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = _actor(x_actor)
+    actor = principal.id
     changes = body.model_dump(exclude_unset=True)
     if not changes:
         raise HTTPException(status_code=400, detail="nenhum campo para alterar")
 
     row = _task_row(conn, task_id)
+    perm_scope = "servidor" if row["scope"] == "servidor" else "projetos"
+    # status feita/descartada exige 'concluir'; qualquer outro campo (e outro status) exige 'editar'.
+    needed = set()
+    if "status" in changes:
+        needed.add("concluir" if changes["status"] in ("feita", "descartada") else "editar")
+    if set(changes) - {"status"}:
+        needed.add("editar")
+    for needed_action in sorted(needed):
+        authorize(conn, principal, needed_action, perm_scope, row["project_id"])
+    if (principal.kind == "agent" and row["status"] == "proposta" and "status" in changes
+            and changes["status"] not in ("proposta", "descartada")):
+        raise HTTPException(status_code=403, detail="aprovar proposta é só do humano (POST /api/tasks/{id}/approve)")
     old = {k: row[k] for k in ("title", "status", "priority")}
     sets, args, detail = [], [], {}
 
@@ -264,10 +285,10 @@ def patch_task(
              dependencies=[Depends(require_write)])
 def approve_task(
     task_id: int,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_human_owner),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = _actor(x_actor)
+    actor = principal.id
     row = _task_row(conn, task_id)
     if row["status"] != "proposta":
         raise HTTPException(status_code=409, detail="só propostas podem ser aprovadas")

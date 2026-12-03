@@ -6,8 +6,8 @@
   actions: subconjunto de criar, concluir, editar. Sem 'criar', o agente só propõe.
 - Revogar não apaga: grava revoked_at, e o histórico fica na tabela.
 
-Autenticação ainda não existe: estas rotas seguem a decisão do Hil de deixar a escrita
-liberada até o sistema funcionar. O autor vem de X-Actor.
+Toda escrita aqui é só do humano `hil` autenticado (require_human_owner): agente nenhum se concede
+nada, nem revoga outro. A leitura segue COCKPIT_AUTH_READS.
 """
 
 from __future__ import annotations
@@ -18,10 +18,11 @@ import secrets
 import sqlite3
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from server.deps import ACTOR_RE, actor_from, get_conn, now_utc, project_row, require_write
+from server.auth import Principal, require_human_owner
+from server.deps import ACTOR_RE, get_conn, now_utc, project_row, require_write
 
 router = APIRouter(tags=["agentes"])
 
@@ -40,6 +41,10 @@ class AgentIn(BaseModel):
     slug: str = Field(description="letras minúsculas, números e hífen; é o X-Actor do agente")
     name: str = Field(min_length=2, max_length=80)
     ssh_key_ref: Optional[str] = Field(default=None, max_length=120, description="nome da chave, nunca o material")
+    default_grants: Literal["all", "none"] = Field(
+        default="all",
+        description="'all' (padrão, decisão do Hil): concessão projetos-todos e servidor, com criar, concluir e editar. "
+                    "'none': sem concessões (o agente só propõe). O PADRÃO VAI MUDAR para 'none'.")
 
     @field_validator("slug")
     @classmethod
@@ -131,24 +136,31 @@ def get_agent(slug: str, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
 
 @router.post("/api/agents", status_code=201, summary="Cadastrar agente (o token aparece só nesta resposta)",
              dependencies=[Depends(require_write)])
-def create_agent(body: AgentIn, x_actor: Optional[str] = Header(default=None),
+def create_agent(body: AgentIn, _owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
+    actor = _owner.id
+    if conn.execute("SELECT 1 FROM users WHERE username = ?", (body.slug,)).fetchone():
+        raise HTTPException(status_code=409, detail="já existe usuário humano com esse nome")
     token, digest = _new_token()
     try:
         conn.execute("INSERT INTO agents (slug, name, token_hash, ssh_key_ref) VALUES (?, ?, ?, ?)",
                      (body.slug, body.name, digest, body.ssh_key_ref))
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail="já existe agente com esse slug")
+    if body.default_grants == "all":
+        agent_id = conn.execute("SELECT id FROM agents WHERE slug = ?", (body.slug,)).fetchone()["id"]
+        everything = _dedupe(["criar", "concluir", "editar"])
+        for scope in ("projetos", "servidor"):
+            conn.execute("INSERT INTO agent_grants (agent_id, project_id, granted_by, scope, actions) "
+                         "VALUES (?, NULL, ?, ?, ?)", (agent_id, actor, scope, everything))
     conn.commit()
     return {"agent": _agent_dict(conn, _agent_row(conn, body.slug)), "token": token,
             "note": "Guarde o token agora. Ele não é mostrado de novo."}
 
 
 @router.patch("/api/agents/{slug}", summary="Alterar nome ou chave SSH", dependencies=[Depends(require_write)])
-def patch_agent(slug: str, body: AgentPatch, x_actor: Optional[str] = Header(default=None),
+def patch_agent(slug: str, body: AgentPatch, _owner: Principal = Depends(require_human_owner),
                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
     row = _agent_row(conn, slug, active_only=True)
     changes = body.model_dump(exclude_unset=True)
     if not changes:
@@ -161,9 +173,8 @@ def patch_agent(slug: str, body: AgentPatch, x_actor: Optional[str] = Header(def
 
 @router.post("/api/agents/{slug}/token", summary="Trocar o token (o novo aparece só nesta resposta)",
              dependencies=[Depends(require_write)])
-def rotate_token(slug: str, x_actor: Optional[str] = Header(default=None),
+def rotate_token(slug: str, _owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
     row = _agent_row(conn, slug, active_only=True)
     token, digest = _new_token()
     conn.execute("UPDATE agents SET token_hash = ? WHERE id = ?", (digest, row["id"]))
@@ -173,9 +184,8 @@ def rotate_token(slug: str, x_actor: Optional[str] = Header(default=None),
 
 @router.delete("/api/agents/{slug}", summary="Revogar agente e todas as concessões dele",
                dependencies=[Depends(require_write)])
-def revoke_agent(slug: str, x_actor: Optional[str] = Header(default=None),
+def revoke_agent(slug: str, _owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
     row = _agent_row(conn, slug, active_only=True)
     now = now_utc()
     conn.execute("UPDATE agents SET revoked_at = ? WHERE id = ?", (now, row["id"]))
@@ -203,9 +213,9 @@ def list_grants(agent: Optional[str] = None, project: Optional[str] = None, incl
 
 
 @router.post("/api/grants", status_code=201, summary="Conceder", dependencies=[Depends(require_write)])
-def create_grant(body: GrantIn, x_actor: Optional[str] = Header(default=None),
+def create_grant(body: GrantIn, _owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor = actor_from(x_actor)
+    actor = _owner.id
     agent = _agent_row(conn, body.agent, active_only=True)
     if body.scope == "servidor" and body.project:
         raise HTTPException(status_code=422, detail="concessão de servidor não tem projeto")
@@ -224,9 +234,8 @@ def create_grant(body: GrantIn, x_actor: Optional[str] = Header(default=None),
 
 @router.patch("/api/grants/{grant_id}", summary="Mudar as ações de uma concessão",
               dependencies=[Depends(require_write)])
-def patch_grant(grant_id: int, body: GrantPatch, x_actor: Optional[str] = Header(default=None),
+def patch_grant(grant_id: int, body: GrantPatch, _owner: Principal = Depends(require_human_owner),
                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
     row = conn.execute("SELECT * FROM agent_grants WHERE id = ? AND revoked_at IS NULL", (grant_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="concessão não encontrada ou revogada")
@@ -236,9 +245,8 @@ def patch_grant(grant_id: int, body: GrantPatch, x_actor: Optional[str] = Header
 
 
 @router.delete("/api/grants/{grant_id}", summary="Revogar uma concessão", dependencies=[Depends(require_write)])
-def revoke_grant(grant_id: int, x_actor: Optional[str] = Header(default=None),
+def revoke_grant(grant_id: int, _owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor_from(x_actor)
     n = conn.execute("UPDATE agent_grants SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
                      (now_utc(), grant_id)).rowcount
     if not n:

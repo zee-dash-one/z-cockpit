@@ -32,14 +32,6 @@ def require_write() -> None:
 ACTOR_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 
 
-def actor_from(x_actor: Optional[str]) -> str:
-    """Autor declarado no header X-Actor (padrão 'hil'). Ainda não é autenticação."""
-    actor = (x_actor or "hil").strip().lower()
-    if not ACTOR_RE.match(actor):
-        raise HTTPException(status_code=422, detail="X-Actor inválido (use letras, números e hífen)")
-    return actor
-
-
 def project_row(conn: sqlite3.Connection, slug: str) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM projects WHERE slug = ?", (slug,)).fetchone()
     if row is None:

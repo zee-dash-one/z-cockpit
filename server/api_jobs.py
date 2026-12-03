@@ -4,7 +4,8 @@ Nenhum handler aqui executa comando, abre rede ou lê arquivo de projeto. O runn
 é um processo separado e só executa o que está `approved`.
 
 - POST /api/jobs: produtor com `Authorization: Bearer <token>` (arquivo COCKPIT_PRODUCER_TOKEN_FILE).
-- approve/reject: só `X-Actor: hil` por enquanto (autenticação pendente; ver .docs/seguranca.md).
+- POST /api/jobs também aceita token de agente (zc_) com a ação `criar` no escopo servidor.
+- approve/reject: só o humano `hil` autenticado (sessão), nunca agente nem produtor.
 - deploy e restart_service exigem confirmação dupla: 1º approve devolve 428 com confirm_token
   (uso único, 5 min, guardado só como sha256); o 2º approve manda o token.
 """
@@ -29,6 +30,8 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.config import producer_token_file
+from server.auth import Principal, authorize, require_human_owner, require_principal
+from server.auth.agent import authenticate_agent_token, bearer_credential, looks_like_agent_token
 from server.deps import ACTOR_RE, get_conn, require_write
 
 router = APIRouter(prefix="/api", tags=["jobs"])
@@ -52,7 +55,25 @@ def _producer_token() -> bytes:
     return token
 
 
-def require_producer(authorization: Optional[str] = Header(default=None)) -> None:
+def require_job_creator(request: Request, conn: sqlite3.Connection = Depends(get_conn)) -> str:
+    """Quem pode criar job: token de agente (com `criar` em servidor) ou o token de produtor.
+
+    Devolve `requested_by`. Token zc_ é sempre tratado como agente (inválido = 401): nunca cai no produtor.
+    """
+    cred = bearer_credential(request)
+    if looks_like_agent_token(cred):
+        agent = authenticate_agent_token(conn, cred)
+        claimed = request.headers.get("x-actor")
+        if claimed is not None and claimed.strip().lower() != agent.id:
+            raise HTTPException(status_code=403, detail="X-Actor não confere com o dono do token")
+        authorize(conn, agent, "criar", "servidor")
+        return f"agent:{agent.id}"
+    require_producer(request.headers.get("authorization"))
+    who = (request.headers.get("x-actor") or "").strip().lower()
+    return "producer:" + who if who and ACTOR_RE.match(who) else "producer"
+
+
+def require_producer(authorization: Optional[str] = None) -> None:
     expected = _producer_token()            # sem arquivo ou token fraco: falha fechada (503)
     scheme, _, cred = (authorization or "").partition(" ")
     ok = scheme.lower() == "bearer" and hmac.compare_digest(cred.encode("utf-8", "replace"), expected)
@@ -130,9 +151,9 @@ def _422(errors: list[dict]) -> HTTPException:
     return HTTPException(status_code=422, detail=errors)
 
 
-@router.post("/jobs", status_code=201, dependencies=[Depends(require_write), Depends(require_producer)],
-             summary="Produtor cria um job (fica requested até a aprovação)")
-async def create_job(request: Request, x_actor: Optional[str] = Header(default=None),
+@router.post("/jobs", status_code=201, dependencies=[Depends(require_write)],
+             summary="Produtor (token) ou agente com 'criar' em servidor cria um job (fica requested até a aprovação)")
+async def create_job(request: Request, requested_by: str = Depends(require_job_creator),
                      conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     body = await _json_body(request)
     try:
@@ -143,8 +164,6 @@ async def create_job(request: Request, x_actor: Optional[str] = Header(default=N
         payload, project_id = jc.validate_payload(job_in.kind, job_in.payload, conn)
     except jc.PayloadError as exc:
         raise _422(exc.errors) from None
-    who = (x_actor or "").strip().lower()
-    requested_by = "producer:" + who if who and ACTOR_RE.match(who) else "producer"
     target = payload.get("target") or payload.get("agent")
     summary = redact(job_in.summary or f"{job_in.kind}: {target}")[:200]
     job_id = _insert_job(conn, kind=job_in.kind, payload=payload, project_id=project_id, summary=summary,
@@ -160,17 +179,16 @@ def job_templates() -> dict:
 
 @router.post("/jobs/from-template", status_code=201, dependencies=[Depends(require_write)],
              summary="Cria job a partir de um modelo fixo (corpo: só template_id)")
-async def create_from_template(request: Request, x_actor: Optional[str] = Header(default=None),
+async def create_from_template(request: Request, principal: Principal = Depends(require_principal),
                                conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    authorize(conn, principal, "criar", "servidor")
     body = await _json_body(request, limit=16_384)
     if not isinstance(body, dict) or set(body) != {"template_id"} or not isinstance(body["template_id"], str):
         raise HTTPException(status_code=400, detail="o corpo aceita somente {\"template_id\": \"...\"}")
     t = tpl.BY_ID.get(body["template_id"])
     if t is None:
         raise HTTPException(status_code=404, detail="modelo desconhecido")
-    who = (x_actor or APPROVER).strip().lower()
-    if not ACTOR_RE.match(who):
-        raise HTTPException(status_code=422, detail="X-Actor inválido")
+    who = principal.id
     try:
         payload, project_id = jc.validate_payload(t.kind, t.payload_dict(), conn)
     except jc.PayloadError as exc:
@@ -213,15 +231,6 @@ class DecisionIn(BaseModel):
     confirm_token: Optional[str] = Field(default=None, max_length=200)
 
 
-def _actor_must_be_hil(x_actor: Optional[str]) -> str:
-    actor = (x_actor or APPROVER).strip().lower()
-    if actor != APPROVER:
-        raise HTTPException(
-            status_code=403,
-            detail="somente o hil aprova ou rejeita; a autenticação de pessoas está pendente (ver .docs/seguranca.md)")
-    return actor
-
-
 def _sha(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8", "replace")).hexdigest()
 
@@ -253,9 +262,9 @@ def _load_requested(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row:
 
 @router.post("/jobs/{job_id}/approve", dependencies=[Depends(require_write)],
              summary="Aprova (deploy e restart_service: dois passos com confirm_token)")
-async def approve(job_id: int, request: Request, x_actor: Optional[str] = Header(default=None),
+async def approve(job_id: int, request: Request, owner: Principal = Depends(require_human_owner),
                   conn: sqlite3.Connection = Depends(get_conn)):
-    actor = _actor_must_be_hil(x_actor)
+    actor = owner.id
     body = await _decision_body(request)
     row = _load_requested(conn, job_id)
     now = jc.utcnow()
@@ -300,9 +309,9 @@ async def approve(job_id: int, request: Request, x_actor: Optional[str] = Header
 
 
 @router.post("/jobs/{job_id}/reject", dependencies=[Depends(require_write)], summary="Rejeita um job requested")
-async def reject(job_id: int, request: Request, x_actor: Optional[str] = Header(default=None),
+async def reject(job_id: int, request: Request, owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor = _actor_must_be_hil(x_actor)
+    actor = owner.id
     await _decision_body(request)
     row = _load_requested(conn, job_id)
     cur = conn.execute(

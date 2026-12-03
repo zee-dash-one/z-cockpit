@@ -14,7 +14,8 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from server.deps import actor_from, get_conn, project_row, require_write
+from server.auth import Principal, authorize, require_principal
+from server.deps import get_conn, project_row, require_write
 
 router = APIRouter(prefix="/api/projects/{slug}/docs", tags=["prd"])
 
@@ -106,11 +107,12 @@ def get_doc(slug: str, doc_id: int, conn: sqlite3.Connection = Depends(get_conn)
 def create_doc(
     slug: str,
     body: DocIn,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor = actor_from(x_actor)
+    actor = principal.id
     project = project_row(conn, slug)
+    authorize(conn, principal, "editar", "projetos", project["id"])
     version = conn.execute(
         "SELECT COALESCE(MAX(version), 0) + 1 FROM project_docs WHERE project_id = ? AND kind = ?",
         (project["id"], body.kind),
@@ -131,11 +133,11 @@ def patch_doc(
     slug: str,
     doc_id: int,
     body: DocPatch,
-    x_actor: Optional[str] = Header(default=None),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
-    actor_from(x_actor)
     project = project_row(conn, slug)
+    authorize(conn, principal, "editar", "projetos", project["id"])
     row = _doc_row(conn, project["id"], doc_id)
     if body.status == "vigente":
         _make_current(conn, project["id"], row["kind"], doc_id)

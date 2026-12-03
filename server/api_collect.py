@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict
 
 from server import derive
 from server.collectors import iso, parse_iso
-from server.deps import actor_from, get_conn, require_write
+from server.auth import Principal, require_principal
+from server.deps import get_conn, require_write
 
 router = APIRouter(prefix="/api", tags=["coleta"])
 
@@ -28,10 +29,10 @@ class SyncBody(BaseModel):
 
 
 @router.post("/sync", status_code=202, dependencies=[Depends(require_write)], summary="Pede uma coleta")
-def sync(body: Optional[SyncBody] = None, x_actor: Optional[str] = Header(default=None),
+def sync(body: Optional[SyncBody] = None, principal: Principal = Depends(require_principal),
          conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     body = body or SyncBody()
-    actor = actor_from(x_actor)
+    actor = principal.id
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute(
