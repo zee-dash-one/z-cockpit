@@ -20,7 +20,13 @@ DEFAULT_ROOT = Path("/data/git/z-one")
 
 def _git(repo: Path, *args: str) -> str | None:
     try:
-        out = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=15)
+        # safe.directory: o seed roda como zcockpit e os repos são do melchior (sem isso o git recusa
+        # o repo por "dubious ownership" e o seed marcaria todos como não-git).
+        out = subprocess.run(
+            ["git", "--no-optional-locks", "-c", f"safe.directory={repo}", "-c", "core.fsmonitor=false",
+             "-C", str(repo), *args],
+            capture_output=True, text=True, timeout=15, stdin=subprocess.DEVNULL,
+        )
     except (OSError, subprocess.SubprocessError):
         return None
     return out.stdout.strip() if out.returncode == 0 and out.stdout.strip() else None
