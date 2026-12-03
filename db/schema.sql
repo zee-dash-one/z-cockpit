@@ -542,3 +542,37 @@ CREATE TABLE IF NOT EXISTS alerts (
     CHECK (state IN ('falha', 'timeout', 'aviso'))
 );
 CREATE INDEX IF NOT EXISTS idx_alerts_visible ON alerts(hidden_at, created_at);
+
+-- ---------------------------------------------------------------- autenticação (provedor local)
+
+-- Usuários humanos do provedor `local`. Só o hash scrypt fica no banco; a senha nunca.
+-- Gerenciados pela CLI (python -m server.auth.cli); não há rota HTTP para criar usuário.
+CREATE TABLE IF NOT EXISTS users (
+    username    TEXT PRIMARY KEY,
+    scrypt_hash TEXT NOT NULL,                       -- scrypt$log2n$r$p$salt_b64$hash_b64
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    disabled_at TEXT                                 -- NULL = ativo
+);
+
+-- Sessões do cookie zc_session. id_hash = sha256 do token; o token nunca entra no banco.
+CREATE TABLE IF NOT EXISTS sessions (
+    id_hash      TEXT PRIMARY KEY,
+    username     TEXT NOT NULL REFERENCES users(username),
+    created_at   TEXT NOT NULL,
+    expires_at   TEXT NOT NULL,                      -- deslizante (12h), limitado a created_at + 7 dias
+    last_seen_at TEXT NOT NULL,
+    ip           TEXT,
+    user_agent   TEXT,
+    revoked_at   TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(username);
+
+-- Tentativas de login que falharam (limite de 5 por usuário e por IP a cada 15 min).
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id       INTEGER PRIMARY KEY,
+    username TEXT,
+    ip       TEXT,
+    at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_user ON login_attempts(username, at);
+CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts(ip, at);
