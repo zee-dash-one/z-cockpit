@@ -1,0 +1,15 @@
+[Unit]
+Description=z-cockpit backup diário do banco (7 dias)
+
+[Service]
+Type=oneshot
+User=zcockpit
+Group=zcockpit
+EnvironmentFile=/etc/z-cockpit/cockpit.env
+ExecStart=/opt/z-cockpit/bin/backup-db.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ReadWritePaths=/opt/data/z-cockpit
