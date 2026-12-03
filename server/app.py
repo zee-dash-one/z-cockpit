@@ -22,6 +22,7 @@ from server import derive
 from server.api_agent_runs import router as agent_runs_router
 from server.api_agents import router as agents_router
 from server.api_collect import router as collect_router
+from server.api_databases import router as databases_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
 from server.api_events import router as events_router
@@ -60,6 +61,7 @@ app.include_router(agents_router)
 app.include_router(jobs_router)
 app.include_router(collect_router)
 app.include_router(infra_router)
+app.include_router(databases_router)
 app.include_router(events_router)
 app.include_router(thresholds_router)
 
@@ -130,11 +132,15 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     if no_next:
         warnings.append("Ativos sem próxima ação: " + ", ".join(no_next))
 
+    db_alerts = derive.database_alerts(conn)
+    warnings.extend(f"Banco crítico em vermelho: {a['label']} ({a['reason']})" for a in db_alerts)
+
     return {
         "sampled_at": _now(),
         "active": active,
         "parking_lot_count": parked,
         "warnings": warnings,
+        "database_alerts": db_alerts,
         "load": derive.load(conn),
     }
 

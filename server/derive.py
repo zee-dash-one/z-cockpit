@@ -332,6 +332,121 @@ def next_action_signal(p) -> dict:
     return sig(YELLOW, None, "sem próxima ação" + (" (parking lot)" if p["parking_lot"] else ""))
 
 
+# ---------------------------------------------------------------- bancos (SQLite)
+
+MB = 1024 * 1024
+
+
+def database_level(db, st, qc, th: thr.Thresholds) -> tuple[str, str]:
+    """Nível e motivo de um banco SQLite medido, pela régua `database` do usuário.
+
+    `st` = última linha de db_stats; `qc` = última linha com resultado de quick_check (ou None).
+    Vermelho: não abre/arquivo ausente, quick_check falhou, acima do perigo do orçamento.
+    Amarelo: entre aviso e perigo do orçamento, WAL grande, freelist alta.
+    """
+    c = th.database
+    if st is None:
+        return UNKNOWN, "sem coleta ainda"
+    if not st["ok"]:
+        return RED, st["error"] or "não abre"
+    found: list[tuple[str, str]] = []
+    if qc is not None and qc["quick_check_ok"] == 0:
+        found.append((RED, f"quick_check falhou ({qc['quick_check_msg'] or 'sem mensagem'})"))
+    total = (st["size_bytes"] or 0) + (st["wal_bytes"] or 0) + (st["shm_bytes"] or 0)
+    if db["budget_mb"]:
+        pct = 100.0 * (total / MB) / db["budget_mb"]
+        lv = thr.level_asc(pct, c.warn_budget_pct, c.danger_budget_pct)
+        if lv != GREEN:
+            which = f"perigo acima de {c.danger_budget_pct:g}%" if lv == RED else f"aviso a partir de {c.warn_budget_pct:g}%"
+            found.append((lv, f"{pct:.0f}% do orçamento de {db['budget_mb']} MB ({which})"))
+    wal_mb = (st["wal_bytes"] or 0) / MB
+    if wal_mb > c.wal_warn_mb:
+        found.append((YELLOW, f"WAL com {wal_mb:.0f} MB (aviso acima de {c.wal_warn_mb:g} MB)"))
+    if st["page_count"]:
+        free = 100.0 * (st["freelist_count"] or 0) / st["page_count"]
+        if free > c.freelist_warn_pct:
+            found.append((YELLOW, f"{free:.0f}% de páginas livres (aviso acima de {c.freelist_warn_pct:g}%)"))
+    if not found:
+        return GREEN, "saudável"
+    top = worst(lv for lv, _ in found)
+    return top, "; ".join(r for lv, r in found if lv == top)
+
+
+def database_items(conn, states: dict, th: thr.Thresholds, project_id: Optional[int] = None,
+                   only_sqlite: bool = False) -> list[dict]:
+    """Cada banco registrado com o último db_stats e o sinal. Motor que não é SQLite = "não monitorado"."""
+    where, args = [], []
+    if project_id is not None:
+        where.append("d.project_id = ?")
+        args.append(project_id)
+    if only_sqlite:
+        where.append("d.engine = 'sqlite'")
+    rows = conn.execute(
+        "SELECT d.*, p.slug project FROM databases d LEFT JOIN projects p ON p.id = d.project_id"
+        + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY d.id", args).fetchall()
+    gap = _collector_gap(states, "sqlite")
+    out = []
+    for d in rows:
+        item = {"id": d["id"], "label": d["label"], "engine": d["engine"], "scope": d["scope"], "role": d["role"],
+                "critical": bool(d["critical"]), "budget_mb": d["budget_mb"], "path": d["path"],
+                "project": d["project"], "monitored": d["engine"] == "sqlite", "stats": None, "quick_check": None}
+        if d["engine"] != "sqlite":
+            out.append({**item, "level": UNKNOWN, "reason": "não monitorado"})
+            continue
+        st = conn.execute("SELECT * FROM db_stats WHERE database_id = ? ORDER BY id DESC LIMIT 1", (d["id"],)).fetchone()
+        qc = conn.execute("SELECT ts, quick_check_ok, quick_check_ms, quick_check_msg FROM db_stats "
+                          "WHERE database_id = ? AND quick_check_ok IS NOT NULL ORDER BY id DESC LIMIT 1",
+                          (d["id"],)).fetchone()
+        if st is not None:
+            total = (st["size_bytes"] or 0) + (st["wal_bytes"] or 0) + (st["shm_bytes"] or 0)
+            item["stats"] = {k: st[k] for k in ("ts", "ok", "error", "size_bytes", "wal_bytes", "shm_bytes", "page_size",
+                                                "page_count", "freelist_count", "journal_mode", "user_version",
+                                                "table_count", "last_write_at", "open_ms")}
+            item["stats"]["schema_hash"] = (st["schema_hash"] or "")[:12] or None
+            item["stats"]["total_bytes"] = total
+            item["stats"]["budget_pct"] = round(100.0 * (total / MB) / d["budget_mb"], 1) if d["budget_mb"] else None
+        if qc is not None:
+            item["quick_check"] = {"ts": qc["ts"], "ok": bool(qc["quick_check_ok"]), "ms": qc["quick_check_ms"],
+                                   "msg": qc["quick_check_msg"]}
+        elif st is not None and st["quick_check_msg"]:
+            item["quick_check"] = {"ts": None, "ok": None, "ms": None, "msg": st["quick_check_msg"]}
+        if not th.database.enabled:
+            level, reason = UNKNOWN, "desligado"
+        elif gap:
+            level, reason = UNKNOWN, gap
+        else:
+            level, reason = database_level(d, st, qc, th)
+        out.append({**item, "level": level, "reason": reason})
+    return out
+
+
+def database_alerts(conn, now: Optional[datetime] = None) -> list[dict]:
+    """Bancos críticos em vermelho (para o Hoje). Cada um: id, label, projeto, motivo."""
+    now = now or _utcnow()
+    th = thr.load(conn)
+    items = database_items(conn, collector_states(conn, now), th, only_sqlite=True)
+    return [{"id": i["id"], "label": i["label"], "project": i["project"], "reason": i["reason"]}
+            for i in items if i["critical"] and i["level"] == RED]
+
+
+def database_signal(conn, project_id: int, states: dict, th=None) -> Optional[dict]:
+    """db.health: o pior banco SQLite do projeto manda; o motivo diz qual banco puxou."""
+    th = _th(conn, th)
+    items = database_items(conn, states, th, project_id, only_sqlite=True)
+    if not items:
+        return None
+    if not th.database.enabled:
+        return _off()
+    value = {"databases": [{"id": i["id"], "label": i["label"], "level": i["level"]} for i in items]}
+    top = worst(i["level"] for i in items)
+    if top == UNKNOWN:
+        return sig(UNKNOWN, value, "; ".join(f"banco {i['label']}: {i['reason']}" for i in items[:3]))
+    if top == GREEN:
+        unk = sum(1 for i in items if i["level"] == UNKNOWN)
+        return sig(GREEN, value, f"{len(items) - unk} banco(s) saudável(is)" + (f", {unk} sem dado" if unk else ""))
+    return sig(top, value, "; ".join(f"banco {i['label']}: {i['reason']}" for i in items if i["level"] == top))
+
+
 # ---------------------------------------------------------------- RAG
 
 def _pulled(axis: str, signals: dict) -> list[str]:
@@ -353,6 +468,7 @@ def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx:
         ("backup", backup_signal(conn, p["slug"], now, states, th)),
         ("cert", cert_signal(conn, p["id"], states, th)),
         ("quota", ctx["quota"] if p["is_active"] else None),
+        ("db.health", database_signal(conn, p["id"], states, th)),
     ):
         if is_off(s):
             disabled.append(name)

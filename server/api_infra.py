@@ -123,6 +123,25 @@ def _deploys(conn) -> list[dict]:
     return [{**dict(r), "ok": bool(r["ok"])} for r in rows]
 
 
+def _databases(conn, states, th) -> dict:
+    """Bloco Bancos: contagem por sinal e os piores. Banco sem projeto também entra aqui."""
+    items = derive.database_items(conn, states, th)
+    counts = {derive.GREEN: 0, derive.YELLOW: 0, derive.RED: 0, derive.UNKNOWN: 0}
+    unmonitored = 0
+    for i in items:
+        if not i["monitored"]:
+            unmonitored += 1
+        else:
+            counts[i["level"]] += 1
+    monitored = [i for i in items if i["monitored"]]
+    order = {derive.RED: 0, derive.YELLOW: 1, derive.UNKNOWN: 2, derive.GREEN: 3}
+    monitored.sort(key=lambda i: (order[i["level"]], -((i["stats"] or {}).get("total_bytes") or 0), i["id"]))
+    total = sum((i["stats"] or {}).get("total_bytes") or 0 for i in monitored)
+    return {"count": len(items), "counts": counts, "unmonitored": unmonitored, "total_bytes": total,
+            "worst": [{k: i[k] for k in ("id", "label", "project", "scope", "critical", "level", "reason")}
+                      | {"total_bytes": (i["stats"] or {}).get("total_bytes")} for i in monitored[:5]]}
+
+
 @router.get("/infra", summary="Visão Infra: host, serviços, backups, certs, quotas, docker, deploys")
 def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     now = derive._utcnow()
@@ -137,6 +156,7 @@ def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "quotas": _quotas(conn, now, states, th),
         "docker": _docker(conn, states),
         "deploys": _deploys(conn),
+        "databases": _databases(conn, states, th),
         "free_tiers": dict(NOT_MONITORED),
         "dns": dict(NOT_MONITORED),
         "terminal_web": dict(NOT_MONITORED),
