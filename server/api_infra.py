@@ -3,8 +3,8 @@
 - GET /api/infra: último sample do zlab-dashboard, serviços, backups, certs, quotas, docker e deploys.
 - GET /api/knowledge: índice de metadados de ADRs, `.docs/` e runbooks (sem conteúdo, sem editor).
 
-Faixas: backup <3 dias verde, 3 a 7 amarelo, >7 vermelho; cert >14 dias verde, 7 a 14 amarelo, <7 vermelho;
-quota >80% amarelo e >90% vermelho (.todo/04; derive.quota_overview, que alimenta o RAG, segue 70/90).
+Faixas: nenhuma é fixa aqui. Backup, cert e cota usam a régua do usuário (server/thresholds.py), a mesma do RAG
+dos projetos; os padrões de fábrica estão em .docs/visoes.md.
 """
 
 from __future__ import annotations
@@ -17,22 +17,15 @@ import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from server import derive
+from server import derive, thresholds
 from server.collectors import STALE_FACTOR, INTERVALS, iso, parse_iso
 from server.deps import get_conn, project_row
 
 router = APIRouter(prefix="/api", tags=["infra"])
 
 NOT_MONITORED = {"state": "não monitorado"}
-QUOTA_YELLOW, QUOTA_RED = 80.0, 90.0
 MAX_ROWS = 200
 CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
-
-
-def quota_level(pct: Optional[float]) -> str:
-    if pct is None:
-        return derive.UNKNOWN
-    return derive.GREEN if pct <= QUOTA_YELLOW else derive.YELLOW if pct <= QUOTA_RED else derive.RED
 
 
 def _json(text: Optional[str]):
@@ -63,16 +56,16 @@ def _services(conn) -> dict:
     return {"state": "ok", "items": svc, "down": sorted(k for k, v in svc.items() if v is False)}
 
 
-def _backups(conn, now, states) -> list[dict]:
+def _backups(conn, now, states, th) -> list[dict]:
     out = []
     for r in conn.execute("SELECT DISTINCT service FROM backups ORDER BY service LIMIT ?", (MAX_ROWS,)).fetchall():
-        s = derive.backup_signal(conn, r["service"], now, states)
+        s = derive.backup_signal(conn, r["service"], now, states, th)
         if s is not None:
             out.append({"service": r["service"], **s})
     return out
 
 
-def _certs(conn, now, states) -> list[dict]:
+def _certs(conn, now, states, th) -> list[dict]:
     gap = derive._collector_gap(states, "tls")
     rows = conn.execute("SELECT host, ts, not_after, days_left FROM certs c "
                         "WHERE id = (SELECT MAX(id) FROM certs WHERE host = c.host) ORDER BY host LIMIT ?",
@@ -80,16 +73,17 @@ def _certs(conn, now, states) -> list[dict]:
     out = []
     for r in rows:
         d = derive.cert_days(r["not_after"], r["days_left"], now)
-        if gap:
+        if not th.cert.enabled:
+            sg = derive.sig(derive.UNKNOWN, {"days_left": d, "disabled": True}, "desligado")
+        elif gap:
             sg = derive.sig(derive.UNKNOWN, {"days_left": d}, gap)
         else:
-            sg = derive.sig(derive.cert_level(d), {"days_left": d},
-                            f"vence em {d} dias" if d >= 0 else "certificado vencido")
+            sg = derive.sig(derive.cert_level(d, th), {"days_left": d}, derive.cert_reason(d, th, "vence"))
         out.append({"host": r["host"], "not_after": r["not_after"], "ts": r["ts"], "days_left": d, **sg})
     return out
 
 
-def _quotas(conn, now, states) -> list[dict]:
+def _quotas(conn, now, states, th) -> list[dict]:
     gap = derive._collector_gap(states, "quotas")
     rows = conn.execute(
         "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q JOIN "
@@ -100,10 +94,16 @@ def _quotas(conn, now, states) -> list[dict]:
         pct = None
         if r["lim"] and r["lim"] > 0 and r["used"] is not None:
             pct = round(100.0 * r["used"] / r["lim"], 1)
-        level = derive.UNKNOWN if gap else quota_level(pct)
+        if not th.quota.enabled:
+            level, reason = derive.UNKNOWN, "desligado"
+        elif gap:
+            level, reason = derive.UNKNOWN, gap
+        elif pct is None:
+            level, reason = derive.UNKNOWN, "sem limite conhecido"
+        else:
+            level, reason = derive.quota_level(pct, th), derive.quota_reason(pct, th)
         out.append({"provider": r["provider"], "window": r["window"], "ts": r["ts"], "used": r["used"],
-                    "limit": r["lim"], "pct": pct, "level": level,
-                    "reason": gap or ("sem limite conhecido" if pct is None else f"{pct:.0f}% do limite")})
+                    "limit": r["lim"], "pct": pct, "level": level, "reason": reason})
     return out
 
 
@@ -127,13 +127,14 @@ def _deploys(conn) -> list[dict]:
 def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     now = derive._utcnow()
     states = derive.collector_states(conn, now)
+    th = thresholds.load(conn)      # uma leitura da régua por requisição
     return {
         "sampled_at": iso(now),
         "host": _host(conn, now, states),
         "services": _services(conn),
-        "backups": _backups(conn, now, states),
-        "certs": _certs(conn, now, states),
-        "quotas": _quotas(conn, now, states),
+        "backups": _backups(conn, now, states, th),
+        "certs": _certs(conn, now, states, th),
+        "quotas": _quotas(conn, now, states, th),
         "docker": _docker(conn, states),
         "deploys": _deploys(conn),
         "free_tiers": dict(NOT_MONITORED),

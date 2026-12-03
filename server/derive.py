@@ -4,8 +4,10 @@ Nada aqui é gravado: tudo sai das linhas append-only (ver .docs/modelo-dados.md
 .docs/visoes.md, "Regras de saúde").
 
 Regras que importam:
-- Uptime: vermelho só com 3 falhas seguidas (por link, contadas pela ordem de inserção, não pelo relógio);
-  1 ou 2 falhas = amarelo.
+- Faixas (aviso e perigo) vêm da régua do usuário (server/thresholds.py), nunca de constantes aqui.
+- Uptime: histerese por falhas seguidas (por link, contadas pela ordem de inserção, não pelo relógio);
+  o padrão é amarelo com 1 falha e vermelho com 3.
+- Sinal desligado pelo usuário não entra no RAG e aparece como "desligado" no motivo.
 - Sinal sem dado (coletor parado, nunca rodou, falhou, sem linhas) é `unknown`: não piora o RAG para
   vermelho, mas aparece no motivo e nunca conta como verde.
 - Operação sem nenhum sinal conhecido é `unknown`, não verde.
@@ -19,11 +21,11 @@ import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
+from server import thresholds as thr
 from server.collectors import INTERVALS, NAMES, STALE_FACTOR, iso, parse_iso
 
 GREEN, YELLOW, RED, UNKNOWN = "green", "yellow", "red", "unknown"
 RANK = {GREEN: 0, YELLOW: 1, RED: 2}
-UPTIME_STRIKES = 3
 RATE_WINDOWS = ("1m", "30m")
 FUTURE_TOLERANCE_S = 3600        # mtime de backup além disso no futuro é suspeito
 
@@ -49,6 +51,19 @@ def _fmt_age(seconds: Optional[float]) -> str:
     if s < 172800:
         return f"{s // 3600} h"
     return f"{s // 86400} d"
+
+
+def _th(conn, th: Optional[thr.Thresholds]) -> thr.Thresholds:
+    """Régua efetiva: a que o chamador já leu (uma leitura por requisição) ou, na falta, a do banco."""
+    return th if th is not None else thr.load(conn)
+
+
+def _off() -> dict:
+    return sig(UNKNOWN, {"disabled": True}, "desligado")
+
+
+def is_off(s: Optional[dict]) -> bool:
+    return bool(s and isinstance(s.get("value"), dict) and s["value"].get("disabled"))
 
 
 def sig(level: str, value=None, reason: str = "") -> dict:
@@ -110,11 +125,14 @@ def _collector_gap(states: dict, name: str) -> Optional[str]:
 
 # ---------------------------------------------------------------- sinais
 
-def uptime_signal(conn, project_id: int, now: datetime, states: dict) -> Optional[dict]:
+def uptime_signal(conn, project_id: int, now: datetime, states: dict, th=None) -> Optional[dict]:
+    c = _th(conn, th).uptime
     links = conn.execute(
         "SELECT id FROM project_links WHERE project_id = ? AND env = 'prod'", (project_id,)).fetchall()
     if not links:
         return None
+    if not c.enabled:
+        return _off()
     gap = _collector_gap(states, "http")
     if gap:
         return sig(UNKNOWN, None, gap)
@@ -122,7 +140,7 @@ def uptime_signal(conn, project_id: int, now: datetime, states: dict) -> Optiona
     since = iso(now - timedelta(hours=24))
     for ln in links:
         rows = conn.execute("SELECT ok FROM checks WHERE link_id = ? ORDER BY id DESC LIMIT ?",
-                            (ln["id"], UPTIME_STRIKES)).fetchall()
+                            (ln["id"], c.danger_failures)).fetchall()
         if not rows:
             continue
         seen = True
@@ -132,7 +150,7 @@ def uptime_signal(conn, project_id: int, now: datetime, states: dict) -> Optiona
                 break
             streak += 1
         fails_max = max(fails_max, streak)
-        levels.append(RED if streak >= UPTIME_STRIKES else YELLOW if streak >= 1 else GREEN)
+        levels.append(thr.level_failures(streak, c.warn_failures, c.danger_failures))
         a = conn.execute("SELECT COALESCE(SUM(ok),0) s, COUNT(*) n FROM checks WHERE link_id = ? AND ts >= ?",
                          (ln["id"], since)).fetchone()
         ok24 += a["s"]
@@ -140,13 +158,17 @@ def uptime_signal(conn, project_id: int, now: datetime, states: dict) -> Optiona
     if not seen:
         return sig(UNKNOWN, None, "sem checagem http ainda")
     level = worst(levels)
-    reason = {RED: f"{fails_max} falhas seguidas", YELLOW: f"{fails_max} falha(s) seguida(s) (vermelho com {UPTIME_STRIKES})",
-              GREEN: "100% das últimas checagens"}[level]
+    reason = {RED: f"{fails_max} falhas seguidas (perigo a partir de {c.danger_failures})",
+              YELLOW: f"{fails_max} falha(s) seguida(s) (aviso a partir de {c.warn_failures}, perigo a partir de {c.danger_failures})",
+              GREEN: f"menos de {c.warn_failures} falha(s) seguida(s) (aviso a partir de {c.warn_failures})"}[level]
     return sig(level, {"consecutive_failures": fails_max,
                        "uptime_24h": round(ok24 / n24, 4) if n24 else None}, reason)
 
 
-def deploy_signal(conn, project_id: int, stage: str, now: datetime) -> Optional[dict]:
+def deploy_signal(conn, project_id: int, stage: str, now: datetime, th=None) -> Optional[dict]:
+    c = _th(conn, th).deploy
+    if not c.enabled:
+        return _off()
     row = conn.execute("SELECT ok, ts FROM deploys WHERE project_id = ? ORDER BY id DESC LIMIT 1",
                        (project_id,)).fetchone()
     if row is None:
@@ -157,15 +179,19 @@ def deploy_signal(conn, project_id: int, stage: str, now: datetime) -> Optional[
     age = _age_s(now, when)
     if not row["ok"]:
         return sig(RED, {"ts": row["ts"]}, "último deploy falhou")
-    if age is not None and age > 7 * 86400:
-        return sig(YELLOW, {"ts": row["ts"], "age_days": int(age // 86400)}, f"{int(age // 86400)} dias sem deploy")
+    if age is not None and age > c.warn_days_without * 86400:
+        return sig(YELLOW, {"ts": row["ts"], "age_days": int(age // 86400)},
+                   f"{int(age // 86400)} dias sem deploy (aviso acima de {c.warn_days_without:g} dias)")
     return sig(GREEN, {"ts": row["ts"]}, "último deploy ok")
 
 
-def backup_signal(conn, slug: str, now: datetime, states: dict) -> Optional[dict]:
+def backup_signal(conn, slug: str, now: datetime, states: dict, th=None) -> Optional[dict]:
+    c = _th(conn, th).backup
     row = conn.execute("SELECT ts, ok FROM backups WHERE service = ? ORDER BY ts DESC LIMIT 1", (slug,)).fetchone()
     if row is None:
         return None
+    if not c.enabled:
+        return _off()
     gap = _collector_gap(states, "backups")
     if gap:
         return sig(UNKNOWN, None, gap)
@@ -177,16 +203,27 @@ def backup_signal(conn, slug: str, now: datetime, states: dict) -> Optional[dict
         return sig(YELLOW, value, "mtime do backup no futuro (relógio ou arquivo suspeito)")
     if not row["ok"]:
         return sig(RED, value, "último backup vazio")
-    if days < 3:
-        return sig(GREEN, value, "backup recente")
-    if days <= 7:
-        return sig(YELLOW, value, f"backup com {int(days)} dias")
-    return sig(RED, value, f"backup com {int(days)} dias")
+    level = thr.level_asc(days, c.warn_days, c.danger_days)
+    if level == GREEN:
+        return sig(GREEN, value, f"backup recente (aviso a partir de {c.warn_days:g} dias)")
+    which = f"aviso a partir de {c.warn_days:g} dias" if level == YELLOW else f"perigo acima de {c.danger_days:g} dias"
+    return sig(level, value, f"backup com {int(days)} dias ({which})")
 
 
-def cert_level(days: int) -> str:
-    """>14 verde, 7 a 14 amarelo, <7 vermelho (vencido = negativo = vermelho)."""
-    return GREEN if days > 14 else YELLOW if days >= 7 else RED
+def cert_level(days: int, th: Optional[thr.Thresholds] = None) -> str:
+    """Invertido: dias > aviso verde, entre perigo e aviso amarelo, < perigo vermelho (vencido = negativo)."""
+    c = (th or thr.Thresholds()).cert
+    return thr.level_inverted(days, c.warn_days_left, c.danger_days_left)
+
+
+def cert_reason(days: int, th: thr.Thresholds, prefix: str = "certificado vence") -> str:
+    c = th.cert
+    if days < 0:
+        return "certificado vencido"
+    level = cert_level(days, th)
+    which = {GREEN: f"aviso com {c.warn_days_left:g} dias ou menos", YELLOW: f"aviso com {c.warn_days_left:g} dias ou menos",
+             RED: f"perigo abaixo de {c.danger_days_left:g} dias"}[level]
+    return f"{prefix} em {days} dias ({which})"
 
 
 def cert_days(not_after: Optional[str], days_left: int, now: datetime) -> int:
@@ -197,8 +234,10 @@ def cert_days(not_after: Optional[str], days_left: int, now: datetime) -> int:
     return int((na - now).total_seconds() // 86400)
 
 
-def cert_signal(conn, project_id: int, states: dict) -> Optional[dict]:
+def cert_signal(conn, project_id: int, states: dict, th=None) -> Optional[dict]:
     from urllib.parse import urlsplit
+
+    th = _th(conn, th)
 
     hosts = set()
     for ln in conn.execute("SELECT url FROM project_links WHERE project_id = ? AND env = 'prod'", (project_id,)):
@@ -210,6 +249,8 @@ def cert_signal(conn, project_id: int, states: dict) -> Optional[dict]:
             continue
     if not hosts:
         return None
+    if not th.cert.enabled:
+        return _off()
     gap = _collector_gap(states, "tls")
     if gap:
         return sig(UNKNOWN, None, gap)
@@ -221,12 +262,25 @@ def cert_signal(conn, project_id: int, states: dict) -> Optional[dict]:
     if not days:
         return sig(UNKNOWN, None, "sem leitura de certificado ainda")
     d = min(days)
-    level = cert_level(d)
-    return sig(level, {"days_left": d}, f"certificado vence em {d} dias" if d >= 0 else "certificado vencido")
+    return sig(cert_level(d, th), {"days_left": d}, cert_reason(d, th))
 
 
-def quota_overview(conn, states: dict) -> dict:
-    """Pior cota do servidor (janelas daily/weekly/monthly). Faixas: <70 verde, 70-90 amarelo, >90 vermelho."""
+def quota_level(pct: float, th: thr.Thresholds) -> str:
+    return thr.level_asc(pct, th.quota.warn_pct, th.quota.danger_pct)
+
+
+def quota_reason(pct: float, th: thr.Thresholds) -> str:
+    q = th.quota
+    level = quota_level(pct, th)
+    which = f"perigo acima de {q.danger_pct:g}%" if level == RED else f"aviso a partir de {q.warn_pct:g}%"
+    return f"{pct:.0f}% do limite ({which})"
+
+
+def quota_overview(conn, states: dict, th=None) -> dict:
+    """Pior cota do servidor (janelas daily/weekly/monthly), pela régua `quota` do usuário."""
+    th = _th(conn, th)
+    if not th.quota.enabled:
+        return _off()
     gap = _collector_gap(states, "quotas")
     rows = conn.execute(
         "SELECT q.provider, q.window, q.used, q.lim FROM quotas q JOIN "
@@ -239,11 +293,14 @@ def quota_overview(conn, states: dict) -> dict:
     if not usable:
         return sig(UNKNOWN, None, "sem leitura de cota ainda")
     prov, win, pct = max(usable, key=lambda t: t[2])
-    level = GREEN if pct < 70 else YELLOW if pct <= 90 else RED
-    return sig(level, {"provider": prov, "window": win, "pct": round(pct, 1)}, f"{prov} ({win}) em {pct:.0f}%")
+    return sig(quota_level(pct, th), {"provider": prov, "window": win, "pct": round(pct, 1)},
+               f"{prov} ({win}) em {quota_reason(pct, th)}")
 
 
-def commit_signal(conn, project_id: int, now: datetime, states: dict) -> dict:
+def commit_signal(conn, project_id: int, now: datetime, states: dict, th=None) -> dict:
+    c = _th(conn, th).commit
+    if not c.enabled:
+        return _off()
     access = conn.execute("SELECT is_git FROM project_access WHERE project_id = ?", (project_id,)).fetchone()
     if access is None or not access["is_git"]:
         return sig(UNKNOWN, None, "projeto sem repositório git registrado")
@@ -259,11 +316,11 @@ def commit_signal(conn, project_id: int, now: datetime, states: dict) -> dict:
     age = _age_s(now, parse_iso(row["last_commit_at"]))
     days = (age or 0) / 86400
     value = {"last_commit_at": row["last_commit_at"], "age_days": round(days, 1)}
-    if days < 7:
-        return sig(GREEN, value, "commit recente")
-    if days <= 14:
-        return sig(YELLOW, value, f"último commit há {int(days)} dias")
-    return sig(RED, value, f"último commit há {int(days)} dias")
+    level = thr.level_asc(days, c.warn_days, c.danger_days)
+    if level == GREEN:
+        return sig(GREEN, value, f"commit recente (aviso a partir de {c.warn_days:g} dias)")
+    which = f"aviso a partir de {c.warn_days:g} dias" if level == YELLOW else f"perigo acima de {c.danger_days:g} dias"
+    return sig(level, value, f"último commit há {int(days)} dias ({which})")
 
 
 def next_action_signal(p) -> dict:
@@ -287,18 +344,26 @@ def _pulled(axis: str, signals: dict) -> list[str]:
 def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx: Optional[dict] = None) -> dict:
     """RAG detalhado de um projeto. `ctx` (de build_context) evita refazer consultas globais por projeto."""
     ctx = ctx or build_context(conn, now)
-    states = ctx["collectors"]
+    states, th = ctx["collectors"], ctx["thresholds"]
     op: dict[str, dict] = {}
+    disabled: list[str] = []
     for name, s in (
-        ("deploy", deploy_signal(conn, p["id"], p["stage"], now)),
-        ("uptime", uptime_signal(conn, p["id"], now, states)),
-        ("backup", backup_signal(conn, p["slug"], now, states)),
-        ("cert", cert_signal(conn, p["id"], states)),
+        ("deploy", deploy_signal(conn, p["id"], p["stage"], now, th)),
+        ("uptime", uptime_signal(conn, p["id"], now, states, th)),
+        ("backup", backup_signal(conn, p["slug"], now, states, th)),
+        ("cert", cert_signal(conn, p["id"], states, th)),
         ("quota", ctx["quota"] if p["is_active"] else None),
     ):
-        if s is not None:
+        if is_off(s):
+            disabled.append(name)
+        elif s is not None:
             op[name] = s
-    mo = {"commit": commit_signal(conn, p["id"], now, states), "next_action": next_action_signal(p)}
+    mo = {}
+    for name, s in (("commit", commit_signal(conn, p["id"], now, states, th)), ("next_action", next_action_signal(p))):
+        if is_off(s):
+            disabled.append(name)
+        else:
+            mo[name] = s
     op_level, mo_level = worst(s["level"] for s in op.values()), worst(s["level"] for s in mo.values())
     level = worst([op_level, mo_level])
     pulled = (_pulled("operação", op) if op_level == level else []) + \
@@ -308,7 +373,9 @@ def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx:
                if s["level"] == UNKNOWN]
     if unknown:
         reason += " | sem dado: " + ", ".join(f"{u['signal']} ({u['reason']})" for u in unknown)
-    return {"level": level, "reason": reason, "unknown": unknown,
+    if disabled:
+        reason += " | desligado: " + ", ".join(disabled)
+    return {"level": level, "reason": reason, "unknown": unknown, "disabled": disabled,
             "operation": {"level": op_level, "signals": op},
             "momentum": {"level": mo_level, "signals": mo}}
 
@@ -316,7 +383,8 @@ def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx:
 def build_context(conn: sqlite3.Connection, now: Optional[datetime] = None) -> dict:
     now = now or _utcnow()
     states = collector_states(conn, now)
-    return {"now": now, "collectors": states, "quota": quota_overview(conn, states)}
+    th = thr.load(conn)      # uma leitura da régua por requisição/ciclo, sem cache global
+    return {"now": now, "collectors": states, "thresholds": th, "quota": quota_overview(conn, states, th)}
 
 
 def derive_projects(conn: sqlite3.Connection, rows, now: Optional[datetime] = None) -> list[dict]:

@@ -161,10 +161,10 @@ def test_api_backups_by_service(client, conn, clock):
     assert got == {"alpha": "green", "beta": "yellow", "gamma": "red"}
 
 
-# ---- Verificação 2: quota >80% amarela -----------------------------------------------------------
+# ---- Verificação 2: quota amarela a partir de 70% (régua única, padrão 70/90) ---------------------
 
-@pytest.mark.parametrize("used,level", [(50, "green"), (80, "green"), (81, "yellow"), (90, "yellow"), (91, "red"), (150, "red")])
-def test_quota_over_80_is_yellow(client, conn, clock, used, level):
+@pytest.mark.parametrize("used,level", [(50, "green"), (69, "green"), (70, "yellow"), (90, "yellow"), (91, "red"), (150, "red")])
+def test_quota_from_70_is_yellow(client, conn, clock, used, level):
     mark_run(conn, "quotas", clock)
     conn.execute("INSERT INTO quotas (provider, window, ts, used, lim) VALUES ('codex:tokens','monthly',?,?,100)",
                  (iso(clock), used))

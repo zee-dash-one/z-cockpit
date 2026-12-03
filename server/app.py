@@ -29,6 +29,7 @@ from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
 from server.api_tasks import router as tasks_router
+from server.api_thresholds import router as thresholds_router
 from server.config import readonly
 from server.db import migrate
 from server.auth import Principal, authorize, require_human_owner, require_principal, validate_config
@@ -60,6 +61,7 @@ app.include_router(jobs_router)
 app.include_router(collect_router)
 app.include_router(infra_router)
 app.include_router(events_router)
+app.include_router(thresholds_router)
 
 
 def _now() -> str:
