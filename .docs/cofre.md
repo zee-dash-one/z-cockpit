@@ -1,6 +1,6 @@
 # Cofre de segredos de projeto
 
-> **Nota:** a fonte do desenho do cofre é o repositório `zvault`: <https://github.com/zee-dash-one/zvault> (local: `/data/git/z-one/zvault/.docs/cofre.md`). Este documento fica como referência da integração com o cockpit.
+> **Nota:** a fonte do desenho do cofre é o repositório `zvault`: <https://github.com/zee-dash-one/z-vault> (local: `/data/git/z-one/z-vault/.docs/cofre.md`). Este documento fica como referência da integração com o cockpit.
 
 > **Fase 2 — fora do MVP.** O MVP do cockpit é o plano dos dias 1–8 mais a publicação ([plano.md](plano.md)). Este documento descreve a fase seguinte.
 

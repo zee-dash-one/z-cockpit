@@ -213,7 +213,7 @@ def test_api_infra_with_good_snapshot(client, conn, pid, clock):
     for k in ("free_tiers", "dns", "terminal_web"):
         assert body[k] == {"state": "não monitorado"}
     assert body["cofre"] == {"state": "não monitorado",
-                             "note": "zvault ainda não existe (projeto /data/git/z-one/zvault)"}
+                             "note": "zvault ainda não existe (projeto /data/git/z-one/z-vault)"}
 
 
 def test_api_infra_marks_old_sample_stale(client, conn, clock):

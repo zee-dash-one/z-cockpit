@@ -139,7 +139,7 @@ def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "free_tiers": dict(NOT_MONITORED),
         "dns": dict(NOT_MONITORED),
         "terminal_web": dict(NOT_MONITORED),
-        "cofre": {"state": "não monitorado", "note": "zvault ainda não existe (projeto /data/git/z-one/zvault)"},
+        "cofre": {"state": "não monitorado", "note": "zvault ainda não existe (projeto /data/git/z-one/z-vault)"},
     }
 
 

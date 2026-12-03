@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>z-cockpit · revisão das etapas</title>
+<!-- Página provisória e só leitura para o Hil avaliar as etapas 02–04 e o cérebro.
+     Independe da casca (web/shell) e do zui. Lê /cockpit/api/ por caminho relativo. -->
+<style>
+  :root { color-scheme: dark; --bg:#0d0f14; --fg:#d8dce6; --mut:#7d8597; --line:#232836;
+          --ok:#5fd38d; --warn:#f2c14e; --bad:#ff7b8a; --acc:#9b8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  header { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; color:var(--acc); }
+  header small { color:var(--mut); }
+  nav { display:flex; gap:6px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--line); }
+  nav button { background:none; color:var(--fg); border:1px solid var(--line); padding:6px 12px; cursor:pointer; font:inherit; }
+  nav button.on { border-color:var(--acc); color:var(--acc); }
+  main { padding:16px 18px 60px; max-width:1400px; }
+  .goal { border-left:3px solid var(--acc); padding:8px 12px; margin:0 0 18px; color:var(--mut); }
+  .goal li { margin:2px 0; }
+  section { margin:0 0 26px; }
+  section h2 { font-size:13px; margin:0 0 6px; text-transform:uppercase; letter-spacing:.06em; }
+  section h2 code { color:var(--mut); text-transform:none; letter-spacing:0; font-weight:normal; margin-left:8px; }
+  .box { overflow-x:auto; border:1px solid var(--line); }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:normal; white-space:nowrap; position:sticky; top:0; background:var(--bg); }
+  td { max-width:420px; overflow-wrap:anywhere; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:4px 14px; margin:0; padding:8px; }
+  dt { color:var(--mut); }
+  dd { margin:0; overflow-wrap:anywhere; }
+  .ok, .green, .done, .success, .true { color:var(--ok); }
+  .stale, .yellow, .warning, .requested, .approved, .running, .unknown, .unavailable { color:var(--warn); }
+  .red, .failed, .critical, .expired, .rejected, .false { color:var(--bad); }
+  .mut { color:var(--mut); }
+  .err { color:var(--bad); padding:8px; }
+  details { margin-top:4px; } summary { color:var(--mut); cursor:pointer; }
+  pre { white-space:pre-wrap; color:var(--mut); font-size:12px; max-height:360px; overflow:auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>z-cockpit · revisão</h1>
+  <small>só leitura · dados reais da API · <span id="clock"></span></small>
+  <small><button id="reload" style="font:inherit;background:none;color:inherit;border:1px solid var(--line);cursor:pointer">recarregar</button></small>
+</header>
+<nav id="tabs"></nav>
+<main id="view"></main>
+
+<script>
+const TABS = [
+  { id: "02", title: "02 · Coletores e RAG",
+    goals: [
+      "Todo coletor aparece como ok, stale, unknown ou failed. Nenhum aparece verde sem dado.",
+      "O RAG de cada projeto traz o motivo (rag_detail): qual sinal puxou o vermelho ou o amarelo.",
+      "O uptime só fica vermelho depois de 3 falhas seguidas.",
+      "Pedidos de coleta (/api/sync) só aparecem como fila: a API não executa nada.",
+    ],
+    parts: [
+      ["Coletores", "collect/status", "collectors"],
+      ["Pedidos de coleta pendentes", "collect/status", ["pending_requests", "oldest_pending_age_s"]],
+      ["Projetos e RAG", "projects", "projects", rows => rows.map(p => ({
+        projeto: p.slug, ativo: p.is_active, parking_lot: p.parking_lot, proxima_acao: p.next_action,
+        rag: p.rag, motivo: p.rag_detail && p.rag_detail.reason,
+        operacao: p.rag_detail && p.rag_detail.operation && p.rag_detail.operation.level, momentum: p.rag_detail && p.rag_detail.momentum && p.rag_detail.momentum.level }))],
+    ] },
+  { id: "03", title: "03 · Jobs e aprovações",
+    goals: [
+      "Um job nasce requested e só roda depois de aprovado. Expira em 24h.",
+      "Deploy e restart pedem confirmação dupla.",
+      "Cada execução grava exit_code, log_path e um evento.",
+      "Execuções de agente registram a cota antes e depois.",
+    ],
+    parts: [
+      ["Jobs", "jobs", "jobs"],
+      ["Modelos fixos de job", "job-templates", "templates"],
+      ["Execuções de agentes", "agents/runs?limit=30", "runs"],
+      ["Visão Agentes (fila, falhas 24h, cota)", "agents/overview", null],
+    ] },
+  { id: "04", title: "04 · Infra e conhecimento",
+    goals: [
+      "Host: CPU, RAM e discos, com idade da amostra e selo stale.",
+      "Backup: menos de 3 dias verde, de 3 a 7 amarelo, mais de 7 vermelho. Cert: mais de 14 dias verde, de 7 a 14 amarelo, menos de 7 vermelho.",
+      "Quota acima de 80% fica amarela.",
+      "Conhecimento: ADRs, .docs e runbooks indexados só por título. Incidentes abertos entram na carga.",
+    ],
+    parts: [
+      ["Host", "infra", "host"],
+      ["Serviços", "infra", "services"],
+      ["Backups", "infra", "backups"],
+      ["Certificados", "infra", "certs"],
+      ["Cotas", "infra", "quotas"],
+      ["Docker", "infra", "docker"],
+      ["Não monitorado e cofre", "infra", ["free_tiers", "dns", "terminal_web", "cofre"]],
+      ["Carga cognitiva (Hoje)", "today", "load"],
+      ["Incidentes e eventos", "events", "events"],
+      ["Índice de conhecimento", "knowledge", "docs"],
+    ] },
+  { id: "cerebro", title: "Cérebro · tarefas e agentes",
+    goals: [
+      "Tarefas de servidor (S-xx) e de projeto, com status e prioridade.",
+      "Agentes cadastrados e as concessões ativas de cada um.",
+      "Memória de mudanças do z-cockpit: os 30 registros completos mais recentes.",
+    ],
+    parts: [
+      ["Tarefas", "tasks", "tasks"],
+      ["Agentes", "agents", "agents"],
+      ["Concessões", "grants", "grants"],
+      ["Memória de mudanças (z-cockpit)", "projects/z-cockpit/changes", "changes"],
+    ] },
+];
+
+const cache = new Map();
+async function get(path) {
+  if (!cache.has(path)) {
+    cache.set(path, fetch("api/" + path, { headers: { Accept: "application/json" } })
+      .then(async r => { if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 200)); return r.json(); }));
+  }
+  return cache.get(path);
+}
+
+const STATES = new Set(["ok","green","done","success","stale","yellow","warning","requested","approved","running",
+  "unknown","unavailable","red","failed","critical","expired","rejected"]);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+function cell(v) {
+  if (v === null || v === undefined || v === "") return '<span class="mut">—</span>';
+  if (typeof v === "boolean") return v ? "sim" : '<span class="mut">não</span>';
+  if (typeof v === "object") {
+    const txt = JSON.stringify(v);
+    return txt.length <= 90 ? `<span class="mut">${esc(txt)}</span>`
+      : `<details><summary>${esc(txt.slice(0, 60))}…</summary><pre>${esc(JSON.stringify(v, null, 2))}</pre></details>`;
+  }
+  const s = String(v);
+  const cls = STATES.has(s.toLowerCase()) ? s.toLowerCase() : "";
+  return cls ? `<span class="${cls}">${esc(s)}</span>` : esc(s);
+}
+
+function render(v) {
+  if (Array.isArray(v)) {
+    if (!v.length) return '<div class="mut" style="padding:8px">vazio</div>';
+    if (v.every(x => x && typeof x === "object" && !Array.isArray(x))) {
+      const cols = [...new Set(v.flatMap(Object.keys))];
+      return `<table><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${
+        v.map(r => `<tr>${cols.map(c => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    }
+    return `<div style="padding:8px">${v.map(cell).join(", ")}</div>`;
+  }
+  if (v && typeof v === "object") {
+    const vals = Object.values(v);
+    // dicionário de objetos parecidos (ex.: backups por serviço) vira tabela com a chave na 1ª coluna
+    if (vals.length > 1 && vals.every(x => x && typeof x === "object" && !Array.isArray(x))) {
+      return render(Object.entries(v).map(([k, x]) => ({ nome: k, ...x })));
+    }
+    return `<dl>${Object.entries(v).map(([k, x]) =>
+      `<dt>${esc(k)}</dt><dd>${x && typeof x === "object" ? render(x) : cell(x)}</dd>`).join("")}</dl>`;
+  }
+  return `<div style="padding:8px">${cell(v)}</div>`;
+}
+
+async function show(tab) {
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.id === tab.id));
+  location.hash = tab.id;
+  const view = document.getElementById("view");
+  view.innerHTML = `<ul class="goal">${tab.goals.map(g => `<li>${esc(g)}</li>`).join("")}</ul>` +
+    tab.parts.map(([title, path], i) =>
+      `<section><h2>${esc(title)}<code>GET /api/${esc(path)}</code></h2><div class="box" id="p${i}"><div class="mut" style="padding:8px">carregando…</div></div></section>`).join("");
+  tab.parts.forEach(async ([, path, key, shape], i) => {
+    const el = document.getElementById("p" + i);
+    try {
+      const data = await get(path);
+      let part = data;
+      if (Array.isArray(key)) part = Object.fromEntries(key.map(k => [k, data[k]]));
+      else if (key) part = data[key];
+      if (shape) part = shape(part);
+      el.innerHTML = render(part) +
+        `<details style="padding:0 8px 6px"><summary>JSON bruto</summary><pre>${esc(JSON.stringify(data, null, 2))}</pre></details>`;
+    } catch (e) {
+      el.innerHTML = `<div class="err">falhou: ${esc(e.message)}</div>`;
+    }
+  });
+}
+
+const nav = document.getElementById("tabs");
+TABS.forEach(t => {
+  const b = document.createElement("button");
+  b.textContent = t.title; b.dataset.id = t.id; b.onclick = () => show(t);
+  nav.appendChild(b);
+});
+const current = () => TABS.find(t => t.id === location.hash.slice(1)) || TABS[0];
+document.getElementById("reload").onclick = () => { cache.clear(); show(current()); };
+document.getElementById("clock").textContent = new Date().toLocaleString("pt-BR");
+show(current());
+</script>
+</body>
+</html>

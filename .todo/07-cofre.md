@@ -1,6 +1,6 @@
 # 07 — Cofre de segredos por projeto e ambiente
 
-> **Nota:** o cofre virou o projeto próprio `zvault` em `/data/git/z-one/zvault`. O plano detalhado (componente, broker e verificação por fase) está em `/data/git/z-one/zvault/.todo/` (`01-componente.md`, `02-broker.md`, `03-integracao-cockpit.md`). Aqui fica só a integração com o cockpit (espelho `secrets`/`secret_access` e aba Segredos).
+> **Nota:** o cofre virou o projeto próprio `zvault` em `/data/git/z-one/z-vault`. O plano detalhado (componente, broker e verificação por fase) está em `/data/git/z-one/z-vault/.todo/` (`01-componente.md`, `02-broker.md`, `03-integracao-cockpit.md`). Aqui fica só a integração com o cockpit (espelho `secrets`/`secret_access` e aba Segredos).
 
 > **Fase 2 — fora do MVP.** Só começa depois de 01–06 publicados. Ver [`.docs/plano.md`](../.docs/plano.md).
 
