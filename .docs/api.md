@@ -328,13 +328,22 @@ Altera campos de um projeto. Campos aceitos: `next_action`, `next_action_at`, `s
 
 Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **422**.
 
+### `GET|PUT|DELETE /api/settings/thresholds`
+
+Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
+
+- `GET` (aberto como as leituras): `{effective, defaults, overrides, units}`. Só o que difere do padrão é guardado.
+- `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo).
+- `DELETE` (só o dono humano): volta ao padrão de fábrica; sem override é um no-op sem evento.
+- Toda mudança grava um evento `note` com quem mudou, o campo, o antes e o depois. Valor salvo corrompido gera aviso no log e cai no padrão de fábrica.
+
 ## Infra, conhecimento e incidentes (tarefa 04)
 
 ### `GET /api/infra`
 
 Só leitura. Blocos: `host` (último sample do `zlab-dashboard`: `state` ok|stale|indisponível|sem dado, `cpu_percent`, `mem_percent`, `disks`, `uptime_s`, `ts`, `age_s`, `stale`; stale = idade acima de 3x o intervalo de 1 min ou coletor fora de `ok`), `services` (`items`, `down`), `backups` (por serviço: `level`, `value.age_days`, `reason`), `certs` (por host: `days_left` recalculado de `not_after` com a hora atual, `level`), `quotas` (último valor por provider e window: `used`, `limit`, `pct`, `level`), `docker` (último estado do coletor: `total`, `running`, `down`), `deploys` (10 mais recentes) e `cofre`. `free_tiers`, `dns` e `terminal_web` vêm como `{"state":"não monitorado"}`; `cofre` como `{"state":"não monitorado","note":"zvault ainda não existe (projeto /data/git/z-one/z-vault)"}`.
 
-Faixas: backup <3 dias verde, 3 a 7 amarelo, >7 vermelho (mtime mais de 1 h no futuro: amarelo); cert >14 verde, 7 a 14 amarelo, <7 vermelho (vencido = dias negativos = vermelho); quota **>80% amarelo, >90% vermelho** (`.todo/04`; o RAG dos projetos, em `derive.quota_overview`, segue 70/90 de [visoes.md](visoes.md)). Dado de coletor `stale`, `failed` ou nunca executado vira `unknown`, nunca verde.
+Faixas: **configuráveis** (`/api/settings/thresholds`), a mesma régua do RAG dos projetos. Padrões de fábrica: backup <3 dias verde, 3 a 7 amarelo, >7 vermelho (mtime mais de 1 h no futuro: amarelo); cert >14 verde, 7 a 14 amarelo, <7 vermelho (vencido = dias negativos = vermelho); quota <70% verde, 70 a 90% amarelo, >90% vermelho (antes a tela Infra usava 80/90; agora segue [visoes.md](visoes.md)). Sinal desligado vem como `unknown` com motivo "desligado". Dado de coletor `stale`, `failed` ou nunca executado vira `unknown`, nunca verde.
 
 O coletor `infra` lê `COCKPIT_ZLAB_SNAPSHOT_URL` (padrão `http://127.0.0.1:9087/snapshot`), que só pode apontar para loopback (senão `unavailable`, sem requisição), sem redirecionamento nem proxy, resposta de até 256 KB. Campo inválido (tipo trocado, NaN, Infinity, percentual fora de 0..100) vira NULL; `schema` diferente de 1 gera aviso. Amostras em `infra_samples`, retenção de 30 dias.
 

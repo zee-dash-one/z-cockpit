@@ -37,6 +37,10 @@ Ações rápidas que executam algo (deploy, rodar agente, backup) **não executa
 
 Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o esconde.
 
+**As faixas abaixo são padrões de fábrica, não regras fixas.** Quem define o que é aviso (amarelo) e perigo (vermelho) é o usuário: a régua é única, fica no servidor (`ui_settings`, chave `signal_thresholds`, só o que difere do padrão), é editada em `/cockpit/config/` ou por `PUT /api/settings/thresholds` (só o dono humano) e vale igualmente para o RAG dos projetos e para a tela Infra. Cada sinal pode ser desligado: sai do RAG e aparece como "desligado" no motivo. O motivo de cada sinal diz a faixa usada (ex.: "92% do limite (perigo acima de 90%)").
+
+Bordas exatas: nos sinais crescentes (cota, commit, backup, banco, rotação), valor menor que o aviso é verde, do aviso ao perigo (inclusive) é amarelo e acima do perigo é vermelho. No certificado (invertido), mais dias que o aviso é verde, do perigo ao aviso (inclusive) é amarelo e menos que o perigo é vermelho. No uptime, falhas seguidas iguais ou acima do aviso são amarelo e iguais ou acima do perigo, vermelho. No deploy, mais dias que o limite é amarelo (o vermelho continua sendo "último deploy falhou").
+
 | Sinal | Verde | Amarelo | Vermelho |
 | --- | --- | --- | --- |
 | deploy | último ok | >7 dias sem deploy | último falhou |
@@ -45,7 +49,7 @@ Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o
 | banco de dados | `quick_check` ok, <80% do orçamento | 80–100%, WAL alto, fragmentação | corrompido, sem backup, não abre |
 | segredos (fase 2) | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, cofre trancado | ausente, rotação vencida |
 | certificado | >14 dias | 7–14 dias | <7 dias |
-| quota | <70% | 70–90% | >90% |
+| quota | <70% | 70–90% | >90% (a tela Infra usa a mesma régua) |
 | commit | <7 dias | 7–14 dias | >14 dias |
 | próxima ação | definida | vazia, projeto no parking lot | vazia, projeto ativo (`is_active=1`) |
 
