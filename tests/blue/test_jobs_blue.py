@@ -280,7 +280,7 @@ def test_only_hil_may_approve_or_reject(client, env, conn):
     jid = create(client, "backup").json()["id"]
     for action in ("approve", "reject"):
         r = client.post(f"/api/jobs/{jid}/{action}", headers={"X-Actor": "claude"})
-        assert r.status_code == 403 and "autenticação" in r.json()["detail"]
+        assert r.status_code == 403 and "exclusiva do humano" in r.json()["detail"]
     assert state_of(conn, jid)["state"] == "requested"
 
 

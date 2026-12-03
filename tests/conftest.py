@@ -20,6 +20,10 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("COCKPIT_DB", str(tmp_path / "cockpit.db"))
     monkeypatch.setenv("COCKPIT_READONLY", "0")
     monkeypatch.setenv("COCKPIT_BUSY_TIMEOUT_MS", "300")
+    # Autenticação: os testes usam o provedor stub (X-Actor). Os testes de auth trocam para local.
+    monkeypatch.setenv("COCKPIT_AUTH_MODE", "stub")
+    monkeypatch.setenv("COCKPIT_AUTH_STUB_ACK", "i-know-this-is-insecure")
+    monkeypatch.delenv("COCKPIT_AUTH_READS", raising=False)
     # Jobs/runner: nunca os caminhos de produção, nada executável por padrão.
     monkeypatch.setenv("COCKPIT_PRODUCER_TOKEN_FILE", str(tmp_path / "no-producer.token"))
     monkeypatch.setenv("COCKPIT_JOB_TARGETS_FILE", str(tmp_path / "no-targets.json"))

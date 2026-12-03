@@ -371,15 +371,16 @@ def test_agent_actor_cannot_approve_reject_or_confirm(client, env, conn, actor):
     jid = create(client, "deploy").json()["id"]
     tok = client.post(f"/api/jobs/{jid}/approve", headers=HIL).json()["confirm_token"]
     h = {"X-Actor": actor}
-    assert client.post(f"/api/jobs/{jid}/approve", headers=h).status_code == 403
-    assert client.post(f"/api/jobs/{jid}/approve", headers=h, json={"confirm_token": tok}).status_code == 403
-    assert client.post(f"/api/jobs/{jid}/reject", headers=h).status_code == 403
+    refused = (403, 422) if ":" in actor else (403,)      # autor malformado: o stub recusa com 422
+    assert client.post(f"/api/jobs/{jid}/approve", headers=h).status_code in refused
+    assert client.post(f"/api/jobs/{jid}/approve", headers=h, json={"confirm_token": tok}).status_code in refused
+    assert client.post(f"/api/jobs/{jid}/reject", headers=h).status_code in refused
     assert state_of(conn, jid)["state"] == "requested" and state_of(conn, jid)["confirm_hash"]
 
 
 def test_producer_token_alone_does_not_approve(client, env, conn):
     jid = create(client, "backup").json()["id"]
-    assert client.post(f"/api/jobs/{jid}/approve", headers={**AUTH, "X-Actor": "claude"}).status_code == 403
+    assert client.post(f"/api/jobs/{jid}/approve", headers={**AUTH, "X-Actor": "claude"}).status_code == 401  # token de produtor não é principal
 
 
 # ------------------------------------------------------------------ falhas do runner
