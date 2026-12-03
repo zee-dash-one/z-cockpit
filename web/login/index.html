@@ -48,6 +48,13 @@
   const API = location.pathname.startsWith('/cockpit/') ? '/cockpit/api/auth' : '/api/auth';
   const $ = (id) => document.getElementById(id);
   const say = (text, cls) => { $('msg').textContent = text; $('msg').className = cls || ''; };
+  // ?next=/cockpit/... volta para a página de origem depois de entrar. Só aceita caminho interno do
+  // cockpit (nada de //host, esquema ou outro prefixo), para não virar redirecionamento aberto.
+  const next = (() => {
+    const n = new URLSearchParams(location.search).get('next') || '';
+    return /^\/cockpit\/[^\\]*$/.test(n) && !n.startsWith('//') && !n.includes('://') && !n.includes('..') ? n : null;
+  })();
+  const goNext = () => { if (next) location.replace(next); };
 
   async function call(path, opts) {
     const res = await fetch(API + path, { credentials: 'same-origin', ...opts });
@@ -85,7 +92,7 @@
         body: JSON.stringify({ username: $('u').value, password: $('p').value }),
       });
       $('p').value = '';
-      if (res.ok) { show(data.principal); say('entrou', 'ok'); }
+      if (res.ok) { show(data.principal); say(next ? 'entrou; voltando…' : 'entrou', 'ok'); goNext(); }
       else if (res.status === 429) say('muitas tentativas; tente de novo em 15 minutos', 'bad');
       else say('usuário ou senha inválidos', 'bad');
     } catch (_) { say('não foi possível falar com o servidor', 'bad'); }

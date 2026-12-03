@@ -44,6 +44,7 @@
 <header>
   <h1>z-cockpit · revisão</h1>
   <small>só leitura · dados reais da API · <span id="clock"></span></small>
+  <small id="sessao" class="mut"></small>
   <small><button id="reload" style="font:inherit;background:none;color:inherit;border:1px solid var(--line);cursor:pointer">recarregar</button></small>
 </header>
 <nav id="tabs"></nav>
@@ -205,5 +206,6 @@ document.getElementById("reload").onclick = () => { cache.clear(); show(current(
 document.getElementById("clock").textContent = new Date().toLocaleString("pt-BR");
 show(current());
 </script>
+<script type="module">import { mountSession } from "/cockpit/lib/cockpit-api.js"; mountSession(document.getElementById("sessao"));</script>
 </body>
 </html>

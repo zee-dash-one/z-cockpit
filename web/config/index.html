@@ -44,6 +44,7 @@
 <header>
   <h1>z-cockpit · configuração das faixas</h1>
   <small>quem define o que é aviso e o que é perigo é você · <a href="/cockpit/revisao/#config">ver na revisão</a></small>
+  <small id="sessao"></small>
 </header>
 <main>
   <ul class="goal" style="list-style:none;margin-left:0">
@@ -62,7 +63,7 @@
 
 <script>
 const API = "/cockpit/api/settings/thresholds";
-const LOGIN = "/cockpit/login/";
+const LOGIN = "/cockpit/login/?next=" + encodeURIComponent("/cockpit/config/");
 
 // Rótulos e sentido de cada sinal. Valores, padrões e unidades vêm do servidor.
 const SIGNALS = [
@@ -90,7 +91,7 @@ let state = null;          // última resposta do GET
 let noSession = false;
 
 function banner(html, cls) { $("banner").innerHTML = html ? `<div class="banner ${cls || ""}">${html}</div>` : ""; }
-function loginLink() { return `Sem sessão de dono. <a href="${LOGIN}">Entrar em ${LOGIN}</a>`; }
+function loginLink() { return `Sem sessão de dono. <a href="${LOGIN}">Entrar</a>`; }
 
 function render() {
   const { effective, defaults, units } = state;
@@ -217,5 +218,6 @@ $("reset").onclick = async () => {
 $("reload").onclick = load;
 load();
 </script>
+<script type="module">import { mountSession } from "/cockpit/lib/cockpit-api.js"; mountSession(document.getElementById("sessao"));</script>
 </body>
 </html>
