@@ -1,0 +1,11 @@
+[Unit]
+Description=z-cockpit retrato do host (docker ps e cotas) para os coletores
+
+[Service]
+Type=oneshot
+ExecStart=/opt/z-cockpit/bin/host-snapshot.sh
+TimeoutStartSec=90
+ProtectHome=read-only
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes

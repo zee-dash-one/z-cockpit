@@ -11,14 +11,18 @@ import sqlite3
 from datetime import datetime
 
 from server.collectors import CollectResult
-from server.collectors._util import run_cmd, safe_env
-from server.config import docker_map
+from server.collectors._util import read_snapshot, run_cmd, safe_env
+from server.config import docker_map, host_snapshot_dir
 
 TIMEOUT = 10
 MAX_CONTAINERS = 2000
 
 
 def _real_ps() -> str:
+    snap = host_snapshot_dir()
+    if snap:
+        import os
+        return read_snapshot(os.path.join(snap, "docker-ps.jsonl"))
     rc, out = run_cmd(["docker", "ps", "-a", "--format", "{{json .}}"], TIMEOUT, env=safe_env())
     if rc != 0:
         raise PermissionError("docker ps falhou")

@@ -1,0 +1,11 @@
+// z-cockpit: o runner (usuário zcockpit) pode reiniciar só as unidades da allowlist de restart_service.
+// Mantenha esta lista igual a /etc/z-cockpit/job-targets.json.
+polkit.addRule(function (action, subject) {
+    var allowed = ["z-cockpit.service"];
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        subject.user == "zcockpit" &&
+        allowed.indexOf(action.lookup("unit")) >= 0 &&
+        action.lookup("verb") == "restart") {
+        return polkit.Result.YES;
+    }
+});

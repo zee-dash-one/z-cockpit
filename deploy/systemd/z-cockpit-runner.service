@@ -9,7 +9,7 @@ User=zcockpit
 Group=zcockpit
 WorkingDirectory=/opt/z-cockpit/app
 EnvironmentFile=/etc/z-cockpit/cockpit.env
-ExecStart=/opt/z-cockpit/venv/bin/python -m server.runner --once
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.runner --once --kinds deploy,backup,restart_service
 # Maior timeout de job é o backup (3600s); o timer não dispara de novo enquanto o serviço está ativo.
 TimeoutStartSec=3900
 NoNewPrivileges=yes

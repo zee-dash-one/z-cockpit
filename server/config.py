@@ -21,6 +21,15 @@ AGENT_CONTROL_DEFAULT = "/opt/data/MALICE/scripts/agent-control.sh"
 RATE_LIMITER_DEFAULT = "/opt/data/MALICE/scripts/rate-limiter.sh"
 
 
+def host_snapshot_dir() -> str | None:
+    """Pasta com o retrato do host gravado por uma unidade root (docker ps e status de cotas).
+
+    Quando definida, os coletores docker e quotas leem os arquivos daqui em vez de executar
+    comandos que exigiriam o grupo docker ou acesso aos scripts privados da MALICE.
+    """
+    return env_path("COCKPIT_HOST_SNAPSHOT_DIR")
+
+
 def agent_control_path() -> str:
     return env_path("COCKPIT_AGENT_CONTROL") or AGENT_CONTROL_DEFAULT
 

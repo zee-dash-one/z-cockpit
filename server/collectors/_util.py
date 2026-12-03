@@ -102,3 +102,25 @@ def projects_with_path(conn: sqlite3.Connection) -> list[sqlite3.Row]:
         "SELECT p.id, p.slug, a.local_path, a.is_git FROM projects p "
         "JOIN project_access a ON a.project_id = p.id WHERE p.stage != 'arquivado' ORDER BY p.id"
     ).fetchall()
+
+
+SNAPSHOT_MAX_AGE = 300  # retrato do host mais velho que 5 min conta como indisponível
+
+
+def read_snapshot(path: str, now_ts: float | None = None, max_age: float = SNAPSHOT_MAX_AGE) -> str:
+    """Lê um arquivo do retrato do host: sem symlink, até 256 KB, e recente.
+
+    Levanta OSError (arquivo ausente, symlink, grande demais) ou TimeoutError (retrato velho).
+    """
+    import time
+
+    st = os.lstat(path)
+    if not stat.S_ISREG(st.st_mode):
+        raise OSError("retrato não é arquivo regular")
+    if st.st_size > MAX_OUTPUT:
+        raise OSError("retrato grande demais")
+    age = (now_ts if now_ts is not None else time.time()) - st.st_mtime
+    if age > max_age:
+        raise TimeoutError(f"retrato com {int(age)}s")
+    with open(path, "rb") as fh:
+        return fh.read(MAX_OUTPUT).decode("utf-8", errors="replace")

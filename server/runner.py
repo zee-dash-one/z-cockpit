@@ -30,11 +30,18 @@ ABANDON_AFTER = timedelta(hours=2)     # `running` além disso: o runner morreu 
 ERROR_MAX = 500
 
 
-def claim(conn: sqlite3.Connection) -> Optional[sqlite3.Row]:
-    """Reivindicação atômica: o primeiro runner a trocar approved -> running leva o job."""
+def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Optional[sqlite3.Row]:
+    """Reivindicação atômica: o primeiro runner a trocar approved -> running leva o job.
+
+    kinds limita os tipos que este runner pega (ex.: o runner de agentes só pega run_agent).
+    """
     conn.execute("BEGIN IMMEDIATE")
     try:
-        row = conn.execute("SELECT id FROM jobs WHERE state = 'approved' ORDER BY approved_at, id LIMIT 1").fetchone()
+        sql, args = "SELECT id FROM jobs WHERE state = 'approved'", []
+        if kinds:
+            sql += " AND kind IN (" + ",".join("?" * len(kinds)) + ")"
+            args = list(kinds)
+        row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", args).fetchone()
         if row is None:
             conn.rollback()
             return None
@@ -154,7 +161,7 @@ def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     return {"id": row["id"], "state": "done" if ok else "failed", "exit_code": result.rc}
 
 
-def run_once(max_jobs: int = 1) -> list[dict]:
+def run_once(max_jobs: int = 1, kinds: Optional[list[str]] = None) -> list[dict]:
     migrate()
     conn = connect()
     done: list[dict] = []
@@ -162,7 +169,7 @@ def run_once(max_jobs: int = 1) -> list[dict]:
         jc.expire_stale(conn)
         reap_abandoned(conn)
         for _ in range(max(1, max_jobs)):
-            row = claim(conn)
+            row = claim(conn, kinds)
             if row is None:
                 break
             done.append(execute(conn, row))
@@ -175,8 +182,14 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(prog="server.runner", description="Executa jobs aprovados do z-cockpit")
     ap.add_argument("--once", action="store_true", required=True, help="processa e termina")
     ap.add_argument("--max-jobs", type=int, default=1)
+    ap.add_argument("--kinds", default="", help="tipos que este runner pega, separados por vírgula (padrão: todos)")
     args = ap.parse_args(argv)
-    results = run_once(args.max_jobs)
+    kinds = [k.strip() for k in args.kinds.split(",") if k.strip()]
+    bad = [k for k in kinds if k not in jc.KINDS]
+    if bad:
+        print(f"kind desconhecido: {', '.join(bad)}", file=sys.stderr)
+        return 2
+    results = run_once(args.max_jobs, kinds or None)
     print(json.dumps({"ran": results}, ensure_ascii=False))
     return 0
 

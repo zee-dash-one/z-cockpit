@@ -10,13 +10,14 @@ Gravação em `quotas`:
 
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 from datetime import datetime
 
 from server.collectors import CollectResult, clip, iso
-from server.collectors._util import run_cmd, safe_env
-from server.config import agent_control_path, rate_limiter_path
+from server.collectors._util import read_snapshot, run_cmd, safe_env
+from server.config import agent_control_path, host_snapshot_dir, rate_limiter_path
 
 TIMEOUT = 15
 MAX_NUM = 10**15
@@ -85,8 +86,11 @@ def parse_rate_limiter(text: str) -> tuple[list[tuple[str, str, int, int]], list
     return rows, warns
 
 
-def _real(path: str):
+def _real(path: str, snapshot_name: str = ""):
     def call() -> str:
+        snap = host_snapshot_dir()
+        if snap and snapshot_name:
+            return read_snapshot(os.path.join(snap, snapshot_name))
         rc, out = run_cmd([path, "status"], TIMEOUT, env=safe_env())
         if rc != 0:
             raise OSError(f"{path} saiu com {rc}")
@@ -98,8 +102,8 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
     ts = iso(now)
     res = CollectResult()
     jobs = [
-        ("agent-control", sources.get("quotas_agent_control") or _real(agent_control_path()), parse_agent_control),
-        ("rate-limiter", sources.get("quotas_rate_limiter") or _real(rate_limiter_path()), parse_rate_limiter),
+        ("agent-control", sources.get("quotas_agent_control") or _real(agent_control_path(), "agent-control.txt"), parse_agent_control),
+        ("rate-limiter", sources.get("quotas_rate_limiter") or _real(rate_limiter_path(), "rate-limiter.txt"), parse_rate_limiter),
     ]
     failures = 0
     for label, get, parse in jobs:
