@@ -330,12 +330,36 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 
 ### `GET|PUT|DELETE /api/settings/thresholds`
 
-Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
+Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
 
 - `GET` (aberto como as leituras): `{effective, defaults, overrides, units}`. Só o que difere do padrão é guardado.
 - `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo).
 - `DELETE` (só o dono humano): volta ao padrão de fábrica; sem override é um no-op sem evento.
 - Toda mudança grava um evento `note` com quem mudou, o campo, o antes e o depois. Valor salvo corrompido gera aviso no log e cai no padrão de fábrica.
+
+## Bancos SQLite (tarefa 06)
+
+Ver [bancos.md](bancos.md). Nenhum handler abre banco de projeto, executa comando ou varre disco; o coletor `sqlite` (15 min) é um processo separado e só lê.
+
+### `GET /api/databases`
+
+`{sampled_at, count, worst_id, databases: [...]}`. Cada banco: `id`, `label`, `engine`, `scope`, `role`, `critical`, `budget_mb`, `path`, `project` (slug ou null), `monitored`, `level` (green|yellow|red|unknown), `reason`, `stats` (último `db_stats`: tamanhos, `total_bytes`, `budget_pct`, páginas, `freelist_count`, `journal_mode`, `schema_hash` truncado, `last_write_at`, `open_ms`, `ok`, `error`) e `quick_check` (`ts`, `ok`, `ms`, `msg`; `ok` null = "não verificado"). Motor que não é SQLite vem com `monitored=false` e `reason="não monitorado"`. Coletor `sqlite` stale ou nunca executado: `unknown`, nunca verde.
+
+### `GET /api/databases/{id}`
+
+O mesmo item, mais `history` (últimas 48 amostras, da mais antiga à mais nova) e `growth_24h` (`bytes`, `pct`, `span_s`; null se não há duas amostras boas num intervalo de 1 a 24 h). Inexistente: 404.
+
+### `POST /api/databases` (escrita, só o dono humano) · `DELETE /api/databases/{id}` (idem)
+
+Corpo do POST: `{path, engine="sqlite", label, project (slug), scope="local", role, critical=false, budget_mb}`; campo extra ou valor fora da lista: 422. Para `sqlite` o caminho precisa ser absoluto, sem NUL nem `..`, sem controle, arquivo regular (não FIFO, não symlink) com o cabeçalho `SQLite format 3\0` no momento do registro (arquivo vazio, texto, diretório: 422). Outros motores não têm caminho e exigem `label`. Duplicado (mesmo caminho normalizado): **409**; projeto inexistente: 404. O DELETE só remove do registro (cascata em `db_stats`); o arquivo não é tocado. Agente (mesmo com todas as concessões): 403; sem sessão: 401.
+
+### `POST /api/databases/{id}/check` (escrita, 202)
+
+Só grava `collect_requests` (`collector='sqlite'`, `database_id`). Deduplica pedido ainda `requested` do mesmo banco (`deduped: true`). Permissão: `editar` no projeto do banco; sem projeto, só o dono humano. Banco que não é SQLite: 422; inexistente: 404. O executor mede só esse banco, força o `quick_check` (salvo acima de `skip_check_above_mb`) e não conta como execução do coletor.
+
+### Outros endpoints
+
+`GET /api/infra` ganha `databases`: `{count, counts{green,yellow,red,unknown}, unmonitored, total_bytes, worst[5]}`. `GET /api/today` ganha `database_alerts` (banco crítico em vermelho) e uma linha em `warnings` por alerta. O RAG do projeto ganha o sinal `db.health` na Operação (o pior banco SQLite do projeto; o motivo cita o banco). `POST /api/sync` continua recusando `collector: "sqlite"`.
 
 ## Infra, conhecimento e incidentes (tarefa 04)
 

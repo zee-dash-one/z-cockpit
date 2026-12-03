@@ -39,6 +39,28 @@ Não são lidos dados de tabela. Só catálogo (`sqlite_master`, `sqlite_stat1`)
 
 O banco entra no RAG de **Operação** do projeto: o pior banco manda.
 
+## O que está implementado (tarefa 06)
+
+Faixas **do usuário** (régua `database` em `/cockpit/config/`; nenhuma fica fixa no código). O sinal `db.health` do projeto é o pior entre os bancos SQLite dele:
+
+| Condição | Nível | Campo da régua (padrão) |
+| --- | --- | --- |
+| arquivo ausente, não abre, travado, WAL sem `-shm` e sem permissão para criá-lo | vermelho | - |
+| `quick_check` falhou | vermelho | - |
+| tamanho total (db+wal+shm) acima do perigo do orçamento (`budget_mb`) | vermelho | `danger_budget_pct` (100) |
+| entre aviso e perigo do orçamento | amarelo | `warn_budget_pct` (80) |
+| WAL acima do limite | amarelo | `wal_warn_mb` (64) |
+| páginas livres / total acima do limite | amarelo | `freelist_warn_pct` (25) |
+| sem coleta, coletor parado ou nunca rodou, sinal desligado | `unknown` (nunca verde) | `enabled` |
+
+Janela do `quick_check`: abaixo de `quick_check_large_mb` (200) a cada `quick_check_small_days` (7); acima disso a cada `quick_check_large_days` (30); acima de `skip_check_above_mb` (2048) nunca ("não verificado"). Relógio que volta conta como janela vencida. Um pedido de check (`POST /api/databases/{id}/check`) força, salvo acima do limite de pulo. A tabela de saúde acima (crescimento, fragmentação em 3 faixas, última escrita, backup) é a visão completa planejada; por ora valem só as linhas desta seção.
+
+Coleta: `server/collectors/sqlite.py` (15 min). Abre só em `file:<path>?mode=ro` com `query_only=ON` e `busy_timeout=1500`, num único ponto (`open_ro`). Recusa symlink, FIFO, diretório, arquivo vazio e arquivo sem o cabeçalho SQLite antes de abrir. Cada banco que falha vira uma linha `ok=0` com a mensagem; um banco ruim não derruba os outros e o ciclo para em 45 s. `schema_hash` novo gera um evento `note`/`warning` com o banco e os hashes truncados (nomes do schema nunca entram no texto). Retenção de `db_stats`: 30 dias detalhado, depois uma amostra por dia até 1 ano (linhas com resultado de `quick_check` ficam).
+
+Registro: `python -m server.dbreg {scan|add|list|remove}` ou `POST/DELETE /api/databases` (só o dono humano). `scan` só lista (ignora pastas de artefato e symlinks) e nunca grava.
+
+Limites conhecidos: há uma janela entre a checagem do tipo do arquivo e a abertura (um FIFO trocado nesse instante bloquearia só a thread do coletor, que o executor abandona no timeout de 60 s). O WAL é somado ao tamanho; o `-journal` não.
+
 ## Como abre (seguro)
 
 - URI `file:/caminho?mode=ro` e `PRAGMA query_only=ON`.
