@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>z-cockpit · configuração das faixas</title>
+<!-- Página de configuração das faixas de sinal (aviso e perigo). Quem decide o que é amarelo ou vermelho é o usuário.
+     HTML e JS puros, independe da casca (web/shell). Publicada em /cockpit/config/; lê e grava em /cockpit/api/settings/thresholds. -->
+<style>
+  :root { color-scheme: dark; --bg:#0d0f14; --fg:#d8dce6; --mut:#7d8597; --line:#232836;
+          --ok:#5fd38d; --warn:#f2c14e; --bad:#ff7b8a; --acc:#9b8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 ui-monospace, Menlo, Consolas, monospace; }
+  header { padding:14px 18px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; color:var(--acc); }
+  header small, .mut { color:var(--mut); }
+  a { color:var(--acc); }
+  main { padding:16px 18px 60px; max-width:960px; }
+  .goal { border-left:3px solid var(--acc); padding:8px 12px; margin:0 0 18px; color:var(--mut); }
+  .banner { border:1px solid var(--warn); color:var(--warn); padding:8px 12px; margin:0 0 16px; }
+  .banner.bad { border-color:var(--bad); color:var(--bad); }
+  .banner.ok { border-color:var(--ok); color:var(--ok); }
+  .card { border:1px solid var(--line); margin:0 0 14px; padding:10px 12px; }
+  .card h2 { font-size:13px; margin:0 0 2px; text-transform:uppercase; letter-spacing:.06em; display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .card p { margin:0 0 8px; color:var(--mut); font-size:12px; }
+  .row { display:grid; grid-template-columns:minmax(150px, 1fr) 110px 60px minmax(120px, 1fr); gap:8px 12px; align-items:center; padding:3px 0; }
+  .row .u { color:var(--mut); }
+  .row .def { color:var(--mut); font-size:12px; }
+  input[type=number] { width:100%; background:#10131a; color:var(--fg); border:1px solid var(--line); padding:5px 7px; font:inherit; }
+  input[type=number]:focus { outline:1px solid var(--acc); }
+  input.invalid { border-color:var(--bad); }
+  .err { color:var(--bad); font-size:12px; margin:2px 0 0; }
+  label.sw { display:inline-flex; gap:6px; align-items:center; cursor:pointer; font-weight:normal; text-transform:none; letter-spacing:0; color:var(--fg); }
+  .changed { color:var(--acc); font-size:12px; text-transform:none; letter-spacing:0; font-weight:normal; }
+  .off { opacity:.55; }
+  .actions { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+  button { background:none; color:var(--fg); border:1px solid var(--line); padding:7px 14px; cursor:pointer; font:inherit; }
+  button.primary { border-color:var(--acc); color:var(--acc); }
+  button:disabled { opacity:.4; cursor:default; }
+  @media (max-width:640px) { .row { grid-template-columns:1fr 100px 50px; } .row .def { grid-column:1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>z-cockpit · configuração das faixas</h1>
+  <small>quem define o que é aviso e o que é perigo é você · <a href="/cockpit/revisao/#config">ver na revisão</a></small>
+</header>
+<main>
+  <ul class="goal" style="list-style:none;margin-left:0">
+    <li>Uma régua só, guardada no servidor, usada pelo RAG dos projetos e pela tela Infra.</li>
+    <li>Sinal desligado sai do RAG e aparece como "desligado" no motivo.</li>
+    <li>Só o dono humano grava. Cada mudança vira um evento.</li>
+  </ul>
+  <div id="banner"></div>
+  <form id="form" novalidate></form>
+  <div class="actions">
+    <button id="save" class="primary" type="button" disabled>Salvar</button>
+    <button id="reset" type="button" disabled>Restaurar padrão</button>
+    <button id="reload" type="button">Recarregar</button>
+  </div>
+</main>
+
+<script>
+const API = "/cockpit/api/settings/thresholds";
+const LOGIN = "/cockpit/login/";
+
+// Rótulos e sentido de cada sinal. Valores, padrões e unidades vêm do servidor.
+const SIGNALS = [
+  ["quota", "Cota dos agentes", "Amarelo a partir do aviso, vermelho acima do perigo (% do limite).",
+    { warn_pct: "Aviso", danger_pct: "Perigo" }],
+  ["commit", "Commit", "Amarelo com a idade do último commit a partir do aviso, vermelho acima do perigo.",
+    { warn_days: "Aviso", danger_days: "Perigo" }],
+  ["backup", "Backup", "Amarelo com a idade do backup a partir do aviso, vermelho acima do perigo.",
+    { warn_days: "Aviso", danger_days: "Perigo" }],
+  ["cert", "Certificado", "Invertido: menos dias é pior. O aviso precisa ser maior que o perigo.",
+    { warn_days_left: "Aviso (dias que faltam)", danger_days_left: "Perigo (dias que faltam)" }],
+  ["uptime", "Uptime", "Falhas seguidas (histerese). Amarelo a partir do aviso, vermelho a partir do perigo.",
+    { warn_failures: "Aviso", danger_failures: "Perigo" }],
+  ["deploy", "Deploy", "Amarelo quando passa deste número de dias sem deploy. Vermelho continua sendo deploy que falhou.",
+    { warn_days_without: "Aviso (dias sem deploy)" }],
+  ["database", "Banco de dados", "Uso do orçamento. Amarelo a partir do aviso, vermelho acima do perigo.",
+    { warn_budget_pct: "Aviso", danger_budget_pct: "Perigo" }],
+  ["secrets_rotation", "Rotação de segredos", "Fase do cofre. Prazo de rotação consumido, em %.",
+    { warn_pct: "Aviso", danger_pct: "Perigo" }],
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+let state = null;          // última resposta do GET
+let noSession = false;
+
+function banner(html, cls) { $("banner").innerHTML = html ? `<div class="banner ${cls || ""}">${html}</div>` : ""; }
+function loginLink() { return `Sem sessão de dono. <a href="${LOGIN}">Entrar em ${LOGIN}</a>`; }
+
+function render() {
+  const { effective, defaults, units } = state;
+  $("form").innerHTML = SIGNALS.map(([sig, title, help, labels]) => {
+    const e = effective[sig], d = defaults[sig];
+    const rows = Object.keys(labels).map(f => `
+      <div class="row">
+        <label for="${sig}.${f}">${esc(labels[f])}</label>
+        <input type="number" step="any" id="${sig}.${f}" data-sig="${sig}" data-field="${f}" value="${e[f]}">
+        <span class="u">${esc(units[sig][f])}</span>
+        <span class="def">padrão de fábrica: ${d[f]} ${esc(units[sig][f])}</span>
+      </div>
+      <div class="err" id="err.${sig}.${f}" hidden></div>`).join("");
+    return `<section class="card" id="card.${sig}">
+      <h2>${esc(title)}
+        <label class="sw"><input type="checkbox" id="${sig}.enabled" data-sig="${sig}" data-field="enabled" ${e.enabled ? "checked" : ""}> ligado</label>
+        <span class="changed" id="chg.${sig}"></span></h2>
+      <p>${esc(help)}</p>
+      <div class="fields${e.enabled ? "" : " off"}" id="fields.${sig}">${rows}</div>
+      <div class="err" id="err.${sig}" hidden></div>
+    </section>`;
+  }).join("");
+  $("form").querySelectorAll("input").forEach(i => i.addEventListener("input", onEdit));
+  onEdit();
+}
+
+function readForm() {
+  const out = {};
+  document.querySelectorAll("#form input").forEach(i => {
+    const { sig, field } = i.dataset;
+    (out[sig] ||= {})[field] = i.type === "checkbox" ? i.checked
+      : (i.value.trim() === "" ? null : Number(i.value));
+  });
+  return out;
+}
+
+function onEdit() {
+  const cur = readForm(), eff = state.effective, def = state.defaults;
+  let dirty = false;
+  SIGNALS.forEach(([sig]) => {
+    document.getElementById("fields." + sig).classList.toggle("off", !cur[sig].enabled);
+    const diff = Object.keys(cur[sig]).some(f => cur[sig][f] !== eff[sig][f]);
+    const custom = Object.keys(cur[sig]).some(f => cur[sig][f] !== def[sig][f]);
+    dirty = dirty || diff;
+    document.getElementById("chg." + sig).textContent = diff ? "alterado, não salvo" : custom ? "personalizado" : "";
+  });
+  $("save").disabled = !dirty || noSession;
+  $("reset").disabled = noSession || Object.keys(state.overrides).length === 0;
+}
+
+function clearErrors() {
+  document.querySelectorAll(".err").forEach(e => { e.hidden = true; e.textContent = ""; });
+  document.querySelectorAll("input.invalid").forEach(i => i.classList.remove("invalid"));
+}
+
+function showErrors(list) {
+  clearErrors();
+  const general = [];
+  for (const { field, message } of list) {
+    const input = document.getElementById(field);
+    const box = document.getElementById("err." + field) || document.getElementById("err." + field.split(".")[0]);
+    if (input) input.classList.add("invalid");
+    if (box) { box.hidden = false; box.textContent = (box.textContent ? box.textContent + " · " : "") + `${field}: ${message}`; }
+    else general.push(`${field}: ${message}`);
+  }
+  if (general.length) banner(general.map(esc).join("<br>"), "bad");
+}
+
+async function call(method, body) {
+  const res = await fetch(API, {
+    method, credentials: "same-origin",
+    headers: body ? { "Content-Type": "application/json", Accept: "application/json" } : { Accept: "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = null;
+  try { data = await res.json(); } catch (_) {}
+  return { res, data };
+}
+
+async function load() {
+  clearErrors();
+  try {
+    const { res, data } = await call("GET");
+    if (!res.ok) throw new Error(res.status);
+    state = data; render();
+    // Confirma se há sessão de dono para liberar os botões.
+    const me = await fetch("/cockpit/api/auth/me", { credentials: "same-origin" });
+    noSession = !me.ok;
+    banner(noSession ? loginLink() : "", "");
+    onEdit();
+  } catch (e) {
+    banner("Não foi possível ler as faixas: " + esc(e.message), "bad");
+  }
+}
+
+function handleWriteFailure(res, data) {
+  if (res.status === 401) { noSession = true; banner(loginLink(), ""); onEdit(); return; }
+  if (res.status === 403) { banner("Só o dono humano pode alterar as faixas.", "bad"); return; }
+  if (res.status === 422 && data && Array.isArray(data.detail)) { banner("Há valores inválidos. Veja os campos marcados.", "bad"); showErrors(data.detail); return; }
+  const detail = data && data.detail ? (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)) : res.status;
+  banner("Falhou: " + esc(detail), "bad");
+}
+
+$("save").onclick = async () => {
+  clearErrors(); banner("");
+  const cur = readForm(), eff = state.effective, patch = {};
+  for (const sig in cur) for (const f in cur[sig]) {
+    if (cur[sig][f] !== eff[sig][f]) (patch[sig] ||= {})[f] = cur[sig][f];
+  }
+  $("save").disabled = true;
+  const { res, data } = await call("PUT", patch);
+  if (res.ok) { state = data; render(); banner("Faixas salvas. O RAG e a tela Infra já usam a nova régua.", "ok"); }
+  else { handleWriteFailure(res, data); onEdit(); }
+};
+
+$("reset").onclick = async () => {
+  if (!confirm("Voltar todas as faixas ao padrão de fábrica?")) return;
+  clearErrors(); banner("");
+  const { res, data } = await call("DELETE");
+  if (res.ok) { state = data; render(); banner("Padrão de fábrica restaurado.", "ok"); }
+  else handleWriteFailure(res, data);
+};
+
+$("reload").onclick = load;
+load();
+</script>
+</body>
+</html>

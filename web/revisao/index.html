@@ -55,7 +55,7 @@ const TABS = [
     goals: [
       "Todo coletor aparece como ok, stale, unknown ou failed. Nenhum aparece verde sem dado.",
       "O RAG de cada projeto traz o motivo (rag_detail): qual sinal puxou o vermelho ou o amarelo.",
-      "O uptime só fica vermelho depois de 3 falhas seguidas.",
+      "O uptime fica vermelho pela faixa de falhas seguidas definida na configuração (padrão: 3).",
       "Pedidos de coleta (/api/sync) só aparecem como fila: a API não executa nada.",
     ],
     parts: [
@@ -82,8 +82,7 @@ const TABS = [
   { id: "04", title: "04 · Infra e conhecimento",
     goals: [
       "Host: CPU, RAM e discos, com idade da amostra e selo stale.",
-      "Backup: menos de 3 dias verde, de 3 a 7 amarelo, mais de 7 vermelho. Cert: mais de 14 dias verde, de 7 a 14 amarelo, menos de 7 vermelho.",
-      "Quota acima de 80% fica amarela.",
+      "Backup, certificado e cota seguem a régua da aba Configuração (padrões: backup 3 e 7 dias; cert 14 e 7 dias; cota 70% e 90%).",
       "Conhecimento: ADRs, .docs e runbooks indexados só por título. Incidentes abertos entram na carga.",
     ],
     parts: [
@@ -97,6 +96,18 @@ const TABS = [
       ["Carga cognitiva (Hoje)", "today", "load"],
       ["Incidentes e eventos", "events", "events"],
       ["Índice de conhecimento", "knowledge", "docs"],
+    ] },
+  { id: "config", title: "Configuração",
+    goals: [
+      "Só leitura. As faixas de aviso e perigo de cada sinal são definidas pelo usuário em /cockpit/config/.",
+      "Uma régua só: o RAG dos projetos e a tela Infra leem os mesmos valores.",
+      "effective = padrão de fábrica + overrides. Nada fica fixo no código.",
+    ],
+    parts: [
+      ["Faixas efetivas", "settings/thresholds", "effective"],
+      ["Padrões de fábrica", "settings/thresholds", "defaults"],
+      ["Overrides do usuário", "settings/thresholds", "overrides"],
+      ["Unidades (fixas por sinal)", "settings/thresholds", "units"],
     ] },
   { id: "cerebro", title: "Cérebro · tarefas e agentes",
     goals: [
