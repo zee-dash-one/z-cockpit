@@ -79,8 +79,11 @@ const SIGNALS = [
     { warn_failures: "Aviso", danger_failures: "Perigo" }],
   ["deploy", "Deploy", "Amarelo quando passa deste número de dias sem deploy. Vermelho continua sendo deploy que falhou.",
     { warn_days_without: "Aviso (dias sem deploy)" }],
-  ["database", "Banco de dados", "Uso do orçamento. Amarelo a partir do aviso, vermelho acima do perigo.",
-    { warn_budget_pct: "Aviso", danger_budget_pct: "Perigo" }],
+  ["database", "Banco de dados (SQLite)", "Orçamento: amarelo a partir do aviso, vermelho acima do perigo. WAL e páginas livres acima do limite dão amarelo. O quick_check roda na janela abaixo; acima do limite de pulo nunca roda (\"não verificado\").",
+    { warn_budget_pct: "Aviso do orçamento", danger_budget_pct: "Perigo do orçamento",
+      wal_warn_mb: "WAL acima de (aviso)", freelist_warn_pct: "Páginas livres acima de (aviso)",
+      quick_check_small_days: "quick_check de banco pequeno a cada", quick_check_large_days: "quick_check de banco grande a cada",
+      quick_check_large_mb: "Banco é grande acima de", skip_check_above_mb: "Não verificar acima de" }],
   ["secrets_rotation", "Rotação de segredos", "Fase do cofre. Prazo de rotação consumido, em %.",
     { warn_pct: "Aviso", danger_pct: "Perigo" }],
 ];

@@ -98,6 +98,24 @@ const TABS = [
       ["Incidentes e eventos", "events", "events"],
       ["Índice de conhecimento", "knowledge", "docs"],
     ] },
+  { id: "06", title: "06 · Bancos",
+    goals: [
+      "Cada banco SQLite registrado aparece com o sinal (verde, amarelo, vermelho ou unknown) e o motivo. Arquivo ausente fica vermelho, não some.",
+      "A coleta só lê: abre em mode=ro, nunca VACUUM nem escrita; o mtime e o conteúdo do .db não mudam.",
+      "quick_check na janela da régua (padrão: 7 dias; 30 dias acima de 200 MB; nunca acima de 2048 MB, \"não verificado\"). Faixas de WAL (64 MB), páginas livres (25%) e orçamento são do usuário, em Configuração.",
+      "O pior banco do projeto entra na Operação (db.health) e o motivo diz qual banco puxou. Banco sem projeto só aparece na Infra. Motores que não são SQLite: \"não monitorado\".",
+      "scan só lista candidatos (python -m server.dbreg scan); registrar e remover é só do dono humano.",
+    ],
+    parts: [
+      ["Bancos registrados e sinal", "databases", "databases", rows => rows.map(d => ({
+        id: d.id, banco: d.label, projeto: d.project, escopo: d.scope, motor: d.engine, critico: d.critical,
+        sinal: d.level, motivo: d.reason, tamanho_total: d.stats && d.stats.total_bytes,
+        orcamento_pct: d.stats && d.stats.budget_pct, wal: d.stats && d.stats.wal_bytes, journal: d.stats && d.stats.journal_mode,
+        quick_check: d.quick_check && (d.quick_check.ok === null ? d.quick_check.msg : d.quick_check.ok ? "ok" : "falhou"),
+        ultima_coleta: d.stats && d.stats.ts }))],
+      ["Bloco Bancos da Infra", "infra", "databases"],
+      ["Histórico do pior banco (48 amostras e crescimento 24h)", "databases/@worst", null],
+    ] },
   { id: "config", title: "Configuração",
     goals: [
       "Só leitura. As faixas de aviso e perigo de cada sinal são definidas pelo usuário em /cockpit/config/.",
@@ -126,6 +144,11 @@ const TABS = [
 
 const cache = new Map();
 async function get(path) {
+  if (path === "databases/@worst") {       // o pior banco é decidido pelo servidor (worst_id)
+    const list = await get("databases");
+    if (list.worst_id == null) return { aviso: "nenhum banco registrado" };
+    path = "databases/" + list.worst_id;
+  }
   if (!cache.has(path)) {
     cache.set(path, fetch("/cockpit/api/" + path, { headers: { Accept: "application/json" } })
       .then(async r => { if (!r.ok) throw new Error(r.status + " " + (await r.text()).slice(0, 200)); return r.json(); }));
