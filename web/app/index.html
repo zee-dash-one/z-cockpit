@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>z-cockpit</title>
+  <!-- Front do z-cockpit conectado à API real, feito com o zui. Publicado em /cockpit/app/ (ver deploy/publish-web.sh).
+       Sem build: HTML, CSS e módulos ES nativos. O zui vem de /cockpit/zui/ (publicado a partir do dist/ do projeto zui). -->
+  <link rel="stylesheet" href="/cockpit/zui/zui-fonts.css">
+  <link rel="stylesheet" href="/cockpit/zui/zui.css">
+  <link rel="stylesheet" href="./app.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="app-skip" href="#view">Pular para o conteúdo</a>
+  <div class="app">
+    <aside class="app-side">
+      <a class="app-brand" href="#/hoje" aria-label="z-cockpit, ir para Hoje"><span class="app-brand__mark" aria-hidden="true"></span><span>z-cockpit</span></a>
+      <nav class="app-nav" aria-label="Telas do cockpit">
+        <a href="#/hoje" data-route="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Hoje</span></a>
+        <a href="#/portfolio" data-route="portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Portfólio</span></a>
+        <a href="#/agentes" data-route="agentes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="11" rx="2"/><path d="M12 7V4M9 12h.01M15 12h.01M9 15h6"/></svg><span>Agentes</span></a>
+        <a href="#/infra" data-route="infra"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span>Infra</span></a>
+        <a href="#/conhecimento" data-route="conhecimento"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z"/><path d="M9 9h6M9 13h6"/></svg><span>Conhecimento</span></a>
+        <a href="#/config" data-route="config"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Configuração</span></a>
+      </nav>
+    </aside>
+    <div class="app-body">
+      <header class="app-top">
+        <h1 class="app-top__title" id="page-title">z-cockpit</h1>
+        <span class="app-top__status z-text-caption" id="updated" role="status" aria-live="off"></span>
+        <span class="app-top__session" id="session" aria-label="Sessão"></span>
+      </header>
+      <main id="view" class="app-main" tabindex="-1">
+        <noscript><p>O z-cockpit precisa de JavaScript para ler a API. A navegação ao lado continua disponível.</p></noscript>
+      </main>
+    </div>
+  </div>
+  <div class="app-toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseHash, hashFor, sameRoute } from "../lib/router.js";
+
+test("empty hash and bare # go to Hoje", () => {
+  assert.deepEqual(parseHash(""), { name: "hoje", slug: null, notFound: false });
+  assert.deepEqual(parseHash("#"), { name: "hoje", slug: null, notFound: false });
+  assert.deepEqual(parseHash("#/"), { name: "hoje", slug: null, notFound: false });
+});
+
+test("each screen parses", () => {
+  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config"]) {
+    assert.equal(parseHash(`#/${n}`).name, n);
+    assert.equal(parseHash(`#/${n}`).notFound, false);
+  }
+});
+
+test("portfolio with a slug", () => {
+  assert.equal(parseHash("#/portfolio/z-cockpit").slug, "z-cockpit");
+  assert.equal(parseHash("#/portfolio/dev-tycoon-life/").slug, "dev-tycoon-life");
+  assert.equal(parseHash("#/portfolio/a%2Eb").slug, "a.b");
+});
+
+test("bad slugs are dropped, not trusted", () => {
+  assert.equal(parseHash("#/portfolio/..%2Fetc").slug, null);
+  assert.equal(parseHash("#/portfolio/%E0%A4%A").slug, null);
+  assert.equal(parseHash("#/portfolio/<img>").slug, null);
+  assert.equal(parseHash("#/portfolio/" + "a".repeat(80)).slug, null);
+});
+
+test("a slug on other screens is ignored", () => {
+  assert.equal(parseHash("#/agentes/x").slug, null);
+});
+
+test("unknown screens fall back to Hoje and say so", () => {
+  assert.deepEqual(parseHash("#/nada"), { name: "hoje", slug: null, notFound: true });
+});
+
+test("case and query are tolerated", () => {
+  assert.equal(parseHash("#/INFRA").name, "infra");
+  assert.equal(parseHash("#/infra?x=1").name, "infra");
+});
+
+test("hashFor and sameRoute", () => {
+  assert.equal(hashFor("portfolio", "z cockpit"), "#/portfolio/z%20cockpit");
+  assert.equal(hashFor("hoje"), "#/hoje");
+  assert.equal(sameRoute(parseHash("#/portfolio/a"), parseHash("#/portfolio/a")), true);
+  assert.equal(sameRoute(parseHash("#/portfolio/a"), parseHash("#/portfolio/b")), false);
+  assert.equal(sameRoute(parseHash("#/infra"), parseHash("#/hoje")), false);
+});

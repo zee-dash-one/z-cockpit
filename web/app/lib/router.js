@@ -1,0 +1,32 @@
+// Hash router (pure). "#/hoje" -> { name: "hoje" }, "#/portfolio/z-cockpit" -> { name: "portfolio", slug: "z-cockpit" }.
+
+export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config"];
+export const DEFAULT_ROUTE = "hoje";
+const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+
+/** Parses location.hash. Unknown screens fall back to Hoje with `notFound: true`; a bad slug is dropped. */
+export function parseHash(hash) {
+  const raw = String(hash || "").replace(/^#\/?/, "").split("?")[0];
+  if (raw === "") return { name: DEFAULT_ROUTE, slug: null, notFound: false };
+  const [first, ...rest] = raw.split("/");
+  const name = first.toLowerCase();
+  if (!ROUTES.includes(name)) return { name: DEFAULT_ROUTE, slug: null, notFound: true };
+  let slug = null;
+  if (name === "portfolio" && rest[0]) {
+    try {
+      const s = decodeURIComponent(rest[0]);
+      if (SLUG.test(s)) slug = s;
+    } catch (_) { /* malformed escape: no slug */ }
+  }
+  return { name, slug, notFound: false };
+}
+
+/** The hash for a route ("#/portfolio/z-cockpit"). */
+export function hashFor(name, slug) {
+  return slug ? `#/${name}/${encodeURIComponent(slug)}` : `#/${name}`;
+}
+
+/** True when two parsed routes show the same page (so a refresh keeps scroll and state). */
+export function sameRoute(a, b) {
+  return !!a && !!b && a.name === b.name && (a.slug || null) === (b.slug || null);
+}

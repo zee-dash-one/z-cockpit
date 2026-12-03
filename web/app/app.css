@@ -1,0 +1,78 @@
+/* App-only CSS: layout of the shell and of the screens. Everything visual that zui already has is zui's.
+   Tokens are --z-*. Dark theme only. Below ~900px it must not break: the sidebar becomes a top bar, the orbit stacks. */
+.app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.app-side { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; gap: var(--z-space-6);
+  padding: var(--z-space-5) var(--z-space-4); border-right: 1px solid var(--z-border-subtle); background: var(--z-bg-deep); }
+.app-brand { display: flex; align-items: center; gap: var(--z-space-3); color: var(--z-text); text-decoration: none; font-family: var(--z-font-geo); font-weight: 600; font-size: var(--z-fs-h4); }
+.app-brand__mark { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--z-accent); box-shadow: inset 0 0 0 3px var(--z-bg-deep), inset 0 0 0 6px var(--z-accent); }
+.app-nav { display: flex; flex-direction: column; gap: var(--z-space-1); }
+.app-nav a { display: flex; align-items: center; gap: var(--z-space-3); padding: var(--z-space-2) var(--z-space-3); color: var(--z-text-2); text-decoration: none;
+  border: 1px solid transparent; border-radius: 8px; }
+.app-nav a:hover { color: var(--z-text); background: var(--z-surface-hover); }
+.app-nav a[aria-current="page"] { color: var(--z-text); background: var(--z-surface-selected); border-color: var(--z-line-hot); }
+.app-nav a:focus-visible, .app-brand:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.app-nav svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+.app-body { min-width: 0; display: flex; flex-direction: column; }
+.app-top { display: flex; align-items: center; gap: var(--z-space-4); padding: var(--z-space-4) var(--z-space-6); border-bottom: 1px solid var(--z-border-subtle); }
+.app-top__title { margin: 0; font-size: var(--z-fs-h3); flex: 1; }
+.app-top__status { color: var(--z-text-3); }
+.app-top__session a { color: var(--z-accent); }
+.app-main { box-sizing: border-box; padding: var(--z-space-6); display: flex; flex-direction: column; gap: var(--z-space-6); max-width: 1480px; width: 100%; }
+.app-main:focus { outline: none; }
+.app-skip { position: absolute; left: -999px; top: 0; z-index: 10; padding: var(--z-space-2) var(--z-space-4); background: var(--z-elevated); color: var(--z-text); }
+.app-skip:focus { left: var(--z-space-2); top: var(--z-space-2); }
+
+.app-toasts { position: fixed; right: var(--z-space-5); bottom: var(--z-space-5); z-index: 30; display: flex; flex-direction: column; gap: var(--z-space-3); width: min(420px, calc(100vw - 2 * var(--z-space-5))); }
+
+/* screens */
+.app-screen { display: flex; flex-direction: column; gap: var(--z-space-6); min-width: 0; }
+.app-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--z-space-3); }
+.app-head h2 { margin: 0; font-size: var(--z-fs-h2); }
+.app-head .app-grow { flex: 1; }
+.app-cols { display: grid; gap: var(--z-space-5); grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
+.app-cols--wide { grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); }
+.app-hero { min-width: 0; }
+.app-loading { display: flex; align-items: center; gap: var(--z-space-3); padding: var(--z-space-4) 0; }
+.app-loading progress { flex: 1; max-width: 360px; }
+.app-empty { margin: 0; color: var(--z-text-3); }
+.app-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--z-space-2) var(--z-space-3); min-width: 0; }
+.app-row > .app-grow { flex: 1; min-width: 0; }
+.app-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--z-space-3); }
+.app-items > li { display: flex; flex-direction: column; gap: var(--z-space-1); padding-bottom: var(--z-space-3); border-bottom: 1px solid var(--z-divider); min-width: 0; }
+.app-items > li:last-child { border-bottom: 0; padding-bottom: 0; }
+.app-sub { color: var(--z-text-2); font-size: var(--z-fs-caption); overflow-wrap: anywhere; }
+.app-break { overflow-wrap: anywhere; }
+.app-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.app-metric { font-size: var(--z-fs-display); line-height: 1; font-family: var(--z-font-geo); }
+.app-link { color: var(--z-accent); text-decoration: none; overflow-wrap: anywhere; }
+.app-link:hover { text-decoration: underline; }
+.app-num { font-variant-numeric: tabular-nums; }
+.app-mono { font-family: var(--z-font-mono); overflow-wrap: anywhere; }
+.app-stack-tight { display: flex; flex-direction: column; align-items: flex-start; gap: var(--z-space-2); }
+.app-field-inline { width: 100%; }
+.app-table-note { padding: var(--z-space-3) var(--z-inset); }
+.app-meters { display: grid; gap: var(--z-space-4); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.app-quota { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-4); align-items: center; }
+.app-filters { display: flex; flex-wrap: wrap; gap: var(--z-space-4); align-items: end; }
+.app-filters .z-field { min-width: 180px; flex: 1; }
+.app-signals { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-2) var(--z-space-3); align-items: baseline; margin: 0; }
+.app-signals dt { font-weight: 500; }
+.app-signals dd { margin: 0; color: var(--z-text-2); overflow-wrap: anywhere; }
+.app-change { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.z-table td { vertical-align: top; overflow-wrap: anywhere; }
+.z-table td .z-btn + .z-btn { margin-left: var(--z-space-2); }
+.app-actions { display: flex; flex-wrap: wrap; gap: var(--z-space-2); }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .app-side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; padding: var(--z-space-3) var(--z-space-4); border-right: 0; border-bottom: 1px solid var(--z-border-subtle); }
+  .app-nav { flex-direction: row; flex-wrap: wrap; }
+  .app-nav a span { display: none; }
+  .app-nav a[aria-current="page"] span { display: inline; }
+  .app-top { padding: var(--z-space-3) var(--z-space-4); flex-wrap: wrap; }
+  .app-main { box-sizing: border-box; padding: var(--z-space-4); }
+}
+
+a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
+.z-table td { max-width: 48ch; }
