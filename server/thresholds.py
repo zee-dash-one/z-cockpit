@@ -31,6 +31,8 @@ KEY = "signal_thresholds"
 Pct = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=1000)]
 Days = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=3650)]
 Fails = Annotated[int, Field(strict=True, ge=1, le=100)]
+Mb = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=10_000_000)]
+FreePct = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=100)]
 
 
 class _Base(BaseModel):
@@ -116,10 +118,21 @@ class Deploy(_Base):
 class Database(_Base):
     warn_budget_pct: Pct = 80
     danger_budget_pct: Pct = 100
+    wal_warn_mb: Mb = 64                  # WAL acima disso: amarelo (checkpoint atrasado)
+    freelist_warn_pct: FreePct = 25       # páginas livres / total acima disso: amarelo
+    quick_check_small_days: Days = 7      # janela do quick_check até quick_check_large_mb
+    quick_check_large_days: Days = 30     # janela do quick_check acima de quick_check_large_mb
+    quick_check_large_mb: Mb = 200
+    skip_check_above_mb: Mb = 2048        # acima disso o quick_check nunca roda ("não verificado")
 
     @model_validator(mode="after")
     def _v(self):
         _asc(self, "warn_budget_pct", "danger_budget_pct", "%")
+        if self.quick_check_large_mb >= self.skip_check_above_mb:
+            raise ValueError(f"quick_check_large_mb ({self.quick_check_large_mb:g}) precisa ser menor que "
+                             f"skip_check_above_mb ({self.skip_check_above_mb:g})")
+        if self.quick_check_small_days < 1 or self.quick_check_large_days < 1:
+            raise ValueError("as janelas do quick_check precisam ser de pelo menos 1 dia")
         return self
 
 
@@ -154,7 +167,9 @@ UNITS: dict[str, dict[str, str]] = {
     "cert": {"warn_days_left": "dias", "danger_days_left": "dias"},
     "uptime": {"warn_failures": "falhas", "danger_failures": "falhas"},
     "deploy": {"warn_days_without": "dias"},
-    "database": {"warn_budget_pct": "%", "danger_budget_pct": "%"},
+    "database": {"warn_budget_pct": "%", "danger_budget_pct": "%", "wal_warn_mb": "MB", "freelist_warn_pct": "%",
+                 "quick_check_small_days": "dias", "quick_check_large_days": "dias", "quick_check_large_mb": "MB",
+                 "skip_check_above_mb": "MB"},
     "secrets_rotation": {"warn_pct": "%", "danger_pct": "%"},
 }
 

@@ -36,7 +36,8 @@ def sync(body: Optional[SyncBody] = None, principal: Principal = Depends(require
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute(
-            "SELECT id FROM collect_requests WHERE collector = ? AND state = 'requested' ORDER BY id LIMIT 1",
+            "SELECT id FROM collect_requests WHERE collector = ? AND state = 'requested' AND database_id IS NULL "
+            "ORDER BY id LIMIT 1",
             (body.collector,)).fetchone()
         if row is not None:
             conn.rollback()

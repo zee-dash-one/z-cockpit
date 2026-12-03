@@ -102,6 +102,23 @@ def run_named(conn: sqlite3.Connection, name: str, now: datetime, sources: dict,
 
 # ---------------------------------------------------------------- retenção
 
+DB_STATS_KEEP_DAYS = 365
+
+
+def thin_db_stats(conn: sqlite3.Connection, now: datetime) -> int:
+    """db_stats: 30 dias detalhado; depois uma amostra por dia (a última) até 1 ano; o resto sai.
+
+    Linhas com resultado de quick_check ficam (são esparsas e dizem quando o banco foi verificado).
+    """
+    cutoff, limit = iso(now - timedelta(days=RETENTION_DAYS)), iso(now - timedelta(days=DB_STATS_KEEP_DAYS))
+    n = conn.execute("DELETE FROM db_stats WHERE ts < ?", (limit,)).rowcount
+    n += conn.execute(
+        "DELETE FROM db_stats WHERE ts < ? AND quick_check_ok IS NULL AND id NOT IN "
+        "(SELECT MAX(id) FROM db_stats WHERE ts < ? GROUP BY database_id, substr(ts, 1, 10))",
+        (cutoff, cutoff)).rowcount
+    return n
+
+
 def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     """Uma vez por dia. Só apaga linhas antigas (sempre com WHERE de data)."""
     row = conn.execute("SELECT started_at FROM collector_runs WHERE collector = ? ORDER BY id DESC LIMIT 1",
@@ -120,6 +137,7 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     n += conn.execute(
         "DELETE FROM collect_requests WHERE requested_at < ? AND state IN ('done', 'failed')", (cutoff_sql,)
     ).rowcount
+    n += thin_db_stats(conn, now)
     conn.execute(
         "INSERT INTO collector_runs (collector, started_at, ended_at, ok, items) VALUES (?,?,?,1,?)",
         (RETENTION_NAME, iso(now), iso(now), n),
@@ -173,6 +191,13 @@ def process_requests(conn: sqlite3.Connection, now: datetime, sources: dict, tim
         req = claim_request(conn, now)
         if req is None:
             return done
+        if req["collector"] == "sqlite" and req["database_id"] is not None:
+            # Check de um banco só: não conta como execução do coletor (não zera o intervalo nem o selo stale).
+            res = execute("sqlite", now, {**sources, "sqlite_database_id": req["database_id"],
+                                          "sqlite_force_check": True}, timeout)
+            finish_request(conn, req["id"], now, res.ok, None if res.ok else (res.error or res.status))
+            done.append(req["id"])
+            continue
         names = list(NAMES) if req["collector"] == "all" else [req["collector"]]
         if req["collector"] != "all" and req["collector"] not in INTERVALS:
             finish_request(conn, req["id"], now, False, "coletor desconhecido")
