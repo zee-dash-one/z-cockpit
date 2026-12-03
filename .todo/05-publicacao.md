@@ -25,7 +25,7 @@
 - [ ] acesso por `https://${COCKPIT_LAN_IP}/cockpit/` e pelo nome Tailscale
 - [ ] com `z-cockpit.service` parado, o nginx serve a casca e `snapshot.json`, e a tela mostra o selo de idade
 - [ ] `systemctl status` limpo após reboot simulado da unidade
-- [ ] backup com 7 dias de retenção
+- [x] backup com 7 dias de retenção (`z-cockpit-backup.timer`, 03/12/2026)
 
 ## Progresso (01/12/2026)
 

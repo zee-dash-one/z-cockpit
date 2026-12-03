@@ -1,3 +1,27 @@
+# Deploy do z-cockpit
+
+## Estado instalado (03/12/2026, com o "sim" do Hil)
+
+| Unidade | Usuário | Papel |
+| --- | --- | --- |
+| `z-cockpit.service` | zcockpit | API em 127.0.0.1:9090 |
+| `z-cockpit-host-snapshot.timer` (1 min) | root | grava `docker ps` e status de cotas em `/opt/data/z-cockpit/host/` (`deploy/bin/host-snapshot.sh`; os scripts de cota rodam como melchior) |
+| `z-cockpit-collect.timer` (1 min) | zcockpit | coletores; docker e cotas vêm do retrato do host (`COCKPIT_HOST_SNAPSHOT_DIR`) |
+| `z-cockpit-runner.timer` (1 min) | zcockpit | jobs `backup` e `restart_service` (`--kinds`) |
+| `z-cockpit-agent-runner.timer` (1 min) | melchior, grupo zcockpit | só jobs `run_agent`, com as credenciais dos agentes do melchior |
+| `z-cockpit-backup.timer` (diário 03:30) | zcockpit | `deploy/bin/backup-db.sh`, 7 cópias em `/opt/data/z-cockpit/backups` |
+
+Permissões e arquivos:
+
+- `zcockpit` no grupo `zdev` (leitura de `/data/git/z-one`; as unidades são `ProtectSystem=strict`, então não escrevem nos repos).
+- `melchior` no grupo `zcockpit`. `/opt/data/z-cockpit` é `2775`, `cockpit.db` é `660` (o runner de agentes escreve no banco).
+- `producer.token`: `640 zcockpit:zcockpit`, gerado no host, nunca impresso.
+- `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): backup e restart só do `z-cockpit`. Deploy fica fora até existir um script de deploy.
+- `/etc/polkit-1/rules.d/50-z-cockpit.rules` (cópia de `deploy/polkit/`): `zcockpit` só pode dar `restart` em `z-cockpit.service`. Mantenha igual à allowlist.
+- Verificado: 11 coletores `ok`; job de backup, de restart (confirmação dupla + polkit) e de agente (codex, cota antes/depois) concluídos.
+
+---
+
 # Instalação dos coletores (exige o "sim" do Hil)
 
 As unidades estão versionadas em `deploy/systemd/`. **Nada foi instalado nem habilitado.** Cada passo abaixo
