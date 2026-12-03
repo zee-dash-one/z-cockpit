@@ -40,4 +40,6 @@ db_meta() {
         done
     done
 }
-write db-meta.tsv db_meta
+# db_meta é função de shell (o timeout de write() não executa funções): grava atômico aqui mesmo.
+tmp=$(mktemp "$OUT/.db-meta.tsv.XXXXXX")
+if db_meta > "$tmp"; then chmod 644 "$tmp"; mv -f "$tmp" "$OUT/db-meta.tsv"; else rm -f "$tmp"; fi
