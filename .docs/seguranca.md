@@ -32,22 +32,90 @@ Pendências de implementação (não decididas):
 
 ## Papéis
 
-| Quem | Pode |
+| Quem | Tipo | Pode |
+| --- | --- | --- |
+| `hil` (Hil) | humano | tudo: ler, editar, aprovar/rejeitar jobs e propostas, administrar agentes e concessões |
+| outro usuário humano (`users`) | humano | só ler e pedir `/api/sync`. Sem poder de dono: o único humano com poder é o id `hil` |
+| MALICE, SIX, claude, codex, gemini, opencode | agente | o que as concessões do agente permitem (abaixo); nunca as ações só-humano |
+
+## Autenticação e autorização (implementado)
+
+Código em `server/auth/`. Toda rota de escrita passa por `require_principal`, que devolve um `Principal` imutável (`kind` human|agent, `id`, `display`, `via`).
+
+### Como o principal é decidido
+
+1. **Veio `Authorization: Bearer`?** Então só vale o token de agente (`zc_...`): sha256 comparado com `agents.token_hash` (`hmac.compare_digest`); agente revogado, token adulterado, com espaço ou NUL: **401**. Um Bearer inválido **nunca** cai para o cookie. Se vier `X-Actor` diferente do slug do token: **403**. O autor registrado é o slug do token. Vale em qualquer modo.
+2. **Senão, o provedor humano** escolhido por `COCKPIT_AUTH_MODE`.
+3. Sem principal: **401**. Principal sem permissão: **403** com a ação e o escopo que faltam.
+
+As concessões são lidas do banco **a cada pedido**: revogar uma concessão (ou o agente) vale no pedido seguinte.
+
+### Provedores humanos (plugáveis)
+
+Interface `HumanAuthProvider` (`server/auth/base.py`): `name`, `authenticate(request)`, `login(...)`, `logout(...)`, `needs_csrf`.
+
+| `COCKPIT_AUTH_MODE` | O que é |
 | --- | --- |
-| `melchior` (Hil) | ler, editar projeto, criar job a partir de modelo, **aprovar/rejeitar jobs**, **revelar segredo** (fase 2) |
-| MALICE, SIX | **só leitura** do painel |
+| `local` (padrão) | usuário e senha. scrypt (n=2^15, r=8, p=1, sal de 16 bytes, comparação em tempo constante, NFKC). Tabelas `users`, `sessions` e `login_attempts`. Cookie `zc_session`: `HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/cockpit/`, validade deslizante de 12h, teto absoluto de 7 dias; só o sha256 do token fica no banco. Rate limit de login no banco: 5 falhas por usuário e por IP a cada 15 min (a 6ª tentativa é bloqueada mesmo com a senha certa, 429). Erro genérico (não revela se o usuário existe). Senha acima de 1024 bytes é recusada antes do scrypt. Login emite sempre um token novo e revoga a sessão antiga mandada no cookie (sem fixação). |
+| `stub` | **só testes e desenvolvimento, não é autenticação**: o humano é o que vier em `X-Actor` (padrão `hil`). O serviço **se recusa a iniciar** sem `COCKPIT_AUTH_STUB_ACK=i-know-this-is-insecure`. |
+| `oidc` | esqueleto (`server/auth/oidc.py`): levanta `NotImplementedError` na subida. Marca o ponto de troca. |
 
-### Pendência: autenticação de pessoas
+`COCKPIT_AUTH_READS`: `open` (padrão; GET anônimo, porque a casca de outro agente lê a API sem login) ou `required` (todo GET exige sessão ou Bearer; só `/api/health` fica aberto). Valor inválido impede a subida.
 
-**Não decidido.** Ainda não está definido como `melchior`, MALICE e SIX se autenticam na aplicação. Enquanto isso não for decidido, a aplicação não consegue distinguir os papéis acima: qualquer acesso que passe pela rede + TLS chega com o mesmo poder. Esta pendência precisa ser fechada pelo Hil antes de considerar a separação de papéis garantida. Nenhum mecanismo é assumido aqui.
+O header `X-Actor` só vale no `stub`; no `local` é ignorado (exceto o confronto com o slug do token de agente).
 
-Basic auth (`terminal.htpasswd`) segue como opção para o caso de o cockpit sair da LAN, sem ser decisão.
+### Como trocar o provedor (OIDC, passkeys)
+
+1. Implementar `HumanAuthProvider` (ver o docstring de `server/auth/oidc.py`): `login` valida o fluxo externo e abre uma linha em `sessions` (mesmo cookie, expiração e revogação); `authenticate` devolve `Principal(kind="human", id=<usuário do cockpit>, via="oidc")`.
+2. Registrar: `register_provider("oidc", MinhaClasse)` e `COCKPIT_AUTH_MODE=oidc`.
+3. Nada mais muda: rotas e autorização só enxergam `Principal`. Só o id `hil` tem poder de dono (`server/auth/principal.py:OWNER_ID`).
+
+### CSRF
+
+Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do pedido (`X-Forwarded-Host` ou `Host`, porta padrão normalizada). Sem os dois, `Origin: null` ou outro host: **403**. Também vale em login e logout. Com Bearer não há checagem de origem (não há cookie ambiente).
+
+### Ação por rota
+
+| Rota | Exige |
+| --- | --- |
+| `POST /api/tasks` | `criar` no escopo (projeto ou servidor). Agente sem `criar` ainda propõe: status forçado a `proposta`, 201 com `note` |
+| `PATCH /api/tasks/{id}` | status `feita`/`descartada`: `concluir`; qualquer outro campo ou status: `editar`. Agente não tira uma proposta de `proposta` (só descarta, com `concluir`) |
+| `POST /api/tasks/{id}/approve` | só humano `hil` |
+| `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
+| `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |
+| `PUT /api/settings/today_layout` | só humano `hil` |
+| `POST /api/projects/{slug}/changes` e `/changes/summaries` | `editar` no projeto |
+| `POST` e `PATCH /api/projects/{slug}/docs` | `editar` no projeto |
+| `PATCH /api/projects/{slug}` | `editar` no projeto |
+| `POST /api/events` e `/api/events/{id}/resolve` | `editar` no escopo `servidor` |
+| `POST /api/sync` | qualquer principal autenticado |
+| `POST /api/jobs` | token de produtor (arquivo) **ou** token de agente com `criar` em `servidor` |
+| `POST /api/jobs/from-template` | `criar` em `servidor` (humano `hil` ou agente com a concessão); o job ainda exige aprovação |
+| `POST /api/auth/login`, `/logout` | sem principal; checagem de Origin |
+| `GET /api/auth/me` | principal atual ou 401 |
+
+Escopos: concessão `projetos` com um projeto vale só nele; com projeto vazio vale em todos; `servidor` é separada (não é herdada de "todos os projetos"). O cadastro de usuários humanos é só pela CLI: não há rota HTTP para criar usuário ou trocar senha.
+
+### Padrão das concessões (vai mudar)
+
+`POST /api/agents` aceita `default_grants`: `"all"` (**padrão atual, decisão do Hil**: concessão projetos-todos e concessão servidor, ambas com criar, concluir e editar) ou `"none"` (sem concessões; o agente só propõe). **O padrão vai mudar para `"none"`** quando o Hil decidir; a aplicação já é real e testada com concessões limitadas.
+
+### CLI de usuários
+
+`python -m server.auth.cli set-password <user> | list-users | disable <user> | enable <user> | revoke-sessions <user>`. A senha vem de `getpass` (duas vezes, mínimo 12 caracteres), nunca é impressa nem registrada; trocar a senha revoga as sessões. Rode como o dono do banco (`zcockpit`).
+
+### Pendências da autenticação
+
+- Nginx: hoje remove `Cookie` e `Authorization` em `/cockpit/api/`; precisa repassá-los (e `Origin`, `Host`, `X-Real-IP $remote_addr`, `X-Forwarded-Host`) para o `local` e os tokens funcionarem.
+- Publicar `web/login/` em `/cockpit/login/` e fazer a casca apontar para ele (a casca é de outro agente).
+- Provedores externos (OIDC, passkeys) e MFA.
+- Leituras seguem abertas (`COCKPIT_AUTH_READS=open`) enquanto a casca lê sem login; trocar para `required` depois que ela souber entrar.
+- Rate limit de escrita por IP (60/min) previsto na seção abaixo continua só no nginx.
+- Limite de login por usuário permite que um atacante bloqueie o Hil por 15 min digitando senhas erradas (troca aceita por segurança); o IP do atacante também é bloqueado.
 
 ## Escrita vinda da UI
 
-- Exige header `X-Cockpit: 1` (bloqueia formulário cross-site simples).
-- Cookie/sessão com `SameSite=Strict`, quando houver sessão (depende da pendência de autenticação).
-- Valida `Origin` contra o `Host` do servidor.
+- Cookie de sessão `SameSite=Strict` e validação de `Origin`/`Referer` contra o host do pedido (implementado em `server/auth/csrf.py`).
 - Rate limit de escrita: 60/min por IP.
 - Métodos permitidos no nginx: `GET POST PATCH`; todo o resto `deny`.
 - `client_max_body_size 16k` — payload de escrita é pequeno.

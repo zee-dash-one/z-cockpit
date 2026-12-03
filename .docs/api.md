@@ -9,7 +9,25 @@ Estado: **v0.1, escrita liberada sem autenticação** (`COCKPIT_READONLY=0` em `
 
 ## Autenticação
 
-**Pendente.** Hoje não há token. Leitura e escrita dependem só da rede (LAN ou Tailscale), o que é aceito temporariamente. Quando a autenticação existir, cada agente usa um token próprio (`Authorization: Bearer`), e o Hil usa o acesso dele. Ver [cerebro.md](cerebro.md).
+Implementada (ver [seguranca.md](seguranca.md)). Toda escrita exige um principal autenticado:
+
+- **Agente:** `Authorization: Bearer zc_...` (token mostrado uma vez em `POST /api/agents`). O autor é o slug do token; `X-Actor` diferente dele dá 403.
+- **Humano (`COCKPIT_AUTH_MODE=local`):** `POST /api/auth/login` define o cookie `zc_session` (HttpOnly, Secure, SameSite=Strict, `Path=/cockpit/`, 12h deslizante, 7 dias no máximo). Escrita com cookie exige `Origin` (ou `Referer`) do mesmo host.
+- **Leituras:** abertas por padrão (`COCKPIT_AUTH_READS=open`); com `required`, todo GET exige sessão ou Bearer (menos `/api/health`).
+
+Códigos: **401** sem credencial válida (ou token revogado/adulterado); **403** autenticado sem permissão (a mensagem diz a ação e o escopo que faltam), ação só do humano feita por agente, `X-Actor` que não confere com o token, ou origem recusada (CSRF); **429** login bloqueado (5 falhas por usuário ou IP em 15 min).
+
+### `POST /api/auth/login`
+
+Corpo exato: `{"username": "...", "password": "..."}` (campo extra ou tipo errado: 422/400, sem eco da senha). Resposta: `{"principal": {...}, "mode": "local"}` e `Set-Cookie`. Erro de credencial é sempre 401 com a mesma mensagem.
+
+### `POST /api/auth/logout`
+
+Revoga a sessão do cookie e limpa o cookie. Idempotente (200 mesmo sem sessão).
+
+### `GET /api/auth/me`
+
+`{"principal": {"kind": "human|agent", "id", "display", "via", "is_owner"}, "mode": "..."}` ou 401. Aceita cookie ou Bearer.
 
 ## Endpoints disponíveis
 
@@ -118,7 +136,7 @@ Altera `title`, `body`, `status`, `priority` ou `depends_on`. Campos desconhecid
 
 Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
 
-**Autor:** o header `X-Actor` diz quem fez a ação (padrão `hil`). Letras minúsculas, números e hífen. Ainda não é autenticação: qualquer um pode declarar qualquer autor. Ver a seção de autenticação.
+**Autor:** é o principal autenticado (slug do token do agente, ou o usuário humano da sessão). `X-Actor` só vale no modo `stub` (testes); no `local` é ignorado, e com token de agente um valor diferente do slug dá 403. Cada rota exige uma ação de concessão (ver a tabela em [seguranca.md](seguranca.md)).
 
 **Concessões:** ainda não são aplicadas. Quando o Hil definir as regras, a checagem entra aqui.
 
@@ -171,7 +189,7 @@ Os coletores rodam fora da API (`python -m server.collect`, pelo `z-cockpit-coll
 
 ### `POST /api/sync` (escrita)
 
-Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" | "infra" | "knowledge" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista, campo extra ou `X-Actor` inválido geram **422**. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
+Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" | "infra" | "knowledge" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista ou campo extra geram **422**. Exige qualquer principal autenticado. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
 
 ### `GET /api/collect/status`
 
@@ -194,7 +212,7 @@ Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "tod
 
 ### `GET /api/agent/context?project=<slug>`
 
-A chamada que o agente faz antes de editar um projeto. Header `X-Actor` com o slug do agente.
+A chamada que o agente faz antes de editar um projeto. Aceita `Authorization: Bearer zc_...` (mostra as permissões daquele agente) ou a sessão humana.
 
 | Campo | Conteúdo |
 | --- | --- |
@@ -205,7 +223,7 @@ A chamada que o agente faz antes de editar um projeto. Header `X-Actor` com o sl
 | `docs` | versões vigentes de PRD e especificação, sem o corpo |
 | `memory` | último resumo, 10 registros recentes, `full_count`, `needs_summary` |
 | `server_health` | resumo real dos coletores: `state` (`ok`, `degraded` ou `unknown`), `collectors` (estado e idade), `problems`, `never_ran`, pior `quota`, último `backup`, `cert` mais próximo, `docker` e `notifications` |
-| `permissions` | ações do autor (`criar`, `concluir`, `editar`) no projeto e no servidor, a partir das concessões; `enforced: false` |
+| `permissions` | ações do autor (`criar`, `concluir`, `editar`) no projeto e no servidor, a partir das concessões do principal autenticado; `enforced: true` (as rotas de escrita aplicam as mesmas regras). Sem credencial, tudo `false` e `actor: null` |
 | `rules` | as regras de trabalho com o cockpit |
 
 Permissões: `hil` tem todas. Um agente cadastrado tem as ações das concessões ativas (por projeto, para todos os projetos, ou de servidor). Um autor desconhecido não tem nenhuma. As rotas de escrita ainda não aplicam essas permissões.
@@ -220,7 +238,7 @@ Agentes com as concessões ativas. Nunca devolve token nem hash.
 
 ### `POST /api/agents` (escrita)
 
-Corpo: `{ "slug": "codex", "name": "Codex CLI", "ssh_key_ref": "id_ed25519_codex_zserver01" }`. O `slug` é o `X-Actor` do agente; `hil` é reservado. Resposta **201** com o agente e o **token, mostrado só nesta resposta** (começa com `zc_`). O banco guarda apenas o sha256. **409** se o slug existe.
+Só o humano `hil`. Corpo: `{ "slug": "codex", "name": "Codex CLI", "ssh_key_ref": "id_ed25519_codex_zserver01", "default_grants": "all" }`. `default_grants`: `"all"` (padrão, decisão do Hil: concessão projetos-todos e servidor com criar, concluir e editar) ou `"none"`; **o padrão vai mudar**. O `slug` é o autor do agente; `hil` é reservado. Resposta **201** com o agente e o **token, mostrado só nesta resposta** (começa com `zc_`). O banco guarda apenas o sha256. **409** se o slug existe.
 
 ### `PATCH /api/agents/{slug}` · `POST /api/agents/{slug}/token` · `DELETE /api/agents/{slug}` (escrita)
 
@@ -260,7 +278,7 @@ mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no
 `deploy|restart_service|backup` = `{target}` com o alvo na allowlist do servidor (`COCKPIT_JOB_TARGETS_FILE`).
 Respostas: 201 com o job; 401 token ausente/errado; 503 token não configurado (falha fechada); 422 kind/payload/projeto
 inválido (a resposta nunca ecoa o payload); 413 corpo acima de 2 MB; 429 fila com 200 `requested`.
-`requested_by` vira `producer` ou `producer:<X-Actor>`.
+`requested_by` vira `producer` ou `producer:<X-Actor>` (token de produtor), ou `agent:<slug>` quando o token é de um agente com `criar` em `servidor` (sem a concessão: 403).
 
 ### `GET /api/job-templates` · `POST /api/jobs/from-template`
 
@@ -274,7 +292,7 @@ desconhecido 404; modelo sem alvo na allowlist 422. O job criado fica `requested
 
 ### `POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (escrita)
 
-Só `X-Actor: hil` (ausente = `hil`); outro valor dá 403 apontando a autenticação pendente. Transição atômica:
+Só o humano `hil` autenticado (sessão); agente, outro usuário ou token de produtor dão 403/401. Transição atômica:
 decidir de novo, aprovar rejeitado ou expirado dá **409**. `deploy` e `restart_service`: o 1º approve devolve
 **428** com `confirm_token` (uso único, 5 min, guardado só como sha256); o 2º approve manda
 `{"confirm_token": "..."}`. Token errado, de outro job, usado ou vencido dá 403; pedir de novo gera outro e invalida o anterior.
@@ -326,7 +344,7 @@ O coletor `infra` lê `COCKPIT_ZLAB_SNAPSHOT_URL` (padrão `http://127.0.0.1:908
 
 ### `POST /api/events` (escrita) · `POST /api/events/{id}/resolve` (escrita) · `GET /api/events?open=1&kind=&project=&limit=`
 
-Corpo do POST: `{ "kind": "incident|decision|note|alert", "severity": "info|warning|critical" (padrão info), "body": "1 a 4000 caracteres", "project": "slug opcional" }`; campo extra, valor fora da lista ou corpo maior: 422; projeto inexistente: 404; `X-Actor` inválido: 422. O corpo passa pelo `redact`. `resolve` marca `resolved_at`: id inexistente 404, já resolvido **409**. Incidente aberto conta no `load` até ser resolvido.
+Corpo do POST: `{ "kind": "incident|decision|note|alert", "severity": "info|warning|critical" (padrão info), "body": "1 a 4000 caracteres", "project": "slug opcional" }`; campo extra, valor fora da lista ou corpo maior: 422; projeto inexistente: 404; Exige `editar` em `servidor`. O corpo passa pelo `redact`. `resolve` marca `resolved_at`: id inexistente 404, já resolvido **409**. Incidente aberto conta no `load` até ser resolvido.
 
 ## Erros
 

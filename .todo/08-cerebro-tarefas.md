@@ -22,7 +22,7 @@
 - [x] Concessão com escopo (`projetos` ou `servidor`) e ações (`criar`, `concluir`, `editar`).
 - [x] `project_access` preenchido pelas pastas de `/data/git/z-one` (`server/seed_access.py`).
 - [x] Cadastro de agentes (token gerado uma vez, só o hash no banco) e concessões (`/api/agents`, `/api/grants`).
-- [ ] Autenticação por token de agente e aplicação das concessões nas rotas de escrita (pendente: regras de acesso do Hil).
+- [x] Autenticação por token de agente (`Bearer zc_`), login humano plugável (`local`/`stub`/`oidc`) e aplicação das concessões nas rotas de escrita (`server/auth/`, tabela em `.docs/seguranca.md`). Falta o deploy (nginx, usuário `hil`) e trocar o padrão `default_grants`.
 - [ ] Tela de tarefas por projeto e de concessões de agentes.
 - [ ] Padrão de tarefa fixado (ver `.docs/cerebro.md`).
 - [x] Importador dos `.todo/` com normalização. Dry-run e gravação (9 tarefas importadas em 01/12/2026).
@@ -38,7 +38,7 @@
 
 ## Verificação
 
-- [ ] agente sem concessão recebe recusa de escrita
-- [ ] agente com concessão por projeto não escreve em outro projeto
+- [x] agente sem concessão recebe recusa de escrita (`tests/red/test_auth_attack.py`; sem `criar` só propõe)
+- [x] agente com concessão por projeto não escreve em outro projeto (`test_grant_for_project_a_cannot_write_project_b`)
 - [ ] dry-run da importação mostra contagem por projeto e por status antes de gravar
 - [ ] nenhum `.todo/` é apagado sem confirmação registrada
