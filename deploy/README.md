@@ -20,6 +20,16 @@ Permissões e arquivos:
 - `/etc/polkit-1/rules.d/50-z-cockpit.rules` (cópia de `deploy/polkit/`): `zcockpit` só pode dar `restart` em `z-cockpit.service`. Mantenha igual à allowlist.
 - Verificado: 11 coletores `ok`; job de backup, de restart (confirmação dupla + polkit) e de agente (codex, cota antes/depois) concluídos.
 
+### Autenticação (03/12/2026)
+
+- `COCKPIT_AUTH_MODE=local` e `COCKPIT_AUTH_READS=open` em `/etc/z-cockpit/cockpit.env`. Escrita sem sessão ou token dá 401.
+- Senha do Hil (o próprio Hil digita; nunca passa por agente):
+  `cd /opt/z-cockpit/app && sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/cockpit.db /opt/z-cockpit/venv/bin/python -m server.auth.cli set-password hil`
+- Login em `/cockpit/login/` (`web/login/`), cookie `zc_session` (`Secure`, `HttpOnly`, `SameSite=Strict`).
+- nginx `/cockpit/api/`: repassa `Cookie` e `Authorization`; define `X-Real-IP $remote_addr`, `X-Forwarded-Host $host` e `X-Forwarded-Proto https`.
+- Agentes `claude`, `codex`, `gemini`, `opencode` e `malice`, todos com concessão total (padrão provisório). Token em
+  `/etc/z-cockpit/agent-tokens/<agente>.token` (`600 melchior`), usado como `Authorization: Bearer $(cat ...)`.
+
 ---
 
 # Instalação dos coletores (exige o "sim" do Hil)
