@@ -254,7 +254,7 @@ export function trafficMini(ifaces, block, now = Date.now()) {
       model.empty ? s("text", { x: G.w / 2, y: y0 - 4, "text-anchor": "middle", class: "tr-empty" }, "sem dado") : null);
     const stat = (cls, arrow, key) => h("span", { class: `tr-mini__num ${cls}` }, h("span", { class: "tr-mini__arrow", "aria-hidden": "true" }, arrow), h("strong", null, val(key)));
     return h("div", { class: "tr-mini", "data-iface": iface.name },
-      h("div", { class: "tr-mini__head" }, h("span", { class: "tr-mini__name" }, iface.label || iface.name),
+      h("div", { class: "tr-mini__head" }, h("span", { class: "tr-mini__name" }, iface.name),
         h("span", { class: "tr-mini__meta app-sub" }, `escala ±${rateText(max)}${model.peaks.rx !== null ? ` · pico ↓ ${rateText(model.peaks.rx)} ↑ ${rateText(model.peaks.tx)}` : ""}`)),
       h("div", { class: "tr-mini__body" }, h("div", { class: "tr-mini__nums" }, stat("tr-mini--rx", "↓", "rx_bps"), stat("tr-mini--tx", "↑", "tx_bps")), svg));
   }));

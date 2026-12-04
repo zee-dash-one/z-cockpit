@@ -226,7 +226,9 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .tr-mini__body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-4); align-items: center; }
 .tr-mini__nums { display: flex; flex-direction: column; gap: var(--z-space-1); }
 .tr-mini__num { display: flex; align-items: baseline; gap: var(--z-space-2); white-space: nowrap; }
-.tr-mini__num strong { font-family: var(--z-font-geo); font-size: var(--z-fs-h3); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--z-text); }
+.tr-mini__num strong { font-family: var(--z-font-geo); font-size: var(--z-fs-h2); font-variant-numeric: tabular-nums; font-weight: 500; color: var(--z-text); }
 .tr-mini--rx .tr-mini__arrow { color: var(--z-chart-2); } .tr-mini--tx .tr-mini__arrow { color: var(--z-chart-5); }
-.tr-mini__svg { width: 100%; height: 84px; display: block; }
+.tr-mini__svg { width: 100%; height: 110px; display: block; }
 .tr-mini__svg .tr-line { stroke-width: 1.4; }
+.tr-nodata { color: var(--z-text-3); }
+@media (max-width: 699px) { .app-stat--traffic { grid-column: 1 / -1; } }

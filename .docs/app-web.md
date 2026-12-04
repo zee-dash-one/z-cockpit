@@ -97,7 +97,7 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 
 ## Padrões de gráficos (normativo)
 
-Ver [padroes-graficos.md](padroes-graficos.md). **Todo gráfico de série temporal do cockpit segue o padrão espelhado** (entrada/positivo acima do zero, saída/negativo abaixo; linha fina + área translúcida; cores dos tokens do zui; eixo Y legível com teto 1/2/5×10^n; marcador do valor atual e do pico; hover com linha vertical e valores exatos; lacuna = quebra, nunca zero; texto acessível com `aria-label` e resumo; respeita `prefers-reduced-motion`) **até o Hil pedir outro padrão**. Novos padrões entram na tabela daquele arquivo conforme ele os definir. Implementações: aba Rede (SVG), cartão de Tráfego do dashboard (`trafficMini`, SVG) e Turbo Watcher (canvas).
+Ver [padroes-graficos.md](padroes-graficos.md). **Todo gráfico de série temporal do cockpit segue o padrão espelhado** (entrada/positivo acima do zero, saída/negativo abaixo; linha fina + área translúcida; cores dos tokens do zui; eixo Y legível com teto 1/2/5×10^n; marcador do valor atual e do pico; hover com linha vertical e valores exatos; lacuna = quebra, nunca zero; texto acessível com `aria-label` e resumo; respeita `prefers-reduced-motion`) **até o Hil pedir outro padrão**. Novos padrões entram na tabela daquele arquivo conforme ele os definir. Implementações: aba Rede (SVG), cartões "Tráfego Físico" e "Tráfego Tailscale" do dashboard (largura dupla, `trafficMini`, SVG) e Turbo Watcher (canvas).
 
 ## Turbo Watcher
 

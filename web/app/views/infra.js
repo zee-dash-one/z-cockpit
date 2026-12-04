@@ -91,19 +91,23 @@ function dashboard(r) {
     strip,
     probeDetails(r.network),
     r.infra && !r.infra.ok ? blockError("Números do servidor indisponíveis", r.infra.error) : null,
-    h("div", { class: "app-stats" }, [trafficStat(r.traffic), ...cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
+    h("div", { class: "app-stats" }, [...trafficStats(r.traffic), ...cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
       h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0")))]),
   ];
 }
 
-/** "Tráfego" card: one mirrored mini chart per interface (↓ above the zero line, ↑ below) with big numbers; links to the Rede tab. */
-function trafficStat(block) {
-  const c = trafficCard(block);
-  const list = !c.missing || (block && block.ok) ? (block.data.interfaces || []) : [];
-  return h("a", { class: "app-stat app-stat--traffic", href: c.href, "data-tone": c.tone, "data-card": "traffic", "aria-label": `Tráfego: ${c.value}${c.sub ? `, ${c.sub}` : ""}. Abrir a aba Rede.` },
-    h("span", { class: "app-stat__label" }, c.label),
-    list.length ? trafficMini(list, block.data) : h("strong", { class: "app-stat__value" }, c.value),
-    list.length ? null : h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0"));
+/** Two double-width cards, "Tráfego Físico" and "Tráfego Tailscale": mirrored chart (↓ above the zero line, ↑ below) with big numbers and the
+ * window peak; each links to the Rede tab. A missing interface or response says "sem dado" in grey, never zero. */
+const TRAFFIC_CARDS = [{ kind: "physical", id: "traffic-physical", title: "Tráfego Físico" }, { kind: "tailscale", id: "traffic-tailscale", title: "Tráfego Tailscale" }];
+function trafficStats(block) {
+  const list = block && block.ok && block.data ? block.data.interfaces || [] : [];
+  return TRAFFIC_CARDS.map((def) => {
+    const iface = list.find((i) => i.kind === def.kind);
+    const body = iface ? trafficMini([iface], block.data) : h("strong", { class: "app-stat__value tr-nodata" }, "sem dado");
+    const note = iface ? null : h("span", { class: "app-stat__sub app-break" }, !block || !block.ok ? (block && block.error && block.error.status === 404 ? "Tráfego ainda não disponível no servidor" : "indisponível") : "interface não encontrada");
+    return h("a", { class: "app-stat app-stat--traffic", href: "#/infra/rede", "data-tone": "neutral", "data-card": def.id, "aria-label": `${def.title}. Abrir a aba Rede.` },
+      h("span", { class: "app-stat__label" }, def.title), body, note);
+  });
 }
 
 const trafficCache = new Map(); // real response window -> last block: lets a scale change redraw at once with what is in memory
