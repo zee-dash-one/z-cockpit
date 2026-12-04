@@ -1,11 +1,12 @@
 // Turbo Watcher: pure helpers (no DOM, no timers, no fetch), covered by web/app/test/turbo.test.js.
-// The server sends real 1 s points; nothing here invents data: lines only join consecutive real points, a gap (missing second or a
+// The server sends real 200 ms points; nothing here invents data: lines only join consecutive real points, a gap (missing second or a
 // null value) breaks the line, and "no data" is never drawn as zero.
 import { sizeText } from "./format.js";
 
-export const INTERVAL_MS = 1000;
-export const GAP_MS = 2500;          // two real points further apart than this are not joined
-export const CAP = 300;              // the server ring holds 5 min at 1 s
+export const INTERVAL_MS = 200;      // real points are 200 ms apart
+export const GAP_MS = 600;           // 3 intervals: further apart than this, no line and no interpolation across
+export const DELAY_MS = 800;         // fixed display delay: real points always exist on both sides of the drawn right edge
+export const CAP = 1500;             // the server ring holds 5 min at 200 ms
 export const SCALES = [
   { id: "30s", label: "30 s", ms: 30000, ticks: [[0, "-30 s"], [1 / 3, "-20 s"], [2 / 3, "-10 s"], [1, "agora"]] },
   { id: "2m", label: "2 min", ms: 120000, ticks: [[0, "-2 min"], [0.25, "-90 s"], [0.5, "-1 min"], [0.75, "-30 s"], [1, "agora"]] },
@@ -84,8 +85,35 @@ export function markerStride(pxPerPoint, minGap = 6) {
   return Math.max(1, Math.ceil(minGap / pxPerPoint));
 }
 
+/** Linear value at instant t between the two real neighbours; null when t is outside the data or the neighbours are a gap apart (>3 intervals)
+ * or one of them has no value: nothing is interpolated across a gap. `get(point)` picks the number (or null). */
+export function interpolateAt(pts, t, get) {
+  const i = lowerBound(pts, t);
+  if (pts[i] && pts[i].ts === t) return get(pts[i]);
+  const a = pts[i - 1], b = pts[i];
+  if (!a || !b || b.ts - a.ts > GAP_MS) return null;
+  const va = get(a), vb = get(b);
+  if (va === null || vb === null) return null;
+  return va + ((vb - va) * (t - a.ts)) / (b.ts - a.ts);
+}
+
+/** The compact server body ({ cols: { ts[], rx{name[]}, tx{name[]}, cpu[], mem[] } }) -> point objects for applyPoints. Ragged or hostile columns are cut to the ts length. */
+export function parseCols(data) {
+  const c = data && typeof data === "object" ? data.cols : null;
+  if (!c || !Array.isArray(c.ts)) return [];
+  const names = new Set([...Object.keys(c.rx && typeof c.rx === "object" ? c.rx : {}), ...Object.keys(c.tx && typeof c.tx === "object" ? c.tx : {})]);
+  const at = (arr, i) => (Array.isArray(arr) ? (arr[i] === undefined ? null : arr[i]) : null);
+  const out = [];
+  for (let i = 0; i < c.ts.length; i++) {
+    const ifaces = Object.create(null);
+    for (const n of names) ifaces[n] = { rx_bps: at(c.rx && c.rx[n], i), tx_bps: at(c.tx && c.tx[n], i) };
+    out.push({ ts: c.ts[i], ifaces, cpu_percent: at(c.cpu, i), mem_used_percent: at(c.mem, i) });
+  }
+  return out;
+}
+
 /** Nearest real point to instant t, within `maxMs`; -1 when there is none (a gap is not filled in). */
-export function nearest(pts, t, maxMs = INTERVAL_MS * 0.75) {
+export function nearest(pts, t, maxMs = INTERVAL_MS * 0.6) {
   if (!pts.length) return -1;
   const i = lowerBound(pts, t);
   let best = -1, bd = Infinity;
@@ -112,11 +140,12 @@ export function createEdge(smooth = 0.2) {
       const target = ts - perfNow;
       this.offset = this.offset === null || Math.abs(target - this.offset) > 5000 ? target : this.offset + (target - this.offset) * smooth;
     },
-    /** Window edge at local time `perfNow`; never past the newest point + 2 gaps of silence (stale data does not scroll forever). */
-    edge(perfNow, reduced = false) {
+    /** Drawn right edge at local time `perfNow`: the estimated newest instant minus the fixed display delay, so the line is plain linear
+     * interpolation between real points on both sides. Stale data stops scrolling (newest + 2 gaps). Reduced motion: the newest real point. */
+    edge(perfNow, reduced = false, delay = DELAY_MS) {
       if (this.offset === null) return null;
       if (reduced) return this.lastTs;
-      return Math.min(perfNow + this.offset, this.lastTs + GAP_MS * 2);
+      return Math.min(perfNow + this.offset, this.lastTs + GAP_MS * 2) - delay;
     },
   };
 }
@@ -191,14 +220,14 @@ export function clockText(ts) {
 export function badgeState({ paused, unsupported, status, lastTs, now, failures }) {
   if (unsupported) return { id: "unsupported", text: "Turbo ainda não disponível no servidor" };
   if (paused) return { id: "paused", text: "pausado" };
-  const fresh = lastTs > 0 && now - lastTs <= 4000;
-  if (fresh && !failures) return { id: "live", text: "ao vivo · 1 s" };
+  const fresh = lastTs > 0 && now - lastTs <= 2000;
+  if (fresh && !failures) return { id: "live", text: "ao vivo · 0,2 s · atraso 0,8 s" };
   if (!lastTs && !failures && status !== "off") return { id: "warming", text: "aquecendo…" };
   return { id: "nodata", text: "sem dado" };
 }
 
-/** Delay before the next request: 1 s after the previous started (never overlapping), doubling up to 10 s after errors. */
+/** Delay before the next request: 200 ms after the previous started (never overlapping, at least 10 ms of rest), doubling from 1 s up to 10 s after errors. */
 export function nextDelay(failures, elapsedMs) {
   if (failures > 0) return Math.min(10000, 1000 * 2 ** (failures - 1));
-  return Math.max(50, INTERVAL_MS - elapsedMs);
+  return Math.max(10, INTERVAL_MS - elapsedMs);
 }

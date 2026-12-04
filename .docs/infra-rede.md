@@ -59,9 +59,15 @@ Só contadores agregados de bytes de `/sys/class/net/<if>/statistics/{rx,tx}_byt
 - **Faixa do usuário (opcional).** `traffic.out_warn_mbps` / `out_danger_mbps` em megabits por segundo; ausentes por padrão (sem faixa, neutro). Vale só para a saída da interface física, aparece na aba Rede e não alimenta alerta do Hoje.
 - Depende de reiniciar a API: a rota e o amostrador (sem reinício a rota dá 404 e o front mostra "Tráfego ainda não disponível no servidor"). A tabela nasce na migração da subida, e o coletor `trafego` entra no próximo ciclo do timer após o deploy do código.
 
-## Turbo (amostrador de 1 s sob demanda)
+## Turbo (amostrador de 200 ms sob demanda)
 
-`server/turbo.py`: thread própria, **dormindo num `Event` sem concessão** (custo zero). `GET /api/infra/turbo` renova uma concessão de 15 s; enquanto ela vale, a thread lê `/sys/class/net/<if>/statistics`, `/proc/stat` e `/proc/meminfo` a cada 1 s e guarda 300 pontos em memória. Reusa as validações de `traffic.py` (regex de nome, `rate`, `cpu_rate`, descarte de reset de contador, dt anormal, delta zero de CPU). Ao acordar, a linha de base é refeita (nenhuma taxa entre a leitura antiga e a nova). Só atualizar a API com reinício para a rota e o amostrador existirem. Contrato em [api.md](api.md).
+`server/turbo.py`: thread própria, **dormindo num `Event` sem concessão** (custo zero). `GET /api/infra/turbo` renova uma concessão de 15 s; enquanto ela vale, a thread lê `/sys/class/net/<if>/statistics`, `/proc/stat` e `/proc/meminfo` a cada 200 ms e guarda 1500 pontos (5 min) em memória. Reusa as validações de `traffic.py` (regex de nome, `rate`, `cpu_rate`, descarte de reset de contador, dt anormal, delta zero de CPU). Ao acordar, a linha de base é refeita.
+
+- **Tráfego**: taxa entre duas leituras vizinhas de 200 ms (quantizada pelos pacotes, mas real). **CPU**: janela deslizante de 1 s (leitura atual contra a de ~1 s atrás; janela < 0,75 s, delta zero e contador que diminuiu viram lacuna), publicada a cada 200 ms: evita o ruído de janelas de 200 ms. **Memória**: lida a cada tick.
+- **Abuso**: o amostrador é um só (concessão compartilhada, nenhum cliente força mais de um). Balde de fichas por IP (`X-Real-IP` ou o endereço do socket): 20/s, rajada de 40, máximo de 256 chaves; `429` acima disso. `since` hostil dá 422 ou resposta vazia.
+- **Transporte**: polling a 5 chamadas/s, corpo incremental em colunas (~440 B). Medido com a API temporária (127.0.0.1:9191, conexão persistente, 30 s): latência p50 5,7 ms, p95 7,1 ms, máx 7,6 ms; CPU do processo da API 3,4 % de um núcleo (amostrador de 200 ms + 5 chamadas/s). Via nginx (HTTPS) uma rota equivalente custa ~1,6 ms a mais (p50 7,2 ms contra 5,6 ms direto). Sem concessão (lease vencido) o processo ficou em ~0,2 % de um núcleo (só o amostrador normal de 5 s). No navegador (Chromium headless, 4 canvases, 2x), custo de quadro em JavaScript: escala de 30 s média 0,66 ms, p95 1,0 ms, máx 2,8 ms; escala de 5 min com o anel cheio (1500 pontos) média 1,82 ms, p95 2,6 ms, máx 9,2 ms (orçamento de 16 ms). Nunca mais de 1 pedido em voo. Sobrecarga irrelevante: **fica o polling**, sem SSE nem long-poll.
+
+Só atualizar a API com reinício para a rota e o amostrador existirem. Contrato em [api.md](api.md).
 
 ## Certificados
 

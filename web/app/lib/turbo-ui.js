@@ -6,12 +6,13 @@ import { h } from "./dom.js";
 import {
   SCALES, DEFAULT_SCALE, scaleOf, createStore, applyPoints, createEdge, windowFor, visibleRange, timeToX, xToTime, joins, markerStride,
   nearest, stepIndex, niceCeil, holdCeil, peakOf, rateParts, rateLabel, pctParts, pctLabel, ifaceSummary, metricSummary, clockText, badgeState,
-  nextDelay, INTERVAL_MS,
+  nextDelay, INTERVAL_MS, interpolateAt, parseCols,
 } from "./turbo.js";
 
 const API = "/cockpit/api/infra/turbo";
 const ARIA_EVERY_MS = 5000;
-const STALE_MS = 4000;
+const STALE_MS = 2000;
+const NUMBERS_EVERY_MS = 500;
 const PAD = { l: 84, r: 14, t: 10, b: 22 };
 
 let openSession = null;
@@ -287,13 +288,14 @@ function openTurbo(opener, opts = {}) {
 
   function updateNumbers() {
     if (sess.paused) return;
-    const last = fresh() ? lastPoint() : null;
-    const win = windowFor(currentEdge() ?? Date.now(), sess.scale.ms);
+    const edge = currentEdge() ?? Date.now(), ok = fresh();
+    const win = windowFor(edge, sess.scale.ms);
     for (const c of sess.charts) {
       const cd = cards[c.spec.id];
       if (!cd) continue;
       for (const s of c.spec.series) {
-        const r = cd.refs[s.key], v = last ? s.get(last) : null;
+        // the number is the linear value at the drawn right edge (same instant as the line end); a gap or missing value says "sem dado"
+        const r = cd.refs[s.key], v = ok ? interpolateAt(sess.store.pts, edge, s.get) : null;
         const parts = v === null ? null : c.spec.pct ? pctParts(v) : rateParts(v);
         setText(r.val, parts ? parts.value : "—"); setText(r.unit, parts ? parts.unit : "sem dado");
         r.row.setAttribute("data-empty", parts ? "0" : "1");
@@ -334,7 +336,7 @@ function openTurbo(opener, opts = {}) {
     for (const c of sess.charts) drawChart(c, sess, win);
     const st = sess.stats, dt = performance.now() - t0;
     st.ring[st.n % st.ring.length] = dt; st.n += 1; st.sum += dt; if (dt > st.max) st.max = dt;
-    if (sess.perf - st.at > 1000) { st.at = sess.perf; updateBadge(); updateNumbers(); }
+    if (sess.perf - st.at > NUMBERS_EVERY_MS) { st.at = sess.perf; updateBadge(); updateNumbers(); }
     if (!sess.paused && !sess.reduced && sess.edge.offset !== null) schedule();
   }
   function schedule() { if (!raf && !closed && document.visibilityState !== "hidden") raf = requestAnimationFrame(frame); }
@@ -393,7 +395,7 @@ function openTurbo(opener, opts = {}) {
     const list = Array.isArray(data.interfaces) ? data.interfaces.filter((i) => i && typeof i.name === "string") : [];
     const names = list.map((i) => i.name);
     sess.infos = Object.fromEntries(list.map((i) => [i.name, { label: typeof i.label === "string" ? i.label : i.name }]));
-    const added = applyPoints(sess.store, data.points);
+    const added = applyPoints(sess.store, parseCols(data));
     sess.perf = perfNow();
     if (added > 0) { sess.lastNewPerf = sess.perf; sess.edge.observe(sess.store.lastTs, sess.perf); }
     if (names.join("|") !== sess.names.join("|") || !sess.charts.length) { sess.names = names; build(); sess.pal = readPalette(dlg); updateAria(true); }

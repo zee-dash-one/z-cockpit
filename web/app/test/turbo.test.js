@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createStore, applyPoints, normPoint, timeToX, xToTime, windowFor, visibleRange, joins, markerStride, nearest, stepIndex, createEdge, nice125, niceCeil, holdCeil, MIN_CEIL, rateParts, rateLabel, pctLabel, ifaceSummary, badgeState, nextDelay, peakOf, clockText, GAP_MS, scaleOf } from "../lib/turbo.js";
+import { createStore, applyPoints, normPoint, timeToX, xToTime, windowFor, visibleRange, joins, markerStride, nearest, stepIndex, createEdge, nice125, niceCeil, holdCeil, MIN_CEIL, rateParts, rateLabel, pctLabel, ifaceSummary, badgeState, nextDelay, peakOf, clockText, GAP_MS, DELAY_MS, INTERVAL_MS, scaleOf, interpolateAt, parseCols } from "../lib/turbo.js";
 
 const P = (ts, rx = 10, tx = 5, cpu = 1, mem = 2) => ({ ts, ifaces: { enp2s0: { rx_bps: rx, tx_bps: tx } }, cpu_percent: cpu, mem_used_percent: mem });
 
@@ -42,35 +42,71 @@ test("normPoint: bad numbers become null (gap), never zero; hostile names are pl
   assert.equal(normPoint({ ts: NaN }), null);
 });
 
-test("lines join only real neighbours: gap in time or null value breaks the line", () => {
-  assert.equal(joins(1000, 2000, 1, 2), true);
+test("lines join only real neighbours: gap > 3 intervals or null value breaks the line", () => {
+  assert.equal(GAP_MS, 3 * INTERVAL_MS);
+  assert.equal(joins(1000, 1200, 1, 2), true);
   assert.equal(joins(1000, 1000 + GAP_MS, 1, 2), true);
   assert.equal(joins(1000, 1000 + GAP_MS + 1, 1, 2), false);
-  assert.equal(joins(1000, 2000, null, 2), false);
-  assert.equal(joins(1000, 2000, 0, 2), true); // a real zero is a value
+  assert.equal(joins(1000, 1200, null, 2), false);
+  assert.equal(joins(1000, 1200, 0, 2), true); // a real zero is a value
 });
 
 test("markers: stride so they do not touch; nearest only within a real point", () => {
-  assert.equal(markerStride(30), 1); assert.equal(markerStride(3), 2); assert.equal(markerStride(1), 6); assert.equal(markerStride(0), 1);
-  const pts = [1000, 2000, 3000, 6000].map((t) => normPoint(P(t)));
-  assert.equal(nearest(pts, 2100), 1);
-  assert.equal(nearest(pts, 2600), 2);
-  assert.equal(nearest(pts, 4500), -1);                 // inside a gap: no value invented
+  assert.equal(markerStride(30), 1); assert.equal(markerStride(3), 2); assert.equal(markerStride(0.6), 10); assert.equal(markerStride(0), 1);
+  const pts = [1000, 1200, 1400, 3000].map((t) => normPoint(P(t)));
+  assert.equal(nearest(pts, 1210), 1);
+  assert.equal(nearest(pts, 1290), 1);
+  assert.equal(nearest(pts, 1310), 2);
+  assert.equal(nearest(pts, 2200), -1);                 // inside a gap: no value invented
   assert.equal(nearest([], 1), -1);
   assert.equal(stepIndex(pts, -1, -1), 3); assert.equal(stepIndex(pts, 0, -1), 0); assert.equal(stepIndex(pts, 3, 1), 3); assert.equal(stepIndex(pts, 1, 1), 2);
 });
 
-test("edge advances continuously and a new point only nudges it", () => {
+test("edge: continuous, fixed 0,8 s display delay, a new point only nudges it", () => {
   const e = createEdge();
   assert.equal(e.edge(0), null);
   e.observe(10_000, 100);
-  assert.equal(e.edge(100), 10_000);
-  assert.equal(e.edge(600), 10_500);
-  e.observe(11_000, 1_150);                // arrived 50 ms late: the edge gives back 10 ms, not 50
-  assert.ok(Math.abs(e.edge(1_150) - 11_040) < 1);
-  assert.equal(e.edge(99_999), 11_000 + GAP_MS * 2);   // stale: stops scrolling
-  assert.equal(e.edge(5, true), 11_000);               // reduced motion: edge sits on the newest point
-  e.observe(11_000, 9999); assert.equal(e.lastTs, 11_000);
+  assert.equal(DELAY_MS, 800);
+  assert.equal(e.edge(100), 10_000 - DELAY_MS);
+  assert.equal(e.edge(300), 10_200 - DELAY_MS);
+  e.observe(10_200, 330);                  // arrived 30 ms late: edge gives back 6 ms, not 30
+  assert.ok(Math.abs(e.edge(330) - (10_224 - DELAY_MS)) < 0.5);
+  assert.equal(e.edge(99_999), 10_200 + GAP_MS * 2 - DELAY_MS);   // stale: stops scrolling
+  assert.equal(e.edge(5, true), 10_200);                          // reduced motion: newest real point, no delay
+  e.observe(10_200, 9999); assert.equal(e.lastTs, 10_200);
+});
+
+test("with the delay there are always real points on both sides of the drawn edge", () => {
+  // points every 200 ms, each arriving 150 ms after its instant, polled every 200 ms (worst case age < 350 + 200)
+  const e = createEdge(); const store = createStore();
+  for (let k = 0; k < 40; k++) {
+    const ts = 100_000 + k * 200, arrival = ts + 150 + (k % 3) * 40;
+    applyPoints(store, [P(ts)]); e.observe(ts, arrival);
+    for (const dt of [0, 100, 190]) {
+      const edge = e.edge(arrival + dt);
+      if (k > 3) assert.ok(store.pts.some((p) => p.ts >= edge), `k=${k} dt=${dt}`);
+    }
+  }
+});
+
+test("interpolateAt: linear between real neighbours, never across a gap or a null", () => {
+  const pts = [P(1000, 0), P(1200, 100), P(1400, 100), P(2400, 50), P(2600, null)].map(normPoint);
+  const rx = (p) => (p.ifaces.enp2s0 ? p.ifaces.enp2s0.rx : null);
+  assert.equal(interpolateAt(pts, 1100, rx), 50);
+  assert.equal(interpolateAt(pts, 1200, rx), 100);
+  assert.equal(interpolateAt(pts, 1900, rx), null);     // 1 s gap: not joined
+  assert.equal(interpolateAt(pts, 2500, rx), null);     // neighbour without value
+  assert.equal(interpolateAt(pts, 500, rx), null); assert.equal(interpolateAt(pts, 5000, rx), null);
+  assert.equal(interpolateAt([], 1, rx), null);
+});
+
+test("parseCols: compact columns -> points; ragged or hostile bodies are cut, never throw", () => {
+  const pts = parseCols({ cols: { ts: [1000, 1200], rx: { a: [1, null] }, tx: { a: [2, 3] }, cpu: [10, null], mem: [5] } });
+  assert.equal(pts.length, 2);
+  const n = normPoint(pts[0]); assert.deepEqual(n.ifaces.a, { rx: 1, tx: 2 }); assert.equal(n.cpu, 10);
+  assert.equal(normPoint(pts[1]).ifaces.a.tx, 3); assert.equal(normPoint(pts[1]).mem, null);
+  assert.deepEqual(parseCols(null), []); assert.deepEqual(parseCols({ cols: { ts: "x" } }), []); assert.deepEqual(parseCols({ cols: { ts: [5], rx: 3, tx: [], cpu: 9 } }).length, 1);
+  assert.equal(parseCols({ cols: { ts: [5], rx: { ["__proto__"]: [1] } } })[0].ifaces["__proto__"].rx_bps, 1);
 });
 
 test("nice ceiling 1/2/5 x 10^n in the label unit", () => {
@@ -115,11 +151,11 @@ test("peak over the window ignores gaps", () => {
 test("badge and pacing", () => {
   assert.equal(badgeState({ paused: false, unsupported: true }).id, "unsupported");
   assert.equal(badgeState({ paused: true, lastTs: 1, now: 2 }).text, "pausado");
-  assert.equal(badgeState({ paused: false, lastTs: 9000, now: 10000, failures: 0 }).text, "ao vivo · 1 s");
+  assert.equal(badgeState({ paused: false, lastTs: 9000, now: 10000, failures: 0 }).text, "ao vivo · 0,2 s · atraso 0,8 s");
   assert.equal(badgeState({ paused: false, lastTs: 0, now: 10000, failures: 0, status: "warming" }).text, "aquecendo…");
   assert.equal(badgeState({ paused: false, lastTs: 1000, now: 10000, failures: 0 }).id, "nodata");
   assert.equal(badgeState({ paused: false, lastTs: 9900, now: 10000, failures: 2 }).id, "nodata");
-  assert.equal(nextDelay(0, 200), 800); assert.equal(nextDelay(0, 5000), 50);
+  assert.equal(nextDelay(0, 50), 150); assert.equal(nextDelay(0, 5000), 10);
   assert.equal(nextDelay(1, 0), 1000); assert.equal(nextDelay(3, 0), 4000); assert.equal(nextDelay(9, 0), 10000);
   assert.equal(scaleOf("zzz").id, "30s"); assert.equal(scaleOf("5m").ms, 300000);
 });

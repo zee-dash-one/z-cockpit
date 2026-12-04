@@ -416,21 +416,25 @@ Leitura pública como as demais GET de infra; sem escrita. `window` fora da list
 
 `GET/PUT /api/settings/traffic_interfaces`: lista de interfaces (`{"interfaces": [...]}`; até 8 nomes `[a-z0-9_.-]{1,15}`, fora `lo`, `docker0`, `br-*`, `veth*`; 422 se inválida). Sem valor salvo vale o padrão (interface física com `/sys/class/net/<if>/device` e `tailscale0`); nomes que não existem no host são ignorados. PUT: só o dono humano. Chave `traffic_interfaces` em `ui_settings`. O coletor `trafego` aceita `POST /api/sync` com `collector: "trafego"`.
 
-### `GET /api/infra/turbo` (Turbo Watcher, 1 s sob demanda)
+### `GET /api/infra/turbo` (Turbo Watcher, 200 ms sob demanda)
 
-Leitura pública como as demais `GET /api/infra/*`; sem escrita, sem banco. `?since=<ts em ms>` (opcional, exclusivo; `nan`, `inf` e negativo dão 422) devolve só os pontos novos. Cada chamada liga ou renova a **concessão de 15 s** do amostrador rápido; sem chamadas ele dorme (nenhuma leitura de /sys ou /proc). Várias abas compartilham o mesmo amostrador e o mesmo anel (300 pontos = 5 min, separado do anel de 5 s).
+Leitura pública como as demais `GET /api/infra/*`; sem escrita, sem banco. `?since=<ts em ms>` (opcional, exclusivo; `nan`, `inf`, negativo e texto dão 422) devolve só os pontos novos (no máximo 1500). Cada chamada liga ou renova a **concessão de 15 s** do amostrador rápido; sem chamadas ele dorme (nenhuma leitura de /sys ou /proc). Várias abas compartilham o mesmo amostrador e o mesmo anel (1500 pontos = 5 min, separado do anel de 5 s). Limite por IP (balde de fichas, 20 chamadas/s, rajada de 40): acima disso, `429` com `Retry-After: 1`.
+
+Resposta compacta em colunas (alinhadas ao `ts`):
 
 ```json
-{"status": "ok|warming|off", "interval_s": 1.0, "lease_s": 15.0, "now": 1796422916170,
+{"status": "ok|warming|off", "interval_s": 0.2, "lease_s": 15.0, "now": 1796422916170,
  "interfaces": [{"name": "enp2s0", "kind": "physical", "label": "Física (enp2s0)"}],
  "state": {"ifaces": {"enp2s0": "ok|unavailable"}, "cpu": "ok|unavailable", "mem": "ok|unavailable"},
- "points": [{"ts": 1796422917173, "ifaces": {"enp2s0": {"rx_bps": 7244.9, "tx_bps": 14351.2}},
-             "cpu_percent": 9.3, "mem_used_percent": 47.8}]}
+ "cols": {"ts": [1796422917173, 1796422917373], "rx": {"enp2s0": [7244.9, 9769.3]}, "tx": {"enp2s0": [14351.2, 5604.2]},
+          "cpu": [9.3, null], "mem": [47.8, 47.8]}}
 ```
 
-- `ts` em milissegundos (época); `rx_bps`/`tx_bps` em bytes por segundo; `cpu_percent` é a média do último 1 s.
-- Valor `null` (interface, CPU ou memória) = lacuna real (leitura falhou, contador reiniciou, delta zero de CPU): nunca zero inventado.
+- `ts` em milissegundos (época); `rx`/`tx` em bytes por segundo, taxa entre duas leituras vizinhas de 200 ms.
+- `cpu` é a média de uma **janela deslizante de 1 s** (diferença de `/proc/stat` entre a leitura atual e a de ~1 s atrás), publicada a cada 200 ms. A média de uma janela de 200 ms é ruidosa (o defeito 92 % vs 14 % do btop no zlab-dashboard). Janela ainda não cheia (< 0,75 s), delta zero ou contador que diminuiu = `null`. `mem` é lida a cada 200 ms.
+- `null` = lacuna real (leitura falhou, contador reiniciou): nunca zero inventado. Dois pontos a mais de 3 intervalos (600 ms) de distância nunca são ligados nem interpolados.
 - `warming`: ainda sem ponto fresco (primeira chamada); `off`: amostrador desligado. API sem reiniciar: 404.
+- Custo medido (30 s, 5 chamadas/s, conexão persistente, corpo incremental de ~440 B): ver [infra-rede.md](infra-rede.md).
 
 ### `GET /api/infra/live` (CPU e memória ao vivo)
 
