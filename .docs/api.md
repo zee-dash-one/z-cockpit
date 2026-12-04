@@ -382,7 +382,7 @@ Ver [infra-rede.md](infra-rede.md) (desenho, estados e limites). Nenhum handler 
    "consecutive_failures": 0, "check_pending": false}]}
 ```
 
-`state` é a qualidade da observação: `ok` (medição fresca), `unknown` (nunca medido), `stale` (mais velha que `stale_after_s`, coletor parado ou relógio voltou) e `failed` (coletor falhou ou retrato inválido). `level` é a saúde (`green|yellow|red|unknown`) e **só é verde com `state=ok`**. Alvo desligado vem com `enabled=false`, `reason="desligado"` e fica fora do nível geral. `observed_at` e `age_s` são os do componente **mais velho**. Rede desligada na régua: `state="na"`. Do Tailscale só saem `backend_state`, `self_online`, `hostname` do próprio nó e as contagens de peers: nunca IP, chave nem nome de peer.
+`state` é a qualidade da observação: `ok` (medição fresca), `unknown` (nunca medido), `stale` (mais velha que `stale_after_s`, coletor parado ou relógio voltou) e `failed` (coletor falhou ou retrato inválido). `level` é a saúde (`green|yellow|red|unknown`) e **só é verde com `state=ok`**. **Sem nenhuma sonda ligada o nível geral nunca é verde** (só Tailscale: `state=ok`, `level=unknown`, motivo "nenhuma sonda cadastrada; ..."; Tailscale amarelo/vermelho continua aparecendo). Alvo desligado vem com `enabled=false`, `reason="desligado"` e fica fora do nível geral. `observed_at` e `age_s` são os do componente **mais velho**. Rede desligada na régua: `state="na"`. Do Tailscale só saem `backend_state`, `self_online`, `hostname` do próprio nó e as contagens de peers: nunca IP, chave nem nome de peer.
 
 ### `POST /api/network/targets` (escrita, só o dono humano, 201)
 
@@ -412,7 +412,7 @@ Sempre cinco itens, nesta ordem. `state`: `ok` (observação fresca), `unknown` 
 
 ### Outras mudanças
 
-`GET /api/infra` ganha o bloco `network` (`state`, `level`, `reason`, `observed_at`, `age_s`, `stale`, `targets`, `targets_enabled`, `failing`, `tailscale`). `GET /api/today` ganha `network_alerts` e uma linha em `warnings` ("Rede em vermelho: ...") por componente em vermelho com dado fresco. `server_health` ganha `network` e vira `degraded` com rede em vermelho. `POST /api/sync` aceita `collector: "rede"`. A rede **não** entra no RAG por projeto (ver infra-rede.md).
+`GET /api/infra` ganha o bloco `network` (`state`, `level`, `reason`, `observed_at`, `age_s`, `stale`, `targets`, `targets_enabled`, `failing`, `tailscale`). `GET /api/today` ganha `network_alerts` e uma linha em `warnings` ("Rede em vermelho: ...") por componente em vermelho com dado fresco. `server_health` (servido em `/api/agent/context`) ganha `network` e `signals["infra.network"]` e vira `degraded` com rede em vermelho. `POST /api/sync` aceita `collector: "rede"`. A rede **não** entra no RAG por projeto (ver infra-rede.md).
 
 ## Infra, conhecimento e incidentes (tarefa 04)
 
@@ -441,6 +441,7 @@ Corpo do POST: `{ "kind": "incident|decision|note|alert", "severity": "info|warn
 | 428 | `deploy`/`restart_service`: falta o `confirm_token` (a resposta traz o token) |
 | 403 | escrita com o serviço em modo somente leitura (`COCKPIT_READONLY=1`) |
 | 404 | projeto não encontrado |
+| 503 | banco ocupado (travado por outra escrita) ao cadastrar, alterar ou remover alvo de rede |
 | 422 | campo desconhecido ou valor fora da lista (inclui `collector` inválido em `/api/sync`) |
 | 202 | `POST /api/sync`: pedido gravado, ainda não executado |
 

@@ -16,10 +16,15 @@
 
 ## Deploy (feito pelo Hil)
 
-- [ ] instalar `deploy/bin/host-snapshot.sh` em `/opt/z-cockpit/...` (onde a unidade `z-cockpit-host-snapshot.service` aponta) e rodar a unidade uma vez; conferir `/opt/data/z-cockpit/host/tailscale.json` (6 chaves, sem IP)
-- [ ] atualizar `/opt/z-cockpit/app` e reiniciar `z-cockpit.service` (a migração roda na subida)
-- [ ] cadastrar os alvos reais (com o Hil) por `POST /api/network/targets` com sessão do dono
-- [ ] cadastrar links https de produção com `python -m server.linkreg add` (decisão do Hil)
+Ordem segura (o timer de coletores roda o código de `/opt/z-cockpit/app` e **não migra**: com o código novo e o banco velho, o ciclo falha em `net_samples` até a migração rodar):
+
+- [ ] `systemctl stop z-cockpit-collect.timer`
+- [ ] copiar o código para `/opt/z-cockpit/app` e reiniciar `z-cockpit.service` (a migração roda na subida)
+- [ ] instalar `deploy/bin/host-snapshot.sh` em `/opt/z-cockpit/bin/host-snapshot.sh` e rodar `systemctl start z-cockpit-host-snapshot.service` uma vez (a unidade tem `ProtectHome=read-only`, `PrivateTmp`: conferir que o `tailscale status` como melchior ainda alcança o socket do tailscaled)
+- [ ] conferir `jq 'keys' /opt/data/z-cockpit/host/tailscale.json` (6 chaves: `backend_state`, `hostname`, `peers_online`, `peers_total`, `self_online`, `v`) e que não há IP nem nome de peer
+- [ ] `systemctl start z-cockpit-collect.timer`
+- [ ] cadastrar os alvos reais (com o Hil) por `POST /api/network/targets` com sessão do dono; até lá a rede aparece `unknown` ("nenhuma sonda cadastrada")
+- [ ] cadastrar links https de produção com `python -m server.linkreg add` (decisão do Hil; liga também o uptime)
 - [ ] ajustar a régua `network` em `/cockpit/config/` se os padrões não servirem
 
 ## Pendências e decisões do Hil

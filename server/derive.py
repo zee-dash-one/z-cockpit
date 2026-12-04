@@ -599,6 +599,9 @@ def network_overview(conn, now: datetime, states: dict, th: Optional[thr.Thresho
     state = aggregate_states(live)
     level = worst(p["level"] for p in live)
     level = cap_level(state, level)
+    no_probes = not any(t["enabled"] for t in targets)
+    if no_probes and level == GREEN:
+        level = UNKNOWN          # só o Tailscale: sem sonda cadastrada a rede nunca é verde (spec do Hil)
     seen = [p["sample"] for p in live if p["sample"]]
     oldest = min(seen, key=lambda x: x["ts"]) if seen else None
     ages = [x["age_s"] for x in seen if x["age_s"] is not None]
@@ -608,6 +611,8 @@ def network_overview(conn, now: datetime, states: dict, th: Optional[thr.Thresho
               and level != GREEN]
     if level == GREEN:
         reason = f"{len(live)} componente(s) respondendo dentro das faixas"
+    elif no_probes and state == "ok" and level == UNKNOWN:
+        reason = f"nenhuma sonda cadastrada; {tailscale['reason']}"
     else:
         reason = "; ".join(pulled[:3])
     if bad:
@@ -621,7 +626,10 @@ def network_overview(conn, now: datetime, states: dict, th: Optional[thr.Thresho
 
 def network_signal(conn, states: dict, now: Optional[datetime] = None, th=None) -> dict:
     """infra.network: sinal de Operação do SERVIDOR (não de projeto; ver .docs/infra-rede.md)."""
-    ov = network_overview(conn, now or _utcnow(), states, _th(conn, th))
+    return network_signal_of(network_overview(conn, now or _utcnow(), states, _th(conn, th)))
+
+
+def network_signal_of(ov: dict) -> dict:
     if not ov["enabled"]:
         return _off()
     return sig(ov["level"], {"state": ov["state"]}, ov["reason"])
@@ -754,6 +762,7 @@ def server_health(conn: sqlite3.Connection, now: Optional[datetime] = None) -> d
         "never_ran": never,
         "quota": ctx["quota"],
         "network": {"state": net["state"], "level": net["level"], "reason": net["reason"]},
+        "signals": {"infra.network": network_signal_of(net)},
         "backup": None if backup is None else {"service": backup["service"], "ts": backup["ts"]},
         "cert": None if cert is None else {"host": cert["host"], "days_left": cert["days_left"]},
         "docker": None if docker is None else {k: docker[k] for k in ("total", "running", "down") if k in docker},

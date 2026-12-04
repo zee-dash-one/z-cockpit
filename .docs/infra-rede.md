@@ -42,11 +42,11 @@ Regra única, no construtor `pulse_item` (`server/api_infra.py`): `level` nunca 
 | `danger_failures` | 3 | falhas seguidas: vermelho |
 | `stale_after_s` | 300 | medição mais velha que isso é `stale` (mínimo 120) |
 
-Aviso precisa ser menor que perigo (422). Nada de "peers online em %": peer offline é normal (celular, notebook), então não há faixa para isso; as contagens aparecem só como informação. Tailscale: `Running` com nó online é verde; `Starting` amarelo; qualquer outro estado ou nó offline, vermelho.
+Aviso precisa ser menor que perigo (422). Nada de "peers online em %": peer offline é normal (celular, notebook), então não há faixa para isso; as contagens aparecem só como informação. **Sem nenhuma sonda ligada, o nível geral da rede nunca é verde** (spec: rede ausente ou sem alvos é `unknown`/`na`): só com Tailscale saudável o item `rede` vem `state=ok`, `level=unknown`, motivo "nenhuma sonda cadastrada; ..." (é o que aparece logo depois do deploy, até o Hil cadastrar alvos); Tailscale amarelo ou vermelho continua aparecendo. Tailscale: `Running` com nó online é verde; `Starting` amarelo; qualquer outro estado ou nó offline, vermelho.
 
 ### Onde a rede entra no RAG
 
-Decisão (revisável pelo Hil): a rede é sinal do **servidor** (`infra.network`), sem projeto, como a cota; mas, diferente da cota, **não** entra na Operação de cada projeto, porque uma sonda que o dono apontou para qualquer destino derrubaria todos os projetos ativos por um motivo que não é deles. O critério é o do `db.health`: o sinal vale para quem ele mede. Vai para o Hoje (`network_alerts` e uma linha em `warnings`) e para o `server_health` (`degraded`), e só quando está vermelho **com dado fresco**; `unknown`/`stale`/`na` nunca alertam nem pintam verde. Para ligar à Operação dos projetos depois: somar `derive.network_signal` em `derive_project` (mesmo ponto onde entra `ctx["quota"]`).
+Decisão (revisável pelo Hil): a rede é sinal do **servidor** (`infra.network`), sem projeto, como a cota; mas, diferente da cota, **não** entra na Operação de cada projeto, porque uma sonda que o dono apontou para qualquer destino derrubaria todos os projetos ativos por um motivo que não é deles. O critério é o do `db.health`: o sinal vale para quem ele mede. Vai para o Hoje (`network_alerts` e uma linha em `warnings`) e para o `server_health` (`degraded`; servido em `/api/agent/context`, com o sinal exposto como `signals["infra.network"]`), e só quando está vermelho **com dado fresco**; `unknown`/`stale`/`na` nunca alertam nem pintam verde. Para ligar à Operação dos projetos depois: somar `derive.network_signal` em `derive_project` (mesmo ponto onde entra `ctx["quota"]`).
 
 ## Certificados
 

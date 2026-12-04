@@ -397,6 +397,7 @@ def seed_ok(conn, pid, now):
     for name in ("rede", "backups", "sqlite", "tls", "quotas"):
         mark(conn, name, now)
     add_ts_sample(conn, now)
+    add_sample(conn, add_target(conn, label="seed", host="seed.example.org"), now)
     conn.execute("INSERT INTO backups (service, ts, ok, size) VALUES ('alpha', ?, 1, 10)", (iso(now - timedelta(hours=2)),))
     conn.execute("INSERT INTO quotas (provider, window, ts, used, lim) VALUES ('claude', 'daily', ?, 10, 100)", (iso(now),))
     conn.execute("INSERT INTO project_links (project_id, kind, url, env) VALUES (?, 'deploy', 'https://a.example.org', 'prod')",
@@ -598,3 +599,40 @@ def test_linkreg_cli(conn, pid, capsys):
     assert linkreg.main(["add", "nope", "https://cli.example.org"]) == 2
     assert linkreg.main(["list"]) == 0
     assert linkreg.main(["remove", "9999"]) == 1
+
+
+# ------------------------------------------------------------------ sem sonda cadastrada
+
+def test_tailscale_only_is_never_green(client, conn):
+    """Spec do Hil: rede sem alvos = unknown/na, nunca verde (estado típico logo depois do deploy)."""
+    now = derive._utcnow()
+    mark(conn, "rede", now)
+    add_ts_sample(conn, now)
+    d = client.get("/api/network").json()
+    assert d["state"] == "ok" and d["level"] == "unknown" and "nenhuma sonda cadastrada" in d["reason"]
+    assert d["tailscale"]["level"] == "green"                      # o componente em si segue verde
+    r = items_by_id(client)["rede"]
+    assert r["level"] == "unknown" and "nenhuma sonda cadastrada" in r["reason"]
+    assert client.get("/api/infra").json()["network"]["level"] == "unknown"
+    h = derive.server_health(conn)
+    assert h["network"]["level"] == "unknown" and h["signals"]["infra.network"]["level"] == "unknown"
+
+
+def test_tailscale_only_red_still_surfaces(client, conn):
+    now = derive._utcnow()
+    mark(conn, "rede", now)
+    add_ts_sample(conn, now, backend_state="Stopped", self_online=False)
+    assert items_by_id(client)["rede"]["level"] == "red"
+
+
+def test_disabled_targets_only_counts_as_no_probes(client, conn):
+    now = derive._utcnow()
+    mark(conn, "rede", now)
+    add_ts_sample(conn, now)
+    add_target(conn, enabled=0)
+    assert items_by_id(client)["rede"]["level"] == "unknown"
+
+
+def test_server_health_exposes_infra_network_signal(conn):
+    h = derive.server_health(conn)
+    assert set(h["signals"]) == {"infra.network"} and set(h["signals"]["infra.network"]) == {"level", "value", "reason"}
