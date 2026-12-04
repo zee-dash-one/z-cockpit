@@ -20,7 +20,7 @@ export function groupByProject(docs) {
   }
   return [...map].map(([project, list]) => {
     const sorted = list.slice().sort((a, b) => tsOf(b) - tsOf(a) || String(a.title).localeCompare(String(b.title)));
-    return { project, docs: sorted, latest: tsOf(sorted[0]) };
+    return { project, docs: sorted, latest: tsOf(sorted[0]), latestAt: (sorted[0] && sorted[0].mtime) || null };
   }).sort((a, b) => b.latest - a.latest || a.project.localeCompare(b.project));
 }
 

@@ -1,7 +1,7 @@
 // Conhecimento: #/conhecimento (busca inteligente no índice), #/conhecimento/incidentes (resolver) e #/conhecimento/eventos.
 // Each tab loads only what it draws. The tab is route.section (see lib/sections.js).
 import { api } from "/cockpit/lib/cockpit-api.js";
-import { h } from "../lib/dom.js";
+import { h, icon } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { panel, empty, button, withBusy, blockError, nextId } from "../lib/ui.js";
 import { status, countBadge } from "../lib/status-ui.js";
@@ -106,9 +106,9 @@ function hl(text, q) { return highlightParts(text, q).map((p) => (p.hit ? h("mar
 
 function groupNode(g, searching, openSet, pages, repaint) {
   const isOpen = searching || openSet.has(g.project); // a search opens every group with a hit
-  const det = h("details", { class: "z-panel z-accordion__item", open: isOpen },
-    h("summary", { class: "app-row" }, h("strong", { class: "app-break" }, searching ? hl(g.project, query) : g.project),
-      h("span", { class: "app-sub" }, `${g.docs.length} ${g.docs.length === 1 ? "documento" : "documentos"}`), h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, agoText(g.latest))));
+  const det = h("details", { class: "app-kn-group", open: isOpen },
+    h("summary", { class: "app-kn-head" }, icon("M9 6l6 6-6 6"), h("strong", { class: "app-kn-name app-break" }, searching ? hl(g.project, query) : g.project),
+      h("span", { class: "app-sub" }, `${g.docs.length} ${g.docs.length === 1 ? "documento" : "documentos"}`), h("span", { class: "app-sub app-kn-age" }, agoText(g.latestAt))));
   det.addEventListener("toggle", () => {
     if (searching) return; // searching forces open: do not overwrite the remembered state
     if (det.open) openSet.add(g.project); else openSet.delete(g.project);

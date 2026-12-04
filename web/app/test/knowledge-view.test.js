@@ -41,3 +41,10 @@ test("open state roundtrip and broken storage", () => {
   assert.deepEqual([...loadOpen(s)], ["a"]);
   assert.equal(loadOpen(null).size, 0);
 });
+
+test("group age comes from the real mtime string of the newest doc", async () => {
+  const { agoText } = await import("../lib/format.js");
+  const g = groupByProject([{ project: "x", kind: "doc", title: "t", path: "a.md", mtime: "2026-11-11T02:49:30Z", size: 9, seen_at: "2026-12-04T23:22:16Z" }])[0];
+  assert.equal(g.latestAt, "2026-11-11T02:49:30Z");
+  assert.notEqual(agoText(g.latestAt), "sem dado");
+});

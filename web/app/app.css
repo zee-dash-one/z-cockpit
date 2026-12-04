@@ -328,3 +328,27 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-mhead__amount { font-size: .8em; opacity: .75; font-variant-numeric: tabular-nums; }
 .app-mrow { display: flex; justify-content: space-between; gap: var(--z-space-3); }
 .app-mrow--warn { color: var(--z-warn, inherit); }
+
+.app-kn-group { border-bottom: 1px solid var(--z-border-subtle); }
+.app-kn-head { display: flex; align-items: center; gap: var(--z-space-3); padding: 10px var(--z-space-2); cursor: pointer; list-style: none; }
+.app-kn-head::-webkit-details-marker { display: none; }
+.app-kn-head:hover { background: var(--z-surface-hover); }
+.app-kn-head:focus-visible { outline: 2px solid var(--z-focus); outline-offset: -2px; }
+.app-kn-head > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.app-kn-group[open] > .app-kn-head > svg { transform: rotate(90deg); }
+.app-kn-name { font-weight: 600; }
+.app-kn-group > ul, .app-kn-group > button { margin: 0 var(--z-space-2) var(--z-space-3) 28px; }
+
+/* Tarefas: table widths. Title keeps room (words stay whole); short columns do not wrap; the table scrolls sideways on narrow screens. */
+.app-tasks-table .z-table { min-width: 880px; }
+.app-tasks-table .z-table td { max-width: none; white-space: nowrap; }
+.app-tasks-table .z-table td:nth-child(2) { min-width: 22ch; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.app-tasks-table .z-table td:nth-child(2) .app-break { overflow-wrap: break-word; }
+.app-tasks-table .z-table th { white-space: nowrap; }
+.app-tasks-table .z-table th, .app-tasks-table .z-table td { padding-inline: 10px; }
+.app-tasks-table .z-table td:nth-child(6) { white-space: normal; min-width: 20ch; max-width: 24ch; }
+.app-tasks-table .z-table td:nth-child(6) .app-nowrap { white-space: normal; overflow-wrap: anywhere; }
+.app-tasks-table .z-table td:nth-child(8) { white-space: nowrap; }
+.app-tasks-table .z-table td:nth-child(7) { white-space: nowrap; }
+.app-kn-age { margin-left: auto; }
+.app-kn-group > ul { margin-top: var(--z-space-2); }

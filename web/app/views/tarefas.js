@@ -98,10 +98,11 @@ export default {
 
 /** dataTable with its own search hidden: the search box above the toolbar is the only one (ui.js is not touched). */
 function dataTableNoSearch(opts) {
-  const table = dataTable(opts);
-  const embedded = table.querySelector(".z-table__search");
+  const panel = dataTable(opts);
+  panel.classList.add("app-tasks-table"); // hook for the column rules in app.css
+  const embedded = panel.querySelector(".z-table__search");
   if (embedded) embedded.style.display = "none";
-  return table;
+  return panel;
 }
 
 const statusOptions = (list) => list.map((s) => ({ value: s, label: STATUS_WORD[s] }));
