@@ -1,0 +1,131 @@
+// Infra dashboard (pure): the alert strip and the big-number cards. Every number carries the state of its observation;
+// a card is never green unless the data is fresh (state ok) and the level says so. No threshold is invented here:
+// quota uses the user's ruler (stateFromThresholds); the other areas use the level the server computed from the user's ruler.
+import { pulseBadges, pulseHref, isUnlimited, quotaKind, splitProvider } from "./pulse.js";
+import { stateFromThresholds, pctText } from "./format.js";
+
+const RANK = { ok: 1, neutral: 0, warn: 2, fail: 3 };
+const itemOf = (summary, id) => (summary && summary.ok ? (summary.data.items || []).find((x) => x.id === id) : null) || null;
+const worst = (a, b) => ((RANK[b] ?? 0) > (RANK[a] ?? 0) ? b : a);
+
+/** Tone for an area from its pulse item: the level when the state is ok, else the state tone. null without an item. */
+export function itemTone(item) {
+  if (!item) return null;
+  const b = pulseBadges(item);
+  if (item.state === "ok") return b.levelTone === "info" ? "neutral" : b.levelTone;
+  return b.stateTone === "info" ? "neutral" : b.stateTone;
+}
+
+/** Pulse items that need attention: failed, stale, unknown ("sem dado") or fresh with level yellow/red. `na` is left out. */
+export function dashboardAlerts(summary) {
+  if (!summary || !summary.ok) return [];
+  const out = [];
+  for (const it of summary.data.items || []) {
+    const b = pulseBadges(it);
+    let tone = null, word = null;
+    if (it.state === "failed") { tone = "fail"; word = b.stateWord; }
+    else if (it.state === "stale") { tone = "warn"; word = b.stateWord; }
+    else if (it.state === "unknown") { tone = "neutral"; word = b.stateWord; }
+    else if (it.state === "ok" && it.level === "red") { tone = "fail"; word = b.levelWord; }
+    else if (it.state === "ok" && it.level === "yellow") { tone = "warn"; word = b.levelWord; }
+    else if (it.state === "ok" && b.levelTone !== "ok") { tone = "neutral"; word = b.levelWord; } // ok without a real level is not green
+    if (tone) out.push({ id: it.id, label: it.label || it.id, tone, word, reason: it.reason || "", href: pulseHref(it) });
+  }
+  return out.sort((a, b) => RANK[b.tone] - RANK[a.tone]);
+}
+
+/** "clear" only when the summary loaded, at least one area has a fresh observation and nothing needs attention. */
+export function dashboardVerdict(summary) {
+  if (!summary || !summary.ok) return { kind: "unavailable", alerts: [] };
+  const items = summary.data.items || [];
+  const alerts = dashboardAlerts(summary);
+  if (alerts.length) return { kind: "alerts", alerts };
+  if (!items.some((x) => x.state === "ok")) return { kind: "nodata", alerts };
+  return { kind: "clear", alerts, count: items.filter((x) => x.state === "ok").length };
+}
+
+const NO_DATA = (id, label, href, sub = "sem dado", tone = "neutral") => ({ id, label, value: "sem dado", sub, tone, href, missing: true });
+const stateSub = (state) => ({ stale: "desatualizado", failed: "falha", unknown: "sem dado" }[state] || "sem dado");
+const stateTone = (state) => ({ stale: "warn", failed: "fail" }[state] || "neutral");
+const days = (d) => (d < 1 ? `${Math.round(d * 24)} h` : `${Math.round(d)} d`);
+
+/**
+ * Big-number cards from the dashboard data: { summary, infra, network, thresholds, collect } (loadAll blocks).
+ * Each card: { id, label, value, sub, tone, href, missing }.
+ */
+export function dashboardCards({ summary, infra, network, thresholds }) {
+  const i = infra && infra.ok ? infra.data : null;
+  const cards = [];
+  const host = i && i.host;
+  const hostFresh = !!host && host.state === "ok" && !host.stale;
+  const hostTone = itemTone(itemOf(summary, "host")) || "neutral";
+  const hostCard = (id, label, pct, sub) => (!hostFresh ? NO_DATA(id, label, "#/infra/host", host ? stateSub(host.stale ? "stale" : host.state) : "sem dado", host ? stateTone(host.stale ? "stale" : host.state) : "neutral")
+    : typeof pct !== "number" ? NO_DATA(id, label, "#/infra/host") : { id, label, value: pctText(pct), sub, tone: hostTone, href: "#/infra/host" });
+  cards.push(hostCard("cpu", "CPU", host && host.cpu_percent, "uso agora"));
+  cards.push(hostCard("mem", "Memória", host && host.mem_percent, "uso agora"));
+  const disks = host ? Object.entries(host.disks || {}).filter(([, d]) => d && typeof d.percent === "number") : [];
+  const fullest = disks.sort((a, b) => b[1].percent - a[1].percent)[0];
+  cards.push(hostCard("disk", "Disco mais cheio", fullest && fullest[1].percent, fullest ? fullest[0] : ""));
+
+  const sv = i && i.services;
+  const svItems = sv && sv.items ? Object.entries(sv.items) : [];
+  if (!sv || sv.state !== "ok" || !svItems.length) cards.push(NO_DATA("services", "Serviços ativos", "#/infra/host", sv && sv.state && sv.state !== "ok" ? stateSub(sv.state) : "sem dado", sv ? stateTone(sv.state) : "neutral"));
+  else {
+    const up = svItems.filter(([, v]) => v).length;
+    const down = svItems.length - up;
+    cards.push({ id: "services", label: "Serviços ativos", value: `${up} de ${svItems.length}`, sub: down ? `${down} parado${down === 1 ? "" : "s"}` : "todos no ar", tone: down ? "fail" : "ok", href: "#/infra/host" });
+  }
+
+  const dk = i && i.docker;
+  if (!dk || dk.state !== "ok" || typeof dk.total !== "number") cards.push(NO_DATA("docker", "Containers rodando", "#/infra/host", dk && dk.state && dk.state !== "ok" ? stateSub(dk.state) : "sem dado", dk ? stateTone(dk.state) : "neutral"));
+  else {
+    const down = (dk.down || []).length;
+    cards.push({ id: "docker", label: "Containers rodando", value: `${dk.running} de ${dk.total}`, sub: down ? `${down} parado${down === 1 ? "" : "s"}` : "todos rodando", tone: down ? "warn" : "ok", href: "#/infra/host" });
+  }
+
+  const net = network && network.ok ? network.data : null;
+  const ts = net && net.tailscale;
+  if (!ts || ts.state !== "ok" || typeof ts.peers_online !== "number") cards.push(NO_DATA("tailscale", "Nós Tailscale online", "#/infra/rede", ts ? stateSub(ts.state) : "sem dado", ts ? stateTone(ts.state) : "neutral"));
+  else {
+    const t = itemTone(ts);
+    cards.push({ id: "tailscale", label: "Nós Tailscale online", value: `${ts.peers_online} de ${ts.peers_total}`, sub: ts.peers_online < ts.peers_total ? `${ts.peers_total - ts.peers_online} offline` : "todos online", tone: t === "ok" || t === "neutral" ? (ts.peers_online < ts.peers_total ? "warn" : t) : t, href: "#/infra/rede" });
+  }
+
+  const bk = i && Array.isArray(i.backups) ? i.backups.filter((b) => b.value && typeof b.value.age_days === "number") : [];
+  const bkTone = itemTone(itemOf(summary, "backup"));
+  if (!bk.length) cards.push(NO_DATA("backup", "Último backup", "#/infra/backup", i ? "nenhum registrado" : "sem dado"));
+  else {
+    const last = bk.reduce((a, b) => (b.value.age_days < a.value.age_days ? b : a));
+    cards.push({ id: "backup", label: "Último backup", value: `há ${days(last.value.age_days)}`, sub: last.service || "", tone: bkTone || "neutral", href: "#/infra/backup" });
+  }
+
+  const dbs = i && i.databases;
+  const dbTone = itemTone(itemOf(summary, "bancos"));
+  if (!dbs || !dbs.counts) cards.push(NO_DATA("bancos", "Bancos com problema", "#/infra/bancos"));
+  else {
+    const bad = (dbs.counts.red || 0) + (dbs.counts.yellow || 0);
+    const unk = dbs.counts.unknown || 0;
+    cards.push({ id: "bancos", label: "Bancos com problema", value: String(bad), sub: `de ${dbs.count} registrados${unk ? `, ${unk} sem dado` : ""}`,
+      tone: dbs.counts.red ? "fail" : bad ? "warn" : unk ? "neutral" : dbTone === "ok" ? "ok" : "neutral", href: "#/infra/bancos" });
+  }
+
+  const th = thresholds && thresholds.ok ? (thresholds.data.effective || {}).quota : null;
+  const qItem = itemOf(summary, "quotas");
+  const qFresh = !qItem || qItem.state === "ok";
+  const quotas = (i && i.quotas || []).filter((q) => quotaKind(q.window) === "cota" && !isUnlimited(q) && typeof q.pct === "number");
+  if (!quotas.length) cards.push(NO_DATA("quota", "Quota mais alta", "#/infra/quotas", i ? "sem medição" : "sem dado"));
+  else {
+    const top = quotas.reduce((a, b) => (b.pct > a.pct ? b : a));
+    cards.push({ id: "quota", label: "Quota mais alta", value: pctText(top.pct), sub: `${splitProvider(top.provider).agent}${qFresh ? "" : " (desatualizado)"}`,
+      tone: qFresh ? (stateFromThresholds(top.pct, th) || "neutral") : "warn", href: "#/infra/quotas" });
+  }
+
+  const certs = (i && i.certs || []).filter((c) => typeof c.days_left === "number");
+  const cTone = itemTone(itemOf(summary, "certificados"));
+  if (!certs.length) cards.push(NO_DATA("certs", "Certificado que vence primeiro", "#/infra/certificados", i ? "nenhum monitorado" : "sem dado"));
+  else {
+    const first = certs.reduce((a, b) => (b.days_left < a.days_left ? b : a));
+    cards.push({ id: "certs", label: "Certificado que vence primeiro", value: `${Math.floor(first.days_left)} dias`, sub: first.host || "", tone: cTone || "neutral", href: "#/infra/certificados" });
+  }
+  return cards;
+}

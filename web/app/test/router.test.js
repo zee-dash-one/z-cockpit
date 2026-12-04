@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHash, hashFor, sameRoute, onlySectionChanged } from "../lib/router.js";
+import { parseHash, hashFor, sameRoute } from "../lib/router.js";
 
 test("empty hash and bare # go to Hoje", () => {
   assert.deepEqual(parseHash(""), { name: "hoje", slug: null, section: null, notFound: false });
@@ -56,22 +56,25 @@ test("memoria and prds take a project slug, tarefas does not", () => {
   assert.equal(parseHash("#/prds/..%2Fx").slug, null);
 });
 
-test("Infra & Quotas: sections as anchors, alias, bad anchors dropped", () => {
+test("Infra & Quotas: tabs, aliases, invalid tab falls back to the dashboard", () => {
   assert.equal(parseHash("#/infra/quotas").section, "quotas");
   assert.equal(parseHash("#/infra/REDE").section, "rede");
   assert.equal(parseHash("#/infra").section, null);
   assert.equal(parseHash("#/infra/<img>").section, null);
   assert.equal(parseHash("#/infra/%E0%A4%A").section, null);
   assert.equal(parseHash("#/infra/nao-existe").section, null);
+  assert.equal(parseHash("#/infra/nao-existe").name, "infra");
   assert.equal(parseHash("#/infra-quotas").name, "infra");
   assert.equal(parseHash("#/infra-quotas/certificados").section, "certificados");
+  assert.equal(parseHash("#/infra/servicos").section, "host");
+  assert.equal(parseHash("#/infra/docker").section, "host");
   assert.equal(parseHash("#/hoje/rede").section, null);
-  for (const id of ["rede", "quotas", "backup", "bancos", "certificados", "host", "servicos", "docker", "coletores"]) assert.equal(parseHash(`#/infra/${id}`).section, id);
+  for (const id of ["rede", "quotas", "backup", "bancos", "certificados", "host", "coletores"]) assert.equal(parseHash(`#/infra/${id}`).section, id);
 });
 
-test("an anchor change on the same screen is a scroll, not a reload", () => {
-  assert.equal(onlySectionChanged(parseHash("#/infra"), parseHash("#/infra/rede")), true);
-  assert.equal(onlySectionChanged(parseHash("#/infra/rede"), parseHash("#/infra/quotas")), true);
-  assert.equal(onlySectionChanged(parseHash("#/infra/rede"), parseHash("#/infra/rede")), false);
-  assert.equal(onlySectionChanged(parseHash("#/hoje"), parseHash("#/infra/rede")), false);
+test("another tab is another page: it reloads, it does not just scroll", () => {
+  assert.equal(sameRoute(parseHash("#/infra"), parseHash("#/infra/rede")), false);
+  assert.equal(sameRoute(parseHash("#/infra/rede"), parseHash("#/infra/quotas")), false);
+  assert.equal(sameRoute(parseHash("#/infra/rede"), parseHash("#/infra/rede")), true);
+  assert.equal(sameRoute(parseHash("#/infra"), parseHash("#/infra")), true);
 });

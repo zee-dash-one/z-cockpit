@@ -53,16 +53,17 @@ export const INFRA_SECTIONS = [
   { id: "bancos", label: "Bancos" },
   { id: "certificados", label: "Certificados" },
   { id: "host", label: "Host" },
-  { id: "servicos", label: "Serviços" },
-  { id: "docker", label: "Docker" },
   { id: "coletores", label: "Coletores" },
 ];
+/** Tabs of Infra & Quotas (#/infra/<id>); the dashboard is #/infra with no id. */
 export const INFRA_SECTION_IDS = INFRA_SECTIONS.map((s) => s.id);
+/** Old anchors that now live inside another tab. */
+export const INFRA_SECTION_ALIASES = { servicos: "host", docker: "host" };
 
-/** Where a pulse row links to: its section on Infra & Quotas ("bancos" goes to the Bancos screen, as the API says). */
+/** Where a pulse row links to: its tab on Infra & Quotas (services and docker live in the Host tab); unknown ids go to the dashboard. */
 export function pulseHref(item) {
-  if (item.id === "bancos") return typeof item.detail_href === "string" && item.detail_href.startsWith("#/") ? item.detail_href : "#/bancos";
-  return INFRA_SECTION_IDS.includes(item.id) ? `#/infra/${item.id}` : "#/infra";
+  const id = INFRA_SECTION_ALIASES[item.id] || item.id;
+  return INFRA_SECTION_IDS.includes(id) ? `#/infra/${id}` : "#/infra";
 }
 
 // ------------------------------------------------------------------ quotas

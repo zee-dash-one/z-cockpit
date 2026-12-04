@@ -34,5 +34,5 @@ export function pulseCard(result, { id = "pulse" } = {}) {
   const items = result.data.items || [];
   return panel({ title: "Infraestrutura", meta: topBadges(items), id },
     items.length ? h("ul", { class: "app-items" }, items.map(row)) : empty("Sem itens."),
-    h("p", { class: "app-sub" }, "Estado diz se a observação é recente; o nível só vale quando o estado é “em dia”. Cada linha leva à sua seção em ", h("a", { class: "app-link", href: "#/infra" }, "Infra & Quotas"), "."));
+    h("p", { class: "app-sub" }, "Estado diz se a observação é recente; o nível só vale quando o estado é “em dia”. Cada linha leva à sua aba em ", h("a", { class: "app-link", href: "#/infra" }, "Infra & Quotas"), "."));
 }

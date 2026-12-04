@@ -4,7 +4,7 @@ export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", 
 /** Screens that take a project slug after the name (#/portfolio/z-cockpit, #/prds/z-cockpit). */
 export const SLUG_ROUTES = ["portfolio", "memoria", "prds"];
 export const DEFAULT_ROUTE = "hoje";
-import { INFRA_SECTION_IDS } from "./pulse.js";
+import { INFRA_SECTION_IDS, INFRA_SECTION_ALIASES } from "./pulse.js";
 
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -25,7 +25,7 @@ export function parseHash(hash) {
   }
   let section = null;
   if (name === "infra" && rest[0]) {
-    try { const sec = decodeURIComponent(rest[0]).toLowerCase(); if (INFRA_SECTION_IDS.includes(sec)) section = sec; } catch (_) { /* malformed escape: no section */ }
+    try { let sec = decodeURIComponent(rest[0]).toLowerCase(); sec = INFRA_SECTION_ALIASES[sec] || sec; if (INFRA_SECTION_IDS.includes(sec)) section = sec; } catch (_) { /* malformed escape: no section */ }
   }
   return { name, slug, section, notFound: false };
 }
@@ -35,12 +35,7 @@ export function hashFor(name, slug) {
   return slug ? `#/${name}/${encodeURIComponent(slug)}` : `#/${name}`;
 }
 
-/** True when two parsed routes show the same page (so a refresh keeps scroll and state). */
+/** True when two parsed routes show the same page. On Infra & Quotas the section is the tab, so another tab is another page. */
 export function sameRoute(a, b) {
-  return !!a && !!b && a.name === b.name && (a.slug || null) === (b.slug || null);
-}
-
-/** True when only the section anchor changed (same screen and slug): the page scrolls, it does not reload. */
-export function onlySectionChanged(a, b) {
-  return !!a && !!b && sameRoute(a, b) && (a.section || null) !== (b.section || null);
+  return !!a && !!b && a.name === b.name && (a.slug || null) === (b.slug || null) && (a.section || null) === (b.section || null);
 }

@@ -46,10 +46,12 @@ test("pulseHref points at sections of Infra & Quotas; bancos at its own screen",
   assert.equal(pulseHref({ id: "quotas" }), "#/infra/quotas");
   assert.equal(pulseHref({ id: "certificados" }), "#/infra/certificados");
   assert.equal(pulseHref({ id: "backup" }), "#/infra/backup");
-  assert.equal(pulseHref({ id: "bancos", detail_href: "#/bancos" }), "#/bancos");
-  assert.equal(pulseHref({ id: "bancos", detail_href: "javascript:alert(1)" }), "#/bancos");
+  assert.equal(pulseHref({ id: "bancos", detail_href: "#/bancos" }), "#/infra/bancos");
+  assert.equal(pulseHref({ id: "bancos", detail_href: "javascript:alert(1)" }), "#/infra/bancos");
+  assert.equal(pulseHref({ id: "servicos" }), "#/infra/host");
+  assert.equal(pulseHref({ id: "docker" }), "#/infra/host");
   assert.equal(pulseHref({ id: "outro" }), "#/infra");
-  assert.deepEqual(INFRA_SECTIONS.map((s) => s.id), ["rede", "quotas", "backup", "bancos", "certificados", "host", "servicos", "docker", "coletores"]);
+  assert.deepEqual(INFRA_SECTIONS.map((s) => s.id), ["rede", "quotas", "backup", "bancos", "certificados", "host", "coletores"]);
 });
 
 const Q = (provider, window, pct, extra = {}) => ({ provider, window, used: 1, limit: 100, pct, level: "green", reason: "", ts: "2026-12-04T10:00:00Z", ...extra });
