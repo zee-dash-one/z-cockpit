@@ -19,7 +19,7 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 
 /** One API point -> { ts, ifaces: { name: {rx, tx} | null }, cpu, mem } or null when the timestamp is unusable. */
 export function normPoint(p) {
   if (!p || typeof p.ts !== "number" || !Number.isFinite(p.ts) || p.ts <= 0) return null;
-  const ifaces = {};
+  const ifaces = Object.create(null); // interface names are keys: a hostile name like __proto__ stays plain data
   const src = p.ifaces && typeof p.ifaces === "object" ? p.ifaces : {};
   for (const name of Object.keys(src)) {
     const v = src[name];

@@ -15,6 +15,7 @@ import { pickMetric, LIVE_SUB } from "../lib/live.js";
 import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
+import { turboButton } from "../lib/turbo-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
 
@@ -86,6 +87,7 @@ function dashboard(r) {
   else strip = alertBox("ok", "Tudo em ordem", `${v.count} área${v.count === 1 ? "" : "s"} com dado recente, nada em alerta.`);
   const cards = dashboardCards(r);
   return [
+    h("div", { class: "app-toolbar tm-strip" }, turboButton(), h("span", { class: "app-sub" }, "Tráfego, CPU e memória ao vivo, um ponto por segundo.")),
     strip,
     probeDetails(r.network),
     r.infra && !r.infra.ok ? blockError("Números do servidor indisponíveis", r.infra.error) : null,
@@ -112,7 +114,7 @@ function trafficSection(r, ctx) {
   const win = readWindow(store());
   if (!r.traffic || !r.traffic.ok) {
     const missing = r.traffic && r.traffic.error && r.traffic.error.status === 404;
-    return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, h("h3", null, "Tráfego"),
+    return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), h("span", { class: "app-grow" }), turboButton()),
       missing ? alertBox("warn", trafficError(r.traffic), "O servidor ainda não oferece esta leitura; ela aparece depois que a API for atualizada.")
         : blockError(trafficError(r.traffic), r.traffic && r.traffic.error, "sem dado: a leitura falhou e será tentada de novo."));
   }
@@ -142,7 +144,7 @@ function trafficSection(r, ctx) {
     const { isLoading } = draw(id);
     if (isLoading || !SHORT_SCALES.includes(id)) ctx.reload(); // short scales never refetch; the rest refresh in the background
   }, store());
-  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), note, loading, h("span", { class: "app-grow" }), picker);
+  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), note, loading, h("span", { class: "app-grow" }), turboButton(), picker);
   draw(win);
   return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, head, legend(), noIface,
     !fresh.sampler && (fresh.interfaces || []).length ? h("p", { class: "app-sub" }, "O amostrador do servidor não está rodando: sem dado ao vivo; as janelas de 24 h e 7 d usam o histórico gravado.") : null,

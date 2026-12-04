@@ -1,0 +1,2276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>z-cockpit</title>
+<link rel="icon" href="data:,">
+<style>
+  /* ==========================================================================
+     z-cockpit · design system (referência: Tela conceitual Cockpit.png)
+     Paleta da especificação (PRD 4.3). Tipografia monoespaçada em toda a casca.
+     Geometria e brilho são decorativos: nunca carregam informação exclusiva.
+     ========================================================================== */
+  :root {
+    /* cor */
+    --bg: #101219;
+    --bg-deep: #0b0d13;
+    --surface: #151823;
+    --panel: #1c1f2a;
+    --line: rgba(183, 174, 220, 0.13);
+    --line-strong: rgba(183, 174, 220, 0.30);
+    --text: #e6e4ef;
+    --muted: #9a97ad;
+    --geometry: #77738f;
+    --focus: #b7aedc;
+    --focus-glow: rgba(183, 174, 220, 0.45);
+    --focus-soft: rgba(183, 174, 220, 0.12);
+    --ok: #83aa95;
+    --warn: #c0a16e;
+    --fail: #c98285;
+    --unknown: #777b8b;
+    /* tipo */
+    --mono: "JetBrains Mono", "IBM Plex Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+    --fs-xs: 11px;
+    --fs-sm: 12.5px;
+    --fs-md: 14px;
+    --fs-lg: 17px;
+    --fs-xl: 22px;
+    --fs-2xl: 36px;
+    /* forma */
+    --r-sm: 6px;
+    --r-md: 10px;
+    --r-lg: 22px;
+    --r-xl: 40px;
+    --chamfer: 12px;
+    --ctl-h: 36px;
+    --ctl-bg: rgba(11, 13, 19, 0.55);
+    --ctl-bd: rgba(183, 174, 220, 0.26);
+    --r-ctl: 12px;
+    /* contorno de campo: preenchimento opaco (padding-box) sobre linha em gradiente (border-box) */
+    --ctl-fill: linear-gradient(180deg, #171a27, #10121a);
+    --ctl-line: linear-gradient(135deg, rgba(183, 174, 220, 0.52), rgba(183, 174, 220, 0.15) 45%, rgba(183, 174, 220, 0.30));
+    --ctl-line-hover: linear-gradient(135deg, rgba(210, 203, 242, 0.75), rgba(183, 174, 220, 0.28) 45%, rgba(183, 174, 220, 0.48));
+    --ctl-line-hot: linear-gradient(135deg, rgba(244, 241, 255, 0.98), rgba(183, 174, 220, 0.60) 50%, rgba(205, 198, 240, 0.90));
+    --ctl-line-fail: linear-gradient(135deg, rgba(222, 150, 153, 0.95), rgba(201, 130, 133, 0.45) 55%, rgba(201, 130, 133, 0.75));
+    --ctl-line-ok: linear-gradient(135deg, rgba(150, 192, 170, 0.90), rgba(131, 170, 149, 0.40) 55%, rgba(131, 170, 149, 0.70));
+    --ctl-line-flat: linear-gradient(rgba(183, 174, 220, 0.18), rgba(183, 174, 220, 0.18));
+    --ease: 160ms ease;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    color: var(--text);
+    font: var(--fs-md)/1.55 var(--mono);
+    background:
+      radial-gradient(60% 50% at 88% 6%, rgba(183, 174, 220, 0.10), transparent 70%),
+      radial-gradient(45% 40% at 40% 45%, rgba(183, 174, 220, 0.05), transparent 70%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+    background-attachment: fixed;
+  }
+  a { color: var(--focus); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button { font-family: var(--mono); }
+  .ico { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 40;
+    background: var(--panel); color: var(--text);
+    padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 0 0 8px 0;
+  }
+  .skip:focus { left: 0; }
+
+  /* camada de geometria: curvas finas atravessando o fundo */
+  .geo { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+  .geo path { fill: none; stroke: rgba(183, 174, 220, 0.10); stroke-width: 1.2; }
+  .geo path.soft { stroke: rgba(183, 174, 220, 0.05); stroke-width: 30; filter: blur(8px); }
+
+  .app { position: relative; z-index: 1; display: grid; grid-template-columns: 272px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+
+  /* ================= menu esquerdo ================= */
+  .side {
+    position: relative; display: flex; flex-direction: column; min-height: 0;
+    border-right: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(11, 13, 19, 0.55), rgba(11, 13, 19, 0.25));
+  }
+  .side-head { display: flex; align-items: center; gap: 14px; padding: 26px 22px 30px; }
+  .mark {
+    display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 auto;
+    border: 1px solid var(--line-strong); border-radius: 11px;
+    background: radial-gradient(circle at 30% 25%, rgba(183, 174, 220, 0.22), transparent 70%), var(--surface);
+    color: var(--text);
+  }
+  .mark .ico { width: 24px; height: 24px; stroke-width: 2; }
+  .side-title { margin: 0; font-size: 25px; font-weight: 500; letter-spacing: -0.2px; line-height: 1.1; }
+  .side-sub { margin: 3px 0 0; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+
+  .side-nav {
+    position: relative; flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 6px; padding: 8px 0 16px 42px;
+  }
+  .side-nav::before { /* trilha vertical decorativa */
+    content: ""; position: absolute; left: 20px; top: 0; bottom: 0;
+    border-left: 1px solid var(--line);
+  }
+  .side-nav button {
+    position: relative; display: flex; align-items: center; gap: 14px;
+    width: 100%; text-align: left; padding: 10px 16px;
+    border: 0; border-radius: var(--r-sm) 0 0 var(--r-sm);
+    background: transparent; color: var(--muted);
+    font-size: 16px; cursor: pointer; transition: color var(--ease), background var(--ease);
+  }
+  .side-nav button::before { /* ponto na trilha */
+    content: ""; position: absolute; left: -24.5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
+    border-radius: 50%; background: var(--geometry);
+  }
+  .side-nav button.nav-dev { margin-top: 14px; }
+  .side-nav button:hover { color: var(--text); }
+  .side-nav button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .side-nav button[aria-current="page"] {
+    color: var(--text);
+    background: linear-gradient(90deg, rgba(183, 174, 220, 0.50), rgba(183, 174, 220, 0.16) 55%, rgba(183, 174, 220, 0.02));
+  }
+  .side-nav button[aria-current="page"]::before { background: var(--focus); box-shadow: 0 0 8px var(--focus-glow); }
+
+  .side-infra {
+    flex: 0 0 auto; margin: 0 14px 16px; padding: 18px 18px 14px;
+    border: 1px solid var(--line); border-radius: var(--r-lg) var(--r-lg) var(--r-lg) var(--r-xl);
+    background: rgba(21, 24, 35, 0.55);
+  }
+  .infra-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .infra-head .ico { width: 34px; height: 34px; stroke-width: 1.2; color: var(--muted); }
+  .infra-head strong { display: block; font-size: 15px; font-weight: 500; }
+  .state { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-xs); color: var(--muted); }
+  .state i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--unknown); }
+  .state.ok i { background: var(--ok); border-color: var(--ok); }
+  .infra-rows { margin: 0; display: grid; }
+  .infra-rows > div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: var(--fs-sm); }
+  .infra-rows dt { color: var(--text); }
+  .infra-rows dd { margin: 0; }
+  .infra-link { display: inline-block; margin-top: 8px; font-size: var(--fs-xs); }
+
+  /* ================= área principal ================= */
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .main-head {
+    flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    min-height: 46px; padding: 0 max(22px, env(safe-area-inset-right, 0px)) 0 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .version { font-size: var(--fs-sm); color: var(--muted); }
+  .version b { font-weight: 500; color: var(--text); }
+  .head-right { display: flex; align-items: center; gap: 14px; margin-left: auto; font-size: var(--fs-sm); color: var(--muted); }
+  .head-date, .head-time { white-space: nowrap; color: var(--text); }
+  .wave { display: inline-flex; align-items: center; gap: 2px; height: 14px; }
+  .wave i { width: 1px; background: var(--geometry); }
+  .wave i:nth-child(odd) { height: 10px; } .wave i:nth-child(even) { height: 5px; } .wave i:nth-child(3n) { height: 13px; }
+
+  .menu-wrap { position: relative; }
+  .menu-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px;
+    border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent;
+    color: var(--muted); font-size: var(--fs-xs); cursor: pointer;
+  }
+  .menu-btn:hover, .menu-btn[aria-expanded="true"] { color: var(--text); border-color: var(--line-strong); }
+  .menu-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .menu-btn .chev { font-size: 9px; opacity: .7; }
+  .avatar { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--focus-soft); color: var(--focus); font-size: 10px; font-weight: 700; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 240px; padding: 6px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--panel);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.55);
+  }
+  .menu[hidden] { display: none; }
+  .menu-note { margin: 4px 8px 8px; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+  .menu button {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    text-align: left; padding: 7px 9px; border: 0; border-radius: var(--r-sm);
+    background: transparent; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap;
+  }
+  .menu button:hover:not(:disabled) { background: var(--focus-soft); color: var(--text); }
+  .menu button:disabled { cursor: default; opacity: .55; }
+  .menu button .soon { font-size: 10px; text-transform: uppercase; letter-spacing: .3px; }
+  .menu button[aria-checked="true"] { color: var(--text); }
+  .menu-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+
+  .stage { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 26px 30px 44px 34px; }
+  .stage:focus { outline: none; }
+  .page[hidden] { display: none; }
+  .page-head { position: relative; padding-left: 26px; margin-bottom: 18px; }
+  .page-head::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 2px; border-radius: 2px; background: var(--focus); }
+  .page-head h1 { margin: 0; font-size: var(--fs-2xl); font-weight: 400; letter-spacing: -0.5px; line-height: 1.15; }
+  .page-head p { margin: 4px 0 0; font-size: 16px; color: var(--muted); max-width: 72ch; }
+
+  /* ================= primitivas ================= */
+  .sec-title { margin: 0; display: flex; align-items: baseline; gap: 12px; font-size: 18px; font-weight: 400; color: var(--text); }
+  .sec-title::before { content: "//"; color: var(--geometry); font-style: italic; letter-spacing: -1px; }
+  .sec-title.plain::before { content: none; }
+  .sec-title small { font-size: inherit; color: var(--muted); }
+  .count { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; font-size: 10px; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .chip.warn { color: var(--warn); border-color: rgba(192, 161, 110, 0.35); }
+  .seg { display: inline-flex; gap: 3px; }
+  .seg i { width: 14px; height: 7px; border-radius: 1px; background: rgba(183, 174, 220, 0.14); }
+  .seg.tiny i { width: 4px; height: 7px; }
+  .outline { border: 1px solid var(--line); border-radius: var(--r-xl); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+    border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: rgba(11, 13, 19, 0.4);
+    color: var(--text); font-size: var(--fs-sm); cursor: pointer;
+  }
+  .btn .ico { width: 16px; height: 16px; }
+  .btn:disabled { color: var(--muted); cursor: default; opacity: .7; }
+  .btn:focus-visible, .btn.is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .btn:hover:not(:disabled), .btn.is-hover { border-color: var(--focus); }
+  .btn:active:not(:disabled), .btn.is-active { transform: translateY(1px); background-color: var(--focus-soft); }
+  .btn.primary { border-color: rgba(183, 174, 220, 0.70); background: linear-gradient(90deg, rgba(183, 174, 220, 0.38), rgba(183, 174, 220, 0.10)); }
+  .btn.primary:hover:not(:disabled), .btn.primary.is-hover { background: linear-gradient(90deg, rgba(183, 174, 220, 0.52), rgba(183, 174, 220, 0.16)); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+  .btn.ghost:hover:not(:disabled), .btn.ghost.is-hover { color: var(--text); border-color: var(--line-strong); }
+  .btn.danger { border-color: rgba(201, 130, 133, 0.50); color: var(--fail); }
+  .btn.danger:hover:not(:disabled), .btn.danger.is-hover { border-color: var(--fail); background-color: rgba(201, 130, 133, 0.10); }
+  .btn.danger:focus-visible, .btn.danger.is-focus { outline-color: var(--fail); }
+  .btn.link { padding: 4px 2px; border-color: transparent; background: transparent; color: var(--focus); text-decoration: underline; text-underline-offset: 3px; }
+  .btn.link:hover:not(:disabled), .btn.link.is-hover { border-color: transparent; text-decoration-thickness: 2px; }
+  input.btn, button.btn { font-family: var(--mono); line-height: 1.2; }
+
+  /* tamanhos, ícone, largura */
+  .btn.sm { gap: 6px; padding: 4px 11px; font-size: var(--fs-xs); }
+  .btn.sm .ico { width: 14px; height: 14px; }
+  .btn.lg { gap: 10px; padding: 11px 22px; font-size: var(--fs-md); }
+  .btn.lg .ico { width: 18px; height: 18px; }
+  .btn.icon { justify-content: center; width: var(--ctl-h); height: var(--ctl-h); padding: 0; }
+  .btn.icon.sm { width: 26px; height: 26px; }
+  .btn.icon.lg { width: 44px; height: 44px; }
+  .btn.full { display: flex; width: 100%; justify-content: center; }
+
+  /* alternância (aria-pressed) */
+  .btn[aria-pressed="true"] { border-color: var(--focus); background: linear-gradient(90deg, rgba(183, 174, 220, 0.28), rgba(183, 174, 220, 0.08)); }
+  .btn[aria-pressed] .ico.on { display: none; }
+  .btn[aria-pressed="true"] .ico.on { display: block; }
+  .btn[aria-pressed="true"] .ico.off { display: none; }
+
+  /* carregando (aria-busy) */
+  .btn[aria-busy="true"], .btn.is-busy { cursor: progress; pointer-events: none; }
+  .btn[aria-busy="true"]::after, .btn.is-busy::after {
+    content: ""; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: btn-spin .8s linear infinite;
+  }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::after, .btn.is-busy::after { animation: none; border-right-color: currentColor; opacity: .6; } }
+
+  /* chanfrado: assinatura do cockpit. Borda é o fundo (--bd); o ::before é o preenchimento. */
+  .btn.cut {
+    --bd: rgba(183, 174, 220, 0.34); --fill: linear-gradient(180deg, #171a26, #12141d);
+    --c: 10px; --ci: 9.6px;
+    position: relative; isolation: isolate; border: 0; padding: 9px 17px; background: var(--bd); border-radius: 0;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+  }
+  .btn.cut::before {
+    content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--fill);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, 0 100%);
+  }
+  .btn.cut:hover:not(:disabled), .btn.cut.is-hover { --bd: rgba(183, 174, 220, 0.80); background: var(--bd); }
+  .btn.cut:active:not(:disabled), .btn.cut.is-active { background: var(--bd); }
+  .btn.cut:focus-visible, .btn.cut.is-focus { outline-offset: -4px; }
+  .btn.cut.primary { --bd: linear-gradient(100deg, rgba(235, 231, 255, 0.95), rgba(183, 174, 220, 0.75)); --fill: linear-gradient(90deg, #4a4378, #2c2849 70%, #1d1c30); background: var(--bd); }
+  .btn.cut.primary:hover:not(:disabled), .btn.cut.primary.is-hover { --fill: linear-gradient(90deg, #5a5190, #38335c 70%, #25233c); background: var(--bd); }
+  .btn.cut.danger { --bd: rgba(201, 130, 133, 0.55); background: var(--bd); }
+  .btn.cut.danger:hover:not(:disabled), .btn.cut.danger.is-hover { --bd: var(--fail); background: var(--bd); }
+
+  /* grupo segmentado */
+  .btn-group { display: inline-flex; }
+  .btn-group > .btn { border-radius: 0; margin-left: -1px; }
+  .btn-group > .btn:first-child { margin-left: 0; border-radius: var(--r-sm) 0 0 var(--r-sm); }
+  .btn-group > .btn:last-child { border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+  .btn-group > .btn:hover, .btn-group > .btn[aria-pressed="true"], .btn-group > .btn:focus-visible { position: relative; z-index: 1; }
+
+  /* ==========================================================================
+     DS · controles de formulário (componentes reaproveitáveis)
+     Botões: .btn (+ .primary .ghost .danger .link .cut .sm .lg .icon .full) · .btn-group
+     Classes: .field .lrow .hint · .ctl (+ .select .textarea) · .affix · .opt .chk .rad .sw
+              .range .ctl-color · .bar (progress/meter) · .fset · .opts · .out
+     Estados: :hover :focus-visible :disabled [readonly] [aria-invalid] :user-invalid
+              (.is-hover e .is-focus existem só para documentar o estado na página DS)
+     ========================================================================== */
+  .field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+  .field .lrow { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .field label, .field .lbl { font-size: 13px; font-weight: 600; letter-spacing: .2px; color: var(--text); }
+  .field[data-req] label::after { content: " obrigatório"; font-size: var(--fs-xs); color: var(--muted); }
+  .el { font-size: 10.5px; color: rgba(183, 174, 220, 0.62); white-space: nowrap; }
+  .hint { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+  .hint.err { color: var(--fail); }
+  .hint.ok { color: var(--ok); }
+
+  .ctl {
+    width: 100%; min-height: var(--ctl-h); padding: 7px 12px; margin: 0;
+    font: inherit; font-size: var(--fs-md); line-height: 1.4; color: var(--text);
+    font-weight: 500; letter-spacing: .1px;
+    border: 1px solid transparent; border-radius: var(--r-ctl);
+    background-image: var(--ctl-fill), var(--bdg, var(--ctl-line));
+    background-origin: border-box; background-clip: padding-box, border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: box-shadow var(--ease), color var(--ease);
+  }
+  .ctl::placeholder { color: rgba(154, 151, 173, 0.50); font-weight: 400; }
+  .ctl:hover:not(:disabled):not([readonly]), .ctl.is-hover { --bdg: var(--ctl-line-hover); }
+  .ctl:focus-visible, .ctl.is-focus {
+    outline: none; --bdg: var(--ctl-line-hot);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0 0 3px var(--focus-soft), 0 0 20px rgba(183, 174, 220, 0.26);
+  }
+  .ctl:disabled { opacity: .45; cursor: not-allowed; }
+  .ctl[readonly] { --ctl-fill: linear-gradient(#0e1018, #0e1018); --bdg: var(--ctl-line-flat); color: var(--muted); }
+  .ctl[aria-invalid="true"], .ctl:user-invalid { --bdg: var(--ctl-line-fail); }
+  .ctl[aria-invalid="true"]:focus-visible, .ctl:user-invalid:focus-visible { box-shadow: 0 0 0 3px rgba(201, 130, 133, 0.18), 0 0 20px rgba(201, 130, 133, 0.22); }
+  .ctl.is-ok { --bdg: var(--ctl-line-ok); }
+  .ctl[type="number"] { font-variant-numeric: tabular-nums; }
+  .ctl::-webkit-calendar-picker-indicator {
+    width: 16px; height: 16px; margin: 0 0 0 6px; padding: 0; opacity: .75; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a97ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center / 16px no-repeat;
+  }
+  .ctl[type="time"]::-webkit-calendar-picker-indicator {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a97ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+  }
+  .ctl::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+  .ctl[type="search"]::-webkit-search-cancel-button {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-left: 8px; opacity: .6; cursor: pointer;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e6e4ef' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .ctl[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
+
+  /* campo com ícone à esquerda (JS: data-ico) e olho da senha (data-reveal) */
+  .fld { position: relative; }
+  .fld .ctl { padding-left: 42px; }
+  .fld-ico { position: absolute; left: 14px; top: 50%; z-index: 1; width: 17px; height: 17px; margin-top: -8.5px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; color: var(--muted); pointer-events: none; transition: color var(--ease); }
+  .fld:focus-within .fld-ico { color: var(--focus); }
+  .fld:has(:disabled) .fld-ico { opacity: .45; }
+  .fld.has-eye .ctl { padding-right: 44px; }
+  .fld-eye { position: absolute; top: 1px; right: 1px; bottom: 1px; z-index: 1; width: 40px; display: grid; place-items: center; border: 0; border-radius: 0 var(--r-ctl) var(--r-ctl) 0; background: transparent; color: var(--muted); cursor: pointer; }
+  .fld-eye:hover { color: var(--text); }
+  .fld-eye:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  .fld-eye svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+  .select {
+    appearance: none; padding-right: 38px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' fill='none' stroke='%239a97ad' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"), var(--ctl-fill), var(--bdg, var(--ctl-line));
+    background-repeat: no-repeat; background-position: right 14px center, 0 0, 0 0; background-size: 12px, auto, auto;
+    background-origin: border-box; background-clip: border-box, padding-box, border-box;
+  }
+  .select[multiple], .select[size] {
+    padding: 6px; cursor: default;
+    background-image: var(--ctl-fill), var(--bdg, var(--ctl-line)); background-position: 0 0, 0 0; background-size: auto, auto; background-clip: padding-box, border-box;
+  }
+  .select option, .select optgroup { background: var(--panel); color: var(--text); }
+  .select[multiple] option { padding: 4px 8px; border-radius: 3px; }
+  .textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+
+  .affix {
+    display: flex; align-items: stretch; min-height: var(--ctl-h);
+    border: 1px solid transparent; border-radius: var(--r-ctl); overflow: hidden;
+    background-image: var(--ctl-fill), var(--bdg, var(--ctl-line));
+    background-origin: border-box; background-clip: padding-box, border-box;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    transition: box-shadow var(--ease);
+  }
+  .affix:hover { --bdg: var(--ctl-line-hover); }
+  .affix > .ctl { flex: 1 1 auto; min-width: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .affix > .ctl:focus-visible { box-shadow: none; }
+  .affix > span { display: inline-flex; align-items: center; padding: 0 11px; font-size: var(--fs-sm); color: var(--muted); border-right: 1px solid var(--line); white-space: nowrap; }
+  .affix > span:last-child { border-right: 0; border-left: 1px solid var(--line); }
+  .affix > span .ico { width: 15px; height: 15px; }
+  .affix:focus-within { --bdg: var(--ctl-line-hot); box-shadow: 0 0 0 3px var(--focus-soft), 0 0 20px rgba(183, 174, 220, 0.26); }
+
+  /* stepper: <input type="number" data-stepper>. O JS esconde as setinhas nativas e põe − e +.
+     Mantém type=number (teclado numérico, validação, setas do teclado). Segurar repete; Shift soma ×10. */
+  .stepper > input[type="number"] { text-align: center; appearance: textfield; -moz-appearance: textfield; }
+  .stepper > input[type="number"]::-webkit-inner-spin-button, .stepper > input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper > .step {
+    flex: 0 0 40px; display: grid; place-items: center; padding: 0; border: 0; border-right: 1px solid var(--line);
+    background: transparent; color: var(--muted); font: inherit; cursor: pointer; user-select: none; touch-action: manipulation;
+    transition: color var(--ease), background var(--ease);
+  }
+  .stepper > .step:last-child { border-right: 0; border-left: 1px solid var(--line); }
+  .stepper > .step:hover:not(:disabled) { color: var(--text); background: var(--focus-soft); }
+  .stepper > .step:active:not(:disabled) { background: rgba(183, 174, 220, 0.24); }
+  .stepper > .step:disabled { opacity: .3; cursor: not-allowed; }
+  .stepper > .step:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  .stepper > .step svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .affix.stepper.is-disabled { opacity: .45; }
+
+  /* combobox: <input data-combo list="id"> + <datalist><option value data-meta>.
+     O JS troca o popup nativo (que o CSS não alcança) por um painel do tema. */
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .combo { position: relative; }
+  .combo > .ctl { padding-right: 38px; }
+  .combo-toggle {
+    position: absolute; top: 1px; right: 1px; bottom: 1px; width: 34px; display: grid; place-items: center;
+    border: 0; border-radius: 0 var(--r-ctl) var(--r-ctl) 0; background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .combo-toggle:hover { color: var(--text); }
+  .combo-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+  .combo-toggle svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--ease); }
+  .combo.is-open .combo-toggle { color: var(--focus); }
+  .combo.is-open .combo-toggle svg { transform: rotate(180deg); }
+  .combo-pop {
+    position: absolute; left: 0; right: 0; top: calc(100% + 7px); z-index: 30; transform-origin: top;
+    filter: drop-shadow(0 16px 22px rgba(0, 0, 0, 0.55));
+  }
+  .combo.is-up .combo-pop { top: auto; bottom: calc(100% + 7px); transform-origin: bottom; }
+  .combo-pop[hidden] { display: none; }
+  .combo-pop:not([hidden]) { animation: pop-in 150ms cubic-bezier(.2, .8, .2, 1); }
+  .combo.is-up .combo-pop:not([hidden]) { animation-name: pop-in-up; }
+  .combo-panel {
+    --c: 14px; --ci: 13.6px;
+    position: relative; isolation: isolate;
+    background: linear-gradient(100deg, rgba(235, 231, 255, 0.55), rgba(183, 174, 220, 0.40));
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%);
+  }
+  .combo-panel::before {
+    content: ""; position: absolute; inset: 1px; z-index: -1; background: linear-gradient(180deg, #1b1e2b, #121420);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, 0 100%);
+  }
+  .combo-list { list-style: none; margin: 0; padding: 6px; max-height: 232px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(183, 174, 220, 0.30) transparent; }
+  .combo-opt {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 8px 12px; border-radius: var(--r-sm); font-size: var(--fs-md); color: var(--text); cursor: pointer;
+    animation: opt-in 170ms ease both; animation-delay: calc(var(--i, 0) * 16ms + 50ms);
+  }
+  .combo-opt[aria-selected="true"] { background: linear-gradient(90deg, rgba(183, 174, 220, 0.34), rgba(183, 174, 220, 0.05)); box-shadow: inset 2px 0 0 var(--focus); }
+  .combo-opt mark { background: none; color: var(--focus); }
+  .combo-opt[data-chosen] .o-main::after { content: "  ✓"; color: var(--focus); }
+  .o-meta { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+  .combo-empty { margin: 0; padding: 12px 16px; font-size: var(--fs-sm); line-height: 1.5; color: var(--muted); }
+  .combo-foot { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 18px 14px 14px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); }
+  .combo-foot kbd { padding: 0 5px; border: 1px solid var(--line-strong); border-radius: 3px; font: inherit; color: var(--text); }
+  @keyframes pop-in { from { opacity: 0; transform: translateY(-8px) scaleY(.9); } }
+  @keyframes pop-in-up { from { opacity: 0; transform: translateY(8px) scaleY(.9); } }
+  @keyframes opt-in { from { opacity: 0; transform: translateX(-8px); } }
+  @media (prefers-reduced-motion: reduce) { .combo-pop, .combo-opt { animation: none !important; } }
+
+  .opts { display: grid; gap: 11px; }
+  .opts.row { display: flex; flex-wrap: wrap; gap: 11px 24px; }
+  .opt { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-md); color: var(--text); cursor: pointer; }
+  .opt:has(:disabled) { opacity: .45; cursor: not-allowed; }
+  .chk, .rad, .sw { appearance: none; margin: 0; flex: 0 0 auto; background: var(--ctl-bg); border: 1px solid var(--ctl-bd); cursor: inherit; transition: border-color var(--ease), background var(--ease); }
+  .chk:hover:not(:disabled), .rad:hover:not(:disabled), .sw:hover:not(:disabled) { border-color: rgba(183, 174, 220, 0.55); }
+  .chk:focus-visible, .rad:focus-visible, .sw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .chk, .rad { display: grid; place-content: center; width: 18px; height: 18px; }
+  .chk { border-radius: 4px; }
+  .rad { border-radius: 50%; }
+  .chk::before, .rad::before { content: ""; background: var(--text); transform: scale(0); transition: transform var(--ease); }
+  .chk::before { width: 10px; height: 10px; clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0, 43% 62%); }
+  .rad::before { width: 8px; height: 8px; border-radius: 50%; }
+  .chk:checked, .rad:checked, .chk:indeterminate { background: rgba(183, 174, 220, 0.30); border-color: var(--focus); }
+  .chk:checked::before, .rad:checked::before { transform: scale(1); }
+  .chk:indeterminate::before { transform: scale(1); width: 9px; height: 2px; clip-path: none; }
+  .sw { position: relative; width: 36px; height: 20px; border-radius: 999px; }
+  .sw::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: transform var(--ease), background var(--ease); }
+  .sw:checked { background: rgba(183, 174, 220, 0.30); border-color: var(--focus); }
+  .sw:checked::before { transform: translateX(16px); background: var(--text); }
+
+  .fset { margin: 0; padding: 12px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; }
+  .fset legend { padding: 0 8px; font-size: var(--fs-sm); color: var(--muted); }
+
+  .range { appearance: none; width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; }
+  .range::-webkit-slider-runnable-track { height: 2px; background: var(--ctl-bd); }
+  .range::-moz-range-track { height: 2px; background: var(--ctl-bd); }
+  .range::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -6px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--focus); box-shadow: 0 0 8px var(--focus-glow); }
+  .range::-moz-range-thumb { width: 11px; height: 11px; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--focus); box-shadow: 0 0 8px var(--focus-glow); }
+  .range:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+  .range:disabled { opacity: .45; cursor: not-allowed; }
+  .out { font-variant-numeric: tabular-nums; color: var(--focus); font-size: var(--fs-sm); }
+
+  .ctl-color { width: 64px; padding: 3px; cursor: pointer; }
+  .ctl-color::-webkit-color-swatch-wrapper { padding: 0; }
+  .ctl-color::-webkit-color-swatch { border: 0; border-radius: 3px; }
+  .ctl-color::-moz-color-swatch { border: 0; border-radius: 3px; }
+
+  .ctl[type="file"] { padding: 0 12px 0 0; display: flex; align-items: center; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; }
+  .ctl[type="file"]::file-selector-button {
+    height: calc(var(--ctl-h) - 2px); margin: 0 12px 0 0; padding: 0 14px;
+    border: 0; border-right: 1px solid var(--line-strong); background: var(--focus-soft);
+    color: var(--text); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+  }
+
+  .bar { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 1px; background: rgba(183, 174, 220, 0.14); overflow: hidden; }
+  .bar::-webkit-progress-bar { background: rgba(183, 174, 220, 0.14); }
+  .bar::-webkit-progress-value { background: var(--focus); }
+  .bar::-moz-progress-bar { background: var(--focus); }
+  meter.bar { height: 8px; }
+  meter.bar::-webkit-meter-bar { height: 8px; border: 0; border-radius: 1px; background: rgba(183, 174, 220, 0.14); }
+  meter.bar::-webkit-meter-optimum-value { background: var(--ok); }
+  meter.bar::-webkit-meter-suboptimum-value { background: var(--warn); }
+  meter.bar::-webkit-meter-even-less-good-value { background: var(--fail); }
+  meter.bar::-moz-meter-bar { background: var(--ok); }
+  meter.bar:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--warn); }
+  meter.bar:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--fail); }
+
+  /* ================= página: Design system ================= */
+  .ds-sec { margin-top: 30px; }
+  .ds-sec:first-child { margin-top: 0; }
+  .ds-sec > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .ds-sec > header h3 { margin: 0; font-size: 21px; font-weight: 600; letter-spacing: -.2px; line-height: 1.2; }
+  .ds-sec > header p { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .ds-sec > header p::before { content: "//"; margin-right: 10px; color: var(--focus); opacity: .75; }
+  .ds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px 26px; align-items: start; }
+  .ds-grid.wide { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  .ds-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .ds-form { display: grid; gap: 18px; max-width: 560px; padding: 20px 22px 22px; border: 1px solid var(--line); border-radius: var(--r-md) var(--r-md) var(--r-md) var(--r-xl); background: rgba(21, 24, 35, 0.35); }
+  .ds-tab-gap { padding-top: 22px; }
+  .ds-soon { max-width: 56ch; }
+  .ds-scroll { overflow-x: auto; padding-bottom: 6px; }
+  .ds-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  .ds-table th { padding: 0 14px 10px 0; text-align: left; font-weight: 400; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+  .ds-table td, .ds-table tbody th { padding: 9px 14px 9px 0; border-top: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  .ds-table tbody th { font-size: var(--fs-sm); color: var(--text); }
+  .ds-narrow { max-width: 260px; }
+
+  /* ================= Hoje ================= */
+  .hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.9fr); gap: 34px; align-items: center; }
+
+  .focus { display: grid; place-items: center; min-width: 0; }
+  .ring { position: relative; width: min(440px, 100%); aspect-ratio: 1; }
+  .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 7px var(--focus-glow)); }
+  .ring circle { fill: none; stroke-linecap: butt; }
+  .ring .thin { stroke: rgba(183, 174, 220, 0.30); stroke-width: 0.25; }
+  .ring .arc { stroke: var(--focus); stroke-width: 2.4; }
+  .ring .a1 { stroke-dasharray: 46 254; stroke-dashoffset: 20; }
+  .ring .a2 { stroke-dasharray: 18 282; stroke-dashoffset: -168; opacity: .85; }
+  .ring .a3 { stroke-dasharray: 30 270; stroke-dashoffset: -232; }
+  .ring .ticks { stroke: var(--focus); stroke-width: 1.6; stroke-dasharray: 2.5 3 2.5 3 2.5 3 2.5 266; stroke-dashoffset: -128; opacity: .6; }
+  .ring .anchor { fill: var(--text); stroke: none; }
+  .core {
+    position: absolute; inset: 9%; border-radius: 50%; overflow: hidden;
+    display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: center; padding: 18% 14% 14% 16%;
+    border: 1px solid rgba(183, 174, 220, 0.20);
+    background:
+      radial-gradient(80% 60% at 50% 20%, rgba(183, 174, 220, 0.10), transparent 70%),
+      radial-gradient(circle at 50% 50%, #1a1d29, #0f1118 75%);
+  }
+  .core .eyebrow { margin: 0; font-size: var(--fs-xs); letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+  .focus-name { margin: 2px 0 6px; font-size: 34px; font-weight: 400; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .focus-name.is-empty { color: var(--muted); font-size: 28px; }
+  .focus-stage { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; font-size: var(--fs-md); color: var(--muted); }
+  .focus-stage i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--focus); }
+  .focus-stage b { font-weight: 400; color: var(--text); }
+  .meters { margin: 0 0 14px; display: grid; gap: 7px; }
+  .meters > div { display: grid; grid-template-columns: 100px auto 1fr; align-items: center; gap: 10px; font-size: var(--fs-sm); }
+  .meters dt { color: var(--text); }
+  .meters dd { margin: 0; color: var(--muted); text-align: right; }
+  .next-label { display: block; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--muted); }
+  .next-pill {
+    justify-self: start;
+    display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+    padding: 7px 18px; border: 1px solid var(--line-strong); border-radius: 999px;
+    background: rgba(11, 13, 19, 0.55); font-size: var(--fs-sm); color: var(--text);
+  }
+  .next-pill .ico { width: 15px; height: 15px; }
+
+  .projects { position: relative; padding: 22px 22px 22px 24px; border: 1px solid var(--line); border-radius: var(--r-xl) var(--r-xl) var(--r-xl) var(--r-lg); background: rgba(21, 24, 35, 0.35); min-width: 0; }
+  .projects .sec-title { margin-bottom: 16px; }
+  .plist-h { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  /* plist: chanfro real com borda de 1px.
+     O clip-path corta qualquer border, então a borda é o próprio fundo do card
+     (--bd) e o ::before, inset 1px com o mesmo polígono, é o preenchimento. */
+  .pcard {
+    --c: 16px;            /* chanfro externo */
+    --ci: 15.6px;         /* chanfro interno (c - 1px·tan(22.5°)) mantém a diagonal em 1px */
+    --bd: rgba(183, 174, 220, 0.22);
+    --fill: linear-gradient(180deg, #171a26, #12141d);
+    position: relative; isolation: isolate;
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center;
+    min-height: 64px; background: var(--bd);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)));
+  }
+  .pcard::before {
+    content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--fill);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, var(--ci) 100%, 0 calc(100% - var(--ci)));
+  }
+  .pcard .pico {
+    align-self: stretch; display: grid; place-items: center; color: var(--muted);
+    background: linear-gradient(135deg, rgba(183, 174, 220, 0.10), rgba(183, 174, 220, 0.03));
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    margin: 1px 0 1px 1px;
+  }
+  .pcard .pname-h { padding: 0 8px 0 4px; font-size: var(--fs-lg); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pcard .pname-h small { display: block; margin-top: 3px; font-size: var(--fs-xs); color: var(--muted); }
+  .pcard .pstate { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding: 10px 22px 9px 8px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; }
+  .pcard .pstate .seg i { background: rgba(183, 174, 220, 0.16); }
+  .pcard.is-focus {
+    --bd: linear-gradient(100deg, rgba(235, 231, 255, 0.95), rgba(183, 174, 220, 0.75) 60%, rgba(183, 174, 220, 0.9));
+    --fill: linear-gradient(90deg, #4a4378, #2c2849 55%, #1d1c30);
+    /* canto superior esquerdo suavizado, como no protótipo */
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 10px);
+  }
+  .pcard.is-focus::before {
+    clip-path: polygon(9.6px 0, 100% 0, 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, 0 100%, 0 9.6px);
+  }
+  .pcard.is-focus .pico { color: var(--text); background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(183, 174, 220, 0.06)); }
+  .pcard.is-focus .pstate .seg i { background: rgba(183, 174, 220, 0.22); }
+  .pwrap.is-focus { filter: drop-shadow(0 0 10px rgba(183, 174, 220, 0.28)); }
+  .pwrap { position: relative; }
+  .pwrap.is-focus::before { /* conector do núcleo ao projeto em foco (decorativo) */
+    content: ""; position: absolute; right: 100%; top: 50%; width: 92px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--focus));
+  }
+  .pwrap.is-focus::after {
+    content: ""; position: absolute; right: calc(100% + 88px); top: 50%; width: 6px; height: 6px; margin-top: -3px;
+    border-radius: 50%; background: var(--text); box-shadow: 0 0 8px var(--focus-glow);
+  }
+  .projects .more { display: inline-block; margin-top: 14px; font-size: var(--fs-sm); }
+
+  /* marca da camada de fundo: só moldura e ícone, discretos, no canto do page-head */
+  .bg-slot {
+    --bg-ink: rgba(183, 174, 220, 0.22);   /* #b7aedc38 */
+    position: absolute; right: 4px; top: 2px; width: 56px; height: 40px;
+    display: grid; place-items: center; color: var(--bg-ink); pointer-events: auto;
+  }
+  .bg-slot::before, .bg-slot::after { content: ""; position: absolute; width: 10px; height: 10px; border: 1px solid var(--bg-ink); }
+  .bg-slot::before { left: 0; top: 0; border-right: 0; border-bottom: 0; }
+  .bg-slot::after { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+  .bg-slot .ico { width: 24px; height: 24px; stroke-width: 0.9; }
+
+  .below { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 30px; margin-top: 18px; align-items: start; }
+  .attn { padding: 20px 26px 18px; border: 1px solid var(--line); border-right: 0; border-top: 0; border-radius: 0 0 0 var(--r-xl); min-width: 0; }
+  .attn .sec-title { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .attn-list { list-style: none; margin: 0; padding: 0; }
+  .attn-list li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-md); }
+  .attn-list .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--unknown); }
+  .attn-list .dot.focus { background: var(--focus); }
+  .attn-list .lvl { font-size: var(--fs-sm); color: var(--muted); }
+  .attn-list .lvl.alta { color: var(--fail); }
+  .attn-list .muted { color: var(--muted); }
+
+  .right-stack { display: grid; gap: 14px; min-width: 0; }
+  .pending { padding: 20px 22px; border: 1px solid var(--line); border-right: 0; border-bottom: 0; border-radius: var(--r-xl) 0 0 0; }
+  .pending .sec-title { margin-bottom: 14px; }
+  .req {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+    padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: rgba(21, 24, 35, 0.55);
+  }
+  .req .ico { width: 30px; height: 30px; stroke-width: 1.3; color: var(--muted); }
+  .req strong { display: block; font-size: 15px; font-weight: 400; }
+  .req span { font-size: var(--fs-xs); color: var(--muted); }
+  .req .actions { display: flex; gap: 10px; }
+  .rule { padding: 18px 22px 4px 30px; border-top: 1px solid var(--line); border-top-left-radius: var(--r-xl); margin-left: 40px; }
+  .rule .sec-title { margin-bottom: 12px; }
+  .rule p { margin: 0; padding-left: 40px; font-size: var(--fs-md); color: var(--text); }
+  .rule p .sep { color: var(--muted); padding: 0 14px; }
+
+  /* ================= demais telas: mesmos tokens ================= */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .block, .panel {
+    display: flex; flex-direction: column; gap: 9px; min-width: 0;
+    padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-lg);
+    background: rgba(21, 24, 35, 0.40);
+  }
+  .block { min-height: 124px; }
+  .block.wide { grid-column: span 2; }
+  .block h2, .panel h2 { margin: 0; font-size: 15px; font-weight: 400; color: var(--text); display: flex; gap: 10px; }
+  .block h2::before, .panel h2::before { content: "//"; color: var(--geometry); font-style: italic; letter-spacing: -1px; }
+  .panel h2.detail-name { display: block; font-size: var(--fs-xl); }
+  .panel h2.detail-name::before { content: none; }
+  .block p, .panel-sub { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .block .tag { align-self: flex-start; margin-top: auto; padding-top: 6px; font-size: var(--fs-xs); color: var(--muted); }
+  .block .tag::before { content: "· "; color: var(--focus); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .am-count { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .empty { display: grid; gap: 3px; padding: 4px 0; }
+  .empty strong { font-size: var(--fs-md); font-weight: 400; }
+  .empty span { font-size: var(--fs-sm); color: var(--muted); }
+  .kv { margin: 0; display: grid; }
+  .kv > div { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+  .kv > div:last-child { border-bottom: 0; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; }
+  .panel-link { font-size: var(--fs-sm); }
+  .eyebrow { margin: 0 0 2px; font-size: 10px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+  .next { padding: 8px 0 8px 14px; border-left: 1px solid var(--focus); }
+  .next-value { margin: 2px 0 0; font-size: var(--fs-md); }
+
+  /* Portfólio */
+  .pdetail { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 18px; margin-bottom: 18px; }
+  .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .detail-name { margin: 0; font-size: var(--fs-xl); font-weight: 400; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-sub { margin: 2px 0 10px; font-size: var(--fs-sm); color: var(--muted); }
+  .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+  .fields > div { min-width: 0; }
+  .fields dt { font-size: 10px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  .fields dd { margin: 0; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-note { margin: 6px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+  .side-stack { display: grid; gap: 18px; align-content: start; }
+  .phead, .prow { --pcols: 24px minmax(0, 1.4fr) 92px 60px 84px minmax(0, 1fr) 32px; display: grid; grid-template-columns: var(--pcols); align-items: center; gap: 10px; }
+  .phead { padding: 0 12px; font-size: 10px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  .plist { display: grid; gap: 8px; }
+  .prow {
+    padding: 11px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: rgba(11, 13, 19, 0.45);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+  .prow:hover { border-color: var(--line-strong); }
+  .prow.is-selected { border-color: rgba(183, 174, 220, 0.70); background: linear-gradient(90deg, rgba(183, 174, 220, 0.20), rgba(183, 174, 220, 0.05)); }
+  .pnum { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: var(--fs-xs); color: var(--muted); }
+  .pname { min-width: 0; padding: 0; border: 0; background: transparent; color: var(--text); font-size: var(--fs-md); text-align: left; cursor: pointer; }
+  .pname:hover { color: var(--focus); }
+  .pname small { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  .psum { display: contents; }
+  .pcell { min-width: 0; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plabel { display: none; }
+  .row-menu { justify-self: end; }
+  .paction { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
+  .paction:hover { color: var(--text); border-color: var(--line-strong); }
+  .paction:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+  /* Agentes */
+  .agents-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(340px, 0.9fr); gap: 18px; align-items: start; }
+  .alist { display: grid; gap: 10px; }
+  .agent { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: rgba(11, 13, 19, 0.45); }
+  .agent-avatar { width: 52px; height: 52px; display: grid; place-items: center; border-radius: var(--r-md); border: 1px dashed var(--line-strong); color: var(--muted); font-size: 18px; }
+  .agent-id { min-width: 0; }
+  .agent-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .agent-name { margin: 0; font-size: var(--fs-lg); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .agent-nick { margin: 1px 0 0; font-size: var(--fs-xs); color: var(--muted); }
+  .agent-state { flex: 0 0 auto; font-size: 9px; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); }
+  .usage { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 14px; }
+  .usage-label { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--fs-xs); color: var(--focus); }
+  .usage dl { margin: 0; display: flex; flex-wrap: wrap; gap: 3px 14px; }
+  .usage dl > div { display: flex; gap: 5px; font-size: var(--fs-xs); }
+  .usage dt { color: var(--muted); }
+  .usage dd { margin: 0; }
+  .agent-meta { margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--fs-xs); color: var(--muted); }
+  .agent-meta b { font-weight: 400; font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
+  .session { display: grid; align-content: start; gap: 14px; }
+  .urgent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .urgent { --sev: var(--line-strong); display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 8px 10px; border-left: 2px solid var(--sev); border-bottom: 1px solid var(--line); }
+  .sev { font-size: var(--fs-xs); color: var(--muted); }
+  .what { min-width: 0; font-size: var(--fs-sm); }
+  .what small { display: block; font-size: var(--fs-xs); color: var(--muted); }
+  .when { font-size: var(--fs-xs); color: var(--muted); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--line); }
+  .tabs button { margin-bottom: -1px; padding: 7px 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: var(--fs-sm); cursor: pointer; white-space: nowrap; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--focus); }
+  .tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .tabpanel[hidden] { display: none; }
+  .session-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
+  .foot { margin-top: 30px; font-size: var(--fs-xs); color: var(--muted); }
+
+  /* ================= responsivo ================= */
+  @media (max-width: 1360px) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(300px, 0.95fr); }
+  }
+  @media (max-width: 1100px) {
+    .hero, .below { grid-template-columns: minmax(0, 1fr); }
+    .pwrap.is-focus::before, .pwrap.is-focus::after { display: none; }
+    .ring { width: min(400px, 100%); }
+    .rule { margin-left: 0; }
+    .agents-page, .pdetail { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 980px) {
+    .phead { display: none; }
+    .prow { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-areas: "num name action" "num sum action"; row-gap: 3px; align-items: start; }
+    .pnum { grid-area: num; } .pname { grid-area: name; } .row-menu { grid-area: action; align-self: center; }
+    .psum { grid-area: sum; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+    .pcell { overflow: visible; white-space: normal; font-size: var(--fs-xs); color: var(--muted); }
+    .plabel { display: inline; margin-right: 4px; font-size: 9px; letter-spacing: .3px; text-transform: uppercase; }
+    .block.wide { grid-column: span 1; }
+  }
+  @media (max-width: 860px) {
+    .app { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
+    .side { flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .side-head { padding: 16px 16px 12px; }
+    .side-nav { flex-direction: row; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; overflow: visible; }
+    .side-nav::before, .side-nav button::before { display: none; }
+    .side-nav button.nav-dev { margin-top: 0; }
+    .side-nav button { width: auto; padding: 7px 12px; font-size: var(--fs-md); border: 1px solid var(--line); border-radius: var(--r-sm); }
+    .side-infra { margin: 0 14px 12px; padding: 10px 14px; border-radius: var(--r-md); }
+    .infra-head { margin: 0; }
+    .infra-head .ico { width: 24px; height: 24px; }
+    .infra-rows, .infra-link { display: none; }
+    .main { flex: 1 1 auto; min-height: 0; }
+    .main-head { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
+    .wave { display: none; }
+    .stage { overflow: visible; padding: 20px 16px 32px; }
+    .page-head h1 { font-size: 28px; }
+    .ring { width: min(330px, 100%); }
+    .focus-name, .focus-name.is-empty { font-size: 22px; margin-bottom: 4px; }
+    .core { padding: 12% 11% 8% 13%; }
+    .focus-stage { margin-bottom: 8px; }
+    .meters { margin-bottom: 8px; gap: 4px; }
+    .next-label { margin-bottom: 4px; }
+    .next-pill { padding: 5px 14px; }
+    .meters > div { grid-template-columns: 92px auto 1fr; }
+    .attn, .pending { padding: 16px; border-radius: 0 0 0 var(--r-lg); }
+    .pending { border-radius: var(--r-lg) 0 0 0; }
+    .req { grid-template-columns: 36px minmax(0, 1fr); }
+    .req .actions { grid-column: 1 / -1; }
+    .rule p { padding-left: 0; }
+  }
+  @media (max-width: 430px) { .user-label { display: none; } .seg i { width: 10px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+
+<!-- camada de geometria: decorativa, não intercepta interação -->
+<svg class="geo" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <path class="soft" d="M980 -20 C1150 160 1300 90 1640 260"/>
+  <path d="M900 -10 C1080 150 1240 70 1620 230"/>
+  <path d="M1010 -10 C1190 190 1340 130 1620 310"/>
+  <path d="M1160 -10 C1320 230 1460 210 1620 390"/>
+  <path d="M1280 560 C1400 520 1500 580 1620 540"/>
+  <path d="M300 1010 C620 905 960 970 1620 880"/>
+</svg>
+
+<div class="app">
+
+  <!-- ================= menu esquerdo ================= -->
+  <aside class="side">
+    <div class="side-head">
+      <span class="mark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7h10L7 17h10"/></svg></span>
+      <div>
+        <h1 class="side-title">z-cockpit</h1>
+        <p class="side-sub">homelab · projetos · agentes</p>
+      </div>
+    </div>
+
+    <nav class="side-nav" aria-label="Telas do cockpit">
+      <button type="button" data-page="hoje" aria-current="page">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8h-5v-5H9v5H4z"/></svg>Hoje
+      </button>
+      <button type="button" data-page="portfolio">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg>Portfólio
+      </button>
+      <button type="button" data-page="agentes">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M3 13v2M21 13v2"/></svg>Agentes de IA
+      </button>
+      <button type="button" data-page="infra">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/></svg>Infra &amp; Quotas
+      </button>
+      <button type="button" data-page="conhecimento">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4z"/><path d="M20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Conhecimento
+      </button>
+      <button type="button" data-page="design" class="nav-dev">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.6 0 2-1 1.5-2s0-2 1.5-2h2a3 3 0 0 0 3-3c0-5.5-4-11-8-11z"/><path d="M7.5 11h.01M10 7.5h.01M14.5 7.5h.01"/></svg>Design system
+      </button>
+    </nav>
+
+    <section class="side-infra" aria-label="Estado da infraestrutura">
+      <div class="infra-head">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4"/></svg>
+        <div>
+          <strong>Infraestrutura</strong>
+          <span class="state" title="Nenhum coletor rodando"><i></i>sem coleta</span>
+        </div>
+      </div>
+      <dl class="infra-rows">
+        <div><dt>Rede</dt><dd><span class="state"><i></i>—</span></dd></div>
+        <div><dt>Backup</dt><dd><span class="state"><i></i>—</span></dd></div>
+        <div><dt>Bancos</dt><dd><span class="state"><i></i>—</span></dd></div>
+        <div><dt>Certificados</dt><dd><span class="state"><i></i>—</span></dd></div>
+      </dl>
+      <a class="infra-link" href="#/infra">ver infra &amp; quotas →</a>
+    </section>
+  </aside>
+
+  <!-- ================= área principal ================= -->
+  <div class="main">
+
+    <header class="main-head">
+      <div class="version">z-cockpit <b>v0.1.0</b></div>
+
+      <div class="head-right">
+        <span class="head-date" id="data" title="Data local">----------</span>
+        <span class="head-time" id="hora" aria-label="Hora local">--:--</span>
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+
+        <div class="menu-wrap" data-menu>
+          <button type="button" class="menu-btn" data-menu-btn aria-haspopup="menu" aria-expanded="false">
+            <span class="label">PT-BR</span><span class="chev" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu" role="menu" aria-label="Idioma" hidden>
+            <p class="menu-note">Interface em português do Brasil.</p>
+            <button type="button" role="menuitemradio" aria-checked="true">Português (BR)</button>
+            <button type="button" role="menuitemradio" aria-checked="false" disabled>English <span class="soon">em breve</span></button>
+          </div>
+        </div>
+
+        <div class="menu-wrap" data-menu>
+          <button type="button" class="menu-btn" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Usuário: Melchior">
+            <span class="avatar" aria-hidden="true">M</span>
+            <span class="label user-label">Melchior</span>
+            <span class="chev" aria-hidden="true">▾</span>
+          </button>
+          <div class="menu" role="menu" aria-label="Usuário" hidden>
+            <p class="menu-note">Melchior aprova, edita e revela. MALICE e SIX só leem.</p>
+            <button type="button" role="menuitem" disabled>Preferências <span class="soon">em breve</span></button>
+            <div class="menu-sep" role="separator"></div>
+            <button type="button" role="menuitem" disabled>Trocar usuário <span class="soon">pendente</span></button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main id="conteudo" class="stage" tabindex="-1">
+
+      <!-- ================= Hoje ================= -->
+      <section class="page" data-page="hoje" aria-labelledby="h-hoje">
+        <div class="page-head">
+          <h1 id="h-hoje">Hoje</h1>
+          <p>o que merece atenção agora</p>
+          <span class="bg-slot" role="img" aria-label="Camada de fundo personalizável (sem imagem nesta fase)" title="Camada de fundo personalizável">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="16" cy="9.5" r="1.5"/><path d="M3 16l5-5 5 5 3-3 5 5"/></svg>
+          </span>
+        </div>
+
+        <div class="hero">
+          <!-- núcleo de foco: arcos e brilho são decorativos; a informação está no centro -->
+          <article class="focus" aria-labelledby="foco-nome">
+            <div class="ring">
+              <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                <circle class="thin" cx="50" cy="50" r="49.5"/>
+                <circle class="arc a1" cx="50" cy="50" r="47.6"/>
+                <circle class="arc a2" cx="50" cy="50" r="47.6"/>
+                <circle class="arc a3" cx="50" cy="50" r="47.6"/>
+                <circle class="ticks" cx="50" cy="50" r="45.4"/>
+                <circle class="thin" cx="50" cy="50" r="43.8"/>
+                <circle class="anchor" cx="98.6" cy="50" r="0.9"/>
+              </svg>
+              <div class="core">
+                <p class="eyebrow">projeto (foco)</p>
+                <h2 class="focus-name is-empty" id="foco-nome">sem foco</h2>
+                <p class="focus-stage"><i aria-hidden="true"></i>Estágio: <b>—</b></p>
+                <dl class="meters">
+                  <div><dt>Operação:</dt><dd class="seg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></dd><dd title="sem coleta">—</dd></div>
+                  <div><dt>Movimento:</dt><dd class="seg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></dd><dd title="sem coleta">—</dd></div>
+                </dl>
+                <span class="next-label">Próxima ação:</span>
+                <span class="next-pill"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>—</span>
+              </div>
+            </div>
+          </article>
+
+          <section class="projects" aria-labelledby="ativos-titulo">
+            <h2 class="sec-title plain" id="ativos-titulo">Projetos ativos <small>(—/3)</small></h2>
+            <ol class="plist-h">
+              <li class="pwrap is-focus">
+                <div class="pcard is-focus" aria-current="true">
+                  <span class="pico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span>
+                  <span class="pname-h">—<small>sem dados</small></span>
+                  <span class="pstate"><span class="seg tiny" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>op — | mov —</span></span>
+                </div>
+              </li>
+              <li class="pwrap">
+                <div class="pcard">
+                  <span class="pico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16l8 4 8-4"/></svg></span>
+                  <span class="pname-h">—<small>sem dados</small></span>
+                  <span class="pstate"><span class="seg tiny" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>op — | mov —</span></span>
+                </div>
+              </li>
+              <li class="pwrap">
+                <div class="pcard">
+                  <span class="pico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg></span>
+                  <span class="pname-h">—<small>sem dados</small></span>
+                  <span class="pstate"><span class="seg tiny" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>op — | mov —</span></span>
+                </div>
+              </li>
+            </ol>
+            <a class="more" href="#/portfolio">ver portfólio →</a>
+          </section>
+        </div>
+
+        <div class="below">
+          <section class="attn" aria-labelledby="atencoes-titulo">
+            <h2 class="sec-title" id="atencoes-titulo">Atenções de hoje <small>(—)</small></h2>
+            <ul class="attn-list">
+              <li><span class="dot" aria-hidden="true"></span><span class="muted">Sem atenções registradas. Chegam quando a coleta rodar.</span><span class="lvl">—</span></li>
+            </ul>
+          </section>
+
+          <div class="right-stack">
+            <section class="pending" aria-labelledby="pend-titulo">
+              <h2 class="sec-title" id="pend-titulo">Agentes pendentes <small>(—)</small></h2>
+              <div class="req">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 4v4M9.5 13h.01M14.5 13h.01M3 13v2M21 13v2"/></svg>
+                <div><strong>Nenhuma solicitação</strong><span>Aprovar exige inspeção e é ato do melchior.</span></div>
+                <div class="actions">
+                  <button type="button" class="btn" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aprovar</button>
+                  <button type="button" class="btn" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Recusar</button>
+                </div>
+              </div>
+            </section>
+
+            <section class="rule" aria-labelledby="regra-titulo">
+              <h2 class="sec-title" id="regra-titulo">Regra dos três</h2>
+              <p>ativos: —/3<span class="sep">|</span>na geladeira: —</p>
+            </section>
+          </div>
+        </div>
+
+        <p class="foot">Casca visual. Nenhum coletor rodando; nenhum número foi inventado.</p>
+      </section>
+
+      <!-- ================= Portfólio ================= -->
+      <section class="page" data-page="portfolio" aria-labelledby="h-portfolio" hidden>
+        <div class="page-head">
+          <h1 id="h-portfolio">Portfólio</h1>
+          <p>Todos os projetos, com o detalhe do escolhido acima e as ações de cada linha à direita.</p>
+        </div>
+
+        <!-- detalhe do projeto escolhido; bancos e tarefas à direita -->
+        <div class="pdetail" id="detalhe">
+          <section class="panel" style="--tone: var(--focus)" aria-labelledby="detalhe-nome">
+            <div class="detail-head">
+              <div>
+                <p class="eyebrow">projeto selecionado</p>
+                <h2 class="detail-name" id="detalhe-nome">—</h2>
+                <p class="detail-sub">estágio — · ativo —</p>
+              </div>
+              <span class="chip">sem dados</span>
+            </div>
+
+            <dl class="fields">
+              <div><dt>remote</dt><dd>—</dd></div>
+              <div><dt>caminho</dt><dd>—</dd></div>
+              <div><dt>tamanho</dt><dd>—</dd></div>
+              <div><dt>última atividade</dt><dd>—</dd></div>
+              <div><dt>operação</dt><dd>—</dd></div>
+              <div><dt>movimento</dt><dd>—</dd></div>
+            </dl>
+
+            <div class="next">
+              <span class="next-label">próxima ação</span>
+              <p class="next-value">—</p>
+            </div>
+            <p class="detail-note">Repositório, site e cofre aparecem quando houver dados.</p>
+          </section>
+
+          <div class="side-stack">
+            <section class="panel" id="bancos-panel" style="--tone: var(--focus)" aria-labelledby="bancos-titulo">
+              <div class="panel-head">
+                <h2 id="bancos-titulo">Bancos do projeto</h2>
+                <span class="am-count">— de —</span>
+              </div>
+              <p class="panel-sub">Mecanismo, tamanho, integridade e idade de cada leitura.</p>
+              <div class="empty">
+                <strong>Sem dados</strong>
+                <span>Cada banco mostra o mecanismo, o tamanho e a saúde da última coleta.</span>
+              </div>
+            </section>
+
+            <section class="panel" id="tarefas-panel" style="--tone: var(--focus)" aria-labelledby="tarefas-titulo">
+              <div class="panel-head">
+                <h2 id="tarefas-titulo">Tarefas</h2>
+                <span class="am-count">— abertas</span>
+              </div>
+              <p class="panel-sub">Tarefas do projeto, por prazo e dono.</p>
+              <div class="empty">
+                <strong>Sem dados</strong>
+                <span>Cada tarefa trará título, dono, prazo e estado.</span>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- lista de projetos, com ações por linha -->
+        <section class="panel projects" aria-labelledby="lista-titulo">
+          <div class="panel-head">
+            <h2 id="lista-titulo">Projetos</h2>
+            <span class="am-count">— projetos</span>
+          </div>
+          <p class="panel-sub">Resumo de cada projeto. O botão à direita abre as ações.</p>
+
+          <div class="phead" aria-hidden="true">
+            <span></span>
+            <span>projeto</span>
+            <span>estágio</span>
+            <span>ativo</span>
+            <span>saúde</span>
+            <span>próxima ação</span>
+            <span></span>
+          </div>
+
+          <div class="plist" role="list">
+            <div class="prow is-selected" role="listitem" data-project="1">
+              <span class="pnum">1</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 1">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 1" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="2">
+              <span class="pnum">2</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 2">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 2" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="3">
+              <span class="pnum">3</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 3">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 3" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="prow" role="listitem" data-project="4">
+              <span class="pnum">4</span>
+              <button type="button" class="pname">—<small>—</small></button>
+              <div class="psum">
+                <span class="pcell"><span class="plabel">estágio</span>—</span>
+                <span class="pcell"><span class="plabel">ativo</span>—</span>
+                <span class="pcell"><span class="plabel">saúde</span>—</span>
+                <span class="pcell"><span class="plabel">próxima ação</span>—</span>
+              </div>
+              <div class="menu-wrap row-menu" data-menu>
+                <button type="button" class="paction" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Ações do projeto 4">⋯</button>
+                <div class="menu" role="menu" aria-label="Ações do projeto 4" hidden>
+                  <button type="button" role="menuitem" data-row-action="detail">Abrir detalhes</button>
+                  <button type="button" role="menuitem" data-row-action="banks">Ver bancos</button>
+                  <button type="button" role="menuitem" data-row-action="tasks">Ver tarefas</button>
+                  <div class="menu-sep" role="separator"></div>
+                  <button type="button" role="menuitem" disabled>Editar próxima ação <span class="soon">em breve</span></button>
+                  <button type="button" role="menuitem" disabled>Arquivar projeto <span class="soon">em breve</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <p class="foot">Casca visual. Nenhum coletor rodando; os projetos e contagens aparecem quando a API responder.</p>
+      </section>
+
+      <!-- ================= Agentes ================= -->
+      <section class="page" data-page="agentes" aria-labelledby="h-agentes" hidden>
+        <div class="page-head">
+          <h1 id="h-agentes">Agentes de IA</h1>
+          <p>Os agentes à esquerda, com nome, apelido e uso da cota. À direita, a sessão com as urgências e as listas de todos eles.</p>
+        </div>
+
+        <div class="agents-page">
+
+          <!-- coluna esquerda: um agente por linha -->
+          <section class="panel" style="--tone: var(--focus)" aria-labelledby="lista-agentes-titulo">
+            <div class="panel-head">
+              <h2 id="lista-agentes-titulo">Agentes</h2>
+              <span class="am-count">— agentes</span>
+            </div>
+            <p class="panel-sub">Imagem, nome, apelido e cota de cada agente.</p>
+
+            <div class="alist">
+              <article class="agent" style="--tone: var(--focus)" aria-label="Agente 1">
+                <div class="agent-avatar" aria-hidden="true" title="Imagem do agente">—</div>
+                <div class="agent-id">
+                  <div class="agent-head">
+                    <h3 class="agent-name">—</h3>
+                    <span class="agent-state">estado —</span>
+                  </div>
+                  <p class="agent-nick">apelido —</p>
+                  <div class="usage">
+                    <span class="usage-label">/usage</span>
+                    <dl>
+                      <div><dt>usado</dt><dd>—</dd></div>
+                      <div><dt>limite</dt><dd>—</dd></div>
+                      <div><dt>resta</dt><dd>—</dd></div>
+                      <div><dt>renova</dt><dd>—</dd></div>
+                      <div><dt>mensalidade</dt><dd>—</dd></div>
+                    </dl>
+                  </div>
+                  <p class="agent-meta">
+                    <span class="m"><b>modelo</b> —</span>
+                    <span class="m"><b>janela de cota</b> —</span>
+                    <span class="m"><b>última execução</b> —</span>
+                  </p>
+                </div>
+              </article>
+
+              <article class="agent" style="--tone: var(--focus)" aria-label="Agente 2">
+                <div class="agent-avatar" aria-hidden="true" title="Imagem do agente">—</div>
+                <div class="agent-id">
+                  <div class="agent-head">
+                    <h3 class="agent-name">—</h3>
+                    <span class="agent-state">estado —</span>
+                  </div>
+                  <p class="agent-nick">apelido —</p>
+                  <div class="usage">
+                    <span class="usage-label">/usage</span>
+                    <dl>
+                      <div><dt>usado</dt><dd>—</dd></div>
+                      <div><dt>limite</dt><dd>—</dd></div>
+                      <div><dt>resta</dt><dd>—</dd></div>
+                      <div><dt>renova</dt><dd>—</dd></div>
+                      <div><dt>mensalidade</dt><dd>—</dd></div>
+                    </dl>
+                  </div>
+                  <p class="agent-meta">
+                    <span class="m"><b>modelo</b> —</span>
+                    <span class="m"><b>janela de cota</b> —</span>
+                    <span class="m"><b>última execução</b> —</span>
+                  </p>
+                </div>
+              </article>
+
+              <article class="agent" style="--tone: var(--warn)" aria-label="Agente 3">
+                <div class="agent-avatar" aria-hidden="true" title="Imagem do agente">—</div>
+                <div class="agent-id">
+                  <div class="agent-head">
+                    <h3 class="agent-name">—</h3>
+                    <span class="agent-state">estado —</span>
+                  </div>
+                  <p class="agent-nick">apelido —</p>
+                  <div class="usage">
+                    <span class="usage-label">/usage</span>
+                    <dl>
+                      <div><dt>usado</dt><dd>—</dd></div>
+                      <div><dt>limite</dt><dd>—</dd></div>
+                      <div><dt>resta</dt><dd>—</dd></div>
+                      <div><dt>renova</dt><dd>—</dd></div>
+                      <div><dt>mensalidade</dt><dd>—</dd></div>
+                    </dl>
+                  </div>
+                  <p class="agent-meta">
+                    <span class="m"><b>modelo</b> —</span>
+                    <span class="m"><b>janela de cota</b> —</span>
+                    <span class="m"><b>última execução</b> —</span>
+                  </p>
+                </div>
+              </article>
+
+              <article class="agent" style="--tone: var(--focus)" aria-label="Agente 4">
+                <div class="agent-avatar" aria-hidden="true" title="Imagem do agente">—</div>
+                <div class="agent-id">
+                  <div class="agent-head">
+                    <h3 class="agent-name">—</h3>
+                    <span class="agent-state">estado —</span>
+                  </div>
+                  <p class="agent-nick">apelido —</p>
+                  <div class="usage">
+                    <span class="usage-label">/usage</span>
+                    <dl>
+                      <div><dt>usado</dt><dd>—</dd></div>
+                      <div><dt>limite</dt><dd>—</dd></div>
+                      <div><dt>resta</dt><dd>—</dd></div>
+                      <div><dt>renova</dt><dd>—</dd></div>
+                      <div><dt>mensalidade</dt><dd>—</dd></div>
+                    </dl>
+                  </div>
+                  <p class="agent-meta">
+                    <span class="m"><b>modelo</b> —</span>
+                    <span class="m"><b>janela de cota</b> —</span>
+                    <span class="m"><b>última execução</b> —</span>
+                  </p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- coluna direita: uma sessão com urgências e listas -->
+          <section class="panel session" aria-labelledby="sessao-titulo">
+            <div class="panel-head">
+              <h2 id="sessao-titulo">Sessão</h2>
+              <span class="chip">todos os agentes</span>
+            </div>
+            <p class="panel-sub">Os três itens mais urgentes de todos os agentes e as listas completas.</p>
+
+            <div>
+              <p class="eyebrow">3 mais urgentes</p>
+              <ol class="urgent-list">
+                <li class="urgent" style="--sev: var(--fail)">
+                  <span class="sev">1º</span>
+                  <span class="what">—<small>gravidade, motivo, projeto e agente aparecem aqui</small></span>
+                  <span class="when">—</span>
+                </li>
+                <li class="urgent" style="--sev: var(--warn)">
+                  <span class="sev">2º</span>
+                  <span class="what">—<small>gravidade, motivo, projeto e agente aparecem aqui</small></span>
+                  <span class="when">—</span>
+                </li>
+                <li class="urgent" style="--sev: var(--unknown)">
+                  <span class="sev">3º</span>
+                  <span class="what">—<small>gravidade, motivo, projeto e agente aparecem aqui</small></span>
+                  <span class="when">—</span>
+                </li>
+              </ol>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Listas dos agentes">
+              <button type="button" role="tab" id="tab-exec" aria-controls="painel-exec" aria-selected="true" data-tab="exec">
+                Execuções
+              </button>
+              <button type="button" role="tab" id="tab-aprov" aria-controls="painel-aprov" aria-selected="false" tabindex="-1" data-tab="aprov">
+                Aprovações pendentes
+              </button>
+              <button type="button" role="tab" id="tab-erros" aria-controls="painel-erros" aria-selected="false" tabindex="-1" data-tab="erros">
+                Erros
+              </button>
+              <button type="button" role="tab" id="tab-logs" aria-controls="painel-logs" aria-selected="false" tabindex="-1" data-tab="logs">
+                Logs
+              </button>
+              <button type="button" role="tab" id="tab-hist" aria-controls="painel-hist" aria-selected="false" tabindex="-1" data-tab="hist">
+                Histórico
+              </button>
+            </div>
+
+            <div class="tabpanels">
+              <section class="tabpanel" id="painel-exec" role="tabpanel" aria-labelledby="tab-exec" tabindex="0">
+                <div class="empty">
+                  <strong>Sem dados</strong>
+                  <span>Quem rodou, quando, com qual modelo, duração e resultado.</span>
+                </div>
+              </section>
+
+              <section class="tabpanel" id="painel-aprov" role="tabpanel" aria-labelledby="tab-aprov" tabindex="0" hidden>
+                <div class="empty">
+                  <strong>Sem dados</strong>
+                  <span>Pedido, alvo, efeitos, risco e validade. Aprovar exige inspeção e é ato do melchior.</span>
+                </div>
+              </section>
+
+              <section class="tabpanel" id="painel-erros" role="tabpanel" aria-labelledby="tab-erros" tabindex="0" hidden>
+                <div class="empty">
+                  <strong>Sem dados</strong>
+                  <span>Falha, agente, tentativa e atalho para o log correspondente.</span>
+                </div>
+              </section>
+
+              <section class="tabpanel" id="painel-logs" role="tabpanel" aria-labelledby="tab-logs" tabindex="0" hidden>
+                <div class="empty">
+                  <strong>Sem dados</strong>
+                  <span>Trechos recentes, com hora, agente e origem.</span>
+                </div>
+              </section>
+
+              <section class="tabpanel" id="painel-hist" role="tabpanel" aria-labelledby="tab-hist" tabindex="0" hidden>
+                <div class="empty">
+                  <strong>Sem dados</strong>
+                  <span>Conversas anteriores, por agente e por projeto.</span>
+                </div>
+              </section>
+            </div>
+
+            <p class="session-note">As listas são de leitura. Aprovar continua sendo ato do melchior, com inspeção antes.</p>
+          </section>
+        </div>
+
+        <p class="foot">Casca visual. Uso, cota e listas aparecem quando o coletor rodar.</p>
+      </section>
+
+      <!-- ================= Infra ================= -->
+      <section class="page" data-page="infra" aria-labelledby="h-infra" hidden>
+        <div class="page-head">
+          <h1 id="h-infra">Infra &amp; Quotas</h1>
+          <p>O estado da casa: host, containers, bancos, backups, certificados e limites.</p>
+        </div>
+        <div class="grid">
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Host</h2>
+            <p>Processador, memória, disco e tempo no ar, do painel que já existe.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Containers</h2>
+            <p>Serviços no ar, parados e reiniciando, com a hora da última checagem.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Bancos SQLite</h2>
+            <p>Tamanho, crescimento, páginas livres, WAL e integridade, só em leitura.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--warn)">
+            <h2>Backups</h2>
+            <p>Idade do último backup por serviço e falhas recentes.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Certificados</h2>
+            <p>Validade, emissor e renovação pendente de cada domínio.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Quotas de IA</h2>
+            <p>Requisições e tokens por período, com o reset de cada provedor.</p>
+            <span class="tag">sem coleta</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Cofre</h2>
+            <p>Segredos por projeto e ambiente: presença, idade e rotação vencida. Nunca o valor.</p>
+            <span class="tag">sem dados · fase 2</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= Conhecimento ================= -->
+      <section class="page" data-page="conhecimento" aria-labelledby="h-conhecimento" hidden>
+        <div class="page-head">
+          <h1 id="h-conhecimento">Conhecimento</h1>
+          <p>Decisões, runbooks e incidentes — o que já foi aprendido e não deve ser repetido.</p>
+        </div>
+        <div class="grid">
+          <article class="block wide" style="--tone: var(--focus)">
+            <h2>Decisões</h2>
+            <p>Cada decisão com data, motivo, alternativas e o projeto a que pertence.</p>
+            <span class="tag">sem dados</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Runbooks</h2>
+            <p>Passo a passo para restaurar, rotacionar e publicar, com o dono de cada um.</p>
+            <span class="tag">sem dados</span>
+          </article>
+          <article class="block" style="--tone: var(--warn)">
+            <h2>Incidentes</h2>
+            <p>O que quebrou, por quanto tempo, o que resolveu e o que ficou pendente.</p>
+            <span class="tag">sem dados</span>
+          </article>
+          <article class="block" style="--tone: var(--focus)">
+            <h2>Busca</h2>
+            <p>Procura por projeto, serviço, decisão e tarefa aberta.</p>
+            <span class="tag">sem dados</span>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= Design system ================= -->
+      <section class="page" data-page="design" aria-labelledby="h-design" hidden>
+        <div class="page-head">
+          <h1 id="h-design">Design system</h1>
+          <p>cada componente do cockpit, em todos os estados</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Famílias de componentes">
+          <button type="button" role="tab" id="ds-tab-inputs" aria-controls="ds-painel-inputs" aria-selected="true">Inputs</button>
+          <button type="button" role="tab" id="ds-tab-botoes" aria-controls="ds-painel-botoes" aria-selected="false" tabindex="-1">Botões</button>
+          <button type="button" role="tab" id="ds-tab-tipo" aria-controls="ds-painel-tipo" aria-selected="false" tabindex="-1">Tipografia</button>
+          <button type="button" role="tab" id="ds-tab-cores" aria-controls="ds-painel-cores" aria-selected="false" tabindex="-1">Cores</button>
+          <button type="button" role="tab" id="ds-tab-dados" aria-controls="ds-painel-dados" aria-selected="false" tabindex="-1">Listas e tabelas</button>
+          <button type="button" role="tab" id="ds-tab-feedback" aria-controls="ds-painel-feedback" aria-selected="false" tabindex="-1">Feedback</button>
+          <button type="button" role="tab" id="ds-tab-nav" aria-controls="ds-painel-nav" aria-selected="false" tabindex="-1">Navegação</button>
+        </div>
+
+        <div class="tabpanels ds-tab-gap">
+
+          <!-- ---------- Inputs ---------- -->
+          <section class="tabpanel" id="ds-painel-inputs" role="tabpanel" aria-labelledby="ds-tab-inputs" tabindex="0">
+
+            <section class="ds-sec" aria-labelledby="ds-texto">
+              <header><h3 id="ds-texto">Texto</h3><p>&lt;input&gt; de uma linha. O tipo certo traz teclado, validação e autopreenchimento do navegador.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><label for="f-text">Texto</label><code class="el">type="text"</code></div>
+                  <input class="ctl" id="f-text" data-ico="text" type="text" placeholder="nome do projeto" autocomplete="off">
+                  <p class="hint">Linha curta e livre.</p></div>
+                <div class="field"><div class="lrow"><label for="f-search">Busca</label><code class="el">type="search"</code></div>
+                  <input class="ctl" id="f-search" data-ico="search" type="search" placeholder="buscar projeto, agente ou tarefa">
+                  <p class="hint">Traz o botão de limpar do navegador.</p></div>
+                <div class="field"><div class="lrow"><label for="f-email">E-mail</label><code class="el">type="email"</code></div>
+                  <input class="ctl" id="f-email" data-ico="mail" type="email" placeholder="nome@exemplo.com" autocomplete="off">
+                  <p class="hint">Valida o formato ao enviar.</p></div>
+                <div class="field"><div class="lrow"><label for="f-url">Endereço</label><code class="el">type="url"</code></div>
+                  <input class="ctl" id="f-url" data-ico="link" type="url" placeholder="https://uzstore.com" autocomplete="off">
+                  <p class="hint">Exige protocolo, como https://.</p></div>
+                <div class="field"><div class="lrow"><label for="f-tel">Telefone</label><code class="el">type="tel"</code></div>
+                  <input class="ctl" id="f-tel" data-ico="phone" type="tel" placeholder="(11) 90000-0000" autocomplete="off">
+                  <p class="hint">Só abre o teclado numérico, não valida.</p></div>
+                <div class="field"><div class="lrow"><label for="f-pass">Senha</label><code class="el">type="password"</code></div>
+                  <input class="ctl" id="f-pass" data-ico="lock" data-reveal type="password" placeholder="••••••••" autocomplete="off">
+                  <p class="hint">O cockpit nunca guarda segredo; este campo é só para o visual.</p></div>
+                <div class="field"><div class="lrow"><label for="f-num">Número</label><code class="el">type="number"</code></div>
+                  <input class="ctl" id="f-num" type="number" min="1024" max="65535" step="1" placeholder="9090" data-stepper>
+                  <p class="hint">Faixa de 1024 a 65535. Segure − ou + para repetir; Shift soma 10.</p></div>
+                <div class="field"><div class="lrow"><label for="f-num2">Número, passo 5</label><code class="el">type="number" step="5"</code></div>
+                  <input class="ctl" id="f-num2" type="number" min="0" max="100" step="5" value="30" data-stepper>
+                  <p class="hint">Nos limites, o botão se desabilita.</p></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-data">
+              <header><h3 id="ds-data">Data e hora</h3><p>O seletor é do navegador; o campo segue o tema.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><label for="f-date">Data</label><code class="el">type="date"</code></div>
+                  <input class="ctl" id="f-date" data-ico="cal" type="date"></div>
+                <div class="field"><div class="lrow"><label for="f-time">Hora</label><code class="el">type="time"</code></div>
+                  <input class="ctl" id="f-time" data-ico="clock" type="time"></div>
+                <div class="field"><div class="lrow"><label for="f-dt">Data e hora</label><code class="el">type="datetime-local"</code></div>
+                  <input class="ctl" id="f-dt" data-ico="cal" type="datetime-local"></div>
+                <div class="field"><div class="lrow"><label for="f-month">Mês</label><code class="el">type="month"</code></div>
+                  <input class="ctl" id="f-month" data-ico="cal" type="month"></div>
+                <div class="field"><div class="lrow"><label for="f-week">Semana</label><code class="el">type="week"</code></div>
+                  <input class="ctl" id="f-week" data-ico="cal" type="week"></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-escolha">
+              <header><h3 id="ds-escolha">Escolha e texto longo</h3><p>&lt;select&gt;, &lt;datalist&gt; e &lt;textarea&gt;.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><label for="f-sel">Estágio</label><code class="el">select</code></div>
+                  <select class="ctl select" id="f-sel" data-ico="cube">
+                    <option value="" selected>escolha um estágio</option>
+                    <option>ideia</option><option>em movimento</option><option>em teste</option><option>no ar</option><option>geladeira</option>
+                  </select></div>
+                <div class="field"><div class="lrow"><label for="f-selg">Destino</label><code class="el">select + optgroup</code></div>
+                  <select class="ctl select" id="f-selg" data-ico="server">
+                    <optgroup label="Servidor"><option>z-server-01</option><option>nas</option></optgroup>
+                    <optgroup label="Nuvem"><option>railway</option><option>cloudflare</option></optgroup>
+                  </select></div>
+                <div class="field"><div class="lrow"><label for="f-selm">Agentes</label><code class="el">select multiple</code></div>
+                  <select class="ctl select" id="f-selm" multiple size="4">
+                    <option>melchior</option><option selected>malice</option><option>six</option><option>bm-agent</option>
+                  </select>
+                  <p class="hint">Ctrl ou Shift para marcar vários.</p></div>
+                <div class="field"><div class="lrow"><label for="f-list">Projeto</label><code class="el">combobox</code></div>
+                  <input class="ctl" id="f-list" list="f-list-opts" data-combo placeholder="digite ou escolha" autocomplete="off">
+                  <datalist id="f-list-opts"><option value="UZStore" data-meta="ativo"><option value="z-cockpit" data-meta="ativo"><option value="Homelab" data-meta="ativo"></datalist>
+                  <p class="hint">Filtra enquanto digita. Setas, Enter e Esc. Sem JS, vira o datalist nativo.</p></div>
+                <div class="field"><div class="lrow"><label for="f-agent">Agente</label><code class="el">combobox + meta</code></div>
+                  <input class="ctl" id="f-agent" list="f-agent-opts" data-combo placeholder="quem executa" autocomplete="off">
+                  <datalist id="f-agent-opts"><option value="melchior" data-meta="aprova e revela"><option value="malice" data-meta="só lê"><option value="six" data-meta="só lê"></datalist>
+                  <p class="hint">O texto à direita vem de <code class="el">data-meta</code>.</p></div>
+                <div class="field"><div class="lrow"><label for="f-ta">Observação</label><code class="el">textarea</code></div>
+                  <textarea class="ctl textarea" id="f-ta" rows="4" maxlength="280" placeholder="o que mudou e por quê"></textarea>
+                  <p class="hint">Até 280 caracteres.</p></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-marca">
+              <header><h3 id="ds-marca">Marcação</h3><p>Caixa, opção única e interruptor. O estado aparece por forma e por texto, não só por cor.</p></header>
+              <div class="ds-grid">
+                <fieldset class="fset"><legend>Caixas · <span class="el">type="checkbox"</span></legend>
+                  <div class="opts">
+                    <label class="opt"><input class="chk" type="checkbox" checked> marcada</label>
+                    <label class="opt"><input class="chk" type="checkbox"> desmarcada</label>
+                    <label class="opt"><input class="chk" type="checkbox" id="f-ind"> indeterminada</label>
+                    <label class="opt"><input class="chk" type="checkbox" disabled> desabilitada</label>
+                    <label class="opt"><input class="chk" type="checkbox" checked disabled> marcada e desabilitada</label>
+                  </div></fieldset>
+                <fieldset class="fset"><legend>Opção única · <span class="el">type="radio"</span></legend>
+                  <div class="opts">
+                    <label class="opt"><input class="rad" type="radio" name="f-rad" checked> operação</label>
+                    <label class="opt"><input class="rad" type="radio" name="f-rad"> movimento</label>
+                    <label class="opt"><input class="rad" type="radio" name="f-rad"> estágio</label>
+                    <label class="opt"><input class="rad" type="radio" name="f-rad-d" disabled> desabilitada</label>
+                  </div></fieldset>
+                <fieldset class="fset"><legend>Interruptor · <span class="el">checkbox role="switch"</span></legend>
+                  <div class="opts">
+                    <label class="opt"><input class="sw" type="checkbox" role="switch" checked> coleta ligada</label>
+                    <label class="opt"><input class="sw" type="checkbox" role="switch"> alertas desligados</label>
+                    <label class="opt"><input class="sw" type="checkbox" role="switch" disabled> bloqueado</label>
+                  </div></fieldset>
+                <fieldset class="fset"><legend>Em linha</legend>
+                  <div class="opts row">
+                    <label class="opt"><input class="chk" type="checkbox" checked> rede</label>
+                    <label class="opt"><input class="chk" type="checkbox"> backup</label>
+                    <label class="opt"><input class="chk" type="checkbox" checked> bancos</label>
+                  </div></fieldset>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-valores">
+              <header><h3 id="ds-valores">Valores, arquivo e progresso</h3><p>Controles que expressam uma quantidade, um arquivo ou um andamento.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><label for="f-range">Retenção, em dias</label><code class="el">type="range"</code></div>
+                  <input class="range" id="f-range" type="range" min="7" max="90" value="30" aria-describedby="f-range-out">
+                  <p class="hint">Valor atual: <output class="out" id="f-range-out" for="f-range">30</output> dias</p></div>
+                <div class="field"><div class="lrow"><label for="f-color">Cor</label><code class="el">type="color"</code></div>
+                  <input class="ctl ctl-color" id="f-color" type="color" value="#b7aedc">
+                  <p class="hint">Cor de destaque do projeto.</p></div>
+                <div class="field"><div class="lrow"><label for="f-file">Arquivo</label><code class="el">type="file"</code></div>
+                  <input class="ctl" id="f-file" type="file">
+                  <p class="hint">Imagem opcional para a camada de fundo.</p></div>
+                <div class="field"><div class="lrow"><label for="f-prog">Progresso</label><code class="el">progress</code></div>
+                  <progress class="bar" id="f-prog" max="100" value="68">68%</progress>
+                  <p class="hint">68% concluído.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl" id="f-met-l">Disco, em uso</span><code class="el">meter</code></div>
+                  <meter class="bar" aria-labelledby="f-met-l" min="0" max="100" low="60" high="85" optimum="20" value="42">42%</meter>
+                  <meter class="bar" aria-labelledby="f-met-l" min="0" max="100" low="60" high="85" optimum="20" value="74">74%</meter>
+                  <meter class="bar" aria-labelledby="f-met-l" min="0" max="100" low="60" high="85" optimum="20" value="93">93%</meter>
+                  <p class="hint">Verde até 60%, âmbar até 85%, vermelho acima.</p></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-estados">
+              <header><h3 id="ds-estados">Estados do campo</h3><p>O mesmo &lt;input&gt; em cada situação. Foco e hover reais funcionam em todos os campos da página.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><label for="s-pad">Padrão</label><code class="el">default</code></div>
+                  <input class="ctl" id="s-pad" placeholder="vazio"></div>
+                <div class="field"><div class="lrow"><label for="s-hov">Hover</label><code class="el">.is-hover</code></div>
+                  <input class="ctl is-hover" id="s-hov" value="cursor em cima"></div>
+                <div class="field"><div class="lrow"><label for="s-foc">Foco</label><code class="el">:focus-visible</code></div>
+                  <input class="ctl is-focus" id="s-foc" value="com foco"></div>
+                <div class="field"><div class="lrow"><label for="s-dis">Desabilitado</label><code class="el">disabled</code></div>
+                  <input class="ctl" id="s-dis" value="indisponível" disabled></div>
+                <div class="field"><div class="lrow"><label for="s-ro">Somente leitura</label><code class="el">readonly</code></div>
+                  <input class="ctl" id="s-ro" value="/opt/data/z-cockpit" readonly>
+                  <p class="hint">Pode ser focado e copiado, não editado.</p></div>
+                <div class="field" data-req><div class="lrow"><label for="s-req">Obrigatório</label><code class="el">required</code></div>
+                  <input class="ctl" id="s-req" required placeholder="preencha para enviar"></div>
+                <div class="field"><div class="lrow"><label for="s-inv">Com erro</label><code class="el">aria-invalid="true"</code></div>
+                  <input class="ctl" id="s-inv" value="porta-abc" aria-invalid="true" aria-describedby="s-inv-m">
+                  <p class="hint err" id="s-inv-m" role="alert">A porta precisa ser um número entre 1024 e 65535.</p></div>
+                <div class="field"><div class="lrow"><label for="s-ok">Válido</label><code class="el">.is-ok</code></div>
+                  <input class="ctl is-ok" id="s-ok" value="9090" aria-describedby="s-ok-m">
+                  <p class="hint ok" id="s-ok-m">Porta livre no servidor.</p></div>
+                <div class="field"><div class="lrow"><label for="s-pre">Com prefixo e sufixo</label><code class="el">.affix</code></div>
+                  <div class="affix"><span>https://</span><input class="ctl" id="s-pre" placeholder="uzstore" autocomplete="off"><span>.com</span></div></div>
+                <div class="field"><div class="lrow"><label for="s-ico">Busca com ícone</label><code class="el">.affix + ícone</code></div>
+                  <div class="affix"><span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/></svg></span><input class="ctl" id="s-ico" type="search" placeholder="buscar"></div></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-form">
+              <header><h3 id="ds-form">Formulário completo</h3><p>Agrupamento, validação nativa e ações. Demonstração: nada é enviado.</p></header>
+              <form class="ds-form" id="f-demo" aria-labelledby="ds-form">
+                <div class="field" data-req><div class="lrow"><label for="d-nome">Nome do projeto</label></div>
+                  <input class="ctl" id="d-nome" required minlength="3" maxlength="40" autocomplete="off" placeholder="ex.: uzstore">
+                  <p class="hint">De 3 a 40 caracteres.</p></div>
+                <div class="ds-grid">
+                  <div class="field"><div class="lrow"><label for="d-est">Estágio</label></div>
+                    <select class="ctl select" id="d-est"><option>ideia</option><option selected>em movimento</option><option>no ar</option><option>geladeira</option></select></div>
+                  <div class="field" data-req><div class="lrow"><label for="d-porta">Porta</label></div>
+                    <input class="ctl" id="d-porta" type="number" required min="1024" max="65535" placeholder="9090" data-stepper></div>
+                </div>
+                <fieldset class="fset"><legend>Verificar</legend>
+                  <div class="opts row">
+                    <label class="opt"><input class="chk" type="checkbox" checked> rede</label>
+                    <label class="opt"><input class="chk" type="checkbox"> backup</label>
+                    <label class="opt"><input class="chk" type="checkbox"> certificado</label>
+                  </div></fieldset>
+                <div class="field"><div class="lrow"><label for="d-obs">Observação</label></div>
+                  <textarea class="ctl textarea" id="d-obs" rows="3" maxlength="280"></textarea></div>
+                <div class="ds-actions">
+                  <button type="submit" class="btn primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Salvar projeto</button>
+                  <button type="reset" class="btn">Limpar</button>
+                  <button type="button" class="btn ghost" disabled>Excluir</button>
+                </div>
+                <p class="hint" id="f-demo-status" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="ds-acoes">
+              <header><h3 id="ds-acoes">Botões de formulário</h3><p>As quatro formas nativas de acionar um formulário.</p></header>
+              <div class="ds-actions">
+                <button type="button" class="btn"><code class="el">button</code></button>
+                <input type="button" class="btn" value="input button">
+                <input type="submit" class="btn primary" value="input submit">
+                <input type="reset" class="btn" value="input reset">
+                <button type="button" class="btn" disabled>desabilitado</button>
+              </div>
+            </section>
+
+          </section>
+
+          <!-- ---------- demais famílias: a preencher ---------- -->
+          <section class="tabpanel" id="ds-painel-botoes" role="tabpanel" aria-labelledby="ds-tab-botoes" tabindex="0" hidden>
+
+            <section class="ds-sec" aria-labelledby="bt-var">
+              <header><h3 id="bt-var">Variantes</h3><p>Uma ação principal por tela. O verbo diz o que acontece: "Aprovar", não "Enviar".</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><span class="lbl">Padrão</span><code class="el">.btn</code></div>
+                  <div class="ds-actions"><button type="button" class="btn">Ver detalhes</button></div>
+                  <p class="hint">Ação comum, sem peso. Pode haver várias.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Primário</span><code class="el">.btn.primary</code></div>
+                  <div class="ds-actions"><button type="button" class="btn primary"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Aprovar</button></div>
+                  <p class="hint">A ação que conclui a tarefa. Uma por tela ou bloco.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Discreto</span><code class="el">.btn.ghost</code></div>
+                  <div class="ds-actions"><button type="button" class="btn ghost">Cancelar</button></div>
+                  <p class="hint">Saída ou alternativa. Só mostra a borda ao passar o cursor.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Perigo</span><code class="el">.btn.danger</code></div>
+                  <div class="ds-actions"><button type="button" class="btn danger"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Recusar</button></div>
+                  <p class="hint">Recusa ou ação destrutiva. Reiniciar serviço pede confirmação.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Link</span><code class="el">.btn.link</code></div>
+                  <div class="ds-actions"><button type="button" class="btn link">ver portfólio</button></div>
+                  <p class="hint">Age como botão, parece texto. Para navegação use &lt;a&gt;.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Chanfrado</span><code class="el">.btn.cut</code></div>
+                  <div class="ds-actions"><button type="button" class="btn cut">Abrir projeto</button></div>
+                  <p class="hint">Assinatura do cockpit: canto inferior direito cortado.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Chanfrado primário</span><code class="el">.btn.cut.primary</code></div>
+                  <div class="ds-actions"><button type="button" class="btn cut primary">Aprovar coleta</button></div>
+                  <p class="hint">Para o destaque da tela, como o item em foco da lista.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Chanfrado perigo</span><code class="el">.btn.cut.danger</code></div>
+                  <div class="ds-actions"><button type="button" class="btn cut danger">Reiniciar serviço</button></div>
+                  <p class="hint">Ação que derruba algo no ar.</p></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="bt-est">
+              <header><h3 id="bt-est">Estados</h3><p>Cada variante em cada estado. Hover, foco e pressionado aqui são fixos; nos outros botões da página funcionam de verdade.</p></header>
+              <div class="ds-scroll" role="region" aria-label="Matriz de estados dos botões" tabindex="0">
+                <table class="ds-table">
+                  <thead><tr><th scope="col">Variante</th><th scope="col">Repouso</th><th scope="col">Hover <code class="el">.is-hover</code></th><th scope="col">Foco <code class="el">.is-focus</code></th><th scope="col">Pressionado <code class="el">.is-active</code></th><th scope="col">Desabilitado</th><th scope="col">Carregando <code class="el">aria-busy</code></th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Padrão</th>
+                      <td><button type="button" class="btn">Aprovar</button></td>
+                      <td><button type="button" class="btn is-hover">Aprovar</button></td>
+                      <td><button type="button" class="btn is-focus">Aprovar</button></td>
+                      <td><button type="button" class="btn is-active">Aprovar</button></td>
+                      <td><button type="button" class="btn" disabled>Aprovar</button></td>
+                      <td><button type="button" class="btn" aria-busy="true">Aprovando</button></td></tr>
+                    <tr><th scope="row">Primário</th>
+                      <td><button type="button" class="btn primary">Aprovar</button></td>
+                      <td><button type="button" class="btn primary is-hover">Aprovar</button></td>
+                      <td><button type="button" class="btn primary is-focus">Aprovar</button></td>
+                      <td><button type="button" class="btn primary is-active">Aprovar</button></td>
+                      <td><button type="button" class="btn primary" disabled>Aprovar</button></td>
+                      <td><button type="button" class="btn primary" aria-busy="true">Aprovando</button></td></tr>
+                    <tr><th scope="row">Discreto</th>
+                      <td><button type="button" class="btn ghost">Cancelar</button></td>
+                      <td><button type="button" class="btn ghost is-hover">Cancelar</button></td>
+                      <td><button type="button" class="btn ghost is-focus">Cancelar</button></td>
+                      <td><button type="button" class="btn ghost is-active">Cancelar</button></td>
+                      <td><button type="button" class="btn ghost" disabled>Cancelar</button></td>
+                      <td><button type="button" class="btn ghost" aria-busy="true">Cancelando</button></td></tr>
+                    <tr><th scope="row">Perigo</th>
+                      <td><button type="button" class="btn danger">Recusar</button></td>
+                      <td><button type="button" class="btn danger is-hover">Recusar</button></td>
+                      <td><button type="button" class="btn danger is-focus">Recusar</button></td>
+                      <td><button type="button" class="btn danger is-active">Recusar</button></td>
+                      <td><button type="button" class="btn danger" disabled>Recusar</button></td>
+                      <td><button type="button" class="btn danger" aria-busy="true">Recusando</button></td></tr>
+                    <tr><th scope="row">Chanfrado</th>
+                      <td><button type="button" class="btn cut">Abrir</button></td>
+                      <td><button type="button" class="btn cut is-hover">Abrir</button></td>
+                      <td><button type="button" class="btn cut is-focus">Abrir</button></td>
+                      <td><button type="button" class="btn cut is-active">Abrir</button></td>
+                      <td><button type="button" class="btn cut" disabled>Abrir</button></td>
+                      <td><button type="button" class="btn cut" aria-busy="true">Abrindo</button></td></tr>
+                    <tr><th scope="row">Chanfrado primário</th>
+                      <td><button type="button" class="btn cut primary">Abrir</button></td>
+                      <td><button type="button" class="btn cut primary is-hover">Abrir</button></td>
+                      <td><button type="button" class="btn cut primary is-focus">Abrir</button></td>
+                      <td><button type="button" class="btn cut primary is-active">Abrir</button></td>
+                      <td><button type="button" class="btn cut primary" disabled>Abrir</button></td>
+                      <td><button type="button" class="btn cut primary" aria-busy="true">Abrindo</button></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="bt-tam">
+              <header><h3 id="bt-tam">Tamanhos</h3><p>O padrão serve à maioria. Pequeno cabe em linha de tabela; grande, em destaque.</p></header>
+              <div class="ds-actions">
+                <button type="button" class="btn sm">Pequeno</button>
+                <button type="button" class="btn">Padrão</button>
+                <button type="button" class="btn lg">Grande</button>
+                <button type="button" class="btn primary sm">Pequeno</button>
+                <button type="button" class="btn primary">Padrão</button>
+                <button type="button" class="btn primary lg">Grande</button>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="bt-ico">
+              <header><h3 id="bt-ico">Com ícone</h3><p>O ícone reforça o texto. Sem texto, o botão precisa de <code class="el">aria-label</code>.</p></header>
+              <div class="ds-actions">
+                <button type="button" class="btn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova tarefa</button>
+                <button type="button" class="btn">Próxima ação<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+                <button type="button" class="btn icon" aria-label="Atualizar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+                <button type="button" class="btn icon primary" aria-label="Adicionar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+                <button type="button" class="btn icon danger" aria-label="Excluir"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button type="button" class="btn icon sm" aria-label="Fechar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                <button type="button" class="btn icon lg" aria-label="Configurações"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></button>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="bt-alt">
+              <header><h3 id="bt-alt">Alternância e grupo</h3><p>Liga e desliga com <code class="el">aria-pressed</code>. O estado ligado muda a borda, o fundo e o ícone.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><span class="lbl">Alternância</span><code class="el">aria-pressed</code></div>
+                  <div class="ds-actions"><button type="button" class="btn" data-toggle aria-pressed="false"><svg class="ico off" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg><svg class="ico on" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Coleta ativa</button></div>
+                  <p class="hint">Clique para ligar e desligar.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl" id="bt-seg-l">Grupo, escolha única</span><code class="el">.btn-group</code></div>
+                  <div class="btn-group" role="group" aria-labelledby="bt-seg-l" data-single>
+                    <button type="button" class="btn" aria-pressed="true">Operação</button>
+                    <button type="button" class="btn" aria-pressed="false">Movimento</button>
+                    <button type="button" class="btn" aria-pressed="false">Estágio</button>
+                  </div>
+                  <p class="hint">Troca a visão sem sair da tela.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl" id="bt-seg2-l">Grupo, ícones</span><code class="el">.btn-group + .icon</code></div>
+                  <div class="btn-group" role="group" aria-labelledby="bt-seg2-l" data-single>
+                    <button type="button" class="btn icon" aria-label="Cartões" aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg></button>
+                    <button type="button" class="btn icon" aria-label="Lista" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+                  </div></div>
+              </div>
+            </section>
+
+            <section class="ds-sec" aria-labelledby="bt-ctx">
+              <header><h3 id="bt-ctx">Em contexto</h3><p>Carregando, desabilitado com motivo, largura total e os botões que já existem na casca.</p></header>
+              <div class="ds-grid">
+                <div class="field"><div class="lrow"><span class="lbl">Carregando</span><code class="el">aria-busy="true"</code></div>
+                  <div class="ds-actions"><button type="button" class="btn primary" data-busy>Coletar status</button></div>
+                  <p class="hint" id="bt-busy-m" role="status" aria-live="polite">Clique: simula 2 segundos de espera. Nada é executado.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Desabilitado com motivo</span><code class="el">disabled + hint</code></div>
+                  <div class="ds-actions"><button type="button" class="btn primary" disabled aria-describedby="bt-dis-m">Aprovar</button></div>
+                  <p class="hint" id="bt-dis-m">Sem solicitação pendente. Só o melchior aprova.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Largura total</span><code class="el">.btn.full</code></div>
+                  <div class="ds-narrow"><button type="button" class="btn primary full">Salvar projeto</button></div>
+                  <p class="hint">Em formulário estreito ou no celular.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Menu de conta</span><code class="el">.menu-btn</code></div>
+                  <div class="ds-actions"><button type="button" class="menu-btn"><span class="avatar" aria-hidden="true">M</span>Melchior<span class="chev" aria-hidden="true">▾</span></button></div>
+                  <p class="hint">Abre menu. Mostra <code class="el">aria-expanded</code>.</p></div>
+                <div class="field"><div class="lrow"><span class="lbl">Pílula de ação</span><code class="el">.next-pill</code></div>
+                  <div class="ds-actions"><span class="next-pill"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>definir melhoria no checkout</span></div>
+                  <p class="hint">Mostra a próxima ação do projeto em foco.</p></div>
+              </div>
+            </section>
+          </section>
+          <section class="tabpanel" id="ds-painel-tipo" role="tabpanel" aria-labelledby="ds-tab-tipo" tabindex="0" hidden>
+            <div class="empty ds-soon"><strong>A preencher</strong><span>Escala tipográfica, títulos, texto corrido, código, rótulos e números tabulares.</span></div>
+          </section>
+          <section class="tabpanel" id="ds-painel-cores" role="tabpanel" aria-labelledby="ds-tab-cores" tabindex="0" hidden>
+            <div class="empty ds-soon"><strong>A preencher</strong><span>Tokens de cor, sinais ok, atenção, falha e sem dados, superfícies e linhas.</span></div>
+          </section>
+          <section class="tabpanel" id="ds-painel-dados" role="tabpanel" aria-labelledby="ds-tab-dados" tabindex="0" hidden>
+            <div class="empty ds-soon"><strong>A preencher</strong><span>Lista de projetos, plist, tabelas, linhas selecionáveis e estado vazio.</span></div>
+          </section>
+          <section class="tabpanel" id="ds-painel-feedback" role="tabpanel" aria-labelledby="ds-tab-feedback" tabindex="0" hidden>
+            <div class="empty ds-soon"><strong>A preencher</strong><span>Chips, indicadores de estado, avisos, erros, confirmações e carregamento.</span></div>
+          </section>
+          <section class="tabpanel" id="ds-painel-nav" role="tabpanel" aria-labelledby="ds-tab-nav" tabindex="0" hidden>
+            <div class="empty ds-soon"><strong>A preencher</strong><span>Menu lateral, abas, menu de conta, trilha e links.</span></div>
+          </section>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var pages = document.querySelectorAll('.page');
+    var buttons = document.querySelectorAll('.side-nav button[data-page]');
+    var titles = {
+      hoje: 'Hoje',
+      portfolio: 'Portfólio',
+      agentes: 'Agentes de IA',
+      infra: 'Infra & Quotas',
+      conhecimento: 'Conhecimento',
+      design: 'Design system'
+    };
+
+    /* ---------- navegação ---------- */
+    function show(id) {
+      if (!titles[id]) id = 'hoje';
+      pages.forEach(function (p) { p.hidden = p.dataset.page !== id; });
+      buttons.forEach(function (b) {
+        if (b.dataset.page === id) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      document.title = 'z-cockpit · ' + titles[id];
+    }
+
+    function fromHash() {
+      return (location.hash || '').replace(/^#\/?/, '');
+    }
+
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.dataset.page;
+        if (fromHash() === id) show(id);
+        else location.hash = '/' + id;
+      });
+    });
+
+    window.addEventListener('hashchange', function () { show(fromHash()); });
+    show(fromHash());
+
+    /* ---------- portfólio: seleção e ações da linha ---------- */
+    var rows = Array.prototype.slice.call(document.querySelectorAll('.prow'));
+
+    function selectRow(row) {
+      rows.forEach(function (r) { r.classList.toggle('is-selected', r === row); });
+    }
+
+    rows.forEach(function (row) {
+      row.addEventListener('click', function (e) {
+        if (e.target.closest('.menu-wrap')) return;
+        selectRow(row);
+      });
+    });
+
+    document.querySelectorAll('[data-row-action]').forEach(function (item) {
+      item.addEventListener('click', function () {
+        var row = item.closest('.prow');
+        if (row) selectRow(row);
+        var alvo = { detail: '#detalhe', banks: '#bancos-panel', tasks: '#tarefas-panel' }[item.dataset.rowAction];
+        var el = alvo ? document.querySelector(alvo) : null;
+        if (el) el.scrollIntoView({ block: 'nearest' });
+      });
+    });
+
+    /* ---------- agentes: abas da sessão ---------- */
+    document.querySelectorAll('.tabs').forEach(function (tablist) {
+      var tabs = Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]'));
+
+      function selectTab(tab) {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute('aria-selected', String(on));
+          t.tabIndex = on ? 0 : -1;
+          var panel = document.getElementById(t.getAttribute('aria-controls'));
+          if (panel) panel.hidden = !on;
+        });
+      }
+
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { selectTab(t); });
+        t.addEventListener('keydown', function (e) {
+          var next = null;
+          if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+          else if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+          else if (e.key === 'Home') next = tabs[0];
+          else if (e.key === 'End') next = tabs[tabs.length - 1];
+          if (!next) return;
+          e.preventDefault();
+          selectTab(next);
+          next.focus();
+        });
+      });
+    });
+
+    /* ---------- design system: demonstrações dos inputs (nada é enviado) ---------- */
+    var ind = document.getElementById('f-ind');
+    if (ind) ind.indeterminate = true;
+
+    var range = document.getElementById('f-range');
+    var rangeOut = document.getElementById('f-range-out');
+    if (range && rangeOut) range.addEventListener('input', function () { rangeOut.value = range.value; });
+
+    /* ---------- stepper numérico ---------- */
+    document.querySelectorAll('input[type="number"][data-stepper]').forEach(function (input) {
+      var wrap = document.createElement('div');
+      wrap.className = 'affix stepper';
+      var mk = function (label, path) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'step'; b.tabIndex = -1;
+        b.setAttribute('aria-label', label);
+        b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '"/></svg>';
+        return b;
+      };
+      var minus = mk('Diminuir', 'M6 12h12'), plus = mk('Aumentar', 'M6 12h12M12 6v12');
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(minus); wrap.appendChild(input); wrap.appendChild(plus);
+
+      function refresh() {
+        var v = parseFloat(input.value), min = parseFloat(input.min), max = parseFloat(input.max);
+        var off = input.disabled || input.readOnly;
+        wrap.classList.toggle('is-disabled', input.disabled);
+        minus.disabled = off || (!isNaN(v) && !isNaN(min) && v <= min);
+        plus.disabled = off || (!isNaN(v) && !isNaN(max) && v >= max);
+      }
+
+      function bump(dir, shift) {
+        try { if (dir > 0) input.stepUp(shift ? 10 : 1); else input.stepDown(shift ? 10 : 1); } catch (e) { return false; }
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        refresh();
+        return true;
+      }
+
+      function hold(btn, dir) {
+        var delay = null, rep = null;
+        function stop() {
+          clearTimeout(delay); clearInterval(rep);
+          if (delay !== null) input.dispatchEvent(new Event('change', { bubbles: true }));
+          delay = rep = null;
+        }
+        btn.addEventListener('pointerdown', function (e) {
+          if (btn.disabled || e.button > 0) return;
+          e.preventDefault();
+          input.focus();
+          var shift = e.shiftKey;
+          bump(dir, shift);
+          delay = setTimeout(function () {
+            rep = setInterval(function () { if (!bump(dir, shift) || btn.disabled) stop(); }, 70);
+          }, 420);
+        });
+        ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) { btn.addEventListener(t, stop); });
+        btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bump(dir, e.shiftKey); } });
+      }
+
+      hold(minus, -1); hold(plus, 1);
+      input.addEventListener('input', refresh);
+      input.addEventListener('change', refresh);
+      refresh();
+    });
+
+    /* ---------- combobox (padrão ARIA 1.2, lista com autocompletar) ---------- */
+    (function () {
+      var uid = 0;
+      var norm = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+      var el = function (tag, cls, txt) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (txt != null) n.textContent = txt;
+        return n;
+      };
+
+      document.querySelectorAll('input[data-combo]').forEach(function (input) {
+        var dl = document.getElementById(input.getAttribute('list'));
+        var data = Array.prototype.map.call(dl ? dl.options : [], function (o) {
+          return { value: o.value, meta: o.getAttribute('data-meta') || '' };
+        });
+        var id = 'combo-' + (++uid);
+        var items = [], active = -1, isOpen = false;
+
+        var wrap = el('div', 'combo');
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+        input.removeAttribute('list');
+        input.setAttribute('role', 'combobox');
+        input.setAttribute('aria-autocomplete', 'list');
+        input.setAttribute('aria-expanded', 'false');
+        input.setAttribute('aria-controls', id + '-list');
+        input.setAttribute('autocomplete', 'off');
+
+        var toggle = el('button', 'combo-toggle');
+        toggle.type = 'button';
+        toggle.tabIndex = -1;
+        toggle.setAttribute('aria-label', 'Mostrar opções');
+        toggle.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4"/></svg>';
+
+        var pop = el('div', 'combo-pop'); pop.hidden = true;
+        var panel = el('div', 'combo-panel');
+        var list = el('ul', 'combo-list'); list.id = id + '-list'; list.setAttribute('role', 'listbox');
+        var lbl = input.labels && input.labels[0];
+        list.setAttribute('aria-label', lbl ? lbl.textContent : 'Opções');
+        var empty = el('p', 'combo-empty'); empty.hidden = true;
+        var foot = el('div', 'combo-foot'); foot.setAttribute('aria-hidden', 'true');
+        foot.innerHTML = '<span><kbd>↑</kbd> <kbd>↓</kbd> navegar</span><span><kbd>Enter</kbd> escolher</span><span><kbd>Esc</kbd> fechar</span>';
+        var status = el('div', 'sr-only'); status.setAttribute('role', 'status');
+
+        panel.appendChild(list); panel.appendChild(empty); panel.appendChild(foot);
+        pop.appendChild(panel);
+        wrap.appendChild(toggle); wrap.appendChild(pop); wrap.appendChild(status);
+
+        function setActive(i, scroll) {
+          active = i;
+          Array.prototype.forEach.call(list.children, function (li, k) { li.setAttribute('aria-selected', String(k === i)); });
+          if (i >= 0) {
+            input.setAttribute('aria-activedescendant', list.children[i].id);
+            if (scroll) list.children[i].scrollIntoView({ block: 'nearest' });
+          } else input.removeAttribute('aria-activedescendant');
+        }
+
+        function render(showAll) {
+          var raw = input.value;
+          var exact = data.some(function (d) { return d.value === raw; });
+          var q = (showAll || exact) ? '' : norm(raw.trim());
+          items = data.filter(function (d) { return norm(d.value).indexOf(q) !== -1; });
+          if (q) items.sort(function (a, b) { return (norm(a.value).indexOf(q) !== 0) - (norm(b.value).indexOf(q) !== 0); });
+          list.textContent = '';
+          items.forEach(function (d, i) {
+            var li = el('li', 'combo-opt');
+            li.id = id + '-o' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+            li.style.setProperty('--i', Math.min(i, 8));
+            if (d.value === raw) li.setAttribute('data-chosen', '');
+            var main = el('span', 'o-main');
+            var at = q ? norm(d.value).indexOf(q) : -1;
+            if (at >= 0) {
+              main.appendChild(document.createTextNode(d.value.slice(0, at)));
+              main.appendChild(el('mark', null, d.value.slice(at, at + q.length)));
+              main.appendChild(document.createTextNode(d.value.slice(at + q.length)));
+            } else main.textContent = d.value;
+            li.appendChild(main);
+            if (d.meta) li.appendChild(el('span', 'o-meta', d.meta));
+            li.addEventListener('mousemove', function () { if (active !== i) setActive(i, false); });
+            li.addEventListener('click', function () { pick(i); });
+            list.appendChild(li);
+          });
+          list.hidden = !items.length;
+          empty.hidden = !!items.length;
+          if (!items.length) empty.textContent = 'Nenhuma sugestão para “' + raw.trim() + '”. Feche com Esc para manter o texto digitado.';
+          status.textContent = items.length ? items.length + (items.length === 1 ? ' sugestão' : ' sugestões') : 'nenhuma sugestão';
+          var chosen = list.querySelector('[data-chosen]');
+          setActive(chosen ? Array.prototype.indexOf.call(list.children, chosen) : (q && items.length ? 0 : -1), true);
+        }
+
+        function open(showAll) {
+          render(showAll);
+          var r = input.getBoundingClientRect();
+          var below = window.innerHeight - r.bottom, above = r.top;
+          wrap.classList.toggle('is-up', below < 300 && above > below);
+          pop.hidden = false; isOpen = true;
+          wrap.classList.add('is-open');
+          input.setAttribute('aria-expanded', 'true');
+        }
+
+        function close() {
+          if (!isOpen) return;
+          pop.hidden = true; isOpen = false;
+          wrap.classList.remove('is-open');
+          input.setAttribute('aria-expanded', 'false');
+          input.removeAttribute('aria-activedescendant');
+        }
+
+        function pick(i) {
+          if (i < 0 || !items[i]) return;
+          input.value = items[i].value;
+          close();
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+
+        function move(step) {
+          if (!items.length) return;
+          setActive(active < 0 ? (step > 0 ? 0 : items.length - 1) : (active + step + items.length) % items.length, true);
+        }
+
+        input.addEventListener('input', function () { open(false); });
+        input.addEventListener('click', function () { if (!isOpen) open(true); });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') { e.preventDefault(); if (!isOpen) open(true); else move(1); }
+          else if (e.key === 'ArrowUp') { e.preventDefault(); if (!isOpen) open(true); else move(-1); }
+          else if (e.key === 'Enter' && isOpen && active >= 0) { e.preventDefault(); pick(active); }
+          else if (e.key === 'Escape' && isOpen) { e.preventDefault(); e.stopPropagation(); close(); }
+          else if (e.key === 'Tab') close();
+        });
+        input.addEventListener('blur', close);
+        pop.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        toggle.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        toggle.addEventListener('click', function () { input.focus(); if (isOpen) close(); else open(true); });
+      });
+    })();
+
+    document.querySelectorAll('[data-toggle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+      });
+    });
+
+    document.querySelectorAll('.btn-group[data-single]').forEach(function (g) {
+      var items = g.querySelectorAll('.btn');
+      items.forEach(function (b) {
+        b.addEventListener('click', function () {
+          items.forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        });
+      });
+    });
+
+    document.querySelectorAll('[data-busy]').forEach(function (b) {
+      var msg = document.getElementById('bt-busy-m');
+      var original = msg ? msg.textContent : '';
+      b.addEventListener('click', function () {
+        b.setAttribute('aria-busy', 'true');
+        if (msg) msg.textContent = 'Coletando…';
+        setTimeout(function () {
+          b.removeAttribute('aria-busy');
+          if (msg) msg.textContent = 'Pronto. Demonstração: nada foi executado.';
+          setTimeout(function () { if (msg) msg.textContent = original; }, 2500);
+        }, 2000);
+      });
+    });
+
+    var demo = document.getElementById('f-demo');
+    var demoStatus = document.getElementById('f-demo-status');
+    if (demo && demoStatus) {
+      demo.addEventListener('submit', function (e) {
+        e.preventDefault();
+        demoStatus.className = 'hint ok';
+        demoStatus.textContent = 'Campos válidos. Demonstração: nada foi enviado.';
+      });
+      demo.addEventListener('reset', function () { demoStatus.className = 'hint'; demoStatus.textContent = ''; });
+    }
+
+    /* ---------- data, hora ---------- */
+    var dataEl = document.getElementById('data');
+    var horaEl = document.getElementById('hora');
+    var fmtData = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    var fmtHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    var fuso = (function () {
+      try {
+        var p = new Intl.DateTimeFormat('pt-BR', { timeZoneName: 'short' }).formatToParts(new Date());
+        for (var i = 0; i < p.length; i++) if (p[i].type === 'timeZoneName') return ' (' + p[i].value + ')';
+      } catch (e) {}
+      return '';
+    })();
+
+    function tick() {
+      var agora = new Date();
+      if (dataEl) {
+        dataEl.textContent = agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0') + '-' + String(agora.getDate()).padStart(2, '0');
+        dataEl.title = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      if (horaEl) horaEl.textContent = fmtHora.format(agora) + fuso;
+    }
+    tick();
+    setInterval(tick, 30000);
+
+    /* ---------- menus do cabeçalho ---------- */
+    function closeMenus() {
+      document.querySelectorAll('[data-menu]').forEach(function (w) {
+        var b = w.querySelector('[data-menu-btn]');
+        var m = w.querySelector('.menu');
+        if (b) b.setAttribute('aria-expanded', 'false');
+        if (m) m.hidden = true;
+      });
+    }
+
+    document.querySelectorAll('[data-menu]').forEach(function (wrap) {
+      var btn = wrap.querySelector('[data-menu-btn]');
+      var menu = wrap.querySelector('.menu');
+      if (!btn || !menu) return;
+
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var aberto = btn.getAttribute('aria-expanded') === 'true';
+        closeMenus();
+        if (!aberto) {
+          btn.setAttribute('aria-expanded', 'true');
+          menu.hidden = false;
+        }
+      });
+
+      wrap.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          closeMenus();
+          btn.focus();
+        }
+      });
+    });
+
+    document.addEventListener('click', closeMenus);
+  })();
+</script>
+</body>
+</html>
