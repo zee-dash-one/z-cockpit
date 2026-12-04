@@ -17,13 +17,16 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | `lib/errors.js` | `errorMessage`, `loadAll` (falha de um bloco não derruba a tela), `fingerprint` |
 | `lib/orbit-map.js` | API para o JSON do z-orbit (puro, nunca inventa dado) |
 | `lib/ui.js` | construtores de marcação do zui (painel, chip, alerta, medidor, tabela, diálogo) |
+| `lib/forms.js` | validadores que espelham os modelos Pydantic (`extra="forbid"`), montagem dos corpos (só campos do modelo; PATCH só o que mudou) e mapeamento de erros 422 para campos (puro, testado) |
+| `lib/crud.js` | formulário em `z-dialog` guiado por campos, diálogo de segredo de uso único, filtros e seletor de projeto |
+| `lib/tablestate.js` | preserva busca, ordenação, tamanho e página das tabelas entre atualizações |
 | `lib/raw.js` | POST cru, só para ler o `confirm_token` do 428 do approve |
 | `views/*.js` | uma view por tela: `{ title, load(route), render(data, route, ctx) }` |
 | `test/` | `node --test` (sem dependência) |
 
 ## Rotas
 
-`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>`, `#/agentes`, `#/infra`, `#/conhecimento`, `#/config`. Tela desconhecida volta para Hoje; slug inválido é descartado.
+`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>`, `#/agentes`, `#/infra`, `#/conhecimento`, `#/config` e, no grupo "Gerir", `#/tarefas`, `#/memoria[/<slug>]`, `#/prds[/<slug>]`, `#/bancos`, `#/acessos`. Tela desconhecida volta para Hoje; slug inválido é descartado.
 
 ## Tela -> endpoints
 
@@ -35,6 +38,13 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | Infra | `infra`, `databases`, `collect/status` | nenhuma |
 | Conhecimento | `knowledge?project=&kind=&q=&limit=500`, `projects`, `events?limit=60` | `POST events/{id}/resolve` |
 | Configuração | `settings/thresholds` | nenhuma (edição em `/cockpit/config/`) |
+| Tarefas (`#/tarefas`) | `tasks`, `projects` | `POST tasks` (criar/propor), `PATCH tasks/{id}` (título, texto, estado, prioridade, dependências; só o que mudou), `POST tasks/{id}/approve`. "Apagar" é estado `descartada` |
+| Mudanças (`#/memoria/<slug>`) | `projects`, `projects/{slug}/changes` | `POST projects/{slug}/changes`, `POST projects/{slug}/changes/summaries` |
+| PRDs (`#/prds/<slug>`) | `projects`, `projects/{slug}/docs`, `.../docs/{id}` (ler como texto) | `POST projects/{slug}/docs`, `PATCH .../docs/{id}` (vigente, substituído; este com confirmação) |
+| Bancos (`#/bancos`) | `databases`, `projects` | `POST databases` (com `monitor` full/metadata), `POST databases/{id}/check`, `DELETE databases/{id}` (digitar o nome; não toca no arquivo) |
+| Acessos (`#/acessos`) | `agents`, `grants`, `projects` | `POST agents`, `PATCH agents/{slug}`, `DELETE agents/{slug}` (digitar o slug), `POST agents/{slug}/token`, `POST/PATCH/DELETE grants` |
+| Eventos (em Conhecimento) | `events` | `POST events`, `POST events/{id}/resolve` |
+| Portfólio (detalhe) | (já listado) | `PATCH projects/{slug}`: `next_action` (ao sair do campo), `is_active`, `stage` |
 
 Mapa do orbit: projetos ativos (`today.active`) na lista e no círculo, com os grupos "Operação" e "Momentum" como `x/y` de sinais conhecidos que estão verdes; **sem `progress`** (a API não tem fonte). Inativos usam o último commit (ou `updated_at`). Anéis de infra: CPU, memória e cada disco do host; some se a amostra estiver `stale` ou fora do ar. Rede e internet não têm coletor e ficam de fora.
 
@@ -53,11 +63,29 @@ Mapa do orbit: projetos ativos (`today.active`) na lista e no círculo, com os g
 
 `cd web/app && node --test test/` (roteador, mapa do orbit, formatação, `h` com dado hostil, erros).
 
+## CRUD
+
+- Toda gravação valida no cliente (mesmas regras da API), mostra erro por campo (422) ou em `z-alert` (403, 409, outros), fecha o diálogo no sucesso, avisa por toast e recarrega mantendo busca, ordenação e página.
+- Exclusão e ação destrutiva passam por `z-dialog` com confirmação (checkbox ou digitar o nome).
+- **Token de agente**: aparece uma vez num `z-dialog` com botão de copiar (o aviso de "Copiado" fica dentro do diálogo); ao fechar, o diálogo inteiro sai do DOM. Nunca vai para `localStorage`, URL nem variável que sobreviva.
+- Sem sessão, qualquer escrita leva ao login com `?next=` (cockpit-api.js).
+
+### Lacunas da API (não inventei rota)
+
+- Tarefa: sem DELETE (usa-se `descartada`) e sem histórico de alterações; só `origin` e `updated_at`.
+- Mudança de memória: sem editar nem apagar.
+- PRD: sem editar o texto nem apagar (uma versão nova substitui); `PATCH` só muda o estado.
+- Projeto: sem `POST` nem `DELETE` (só `PATCH` de `next_action`, `next_action_at`, `stage`, `is_active`). Criar projeto pela UI depende de uma decisão do Hil.
+- Evento: sem editar nem apagar; só resolver.
+- Banco: o item não devolve `monitor`; "só metadados" e "vazio: candidato a limpeza" são lidos do `reason` e do tamanho.
+- Agente: sem editar `slug`; concessão: não troca escopo nem projeto (revoga e cria outra).
+
 ## Limites conhecidos
 
 - CPU, memória e disco não têm faixa em `settings/thresholds`: os medidores mostram o valor sem veredito de cor (o z-orbit aplica a regra própria de 60%/90%).
 - Rede e internet não aparecem no anel externo (sem coletor).
-- Ordenação e página das tabelas voltam ao padrão quando os dados mudam (o texto de busca é preservado).
+- Busca, ordenação, tamanho e página das tabelas são preservados nas atualizações (reaplicados pelos controles do zui).
+- O zui põe `white-space: nowrap` nas células; o `app.css` libera a quebra de linha.
 - Aprovar/rejeitar, editar a próxima ação e resolver incidente só foram verificados até o redirecionamento ao login (sem sessão); o fluxo logado depende do Hil.
 - Tarefas propostas rejeitadas viram `descartada` por `PATCH`; não há rota de rejeição dedicada.
 - Celular: só não quebra (sidebar vira barra; orbit empilha).
