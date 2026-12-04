@@ -4,10 +4,11 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { REFRESH } from "../lib/config.js";
 import { loadAll } from "../lib/errors.js";
-import { panel, chip, levelChip, ageBadge, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { panel, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { status, statusOf, statusOfLevel, countBadge } from "../lib/status-ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH } from "../lib/infra-dash.js";
-import { pulseBadges, INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
+import { INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
@@ -22,7 +23,7 @@ const store = () => { try { return sessionStorage; } catch (_) { return null; } 
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
-const COLLECTOR_TONE = { ok: "neutral", stale: "warn", failed: "fail", unknown: "neutral" };
+const COLLECTOR_KIND = { ok: "ok", stale: "stale", failed: "fail", unknown: "unknown" };
 const COLLECTOR_WORD = { ok: "em dia", stale: "desatualizado", failed: "falhou", unknown: "nunca rodou" }; // freshness of the collector, not health
 const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
 
@@ -80,9 +81,9 @@ function dashboard(r) {
   let strip;
   if (v.kind === "unavailable") strip = blockError("Resumo de infraestrutura indisponível", r.summary && r.summary.error);
   else if (v.kind === "alerts") {
-    strip = panel({ title: "Em alerta", meta: chip(v.alerts.some((a) => a.tone === "fail") ? "fail" : "warn", `${v.alerts.length} item${v.alerts.length === 1 ? "" : "s"}`) },
+    strip = panel({ title: "Em alerta", meta: countBadge(v.alerts.length, v.alerts.some((a) => a.tone === "fail") ? "fail" : "warn") },
       h("ul", { class: "app-items", "data-alerts": true }, v.alerts.map((a) => h("li", null,
-        h("div", { class: "app-row" }, h("a", { class: "app-link", href: a.href }, a.label), chip(a.tone, a.word), h("span", { class: "app-sub app-grow" }, a.reason))))));
+        h("div", { class: "app-row" }, h("a", { class: "app-link", href: a.href }, a.label), status({ kind: a.tone === "neutral" ? "unknown" : a.tone, words: a.word, showAge: false }), h("span", { class: "app-sub app-grow" }, a.reason))))));
   } else if (v.kind === "nodata") strip = alertBox("warn", "Sem dado recente", "Nenhuma área tem observação recente: não dá para dizer que está tudo em ordem.");
   else strip = alertBox("ok", "Tudo em ordem", `${v.count} área${v.count === 1 ? "" : "s"} com dado recente, nada em alerta.`);
   const cards = dashboardCards(r);
@@ -174,9 +175,9 @@ function probeDetails(network) {
 
 // ------------------------------------------------------------------ rede
 
-function stateChips(item) {
-  const b = pulseBadges(item);
-  return [chip(b.stateTone, b.stateWord), b.levelTone ? chip(b.levelTone, b.levelWord) : null];
+/** One status element per block: state + level (statusOf) and the age of its observation. */
+function itemStatus(item, ageS) {
+  return status({ kind: statusOf({ state: item.state, level: item.level }), at: item.observed_at, ageS });
 }
 
 function networkSection(r, ctx) {
@@ -186,24 +187,27 @@ function networkSection(r, ctx) {
   const targets = n.targets || [];
   const max = n.max_targets || NET_MAX_TARGETS;
   const full = targets.length >= max;
-  const tsCard = ts ? panel({ title: "Tailscale", meta: h("span", { class: "app-row" }, stateChips(ts)) },
+  // the collection age is shown once in the header when every target shares it; otherwise per row
+  const stamps = new Set(targets.map((t) => (t.sample && t.sample.ts) || ""));
+  const shared = stamps.size === 1 && !stamps.has("") && targets.every((t) => typeof t.sample.age_s === "number") ? targets[0].sample : null;
+  const tsCard = ts ? panel({ title: "Tailscale", meta: itemStatus(ts) },
     h("span", { class: "app-sub" }, ts.reason || ""),
     kv([
       ["Estado do serviço", ts.backend_state || "sem dado"],
       ["Este nó", ts.hostname ? `${ts.hostname} (${ts.self_online ? "online" : "offline"})` : "sem dado"],
       ["Nós online", typeof ts.peers_online === "number" ? `${ts.peers_online} de ${ts.peers_total}` : "sem dado"],
-      ["Última leitura", ts.sample && typeof ts.sample.age_s === "number" ? ageBadge({ ageS: ts.sample.age_s, stale: ts.state === "stale" }) : "sem dado"],
+      ["Última leitura", ts.sample && typeof ts.sample.age_s === "number" ? status({ kind: ts.state === "stale" ? "stale" : "ok", ageS: ts.sample.age_s }) : "sem dado"],
     ]),
     h("p", { class: "app-sub" }, "O servidor não informa endereços IP nem nomes de outros nós.")) : null;
   const sum = networkSummary(n);
-  const overall = panel({ title: "Rede (geral)", meta: h("span", { class: "app-row" }, stateChips(n), n.observed_at ? ageBadge({ at: n.observed_at, stale: n.state === "stale" }) : chip("neutral", "sem observação")) },
+  const overall = panel({ title: "Rede (geral)", meta: itemStatus(n) },
     kv(networkRows(sum)),
     sum.why.length ? h("p", { class: "app-sub" }, `${n.reason || ""}${n.reason ? " · " : ""}A rede só fica verde quando há sonda cadastrada e dado recente; sem alvos o estado é “sem dado”. As faixas de latência e de falhas são suas: `,
       h("a", { class: "app-link", href: "/cockpit/config/" }, "editar em Configuração"), ".") : null);
   return [
     trafficSection(r, ctx),
     h("div", { class: "app-cols" }, overall, tsCard),
-    h("div", { class: "app-toolbar" }, h("h3", null, "Alvos de sonda"), h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, `${targets.length} de ${max}`),
+    h("div", { class: "app-toolbar" }, h("h3", null, "Alvos de sonda"), h("span", { class: "app-grow" }), shared ? status({ kind: targets.some((t) => t.state === "stale") ? "stale" : "ok", ageS: shared.age_s }) : null, h("span", { class: "app-sub" }, `${targets.length} de ${max}`),
       button("Adicionar alvo", { kind: "primary", small: false, disabled: full, title: full ? `Limite de ${max} alvos` : undefined, onclick: () => createTarget(ctx, targets.length) })),
     full ? alertBox("warn", "Limite de alvos", `Já há ${max} alvos: remova um para adicionar outro.`) : null,
     dataTable({
@@ -211,12 +215,12 @@ function networkSection(r, ctx) {
       emptyText: "Nenhuma sonda cadastrada. Sem alvos, a rede fica em “sem dado”.",
       columns: [
         { label: "Alvo", value: (t) => t.label || "", cell: (t) => h("div", { class: "app-stack-tight" }, h("strong", { class: "app-break" }, t.label), h("span", { class: "app-sub app-mono" }, `${t.kind}  ${t.host}${t.port ? `:${t.port}` : ""}`)) },
-        { label: "Estado", value: (t) => t.state, cell: (t) => h("div", { class: "app-stack-tight" }, h("span", { class: "app-actions" }, t.enabled ? stateChips(t) : chip("neutral", "desligado")), h("span", { class: "app-sub" }, t.reason || "")) },
+        { label: "Estado", value: (t) => t.state, cell: (t) => h("div", { class: "app-stack-tight" }, t.enabled ? status({ kind: statusOf({ state: t.state, level: t.level }), showAge: false }) : status({ kind: "na", words: "desligado" }), h("span", { class: "app-sub" }, t.reason || "")) },
         { label: "Latência", num: true, value: (t) => (t.sample && typeof t.sample.latency_ms === "number" ? t.sample.latency_ms : -1), cell: (t) => (t.sample && typeof t.sample.latency_ms === "number" ? `${t.sample.latency_ms} ms` : "sem dado") },
-        { label: "Última amostra", value: (t) => (t.sample ? t.sample.ts || "" : ""), cell: (t) => (t.sample && typeof t.sample.age_s === "number" ? ageBadge({ ageS: t.sample.age_s, stale: t.state === "stale" }) : chip("neutral", "nunca medido")) },
+        { label: "Última amostra", value: (t) => (t.sample ? t.sample.ts || "" : ""), cell: (t) => (shared ? null : t.sample && typeof t.sample.age_s === "number" ? status({ kind: t.state === "stale" ? "stale" : "ok", ageS: t.sample.age_s }) : status({ kind: "unknown", words: "nunca medido", showAge: false })) },
         { label: "Falhas seguidas", num: true, value: (t) => t.consecutive_failures ?? 0, cell: (t) => String(t.consecutive_failures ?? 0) },
         { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
-          t.check_pending ? chip("info", "aguardando o coletor") : button("Checar agora", { disabled: !t.enabled, onclick: (e) => checkNow(ctx, e.currentTarget, t) }),
+          t.check_pending ? h("span", { class: "app-sub", role: "status" }, "aguardando o coletor") : button("Checar agora", { disabled: !t.enabled, onclick: (e) => checkNow(ctx, e.currentTarget, t) }),
           button(t.enabled ? "Desligar" : "Ligar", { onclick: (e) => doWrite(ctx, e.currentTarget, () => api(`network/targets/${t.id}`, { method: "PATCH", body: { enabled: !t.enabled } }), t.enabled ? "Alvo desligado" : "Alvo ligado", t.label) }),
           button("Editar", { onclick: () => editTarget(ctx, t) }),
           button("Remover", { kind: "danger", onclick: () => removeTarget(ctx, t) })) },
@@ -305,7 +309,7 @@ function hostPanel(host, liveBlock) {
   if (!host) return panel({ title: "Host" }, empty("sem dado"));
   const cpu = pickMetric(liveBlock, "cpu", host.cpu_percent), mem = pickMetric(liveBlock, "mem", host.mem_percent);
   const stale = !!host.stale || host.state !== "ok";
-  const badge = host.state === "ok" ? ageBadge({ ageS: host.age_s, stale: host.stale }) : chip("warn", host.state || "sem dado");
+  const badge = status({ kind: host.state === "ok" && host.stale ? "stale" : statusOf({ state: host.state }), ageS: host.age_s });
   // no ruler exists for CPU, memory and disks in /api/settings/thresholds: meters show the value without a colour verdict
   const disks = Object.entries(host.disks || {});
   return panel({ title: "Host", meta: badge },
@@ -319,19 +323,17 @@ function hostPanel(host, liveBlock) {
 function servicesPanel(services) {
   const items = services && services.items ? Object.entries(services.items) : [];
   const down = new Set((services && services.down) || []);
-  // two separate badges: HEALTH (what is down) and FRESHNESS (is the collector data recent)
-  const health = down.size ? chip("warn", `${down.size} parado${down.size === 1 ? "" : "s"}`) : items.length ? chip("ok", "todos no ar") : chip("neutral", "sem dado");
-  const fresh = services && services.state ? (services.state === "ok" ? chip("neutral", "dado em dia") : chip("warn", `dado ${services.state}`)) : null;
-  return panel({ title: "Serviços", meta: h("span", { class: "app-row" }, health, fresh) },
+  // header: the block's status (freshness of the collector) and the count of what is down
+  const head = status({ kind: statusOf({ state: services && services.state }), ageS: services && services.age_s });
+  return panel({ title: "Serviços", meta: h("span", { class: "app-row" }, head, countBadge(down.size, "fail")) },
     items.length ? h("ul", { class: "app-items" }, items.sort((a, b) => Number(down.has(b[0])) - Number(down.has(a[0])) || a[0].localeCompare(b[0])).map(([name, up]) =>
-      h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, name), up ? chip("ok", "no ar") : chip("fail", "parado"))))) : empty("Sem dado de serviços."));
+      h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, name), status({ kind: up ? "ok" : "fail", showAge: false, words: up ? "no ar" : "parado" }))))) : empty("Sem dado de serviços."));
 }
 
 function dockerPanel(d) {
   d = d || {};
-  const health = d.state !== "ok" ? chip("neutral", "sem dado") : d.down && d.down.length ? chip("warn", `${d.down.length} parado${d.down.length === 1 ? "" : "s"}`) : chip("ok", "todos rodando");
-  const fresh = d.state === "ok" || typeof d.age_s === "number" ? ageBadge({ ageS: d.age_s, stale: d.state !== "ok" }) : chip("warn", `dado ${d.state || "sem dado"}`);
-  return panel({ title: "Docker", meta: h("span", { class: "app-row" }, health, fresh) },
+  const head = status({ kind: d.state === "ok" && d.stale ? "stale" : statusOf({ state: d.state }), ageS: d.age_s });
+  return panel({ title: "Docker", meta: h("span", { class: "app-row" }, head, countBadge(d.state === "ok" && d.down ? d.down.length : 0, "fail")) },
     d.state === "ok" ? h("p", null, `${d.running} de ${d.total} containers rodando.`) : empty("Sem dado do Docker."),
     d.down && d.down.length ? h("p", { class: "app-sub" }, `Parados: ${d.down.join(", ")}`) : null);
 }
@@ -339,27 +341,28 @@ function dockerPanel(d) {
 function backupsPanel(backups, summary) {
   const list = backups || [];
   const item = summary && summary.ok ? (summary.data.items || []).find((x) => x.id === "backup") : null;
-  return panel({ title: "Backups por serviço", meta: item ? h("span", { class: "app-row" }, stateChips(item)) : String(list.length) },
+  return panel({ title: "Backups por serviço", meta: item ? itemStatus(item) : String(list.length) },
     item ? h("span", { class: "app-sub" }, item.reason || "") : null,
     list.length ? h("ul", { class: "app-items" }, list.map((b) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, b.service), levelChip(b.level), b.value && typeof b.value.age_days === "number" ? chip("neutral", `último há ${b.value.age_days < 1 ? `${Math.round(b.value.age_days * 24)} h` : `${Math.round(b.value.age_days)} d`}`) : null),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, b.service), status({ kind: statusOfLevel(b.level), showAge: false }), b.value && typeof b.value.age_days === "number" ? h("span", { class: "app-sub" }, `último há ${b.value.age_days < 1 ? `${Math.round(b.value.age_days * 24)} h` : `${Math.round(b.value.age_days)} d`}`) : null),
       h("span", { class: "app-sub" }, b.reason || "")))) : empty("Nenhum backup registrado."));
 }
 
 function databasesSummary(i, r) {
   const item = r.summary.ok ? (r.summary.data.items || []).find((x) => x.id === "bancos") : null;
   const d = i && i.databases;
-  return panel({ title: "Bancos", meta: item ? h("span", { class: "app-row" }, stateChips(item)) : null },
+  const parts = d ? [`${d.count} registrados`, `${d.counts.green} ok`, d.counts.yellow ? `${d.counts.yellow} em atenção` : null,
+    d.counts.red ? `${d.counts.red} crítico${d.counts.red === 1 ? "" : "s"}` : null, d.counts.unknown ? `${d.counts.unknown} sem dado` : null, d.unmonitored ? `${d.unmonitored} não monitorados` : null].filter(Boolean) : [];
+  return panel({ title: "Bancos", meta: item ? itemStatus(item) : null },
     item ? h("span", { class: "app-sub" }, item.reason || "") : null,
-    d ? h("div", { class: "app-row" }, chip("neutral", `${d.count} registrados`), chip("ok", `${d.counts.green} ok`), d.counts.yellow ? chip("warn", `${d.counts.yellow} em atenção`) : null,
-      d.counts.red ? chip("fail", `${d.counts.red} críticos`) : null, d.counts.unknown ? chip("neutral", `${d.counts.unknown} sem dado`) : null, d.unmonitored ? chip("neutral", `${d.unmonitored} não monitorados`) : null) : null,
+    d ? h("div", { class: "app-row" }, h("span", null, parts.join(" · ")), countBadge(d.counts.red, "fail")) : null,
     h("p", null, h("a", { class: "app-link", href: "#/bancos" }, "Ver, registrar e remover bancos")));
 }
 
 function certsPanel(certs) {
   const list = certs || [];
   return panel({ title: "Certificados", meta: String(list.length) },
-    list.length ? h("ul", { class: "app-items" }, list.map((c) => h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, c.host), levelChip(c.level)),
+    list.length ? h("ul", { class: "app-items" }, list.map((c) => h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, c.host), status({ kind: statusOfLevel(c.level), showAge: false })),
       h("span", { class: "app-sub" }, typeof c.days_left === "number" ? `${Math.floor(c.days_left)} dias restantes` : "sem dado"))))
       : [empty("Nenhum certificado monitorado."),
         h("p", { class: "app-sub" }, "O monitoramento nasce dos links https de produção cadastrados nos projetos. Hoje o cadastro é só pelo servidor (python -m server.linkreg add <projeto> <url>); não há tela nem rota HTTP para isso.")]);
@@ -368,9 +371,9 @@ function certsPanel(certs) {
 function collectorsPanel(r) {
   if (!r.collect.ok) return panel({ title: "Coletores" }, blockError("Coletores indisponíveis", r.collect.error));
   const c = r.collect.data;
-  return panel({ title: "Coletores", meta: c.pending_requests ? chip("info", `${c.pending_requests} pedido(s) na fila`) : ageBadge({ at: c.sampled_at, live: true }) },
+  return panel({ title: "Coletores", meta: c.pending_requests ? h("span", { class: "app-sub" }, `${c.pending_requests} pedido(s) na fila`) : status({ kind: "ok", at: c.sampled_at, live: true }) },
     h("ul", { class: "app-items" }, (c.collectors || []).map((x) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow" }, x.name), chip(COLLECTOR_TONE[x.state] || "neutral", COLLECTOR_WORD[x.state] || x.state), h("span", { class: "app-sub" }, `há ${ageText(x.age_s)} · a cada ${ageText(x.interval_s)}`)),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow" }, x.name), status({ kind: COLLECTOR_KIND[x.state] || "unknown", words: COLLECTOR_WORD[x.state] || x.state, showAge: false }), h("span", { class: "app-sub" }, `há ${ageText(x.age_s)} · a cada ${ageText(x.interval_s)}`)),
       x.error ? h("span", { class: "app-sub" }, x.error) : null))));
 }
 
@@ -381,7 +384,7 @@ function deploysPanel(deploys) {
 }
 
 function unmonitoredPanel(i) {
-  const row = (name, b, extra) => h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow" }, name), chip("neutral", (b && b.state) || "não monitorado")), extra ? h("span", { class: "app-sub" }, extra) : null);
+  const row = (name, b, extra) => h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow" }, name), status({ kind: "na", words: (b && b.state) || "não monitorado" })), extra ? h("span", { class: "app-sub" }, extra) : null);
   return panel({ title: "Não monitorado", meta: "sem coletor" },
     h("ul", { class: "app-items" }, row("Free tiers (Cloudflare, Supabase, Convex, Firebase)", i.free_tiers), row("DNS externo", i.dns), row("Terminal web", i.terminal_web), row("Cofre de segredos", i.cofre, i.cofre && i.cofre.note)),
     h("p", { class: "app-sub" }, "Sem coletor, o cockpit não mostra número: nunca aparece como verde."));
