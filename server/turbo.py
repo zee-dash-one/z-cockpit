@@ -119,11 +119,11 @@ class TurboSampler:
         self._last.clear()
         self._cpu_last = None
 
-    def snapshot(self, since: Optional[float] = None) -> dict:
-        """Pontos com ts (segundos) > `since`, mais o estado atual. `warming`: nenhum ponto fresco ainda."""
+    def snapshot(self, since_ms: Optional[float] = None) -> dict:
+        """Pontos com ts em ms (arredondado, como na resposta) > `since_ms`, mais o estado atual. `warming`: nenhum ponto fresco ainda."""
         now = self.clock()
         with self.lock:
-            frames = [f for f in self.frames if since is None or f[0] > since]
+            frames = [f for f in self.frames if since_ms is None or round(f[0] * 1000) > since_ms]
             fresh = bool(self.frames) and now - self.frames[-1][0] <= traffic.GAP_FACTOR * self.interval_s
             return {"frames": frames, "names": list(self.names), "kinds": dict(self.kinds), "state": self.state,
                     "now": now, "warming": not fresh, "leased": now < self.deadline}

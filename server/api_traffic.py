@@ -129,7 +129,7 @@ def get_turbo(since: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -
                 "interfaces": [], "state": {"ifaces": {}, "cpu": "unavailable", "mem": "unavailable"},
                 "now": int(time.time() * 1000)}
     sm.renew()
-    snap = sm.snapshot(None if since is None else since / 1000.0)
+    snap = sm.snapshot(since)
 
     def pt(f: tuple) -> dict:
         ts, ifs, cpu, mem = f

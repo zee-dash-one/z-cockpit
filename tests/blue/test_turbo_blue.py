@@ -81,8 +81,8 @@ def test_incremental_since(env):
         step(s, t, net, proc, i)
     all_ts = [f[0] for f in s.snapshot()["frames"]]
     assert len(all_ts) == 6
-    assert [f[0] for f in s.snapshot(all_ts[2])["frames"]] == all_ts[3:]
-    assert s.snapshot(all_ts[-1])["frames"] == []
+    assert [f[0] for f in s.snapshot(round(all_ts[2] * 1000))["frames"]] == all_ts[3:]
+    assert s.snapshot(round(all_ts[-1] * 1000))["frames"] == []
 
 
 def test_counter_reset_is_gap_not_spike_or_zero(env):
