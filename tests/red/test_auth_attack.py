@@ -24,8 +24,11 @@ def hil(client, conn, local_mode):
 
 
 def make_job(conn):
+    # Data relativa a agora: um job 'requested' expira em 24 h, então data fixa quebra o teste com o tempo.
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     conn.execute("INSERT INTO jobs (kind, summary, payload_json, state, requested_by, requested_at) "
-                 "VALUES ('backup', 's', '{\"target\": \"z-cockpit\"}', 'requested', 'x', '2026-12-03T12:00:00Z')")
+                 "VALUES ('backup', 's', '{\"target\": \"z-cockpit\"}', 'requested', 'x', ?)", (now,))
     conn.commit()
     return conn.execute("SELECT MAX(id) FROM jobs").fetchone()[0]
 
