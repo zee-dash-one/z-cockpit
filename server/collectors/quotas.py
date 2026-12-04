@@ -5,11 +5,14 @@ invalida a saída inteira do script (formato inesperado: melhor sem dado do que 
 
 Gravação em `quotas`:
 - agent-control: provider `<agente>:<unidade>`, window = período (daily|weekly|monthly);
-- rate-limiter: provider `<agente>:<unidade>`, window `1m` e `30m`.
+- rate-limiter: provider `<agente>:<unidade>`, window `1m` e `30m`;
+- opencode-usage (retrato `opencode-usage.json`): `opencode:requests`, `opencode:tokens` e `opencode:free_hits`
+  com `lim = NO_CEILING` (sem teto). Lido com sucesso, substitui as linhas `opencode:*` do agent-control.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import sqlite3
@@ -25,6 +28,11 @@ EXPECTED_HEADER = ["AGENTE", "PERIODO", "UNIDADE", "USADO", "LIMITE", "PCT"]
 AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 PERIODS = ("daily", "weekly", "monthly")
 UNITS = ("tokens", "requests")
+NO_CEILING = 999999999
+USAGE_FIELDS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
+                "last_free_limit_at", "retry_after_ms_max", "cost_usd", "top_models")
+USAGE_INTS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
+              "retry_after_ms_max")
 
 CONTROL_ROW = re.compile(
     r"^\s*(?P<agent>\S+)\s*\|\s*(?P<period>\w+)\s*\|\s*(?P<unit>\w+)\s*\|\s*(?P<used>\d{1,20})\s*\|\s*"
@@ -86,11 +94,50 @@ def parse_rate_limiter(text: str) -> tuple[list[tuple[str, str, int, int]], list
     return rows, warns
 
 
+def _int_ok(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= MAX_NUM
+
+
+def parse_opencode_usage(text: str) -> tuple[list[tuple[str, str, int, int]], list[str]]:
+    """Valida estrito o JSON de `opencode-usage.py`. Formato estranho: BadFormat (sem dado é melhor que dado trocado)."""
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        raise BadFormat("JSON inválido") from exc
+    if not isinstance(doc, dict) or set(doc) != {"v", "generated_at", "windows"} or doc["v"] != 1 \
+            or isinstance(doc["v"], bool) or not isinstance(doc["generated_at"], str):
+        raise BadFormat("formato do retrato do OpenCode inesperado")
+    wins = doc["windows"]
+    if not isinstance(wins, dict) or set(wins) != set(PERIODS):
+        raise BadFormat("janelas do OpenCode inesperadas")
+    for w in wins.values():
+        if not isinstance(w, dict) or set(w) != set(USAGE_FIELDS):
+            raise BadFormat("campos da janela do OpenCode inesperados")
+        if not all(_int_ok(w[k]) for k in USAGE_INTS):
+            raise BadFormat("valor numérico do OpenCode fora do esperado")
+        cost = w["cost_usd"]
+        if isinstance(cost, bool) or not isinstance(cost, (int, float)) or not 0 <= cost <= MAX_NUM:
+            raise BadFormat("custo do OpenCode fora do esperado")
+        if w["last_free_limit_at"] is not None and not isinstance(w["last_free_limit_at"], str):
+            raise BadFormat("data do OpenCode fora do esperado")
+        if not isinstance(w["top_models"], list) or len(w["top_models"]) > 5:
+            raise BadFormat("top_models do OpenCode fora do esperado")
+    rows = []
+    for period in PERIODS:
+        w = wins[period]
+        rows.append(("opencode:requests", period, w["requests"], NO_CEILING))
+        rows.append(("opencode:tokens", period, w["tokens_in"] + w["tokens_out"], NO_CEILING))
+    rows.append(("opencode:free_hits", "daily", wins["daily"]["free_limit_hits"], NO_CEILING))
+    return rows, []
+
+
 def _real(path: str, snapshot_name: str = ""):
     def call() -> str:
         snap = host_snapshot_dir()
         if snap and snapshot_name:
             return read_snapshot(os.path.join(snap, snapshot_name))
+        if not path:  # fonte que só existe como retrato do host
+            raise OSError("retrato do host não configurado")
         rc, out = run_cmd([path, "status"], TIMEOUT, env=safe_env())
         if rc != 0:
             raise OSError(f"{path} saiu com {rc}")
@@ -104,8 +151,10 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
     jobs = [
         ("agent-control", sources.get("quotas_agent_control") or _real(agent_control_path(), "agent-control.txt"), parse_agent_control),
         ("rate-limiter", sources.get("quotas_rate_limiter") or _real(rate_limiter_path(), "rate-limiter.txt"), parse_rate_limiter),
+        ("opencode-usage", sources.get("quotas_opencode") or _real("", "opencode-usage.json"), parse_opencode_usage),
     ]
     failures = 0
+    collected: dict[str, list] = {}
     for label, get, parse in jobs:
         try:
             text = get()
@@ -119,6 +168,10 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             res.warnings.append(f"{label}: indisponível ({type(exc).__name__})")
             continue
         res.warnings += [f"{label}: {w}" for w in warns]
+        collected[label] = rows
+    if "opencode-usage" in collected and "agent-control" in collected:  # uma só fonte por provider/janela
+        collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("opencode:")]
+    for rows in collected.values():
         for provider, window, used, lim in rows:
             if not conn.execute("SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts=?",
                                 (provider, window, ts)).fetchone():

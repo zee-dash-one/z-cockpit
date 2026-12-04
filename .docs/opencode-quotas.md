@@ -26,12 +26,12 @@ Pesquisa feita em 04/12/2026 (tarefa 34, `.todo/34-pesquisa-quotas-opencode.md`)
 
 ## Como o cockpit mede
 
-Desenho da tarefa 35 (`.todo/35`), sem implementação ainda:
+Implementado na tarefa 35 (`.todo/35`):
 
-- **Fonte**: `~/.local/share/opencode/opencode.db` (v2.4.3), lido pelo usuário do sistema que roda os agentes, pelo retrato do host (não pelo `zcockpit`). Nunca lê `account` nem `credential`.
-- **Consulta fixa** só em `session_message` (`type='assistant'`), colunas via `json_extract`: `time_created`, `model.providerID`, `model.id`, `tokens.*`, `cost`, `error.type`, `error.retryAfterMs`. Sem conteúdo, título, diretório nem ids de sessão.
-- **Saída**: `/opt/data/z-cockpit/host/opencode-usage.json` (agregado, `v: 1`), janelas `daily`, `weekly`, `monthly`. Grátis = id terminado em `-free` nos provedores `opencode`/`opencode-go`.
-- **Linhas no coletor**: `opencode:requests`, `opencode:tokens` (`lim = 999999999`, "sem limite") e `opencode:free_hits` em `daily`.
+- **Fonte**: `~/.local/share/opencode/opencode.db` (v2.4.3), lido por `deploy/bin/opencode-usage.py` como `melchior`, dentro do retrato do host (`host-snapshot.sh`, com `OPENCODE_DB` explícito), nunca pelo `zcockpit`, que não tem ACL no banco. Abre com `mode=ro`, `query_only=ON`, recusa symlink. Nunca lê `account` nem `credential`.
+- **Consulta fixa** (constante `QUERY`) só em `session_message` (`type='assistant'`), colunas via `json_extract`: `time_created`, `model.providerID`, `model.id`, `tokens.input/output/reasoning`, `cost`, `error.type`, `error.retryAfterMs`. Sem conteúdo, título, diretório nem ids de sessão.
+- **Saída**: `/opt/data/z-cockpit/host/opencode-usage.json` (`v: 1`), janelas locais `daily` (00:00), `weekly` (segunda 00:00) e `monthly` (dia 1), cada uma com pedidos, tokens (entrada; saída = output + reasoning), grátis x pagos, `free_limit_hits` (`provider.free-limit`), `last_free_limit_at`, `retry_after_ms_max`, `cost_usd` e `top_models` (até 5; id fora de `^[A-Za-z0-9._:/-]{1,80}$` vira `outro`). Grátis = provedor `opencode`/`opencode-go` e id terminado em `-free` (`big-pickle` não é contado como grátis). Em erro, o script sai != 0 sem stdout e o retrato anterior envelhece.
+- **Linhas no coletor** (`quotas.py`, fonte `opencode-usage`): `opencode:requests` e `opencode:tokens` em `daily|weekly|monthly`, `opencode:free_hits` em `daily`, todas com `lim = 999999999` ("sem teto"). Lido com sucesso, descarta as linhas `opencode:*` do `agent-control`; se falhar, mantém as dele. JSON fora do formato estrito vira `BadFormat`.
 - **Faixa**: sem teto publicado, logo sem cor por percentual. Teto configurável pelo usuário fica em aberto (abaixo).
 
 **Implicação da restrição (item 3):** o cockpit mede pelo banco local; não chama modelos grátis nem tenta reproduzir pedidos.
