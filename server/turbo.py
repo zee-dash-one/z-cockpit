@@ -1,8 +1,14 @@
-"""Turbo Watcher: amostrador rápido (1 s) sob demanda, com concessão ("lease").
+"""Turbo Watcher: amostrador rápido (200 ms) sob demanda, com concessão ("lease").
 
 A rota `GET /api/infra/turbo` liga ou renova uma concessão de `LEASE_S` segundos. Só enquanto ela está ativa a thread
-lê `/sys/class/net/<if>/statistics`, `/proc/stat` e `/proc/meminfo` a cada 1 s e guarda um anel em memória de
-`RING_POINTS` pontos (5 min), separado do anel de 5 s do amostrador normal. Sem concessão a thread dorme bloqueada num
+lê `/sys/class/net/<if>/statistics`, `/proc/stat` e `/proc/meminfo` a cada 200 ms e guarda um anel em memória de
+`RING_POINTS` pontos (1500 = 5 min), separado do anel de 5 s do amostrador normal.
+
+CPU: a média de uma janela de 200 ms é ruidosa (o defeito 92% vs 14% do btop no zlab-dashboard). Por isso o ponto de CPU,
+publicado a cada 200 ms, é a diferença de /proc/stat entre a leitura atual e a de ~1 s atrás (janela deslizante de 1 s).
+Janela ainda não cheia (< 0,75 s, logo depois de acordar), delta zero ou contador que diminuiu = `None` (lacuna).
+Tráfego: taxa entre duas leituras vizinhas de 200 ms (contador de bytes, descarte de reset e de dt anormal). Memória lida
+a cada tick (MemAvailable é barato). Sem concessão a thread dorme bloqueada num
 `Event` (custo zero: nenhuma leitura, nenhum timer). Várias abas compartilham a mesma concessão e o mesmo anel.
 
 Reusa as leituras e validações de `server.traffic` (regex de nome, `rate`, `cpu_rate`, `parse_*`). Só arquivo, nenhum
@@ -24,9 +30,12 @@ from server import traffic
 
 log = logging.getLogger("z-cockpit.turbo")
 
-INTERVAL_S = 1.0
+INTERVAL_S = 0.2
 LEASE_S = 15.0
-RING_POINTS = 300          # 5 min a 1 s
+RING_POINTS = 1500         # 5 min a 200 ms
+CPU_WINDOW_S = 1.0         # janela deslizante da CPU
+CPU_MIN_WINDOW_S = 0.75    # abaixo disso a janela não está cheia: sem ponto
+MAX_POINTS_PER_REPLY = 1500
 
 
 class TurboSampler:
@@ -43,7 +52,7 @@ class TurboSampler:
         self.ticks = 0
         self.state = {"ifaces": {}, "cpu": "ok", "mem": "ok"}
         self._last: dict[str, tuple[float, int, int]] = {}
-        self._cpu_last: Optional[tuple[float, int, int]] = None
+        self._cpu_hist: deque = deque(maxlen=int(CPU_WINDOW_S / interval_s) + 6)   # (ts, total, idle)
         self.lock = threading.Lock()
         self._wake = threading.Event()
         self._stop = threading.Event()
@@ -96,12 +105,12 @@ class TurboSampler:
         cpu: Optional[float] = None
         cpu_state = "ok"
         if cs is None:
-            self._cpu_last, cpu_state = None, "unavailable"
+            self._cpu_hist.clear()
+            cpu_state = "unavailable"
         else:
-            cur, prev = (now, cs[0], cs[1]), self._cpu_last
-            self._cpu_last = cur
-            r = traffic.cpu_rate(prev, cur, self.interval_s) if prev else None
-            cpu = r[0] if r else None
+            cur = (now, cs[0], cs[1])
+            cpu = self._cpu_window(cur)
+            self._cpu_hist.append(cur)
         mtext = traffic._read_text(pr / "meminfo")
         m = traffic.parse_meminfo(mtext) if mtext is not None else None
         mem = 100.0 * (1 - m[1] / m[0]) if m else None
@@ -114,16 +123,26 @@ class TurboSampler:
             if failed or cpu is not None or mem is not None or any(v is not None for v in ifaces.values()):
                 self.frames.append((now, ifaces, cpu, mem))
 
+    def _cpu_window(self, cur: tuple[float, int, int]) -> Optional[float]:
+        """CPU % entre `cur` e a leitura mais próxima de 1 s atrás (só leituras com pelo menos 0,75 s de idade)."""
+        best = None
+        for h in self._cpu_hist:
+            age = cur[0] - h[0]
+            if age >= CPU_MIN_WINDOW_S and (best is None or abs(age - CPU_WINDOW_S) < abs(cur[0] - best[0] - CPU_WINDOW_S)):
+                best = h
+        r = traffic.cpu_rate(best, cur, CPU_WINDOW_S) if best else None
+        return r[0] if r else None
+
     def reset_baseline(self) -> None:
         """Depois de dormir, a diferença entre a última leitura antiga e a nova não vale: recomeça."""
         self._last.clear()
-        self._cpu_last = None
+        self._cpu_hist.clear()
 
     def snapshot(self, since_ms: Optional[float] = None) -> dict:
         """Pontos com ts em ms (arredondado, como na resposta) > `since_ms`, mais o estado atual. `warming`: nenhum ponto fresco ainda."""
         now = self.clock()
         with self.lock:
-            frames = [f for f in self.frames if since_ms is None or round(f[0] * 1000) > since_ms]
+            frames = [f for f in self.frames if since_ms is None or round(f[0] * 1000) > since_ms][-MAX_POINTS_PER_REPLY:]
             fresh = bool(self.frames) and now - self.frames[-1][0] <= traffic.GAP_FACTOR * self.interval_s
             return {"frames": frames, "names": list(self.names), "kinds": dict(self.kinds), "state": self.state,
                     "now": now, "warming": not fresh, "leased": now < self.deadline}
@@ -177,3 +196,30 @@ def stop_sampler() -> None:
     if SAMPLER is not None:
         SAMPLER.stop()
         SAMPLER = None
+
+
+class RateGate:
+    """Limite simples por chave (IP): balde de fichas. Impede que um cliente force o servidor com chamadas em excesso.
+
+    O amostrador é um só para todos (a concessão é compartilhada); isto limita só o custo das respostas.
+    """
+
+    def __init__(self, rate_per_s: float = 20.0, burst: float = 40.0, max_keys: int = 256, clock: Callable[[], float] = time.monotonic):
+        self.rate, self.burst, self.max_keys, self.clock = rate_per_s, burst, max_keys, clock
+        self.buckets: dict[str, tuple[float, float]] = {}
+        self.lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = self.clock()
+        with self.lock:
+            tokens, at = self.buckets.get(key, (self.burst, now))
+            tokens = min(self.burst, tokens + (now - at) * self.rate)
+            ok = tokens >= 1.0
+            if len(self.buckets) >= self.max_keys and key not in self.buckets:
+                for k in [k for k, (t, a) in self.buckets.items() if now - a > 60][:self.max_keys // 2] or [next(iter(self.buckets))]:
+                    del self.buckets[k]
+            self.buckets[key] = (tokens - 1.0 if ok else tokens, now)
+            return ok
+
+
+GATE = RateGate()

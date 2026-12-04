@@ -46,6 +46,31 @@ def test_huge_since_is_empty(client, tmp_path):
     turbo.SAMPLER = turbo.TurboSampler(lambda: [], root=tmp_path)
     try:
         r = client.get("/api/infra/turbo?since=1e15")
-        assert r.status_code == 200 and r.json()["points"] == []
+        assert r.status_code == 200 and r.json()["cols"]["ts"] == []
     finally:
         turbo.SAMPLER = None
+
+
+def test_rate_gate_limits_one_client_not_the_others():
+    t = [0.0]
+    g = turbo.RateGate(rate_per_s=5, burst=10, clock=lambda: t[0])
+    assert sum(g.allow("a") for _ in range(50)) == 10          # rajada esgotada
+    assert g.allow("b")                                         # outro cliente não é afetado
+    t[0] += 1.0
+    assert sum(g.allow("a") for _ in range(50)) == 5            # recarrega à taxa
+    for i in range(2000):
+        g.allow(f"k{i}")
+    assert len(g.buckets) <= g.max_keys + 1
+
+
+def test_route_429_when_hammered(client, tmp_path):
+    turbo.SAMPLER = turbo.TurboSampler(lambda: [], root=tmp_path)
+    turbo.GATE = turbo.RateGate(rate_per_s=1, burst=3)
+    try:
+        codes = [client.get("/api/infra/turbo").status_code for _ in range(8)]
+        assert codes[:3] == [200, 200, 200] and 429 in codes
+        r = client.get("/api/infra/turbo")
+        assert r.status_code == 429 and r.headers["retry-after"] == "1"
+    finally:
+        turbo.SAMPLER = None
+        turbo.GATE = turbo.RateGate()

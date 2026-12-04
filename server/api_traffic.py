@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict
 
 from server import thresholds, traffic, turbo
@@ -118,32 +118,32 @@ def get_live() -> dict:
 
 
 @router.get("/infra/turbo")
-def get_turbo(since: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -> dict:
-    """Turbo Watcher: pontos reais de 1 s (tráfego por interface, CPU, memória) desde `since` (ms epoch, exclusivo).
+def get_turbo(request: Request, since: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -> dict:
+    """Turbo Watcher: pontos reais de 200 ms (tráfego por interface, CPU de janela de 1 s, memória) desde `since` (ms epoch, exclusivo).
 
-    Liga ou renova a concessão de 15 s do amostrador rápido; sem chamadas ele dorme. Não lê /sys nem /proc aqui.
+    Resposta compacta em colunas. Liga ou renova a concessão de 15 s do amostrador rápido; sem chamadas ele dorme. Não lê /sys
+    nem /proc aqui. Limite por IP (balde de fichas): 429 com Retry-After quando excede.
     """
+    key = request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+    if not turbo.GATE.allow(key[:64]):
+        raise HTTPException(status_code=429, detail="muitas chamadas ao turbo", headers={"Retry-After": "1"})
     sm = turbo.SAMPLER
     if sm is None:
-        return {"status": "off", "points": [], "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S,
-                "interfaces": [], "state": {"ifaces": {}, "cpu": "unavailable", "mem": "unavailable"},
-                "now": int(time.time() * 1000)}
+        return {"status": "off", "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S, "interfaces": [],
+                "state": {"ifaces": {}, "cpu": "unavailable", "mem": "unavailable"}, "now": int(time.time() * 1000),
+                "cols": {"ts": [], "rx": {}, "tx": {}, "cpu": [], "mem": []}}
     sm.renew()
     snap = sm.snapshot(since)
-
-    def pt(f: tuple) -> dict:
-        ts, ifs, cpu, mem = f
-        return {"ts": int(round(ts * 1000)),
-                "ifaces": {n: (None if v is None else {"rx_bps": round(v[0], 1), "tx_bps": round(v[1], 1)})
-                           for n, v in ifs.items()},
-                "cpu_percent": None if cpu is None else round(cpu, 1),
-                "mem_used_percent": None if mem is None else round(mem, 1)}
-
-    return {"status": "warming" if snap["warming"] else "ok", "points": [pt(f) for f in snap["frames"]],
-            "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S,
+    fr, names = snap["frames"], snap["names"]
+    r1 = lambda v: None if v is None else round(v, 1)  # noqa: E731
+    cols = {"ts": [int(round(f[0] * 1000)) for f in fr],
+            "rx": {n: [r1(f[1][n][0]) if f[1].get(n) else None for f in fr] for n in names},
+            "tx": {n: [r1(f[1][n][1]) if f[1].get(n) else None for f in fr] for n in names},
+            "cpu": [r1(f[2]) for f in fr], "mem": [r1(f[3]) for f in fr]}
+    return {"status": "warming" if snap["warming"] else "ok", "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S,
             "interfaces": [{"name": n, "kind": snap["kinds"].get(n, "other"),
-                            "label": traffic.label_of(n, snap["kinds"].get(n, "other"))} for n in snap["names"]],
-            "state": snap["state"], "now": int(round(snap["now"] * 1000))}
+                            "label": traffic.label_of(n, snap["kinds"].get(n, "other"))} for n in names],
+            "state": snap["state"], "now": int(round(snap["now"] * 1000)), "cols": cols}
 
 
 class Interfaces(BaseModel):
