@@ -54,7 +54,10 @@ copy_tree "$ZUI" "$WWW/zui"
 ZUI_DOCS="$(dirname "$ZUI")/docs"
 if [ -f "$ZUI_DOCS/index.html" ]; then
   sudo install -d -m 775 -o "$U" -g "$G" "$WWW/zui-docs"
-  sed 's#\.\./dist/#../zui/#g' "$ZUI_DOCS/index.html" | sudo install -m 644 -o "$U" -g "$G" /dev/stdin "$WWW/zui-docs/index.html"
+  DOCS_TMP=$(mktemp)
+  sed 's#\.\./dist/#../zui/#g' "$ZUI_DOCS/index.html" > "$DOCS_TMP"
+  sudo install -m 644 -o "$U" -g "$G" "$DOCS_TMP" "$WWW/zui-docs/index.html"
+  rm -f "$DOCS_TMP"
   for extra in "$ZUI_DOCS"/*.json; do [ -f "$extra" ] && sudo install -m 644 -o "$U" -g "$G" "$extra" "$WWW/zui-docs/$(basename "$extra")"; done
   echo "ok: catálogo do zui -> zui-docs/"
 fi
