@@ -42,20 +42,26 @@ RULES = [
 ]
 
 
-def _tasks(conn: sqlite3.Connection, project_id: Optional[int]) -> list[dict]:
+def _tasks(conn: sqlite3.Connection, project_id: Optional[int], assigned_to: Optional[str] = None) -> list[dict]:
     marks = ",".join("?" * len(OPEN_STATUSES))
+    extra, extra_args = ("", ())
+    if assigned_to is not None:
+        extra, extra_args = (" AND assigned_to = ?", (assigned_to,))
     if project_id is None:
         rows = conn.execute(
-            f"SELECT * FROM tasks WHERE scope = 'servidor' AND status IN ({marks}) ORDER BY code", OPEN_STATUSES
+            f"SELECT * FROM tasks WHERE scope = 'servidor' AND status IN ({marks}){extra} ORDER BY code",
+            (*OPEN_STATUSES, *extra_args),
         ).fetchall()
     else:
         rows = conn.execute(
-            f"SELECT * FROM tasks WHERE scope = 'projeto' AND project_id = ? AND status IN ({marks}) ORDER BY code",
-            (project_id, *OPEN_STATUSES),
+            f"SELECT * FROM tasks WHERE scope = 'projeto' AND project_id = ? AND status IN ({marks}){extra} "
+            "ORDER BY code",
+            (project_id, *OPEN_STATUSES, *extra_args),
         ).fetchall()
     return [
         {"id": r["id"], "code": r["code"], "title": r["title"], "status": r["status"], "priority": r["priority"],
-         "depends_on": json.loads(r["depends_on"]) if r["depends_on"] else []}
+         "depends_on": json.loads(r["depends_on"]) if r["depends_on"] else [],
+         "assigned_to": r["assigned_to"]}
         for r in rows
     ]
 
@@ -73,7 +79,7 @@ def agent_context(
     ).fetchall()
     memory = memory_snapshot(conn, p["id"], MEMORY_IN_CONTEXT)
     rag = derive.derive_projects(conn, [p])[0]
-    return {
+    out = {
         "project": {
             "slug": p["slug"], "name": p["name"], "category": p["category"], "stage": p["stage"],
             "is_active": bool(p["is_active"]), "parking_lot": bool(p["parking_lot"]),
@@ -96,3 +102,6 @@ def agent_context(
         "permissions": permissions_for(conn, principal, p["id"]),
         "rules": RULES,
     }
+    if principal is not None and principal.kind == "agent":
+        out["assigned_to_me"] = _tasks(conn, p["id"], principal.id) + _tasks(conn, None, principal.id)
+    return out

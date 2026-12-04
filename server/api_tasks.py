@@ -23,6 +23,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from server.auth import Principal, authorize, can, require_human_owner, require_principal
 from server.deps import get_conn, require_write
+from server.jobs_core import AGENTS as JOB_AGENTS
 
 router = APIRouter(prefix="/api/tasks", tags=["tarefas"])
 
@@ -45,6 +46,7 @@ class TaskCreate(BaseModel):
     priority: Optional[Priority] = None
     depends_on: list[str] = Field(default_factory=list, description="códigos de tarefas do mesmo escopo")
     code: Optional[str] = Field(default=None, description="código manual; se vazio, é gerado")
+    assigned_to: Optional[str] = Field(default=None, description="responsável (slug de agente); vazio = sem responsável")
 
 
 class TaskPatch(BaseModel):
@@ -55,6 +57,19 @@ class TaskPatch(BaseModel):
     status: Optional[Status] = None
     priority: Optional[Priority] = None
     depends_on: Optional[list[str]] = None
+    assigned_to: Optional[str] = Field(default=None, description="responsável (slug de agente); vazio/null = limpa")
+
+
+def _clean_assignee(conn: sqlite3.Connection, value: Optional[str]) -> Optional[str]:
+    """Normaliza e valida o responsável. '' e None viram None; fora de AGENTS e dos agentes ativos: 422."""
+    if value is None or value == "":
+        return None
+    if not ACTOR_RE.match(value) or not (
+        value in JOB_AGENTS
+        or conn.execute("SELECT 1 FROM agents WHERE slug = ? AND revoked_at IS NULL", (value,)).fetchone()
+    ):
+        raise HTTPException(status_code=422, detail="agente desconhecido")
+    return value
 
 
 def _now() -> str:
@@ -95,6 +110,7 @@ def _task_dict(row: sqlite3.Row) -> dict:
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
         "completed_at": row["completed_at"],
+        "assigned_to": row["assigned_to"],
     }
 
 
@@ -127,6 +143,7 @@ def list_tasks(
     scope: Optional[Scope] = None,
     project: Optional[str] = None,
     status: Optional[Status] = None,
+    assigned_to: Optional[str] = Query(default=None, max_length=64, description="slug do responsável, ou 'none'"),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     sql = (
@@ -143,6 +160,11 @@ def list_tasks(
     if status:
         sql += " AND t.status = ?"
         args.append(status)
+    if assigned_to == "none":
+        sql += " AND t.assigned_to IS NULL"
+    elif assigned_to:
+        sql += " AND t.assigned_to = ?"
+        args.append(assigned_to)
     sql += " ORDER BY t.scope, p.slug, t.code"
     rows = conn.execute(sql, args).fetchall()
     return {"tasks": [_task_dict(r) for r in rows]}
@@ -183,11 +205,16 @@ def create_task(
     else:
         authorize(conn, principal, "criar", perm_scope, project_id)
 
+    assignee = _clean_assignee(conn, body.assigned_to)
+    if assignee is not None and principal.kind == "agent":
+        # atribuir é editar: agente sem 'editar' no escopo não atribui (nem a si mesmo)
+        authorize(conn, principal, "editar", perm_scope, project_id)
+
     code = body.code or _next_code(conn, body.scope, project_id)
     try:
         cur = conn.execute(
             "INSERT INTO tasks (scope, project_id, code, title, status, priority, body, depends_on, "
-            "proposed_by, origin, completed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+            "proposed_by, origin, completed_at, assigned_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)",
             (
                 body.scope,
                 project_id,
@@ -199,6 +226,7 @@ def create_task(
                 json.dumps(body.depends_on) if body.depends_on else None,
                 actor if status == "proposta" else None,
                 f"api:{actor}",
+                assignee,
             ),
         )
     except sqlite3.IntegrityError:
@@ -207,6 +235,9 @@ def create_task(
     action = "propose" if status == "proposta" else "create"
     _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, action,
            {"title": body.title, "status": status})
+    if assignee is not None:
+        _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, "update",
+               {"assigned_to": [None, assignee], "message": f"atribuída a {assignee}"})
     conn.commit()
     out = _task_dict(_task_row(conn, cur.lastrowid))
     if note:
@@ -241,6 +272,13 @@ def patch_task(
         raise HTTPException(status_code=403, detail="aprovar proposta é só do humano (POST /api/tasks/{id}/approve)")
     old = {k: row[k] for k in ("title", "status", "priority")}
     sets, args, detail = [], [], {}
+    if "assigned_to" in changes:
+        new_assignee = _clean_assignee(conn, changes["assigned_to"])
+        if new_assignee != row["assigned_to"]:
+            sets.append("assigned_to = ?")
+            args.append(new_assignee)
+            detail["assigned_to"] = [row["assigned_to"], new_assignee]
+            detail["message"] = f"atribuída a {new_assignee}" if new_assignee else "sem responsável"
 
     for field in ("title", "body", "priority"):
         if field in changes:

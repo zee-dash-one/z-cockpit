@@ -461,6 +461,7 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     completed_at  TEXT,
+    assigned_to   TEXT,                              -- responsável: agente de jobs_core.AGENTS ou agents.slug ativo (sem FK); NULL = sem responsável
     CHECK (status IN ('proposta', 'aberta', 'em_andamento', 'feita', 'descartada')),
     CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
     CHECK (scope IN ('servidor', 'projeto')),
@@ -470,6 +471,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_projeto ON tasks(project_id, code) WHERE scope = 'projeto';
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_servidor ON tasks(code) WHERE scope = 'servidor';
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(scope, project_id, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_assigned ON tasks(assigned_to, status);
 
 -- Auditoria. Não usa cascata: o histórico continua mesmo se a tarefa for apagada.
 CREATE TABLE IF NOT EXISTS task_events (

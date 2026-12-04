@@ -88,9 +88,9 @@ Layout escolhido para a tela Hoje.
 
 Tarefas de **servidor** (`scope=servidor`) são genéricas, sem projeto, com código `S-01`, `S-02`… Tarefas de **projeto** (`scope=projeto`) ficam dentro de um projeto, com código `01`, `02`… Ver [glossario.md](glossario.md).
 
-### `GET /api/tasks?scope=&project=&status=`
+### `GET /api/tasks?scope=&project=&status=&assigned_to=`
 
-Lista tarefas. Filtros opcionais. Devolve `{ "tasks": [ … ] }`.
+Lista tarefas. Filtros opcionais. `assigned_to=<slug>` filtra pelo responsável; `assigned_to=none` traz as sem responsável. Devolve `{ "tasks": [ … ] }`.
 
 ### `GET /api/tasks/{id}`
 
@@ -110,6 +110,7 @@ Uma tarefa, com o `body` (objetivo e checklist em markdown).
 | `depends_on` | lista de códigos do mesmo escopo |
 | `origin` | `api:<autor>` ou `import:<arquivo>` |
 | `proposed_by` | autor da proposta, quando houver |
+| `assigned_to` | slug do agente responsável, ou `null` (sem responsável) |
 | `created_at`, `updated_at`, `completed_at` | datas (UTC) |
 
 ### `POST /api/tasks` (escrita)
@@ -123,12 +124,14 @@ Cria uma tarefa ou uma proposta.
 - `status`: `aberta` (padrão) ou `proposta`. Uma proposta espera aprovação do Hil.
 - `code`: opcional. Se vazio, é gerado (próximo número do escopo).
 - `project`: obrigatório no escopo `projeto`, proibido no escopo `servidor`.
+- `assigned_to`: opcional; slug de agente (veja `PATCH`). Agente só atribui se tiver `editar` no escopo (senão **403**).
 - Resposta: **201** com a tarefa. **409** se o código já existe no escopo.
 
 ### `PATCH /api/tasks/{id}` (escrita)
 
-Altera `title`, `body`, `status`, `priority` ou `depends_on`. Campos desconhecidos geram **422**; corpo vazio gera **400**.
+Altera `title`, `body`, `status`, `priority`, `depends_on` ou `assigned_to`. Campos desconhecidos geram **422**; corpo vazio gera **400**.
 
+- `assigned_to`: slug do responsável; `""` ou `null` limpa. O slug precisa estar em `jobs_core.AGENTS` (`claude`, `codex`, `gemini`, `opencode`, `agy`) ou ser de um agente ativo (não revogado); senão **422** `agente desconhecido`. Mudar `assigned_to` conta como `editar`: agente sem `editar` no escopo recebe **403**, inclusive para atribuir a si mesmo. Atribuir não executa nada. Gera evento `update` com `detail.assigned_to = [antes, depois]` e `message` ("atribuída a X" ou "sem responsável").
 - Mudar para `feita` grava `completed_at`. Reabrir limpa o campo.
 - Cada alteração gera um evento de auditoria (`create`, `propose`, `approve`, `update`, `complete`, `discard`).
 
@@ -218,7 +221,8 @@ A chamada que o agente faz antes de editar um projeto. Aceita `Authorization: Be
 | --- | --- |
 | `project` | slug, nome, categoria, estágio, ativo, geladeira, próxima ação, revisão, sinal |
 | `access` | caminho local, remote (sem credenciais), branch de referência, se é git |
-| `tasks` | tarefas abertas do projeto e do servidor (`proposta`, `aberta`, `em_andamento`) |
+| `tasks` | tarefas abertas do projeto e do servidor (`proposta`, `aberta`, `em_andamento`), cada uma com `assigned_to` |
+| `assigned_to_me` | só com token de agente: tarefas abertas atribuídas ao slug do token, do projeto pedido e do servidor. Sem token a chave não existe |
 | `decisions` | decisões (ADR) do projeto |
 | `docs` | versões vigentes de PRD e especificação, sem o corpo |
 | `memory` | último resumo, 10 registros recentes, `full_count`, `needs_summary` |
