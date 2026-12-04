@@ -89,3 +89,67 @@ test("infra/quotas/<agent> is the agent detail route (agent in slug); bad agents
   assert.equal(sameRoute(parseHash("#/infra/quotas"), parseHash("#/infra/quotas/claude")), false);
   assert.equal(sameRoute(parseHash("#/infra/quotas/claude"), parseHash("#/infra/quotas/claude")), true);
 });
+
+test("portfolio: slug, then tab (valid tabs only)", () => {
+  assert.deepEqual(parseHash("#/portfolio/z-cockpit"), { name: "portfolio", slug: "z-cockpit", section: null, notFound: false });
+  for (const t of ["tarefas", "saude", "bancos", "memoria", "prds"]) {
+    assert.deepEqual(parseHash(`#/portfolio/z-cockpit/${t}`), { name: "portfolio", slug: "z-cockpit", section: t, notFound: false });
+  }
+  assert.equal(parseHash("#/portfolio/z-cockpit/TAREFAS").section, "tarefas");
+  assert.equal(parseHash("#/portfolio/z-cockpit/nao-existe").section, null);
+  assert.equal(parseHash("#/portfolio/z-cockpit/nao-existe").slug, "z-cockpit");
+  assert.equal(parseHash("#/portfolio/z-cockpit/%E0%A4%A").section, null);
+  assert.equal(parseHash("#/portfolio/z-cockpit/saude/extra").section, "saude");
+  assert.equal(parseHash("#/portfolio/..%2Fx/saude").section, null);
+  assert.equal(parseHash("#/portfolio/..%2Fx/saude").slug, null);
+  assert.equal(parseHash("#/portfolio/%00/tarefas").slug, null);
+  assert.equal(parseHash("#/portfolio/a%20b/tarefas").slug, null);
+  assert.equal(parseHash("#/portfolio/saude").section, null);
+});
+
+test("portfolio: sameRoute with and without tab", () => {
+  assert.equal(sameRoute(parseHash("#/portfolio/a"), parseHash("#/portfolio/a/saude")), false);
+  assert.equal(sameRoute(parseHash("#/portfolio/a/saude"), parseHash("#/portfolio/a/tarefas")), false);
+  assert.equal(sameRoute(parseHash("#/portfolio/a/saude"), parseHash("#/portfolio/a/saude")), true);
+  assert.equal(sameRoute(parseHash("#/portfolio/a/saude"), parseHash("#/portfolio/b/saude")), false);
+});
+
+test("agentes: tabs and agent detail", () => {
+  for (const t of ["fila", "execucoes", "propostas", "acessos"]) {
+    assert.deepEqual(parseHash(`#/agentes/${t}`), { name: "agentes", slug: null, section: t, notFound: false });
+  }
+  assert.equal(parseHash("#/agentes").section, null);
+  assert.equal(parseHash("#/agentes/nao-existe").section, null);
+  assert.equal(parseHash("#/agentes/%E0%A4%A").section, null);
+  assert.deepEqual(parseHash("#/agentes/agente/claude"), { name: "agentes", slug: "claude", section: "agente", notFound: false });
+  assert.equal(parseHash("#/agentes/agente/..%2Fx").section, null);
+  assert.equal(parseHash("#/agentes/agente/..%2Fx").slug, null);
+  assert.equal(parseHash("#/agentes/agente/a%20b").slug, null);
+  assert.equal(parseHash("#/agentes/agente/%00").slug, null);
+  assert.equal(parseHash("#/agentes/agente").section, null);
+  assert.equal(sameRoute(parseHash("#/agentes/fila"), parseHash("#/agentes/agente/claude")), false);
+  assert.equal(sameRoute(parseHash("#/agentes/agente/claude"), parseHash("#/agentes/agente/codex")), false);
+  assert.equal(sameRoute(parseHash("#/agentes/agente/claude"), parseHash("#/agentes/agente/claude")), true);
+});
+
+test("conhecimento: tabs (incidentes, eventos)", () => {
+  assert.equal(parseHash("#/conhecimento/incidentes").section, "incidentes");
+  assert.equal(parseHash("#/conhecimento/EVENTOS").section, "eventos");
+  assert.equal(parseHash("#/conhecimento/outra").section, null);
+  assert.equal(parseHash("#/conhecimento/outra").name, "conhecimento");
+  assert.equal(parseHash("#/conhecimento").section, null);
+  assert.equal(sameRoute(parseHash("#/conhecimento/incidentes"), parseHash("#/conhecimento/eventos")), false);
+});
+
+test("sections do not leak across screens", () => {
+  assert.equal(parseHash("#/portfolio/fila").section, null);
+  assert.equal(parseHash("#/conhecimento/fila").section, null);
+  assert.equal(parseHash("#/agentes/rede").section, null);
+  assert.equal(parseHash("#/agentes/servicos").section, null);
+  assert.equal(parseHash("#/infra/fila").section, null);
+});
+
+test("Infra aliases still work through sectionFor", () => {
+  assert.equal(parseHash("#/infra/Docker").section, "host");
+  assert.equal(parseHash("#/infra-quotas/servicos").section, "host");
+});
