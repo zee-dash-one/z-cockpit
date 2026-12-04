@@ -10,9 +10,10 @@ import { fingerprint, errorMessage } from "./lib/errors.js";
 import { ageText } from "./lib/format.js";
 import { h, mount } from "./lib/dom.js";
 import { alertBox, loading, button } from "./lib/ui.js";
+import { captureTables, restoreTables } from "./lib/tablestate.js";
 
 const REFRESH_MS = 60_000;
-const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config" };
+const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config", tarefas: "tarefas", memoria: "memoria", prds: "prds", bancos: "bancos", acessos: "acessos" };
 
 const main = document.getElementById("view");
 const toasts = document.getElementById("toasts");
@@ -44,19 +45,6 @@ function userIsBusy() {
   if (a && main.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
   if (document.querySelector("dialog[open]")) return true;
   return !!main.querySelector('[aria-busy="true"]');
-}
-
-/** Inputs marked data-keep (search boxes) survive a re-render. */
-function collectKeep(root) {
-  const kept = new Map();
-  for (const el of root.querySelectorAll("[data-keep]")) kept.set(el.getAttribute("data-keep"), el.value);
-  return kept;
-}
-function restoreKeep(root, kept) {
-  for (const el of root.querySelectorAll("[data-keep]")) {
-    const v = kept.get(el.getAttribute("data-keep"));
-    if (v) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); }
-  }
 }
 
 async function loadView(name) {
@@ -102,7 +90,7 @@ async function show(route, { refresh = false, force = false } = {}) {
   tickStatus();
   if (soft && !force && fp === state.fp) return;
   if (soft && !force && userIsBusy()) return;
-  const kept = soft ? collectKeep(main) : new Map();
+  const kept = soft ? captureTables(main) : new Map();
   let node;
   try {
     node = view.render(data, route, { prev: soft ? state.node : null, reload: () => show(route, { refresh: true, force: true }), notify });
@@ -116,7 +104,7 @@ async function show(route, { refresh = false, force = false } = {}) {
   state.route = route; state.view = view; state.node = node; state.fp = fp;
   mount(main, node);
   zuiInit(node);
-  restoreKeep(node, kept);
+  restoreTables(node, kept);
 }
 
 function onRoute() {

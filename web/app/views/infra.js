@@ -5,7 +5,8 @@ import { loadAll } from "../lib/errors.js";
 import { panel, chip, levelChip, ageBadge, blockError, empty, dataTable, meter, kv } from "../lib/ui.js";
 import { agoText, ageText, compactNumber, levelInfo, pctText, sizeText } from "../lib/format.js";
 
-const COLLECTOR_TONE = { ok: "ok", stale: "warn", failed: "fail", unknown: "neutral" };
+const COLLECTOR_TONE = { ok: "neutral", stale: "warn", failed: "fail", unknown: "neutral" };
+const COLLECTOR_WORD = { ok: "em dia", stale: "desatualizado", failed: "falhou", unknown: "nunca rodou" }; // freshness of the collector, not health
 
 export default {
   title: "Infra",
@@ -44,11 +45,15 @@ function servicesPanel(services, docker) {
   const items = services && services.items ? Object.entries(services.items) : [];
   const down = new Set((services && services.down) || []);
   const d = docker || {};
-  return panel({ title: "Serviços e containers", meta: services && services.state ? chip(services.state === "ok" ? "ok" : "warn", services.state) : null },
+  // two separate badges: HEALTH (what is down) and FRESHNESS (is the collector data recent)
+  const health = down.size ? chip("warn", `${down.size} parado${down.size === 1 ? "" : "s"}`) : items.length ? chip("ok", "todos no ar") : chip("neutral", "sem dado");
+  const fresh = services && services.state ? (services.state === "ok" ? chip("neutral", "dado em dia") : chip("warn", `dado ${services.state}`)) : null;
+  const dockerHealth = d.state !== "ok" ? chip("neutral", "sem dado") : d.down && d.down.length ? chip("warn", `${d.down.length} parado${d.down.length === 1 ? "" : "s"}`) : chip("ok", "todos rodando");
+  return panel({ title: "Serviços e containers", meta: h("span", { class: "app-row" }, health, fresh) },
     items.length ? h("ul", { class: "app-items" }, items.sort((a, b) => Number(down.has(b[0])) - Number(down.has(a[0])) || a[0].localeCompare(b[0])).map(([name, up]) =>
       h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, name), up ? chip("ok", "no ar") : chip("fail", "parado"))))) : empty("Sem dado de serviços."),
-    h("div", { class: "app-row" }, h("strong", null, "Docker"), d.state === "ok" ? chip(d.down && d.down.length ? "warn" : "ok", `${d.running}/${d.total} rodando`) : chip("neutral", d.state || "sem dado"),
-      typeof d.age_s === "number" ? h("span", { class: "app-sub" }, `há ${ageText(d.age_s)}`) : null),
+    h("div", { class: "app-row" }, h("strong", null, "Docker"), dockerHealth, d.state === "ok" ? h("span", { class: "app-sub" }, `${d.running}/${d.total} rodando`) : null,
+      d.state === "ok" || typeof d.age_s === "number" ? ageBadge({ ageS: d.age_s, stale: d.state !== "ok" }) : chip("warn", `dado ${d.state || "sem dado"}`)),
     d.down && d.down.length ? h("p", { class: "app-sub" }, `Parados: ${d.down.join(", ")}`) : null);
 }
 
@@ -106,7 +111,7 @@ function collectorsPanel(r) {
   const c = r.collect.data;
   return panel({ title: "Coletores", meta: c.pending_requests ? chip("info", `${c.pending_requests} pedido(s) na fila`) : ageBadge({ at: c.sampled_at }) },
     h("ul", { class: "app-items" }, (c.collectors || []).map((x) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow" }, x.name), chip(COLLECTOR_TONE[x.state] || "neutral", x.state), h("span", { class: "app-sub" }, `há ${ageText(x.age_s)} · a cada ${ageText(x.interval_s)}`)),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow" }, x.name), chip(COLLECTOR_TONE[x.state] || "neutral", COLLECTOR_WORD[x.state] || x.state), h("span", { class: "app-sub" }, `há ${ageText(x.age_s)} · a cada ${ageText(x.interval_s)}`)),
       x.error ? h("span", { class: "app-sub" }, x.error) : null))));
 }
 

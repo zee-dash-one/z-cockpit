@@ -115,6 +115,7 @@ export async function withBusy(btn, fn) {
  * columns: [{ label, num?, sort? (default true), cell(row) -> child, value?(row) -> sort key }]; rows: any[].
  */
 export function dataTable({ title, label, columns, rows, pageSize = 10, searchLabel = "Buscar", emptyText = "Nada encontrado.", keep }) {
+  // `keep` is the table id: app.js restores search, sort, page size and page across refreshes by it
   const sizeId = nextId("pp");
   const head = columns.map((c) => h("th", { scope: "col", class: c.num ? "z-table__num" : undefined, "aria-sort": c.sort === false ? undefined : "none" },
     c.sort === false ? c.label : h("button", { type: "button", class: "z-table__sort" }, c.label, (() => { const s = icon(ICON_SORT); s.setAttribute("class", "z-table__sort-icon"); return s; })())));
@@ -122,10 +123,10 @@ export function dataTable({ title, label, columns, rows, pageSize = 10, searchLa
     const v = c.value ? c.value(r) : undefined;
     return h("td", { class: c.num ? "z-table__num" : undefined, "data-value": v === undefined || v === null ? undefined : v }, c.cell(r));
   })));
-  const search = h("input", { type: "search", "aria-label": searchLabel, placeholder: `${searchLabel}...`, autocomplete: "off", "data-keep": keep });
+  const search = h("input", { type: "search", "aria-label": searchLabel, placeholder: `${searchLabel}...`, autocomplete: "off" });
   const sel = h("select", { id: sizeId, "data-z": "select", "data-z-size-select": true },
     [10, 25, 50].map((n) => h("option", { value: n, selected: n === pageSize }, n)));
-  return h("div", { class: "z-panel", "data-z": "table", "data-z-page-size": pageSize },
+  return h("div", { class: "z-panel", "data-z": "table", "data-z-page-size": pageSize, "data-table-id": keep },
     h("div", { class: "z-table__bar" },
       h("h2", { class: "z-table__title" }, h("span", null, `${title} (`, h("span", { "data-z-found": true }, rows.length), ")")),
       h("div", { class: "z-table__search" }, h("span", { class: "z-input" }, (() => { const s = icon("M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", ...ICON_SEARCH); s.setAttribute("class", "z-input__icon"); return s; })(), search))),
@@ -141,16 +142,22 @@ export function link(href, text, attrs) {
   return h("a", { href, ...attrs }, text);
 }
 
-/** Confirmation dialog built on <dialog class="z-dialog">; resolves true (confirm) or false (cancel/escape). `needsCheck` adds a second confirmation. */
-export function confirmDialog({ title, body, confirmLabel = "Confirmar", danger = false, needsCheck = null }) {
+/**
+ * Confirmation dialog built on <dialog class="z-dialog">; resolves true (confirm) or false (cancel/escape).
+ * `needsCheck` adds a checkbox the user must tick; `typed` asks to type that exact text (the item name) before confirming.
+ */
+export function confirmDialog({ title, body, confirmLabel = "Confirmar", danger = false, needsCheck = null, typed = null }) {
   return new Promise((resolve) => {
-    const tid = nextId("dlg-t"), did = nextId("dlg-d"), cid = nextId("dlg-c");
-    const confirmBtn = h("button", { type: "submit", class: `z-btn ${danger ? "z-btn--danger" : "z-btn--primary"}`, value: "confirm", disabled: !!needsCheck }, confirmLabel);
-    const check = needsCheck ? h("label", { class: "z-check", for: cid }, h("input", { id: cid, type: "checkbox", onchange: (e) => { confirmBtn.disabled = !e.target.checked; } }), h("span", null, needsCheck)) : null;
+    const tid = nextId("dlg-t"), did = nextId("dlg-d"), cid = nextId("dlg-c"), xid = nextId("dlg-x");
+    const confirmBtn = h("button", { type: "submit", class: `z-btn ${danger ? "z-btn--danger" : "z-btn--primary"}`, value: "confirm", disabled: !!(needsCheck || typed) }, confirmLabel);
+    const gate = () => { confirmBtn.disabled = !!((check && !check.querySelector("input").checked) || (typedInput && typedInput.value !== typed)); };
+    const check = needsCheck ? h("label", { class: "z-check", for: cid }, h("input", { id: cid, type: "checkbox", onchange: gate }), h("span", null, needsCheck)) : null;
+    const typedInput = typed ? h("input", { id: xid, type: "text", autocomplete: "off", spellcheck: "false", oninput: gate, "aria-describedby": did }) : null;
     const dlg = h("dialog", { class: `z-dialog${danger ? " z-dialog--danger" : ""}`, "aria-labelledby": tid, "aria-describedby": did },
       h("form", { method: "dialog", class: "z-dialog__form" },
         h("h4", { class: "z-dialog__title", id: tid }, title),
-        h("div", { class: "z-dialog__body z-stack z-gap-3" }, h("p", { id: did }, body), check),
+        h("div", { class: "z-dialog__body z-stack z-gap-3" }, h("p", { id: did }, body), check,
+          typedInput ? h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: xid }, `Digite ${typed} para confirmar`), h("span", { class: "z-input" }, typedInput)) : null),
         h("div", { class: "z-dialog__actions" }, h("button", { type: "submit", class: "z-btn", value: "cancel", formnovalidate: true }, "Cancelar"), confirmBtn)));
     dlg.addEventListener("close", () => { const ok = dlg.returnValue === "confirm"; dlg.remove(); resolve(ok); });
     document.body.appendChild(dlg);

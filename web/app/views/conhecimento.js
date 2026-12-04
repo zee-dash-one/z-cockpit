@@ -3,6 +3,8 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { panel, chip, ageBadge, blockError, empty, dataTable, button, withBusy, nextId } from "../lib/ui.js";
+import { runForm } from "../lib/crud.js";
+import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
 import { agoText, dateTimeText, sizeText } from "../lib/format.js";
 
 const filters = { project: "", kind: "", q: "" }; // survive refreshes
@@ -25,7 +27,7 @@ export default {
   },
 
   render(r, route, ctx) {
-    return h("div", { class: "app-screen" }, filterForm(r, ctx), knowledgeTable(r), h("div", { class: "app-cols app-cols--wide" }, incidentsPanel(r, ctx), eventsPanel(r)));
+    return h("div", { class: "app-screen" }, h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), button("Registrar evento", { kind: "primary", small: false, onclick: () => registerEvent(ctx, r) })), filterForm(r, ctx), knowledgeTable(r), h("div", { class: "app-cols app-cols--wide" }, incidentsPanel(r, ctx), eventsPanel(r)));
   },
 };
 
@@ -81,4 +83,21 @@ function eventsPanel(r) {
     list.length ? h("ul", { class: "app-items" }, list.map((e) => h("li", null,
       h("div", { class: "app-row" }, chip(SEV_TONE[e.severity] || "neutral", e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-sub" }, agoText(e.ts)), e.resolved_at ? chip("ok", "resolvido") : null),
       h("span", { class: "app-break app-clamp" }, e.body)))) : empty("Nenhum evento."));
+}
+
+const WORD = { incident: "incidente", decision: "decisão", note: "nota", alert: "alerta", info: "info", warning: "aviso", critical: "crítico" };
+
+function registerEvent(ctx, r) {
+  const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
+  return runForm(ctx, {
+    title: "Registrar evento", submitLabel: "Registrar", values: { kind: "incident", severity: "warning" },
+    fields: [
+      { name: "kind", label: "Tipo", type: "select", options: EVENT_KIND.map((v) => ({ value: v, label: WORD[v] })) },
+      { name: "severity", label: "Gravidade", type: "select", options: EVENT_SEVERITY.map((v) => ({ value: v, label: WORD[v] })) },
+      { name: "project", label: "Projeto (opcional)", type: "select", options: [{ value: "", label: "sem projeto" }, ...slugs.map((s) => ({ value: s, label: s }))] },
+      { name: "body", label: "O que aconteceu", type: "textarea", rows: 5, maxlength: 4000, counter: true, hint: "1 a 4000 caracteres. Segredos são removidos pelo servidor." },
+    ],
+    validate: validateEvent,
+    onSubmit: (v) => api("events", { method: "POST", body: eventBody(v) }),
+  }, "Evento registrado", (e) => `#${e.id} ${WORD[e.kind] || e.kind}`);
 }

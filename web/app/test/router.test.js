@@ -9,7 +9,7 @@ test("empty hash and bare # go to Hoje", () => {
 });
 
 test("each screen parses", () => {
-  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config"]) {
+  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos"]) {
     assert.equal(parseHash(`#/${n}`).name, n);
     assert.equal(parseHash(`#/${n}`).notFound, false);
   }
@@ -47,4 +47,11 @@ test("hashFor and sameRoute", () => {
   assert.equal(sameRoute(parseHash("#/portfolio/a"), parseHash("#/portfolio/a")), true);
   assert.equal(sameRoute(parseHash("#/portfolio/a"), parseHash("#/portfolio/b")), false);
   assert.equal(sameRoute(parseHash("#/infra"), parseHash("#/hoje")), false);
+});
+
+test("memoria and prds take a project slug, tarefas does not", () => {
+  assert.equal(parseHash("#/memoria/z-cockpit").slug, "z-cockpit");
+  assert.equal(parseHash("#/prds/z-cockpit").slug, "z-cockpit");
+  assert.equal(parseHash("#/tarefas/z-cockpit").slug, null);
+  assert.equal(parseHash("#/prds/..%2Fx").slug, null);
 });

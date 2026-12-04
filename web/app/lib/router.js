@@ -1,6 +1,8 @@
 // Hash router (pure). "#/hoje" -> { name: "hoje" }, "#/portfolio/z-cockpit" -> { name: "portfolio", slug: "z-cockpit" }.
 
-export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config"];
+export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos"];
+/** Screens that take a project slug after the name (#/portfolio/z-cockpit, #/prds/z-cockpit). */
+export const SLUG_ROUTES = ["portfolio", "memoria", "prds"];
 export const DEFAULT_ROUTE = "hoje";
 const SLUG = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
@@ -12,7 +14,7 @@ export function parseHash(hash) {
   const name = first.toLowerCase();
   if (!ROUTES.includes(name)) return { name: DEFAULT_ROUTE, slug: null, notFound: true };
   let slug = null;
-  if (name === "portfolio" && rest[0]) {
+  if (SLUG_ROUTES.includes(name) && rest[0]) {
     try {
       const s = decodeURIComponent(rest[0]);
       if (SLUG.test(s)) slug = s;

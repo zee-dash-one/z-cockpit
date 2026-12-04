@@ -8,6 +8,7 @@ import { agoText, dateTimeText, sizeText, stageLabel } from "../lib/format.js";
 const OPEN = new Set(["proposta", "aberta", "em_andamento"]);
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
 const SIGNAL_LABEL = { deploy: "Deploy", uptime: "Uptime", backup: "Backup", cert: "Certificado", quota: "Cota", "db.health": "Bancos", secrets: "Segredos", commit: "Último commit", next_action: "Próxima ação" };
+const STAGES = ["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"];
 const rank = { red: 3, yellow: 2, green: 1, unknown: 0 };
 
 export default {
@@ -71,7 +72,7 @@ function detailView(p, r, ctx) {
     h("div", { class: "app-cols app-cols--wide" },
       h("div", { class: "z-stack z-gap-5" }, nextActionPanel(p, r, ctx), ragPanel(p)),
       h("div", { class: "z-stack z-gap-5" }, databasesPanel(r, dbs), tasksPanel(r, tasks))),
-    h("div", { class: "app-cols app-cols--wide" }, memoryPanel(r), docsPanel(r)));
+    h("div", { class: "app-cols app-cols--wide" }, memoryPanel(r, p.slug), docsPanel(r, p.slug)));
 }
 
 function nextActionPanel(p, r, ctx) {
@@ -98,7 +99,7 @@ function nextActionPanel(p, r, ctx) {
     }
   };
   input.addEventListener("input", () => input.removeAttribute("aria-invalid"));
-  input.addEventListener("blur", save);
+  input.addEventListener("change", save); // fires when the field is left (or Enter) with a changed value
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } });
 
   const toggleId = nextId("active");
@@ -120,11 +121,23 @@ function nextActionPanel(p, r, ctx) {
     }
   });
 
+  const stageId = nextId("stage");
+  const stageSel = h("select", { id: stageId, onchange: async (e) => {
+    const want = e.target.value;
+    e.target.disabled = true;
+    status.replaceChildren();
+    try { await api(`projects/${encodeURIComponent(p.slug)}`, { method: "PATCH", body: { stage: want } }); ctx.reload(); }
+    catch (err) { e.target.value = p.stage; status.replaceChildren(alertBox("fail", "Não mudou o estágio", errorMessage(err))); }
+    finally { e.target.disabled = false; }
+  } }, STAGES.map((s) => h("option", { value: s }, stageLabel(s))));
+  stageSel.value = p.stage;
+
   const a = r.context.ok ? r.context.data.access || {} : null;
   return panel({ title: "Próxima ação", meta: p.next_action_at ? `definida ${agoText(p.next_action_at)}` : null },
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: id }, "Próxima ação (salva ao sair do campo)"), h("span", { class: "z-input" }, input),
       h("span", { class: "z-field__hint", id: `${id}-hint` }, "Escreva uma frase curta. Enter ou sair do campo salva; campo vazio limpa.")),
     h("label", { class: "z-switch", for: toggleId }, toggle, h("span", null, "Projeto ativo (conta na regra dos 3)")),
+    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: stageId }, "Estágio"), h("span", { class: "z-input z-select" }, stageSel)),
     status,
     kv([
       ["Categoria", p.category || "sem dado"],
@@ -169,7 +182,7 @@ function tasksPanel(r, tasks) {
       t.priority ? h("span", { class: "app-sub" }, `prioridade ${t.priority}`) : null))) : empty("Nenhuma tarefa aberta."));
 }
 
-function memoryPanel(r) {
+function memoryPanel(r, slug) {
   if (!r.changes.ok) return panel({ title: "Memória de mudanças" }, blockError("Memória indisponível", r.changes.error));
   const c = r.changes.data;
   const summaries = c.summaries || [];
@@ -187,15 +200,17 @@ function memoryPanel(r) {
     c.needs_summary ? alertBox("warn", "Falta resumir", "Há registros além dos 30 mais recentes sem resumo.") : null,
     summaries.length ? h("div", { class: "z-stack z-gap-2" }, h("strong", null, "Resumos"),
       summaries.map((s) => h("div", { class: "z-stack z-gap-1" }, h("span", { class: "app-sub" }, `${dateTimeText(s.covers_from)} a ${dateTimeText(s.covers_to)} · ${s.covers_count} registros`), h("p", { class: "app-change" }, s.body)))) : null,
-    changes.length ? h("div", { class: "z-accordion", "data-z": "accordion" }, changes.map(item)) : empty("Nenhuma mudança registrada."));
+    changes.length ? h("div", { class: "z-accordion", "data-z": "accordion" }, changes.map(item)) : empty("Nenhuma mudança registrada."),
+    h("p", { class: "app-sub" }, link(`#/memoria/${encodeURIComponent(slug)}`, "Registrar mudança", { class: "app-link" })));
 }
 
-function docsPanel(r) {
+function docsPanel(r, slug) {
   if (!r.docs.ok) return panel({ title: "PRDs vigentes" }, blockError("Documentos indisponíveis", r.docs.error));
   const docs = r.docs.data.docs || r.docs.data.versions || (Array.isArray(r.docs.data) ? r.docs.data : []);
   return panel({ title: "PRDs e especificações vigentes", meta: String(docs.length) },
     docs.length ? h("ul", { class: "app-items" }, docs.map((d) => h("li", null,
       h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.title), chip("info", d.kind || "doc"), chip("ok", `v${d.version}`), chip("neutral", d.status || "")),
-      h("span", { class: "app-sub" }, `criado ${agoText(d.created_at)} por ${d.created_by || "?"}`)))) : empty("Nenhum PRD ou especificação vigente."));
+      h("span", { class: "app-sub" }, `criado ${agoText(d.created_at)} por ${d.created_by || "?"}`)))) : empty("Nenhum PRD ou especificação vigente."),
+    h("p", { class: "app-sub" }, link(`#/prds/${encodeURIComponent(slug)}`, "Gerir versões", { class: "app-link" })));
 }
 

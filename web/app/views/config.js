@@ -29,7 +29,7 @@ export default {
 function rulerPanel(res) {
   if (!res.ok) return panel({ title: "Faixas efetivas" }, blockError("Faixas indisponíveis", res.error));
   const { effective = {}, overrides = {} } = res.data;
-  const cards = Object.entries(effective).map(([sig, vals]) => panel({ title: SIGNAL[sig] || sig, meta: vals.enabled === false ? chip("warn", "desligado") : chip("ok", "ligado") },
+  const cards = Object.entries(effective).map(([sig, vals]) => panel({ title: SIGNAL[sig] || sig, meta: vals.enabled === false ? chip("neutral", "desligado") : chip("info", "ligado") },
     h("dl", { class: "app-signals" }, Object.entries(vals).filter(([k]) => k !== "enabled").flatMap(([k, v]) => [
       h("dt", null, FIELD[k] || k), h("dd", null, String(v), overrides[sig] && k in overrides[sig] ? " (alterado)" : ""),
     ]))));
