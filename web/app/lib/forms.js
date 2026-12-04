@@ -47,6 +47,7 @@ export function taskCreateBody(v) {
   if (v.priority) body.priority = v.priority;
   const deps = parseCodes(v.depends_on);
   if (deps.length) body.depends_on = deps;
+  if (v.assigned_to) body.assigned_to = trim(v.assigned_to);
   return body;
 }
 
@@ -60,6 +61,7 @@ export function taskPatchBody(orig, v) {
   const before = JSON.stringify(orig.depends_on || []);
   const deps = parseCodes(v.depends_on);
   if (JSON.stringify(deps) !== before) out.depends_on = deps;
+  if ("assigned_to" in v && (trim(v.assigned_to) || null) !== (orig.assigned_to || null)) out.assigned_to = trim(v.assigned_to) || null;
   return out;
 }
 

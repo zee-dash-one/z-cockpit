@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { alertBox, panel, blockError, empty, kv, link, nextId } from "../lib/ui.js";
+import { alertBox, button, panel, blockError, empty, kv, link, nextId } from "../lib/ui.js";
+import { assignDialog } from "../lib/assign-ui.js";
 import { agoText, dateTimeText, sizeText, stageLabel } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { status, statusOfLevel, flowState, countBadge } from "../lib/status-ui.js";
@@ -30,7 +31,7 @@ export default {
 
   load(route) {
     const slug = route.slug;
-    const base = { projects: () => api("projects") };
+    const base = { projects: () => api("projects"), agents: () => api("agents") };
     if (!slug) return loadAll(base);
     const q = enc(slug);
     switch (route.section) {
@@ -46,7 +47,7 @@ export default {
   render(r, route, ctx) {
     if (!r.projects.ok) return h("div", { class: "app-screen" }, blockError("Projetos indisponíveis", r.projects.error));
     const projects = r.projects.data.projects || [];
-    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects)); }
+    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r))); }
     installSlashShortcut(null);
     const project = projects.find((p) => p.slug === route.slug);
     if (!project) return h("div", { class: "app-screen" }, link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
@@ -69,16 +70,18 @@ function healthStatus(p) {
   return el;
 }
 
-function projectCard(p) {
+const activeAgents = (r) => (r.agents && r.agents.ok ? r.agents.data.agents || [] : []);
+
+function projectCard(p, ctx, agents) {
   const commit = lastCommitAt(p);
   return h("article", { class: "z-panel app-card", "data-slug": p.slug },
     h("div", { class: "app-row" }, h("h3", { class: "app-grow" }, link(hrefOf(p.slug), p.name || p.slug, { class: "app-link" })), healthStatus(p)),
     h("p", null, p.next_action ? p.next_action : h("span", { class: "app-sub" }, "sem próxima ação")),
     h("p", { class: "app-sub" }, `${stageLabel(p.stage)} · último commit ${commit ? agoText(commit) : "sem dado"}`),
-    h("div", { "data-slot": "assign" }));
+    h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { project: p.slug, agents }) })));
 }
 
-function listView(projects) {
+function listView(projects, ctx, agents) {
   const c = listCounters(projects);
   const active = sortActive(projects);
   const parking = sortParking(projects);
@@ -114,7 +117,7 @@ function listView(projects) {
       statNum("Sem dado", c.noData, "saúde desconhecida")),
     h("section", { class: "z-stack z-gap-2", "aria-labelledby": "pf-active" },
       h("h3", { id: "pf-active" }, "Ativos ", countBadge(c.overLimit ? c.active : 0)),
-      active.length ? h("div", { class: "app-grid-cards" }, active.map(projectCard)) : empty("Nenhum projeto ativo.")),
+      active.length ? h("div", { class: "app-grid-cards" }, active.map((p) => projectCard(p, ctx, agents))) : empty("Nenhum projeto ativo.")),
     h("section", { class: "z-stack z-gap-2", "aria-labelledby": "pf-parking" },
       h("h3", { id: "pf-parking" }, "Parking lot"),
       h("span", { class: "z-input" }, input),
@@ -145,7 +148,7 @@ function summaryView(p, r, ctx) {
       counterLink("Mudanças recentes", "ver", hrefOf(p.slug, "memoria"))),
     !r.tasks.ok ? blockError("Tarefas indisponíveis", r.tasks.error) : null,
     !r.databases.ok ? blockError("Bancos indisponíveis", r.databases.error) : null,
-    h("div", { "data-slot": "assign" }),
+    h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { project: p.slug, tasks, agents: activeAgents(r) }) })),
     nextActionPanel(p, r, ctx),
     tabBar(p.slug, null));
 }

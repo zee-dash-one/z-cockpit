@@ -11,6 +11,7 @@ import { REFRESH } from "../lib/config.js";
 import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
 import { rowLabel, compactLine } from "../lib/quota-view.js";
+import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
@@ -25,13 +26,13 @@ const tabOf = (route) => (route && route.section && SECTIONS.agentes.includes(ro
 const agentOf = (route) => (route && route.section === "agente" && isExecAgent(route.slug) ? route.slug : null);
 
 const LOADERS = {
-  dashboard: () => ({ overview: () => api("agents/overview"), runs: () => api("agents/runs?limit=50"), thresholds: () => api("settings/thresholds"), requested: () => api("jobs?state=requested") }),
+  dashboard: () => ({ overview: () => api("agents/overview"), runs: () => api("agents/runs?limit=50"), thresholds: () => api("settings/thresholds"), requested: () => api("jobs?state=requested"), agents: () => api("agents") }),
   fila: () => ({ jobs: () => api("jobs?limit=100"), templates: () => api("job-templates") }),
   execucoes: () => ({ runs: () => api("agents/runs?limit=50") }),
   propostas: () => ({ proposals: () => api("tasks?status=proposta") }),
   acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
 };
-const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100") });
+const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents") });
 
 export default {
   title: "Agentes",
@@ -90,17 +91,17 @@ function dashboard(r) {
     alerts.length ? panel({ title: "Em alerta", meta: countBadge(alerts.length, alerts.some((a) => a.tone === "fail") ? "fail" : "warn") },
       h("ul", { class: "app-items", "data-alerts": true }, alerts.map((a) => h("li", null,
         h("div", { class: "app-row" }, status({ kind: a.tone, showAge: false }), link(a.href, a.label, { class: "app-link" }), h("span", { class: "app-sub app-grow" }, a.reason)))))) : null,
-    h("div", { class: "app-grid-cards" }, agentCards({ runs, overview: o, th }).map(agentCard)),
+    h("div", { class: "app-grid-cards" }, agentCards({ runs, overview: o, th }).map((c) => agentCard(c, ctx, r))),
     !r.runs.ok ? blockError("Execuções indisponíveis", r.runs.error) : null,
   ];
 }
 
-function agentCard(c) {
+function agentCard(c, ctx, r) {
   return h("section", { class: "z-panel app-agent-card", "data-agent": c.agent },
     h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, link(c.href, c.agent, { class: "app-link" })), h("span", { class: "z-panel__meta" }, c.provider)),
     c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
     c.meters.length ? c.meters.map(({ row, state }) => { const l = compactLine(row); return meter({ label: rowLabel(row), pct: typeof row.pct === "number" ? row.pct : null, state, text: `${l.pct} · ${l.amount}`, segments: 30 }); }) : h("span", { class: "app-sub" }, "Sem medição de quota."),
-    h("div", { "data-slot": "assign" }));
+    h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) })));
 }
 
 // ---- agent page
@@ -112,8 +113,17 @@ function agentPage(r, agent, ctx) {
     h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
     runsPanel(r.runs, { title: `Execuções de ${agent}`, search: false }),
     r.jobs.ok ? jobsTable({ ok: true, data: { jobs: jobsOfAgent(r.jobs.data.jobs, agent) } }, ctx, { title: `Jobs de ${agent}`, keep: "agent-jobs" }) : panel({ title: "Jobs" }, blockError("Jobs indisponíveis", r.jobs.error)),
-    h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" })),
+    h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" }, assignedList(r, agent, ctx))),
   ];
+}
+
+function assignedList(r, agent, ctx) {
+  if (!r.assigned || !r.assigned.ok) return blockError("Tarefas indisponíveis", r.assigned && r.assigned.error);
+  const tasks = (r.assigned.data.tasks || []).filter((t) => ["proposta", "aberta", "em_andamento"].includes(t.status));
+  if (!tasks.length) return empty(`Nenhuma tarefa aberta atribuída a ${agent}.`);
+  const slugs = agentSlugs(r.agents && r.agents.ok ? r.agents.data.agents : []);
+  return h("ul", { class: "app-items" }, tasks.map((t) => h("li", null, h("div", { class: "app-row" },
+    h("span", { class: "app-mono app-nowrap" }, t.scope === "servidor" ? t.code : `${t.project}/${t.code}`), h("span", { class: "app-break app-grow" }, t.title), assignInline(ctx, t, slugs)))));
 }
 
 // ---- jobs

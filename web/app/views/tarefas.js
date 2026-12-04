@@ -8,6 +8,7 @@ import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY
 import { agoText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
+import { assignInline, agentSlugs } from "../lib/assign-ui.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -21,11 +22,11 @@ const TERM_KEY = { em_andamento: "andamento" };
 
 const originKind = (t) => String(t.origin || "").split(":")[0] || "?";
 const taskRef = (t) => (t.scope === "servidor" ? t.code : `${t.project}/${t.code}`);
-const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || ""];
+const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel"];
 
 export default {
   title: "Tarefas",
-  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects") }); },
+  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents") }); },
 
   render(r, route, ctx) {
     if (!r.tasks.ok) return h("div", { class: "app-screen" }, blockError("Tarefas indisponíveis", r.tasks.error));
@@ -34,6 +35,7 @@ export default {
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [...new Set(all.map((t) => t.project).filter(Boolean))].sort();
     const origins = [...new Set(all.map(originKind))].sort();
     const propostas = all.filter((t) => t.status === "proposta").length;
+    const agents = agentSlugs(r.agents.ok ? r.agents.data.agents : []);
     const slot = h("div", { class: "z-stack z-gap-3" });
     const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
     const paint = () => {
@@ -49,15 +51,16 @@ export default {
             { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
             { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
             { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: (t) => t.priority || "sem prioridade" },
+            { label: "Responsável", value: (t) => t.assigned_to || "", cell: (t) => (t.assigned_to ? h("span", { class: "app-mono" }, t.assigned_to) : h("span", { class: "app-sub" }, "ninguém")) },
             { label: "Origem", value: (t) => t.origin || "", cell: (t) => h("div", { class: "z-stack z-gap-1" }, h("span", { class: "app-break" }, t.origin || "sem dado"), t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null) },
             { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
             { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
               button("Editar", { onclick: () => editTask(ctx, t) }),
-              taskMenu(ctx, t)) },
+              taskMenu(ctx, t, agents)) },
           ],
         }));
     };
-    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem)", onInput: (q) => set({ q }) });
+    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
     searchEl = search;
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
     paint();
@@ -78,8 +81,8 @@ export default {
 const statusOptions = (list) => list.map((s) => ({ value: s, label: STATUS_WORD[s] }));
 const priorityOptions = [{ value: "", label: "sem prioridade" }, ...TASK_PRIORITY.map((p) => ({ value: p, label: p }))];
 
-/** "Mais" menu: approve (when proposed), change state, and a hidden slot for the assignee action (task 31). */
-function taskMenu(ctx, t) {
+/** "Mais" menu: approve (when proposed), change state, and the assignee menu (task 31). */
+function taskMenu(ctx, t, agents) {
   const write = (fn, okTitle) => (e) => doWrite(ctx, e.currentTarget, fn, okTitle, `${taskRef(t)} ${t.title}`);
   const setStatus = (status) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, { title: t.title, body: t.body || "", status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") }) });
   const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
@@ -87,7 +90,7 @@ function taskMenu(ctx, t) {
     h("div", { class: "app-menu__list" },
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") })),
-      h("button", { type: "button", class: "z-btn z-btn--sm", "data-slot": "assign", hidden: true }, "Atribuir")));
+      h("div", { "data-slot": "assign" }, assignInline(ctx, t, agents))));
 }
 
 function createTask(ctx, slugs) {
