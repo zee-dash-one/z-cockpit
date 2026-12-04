@@ -20,7 +20,12 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | `lib/router.js` | `parseHash`, `sameRoute` (puro; a aba do Infra conta como outra página) |
 | `lib/errors.js` | `errorMessage`, `loadAll` (falha de um bloco não derruba a tela), `fingerprint` |
 | `lib/orbit-map.js` | API para o JSON do z-orbit (puro, nunca inventa dado) |
-| `lib/ui.js` | construtores de marcação do zui (painel, chip, alerta, medidor, tabela, diálogo) |
+| `lib/ui.js` | construtores de marcação do zui (painel, alerta, medidor, tabela, diálogo); `chip` só sobrevive no selo "atualizado" do topo (`app.js`) |
+| `lib/status-ui.js` | único construtor de estado: ícone + cor (`data-kind`) + tempo (`status`), contador de bloco (`countBadge`), estado de fluxo (`flowState`); testado em `test/status-ui.test.js` |
+| `lib/smart-search.js` | busca inteligente genérica: normalização sem acento, aliases, 1 erro de digitação, realce, atalho `/`, `searchBox`, `makeViewStore` (filtros lembrados) |
+| `lib/sections.js` | abas por tela (`SECTIONS`, `sectionFor`): segundo segmento do hash |
+| `lib/portfolio-view.js` | ordenação, contadores e termos de busca do Portfólio (regra dos 3 ativos) |
+| `lib/agents-view.js` | cartões, alertas, última execução e termos de busca da tela Agentes |
 | `lib/forms.js` | validadores que espelham os modelos Pydantic (`extra="forbid"`), montagem dos corpos (só campos do modelo; PATCH só o que mudou) e mapeamento de erros 422 para campos (puro, testado) |
 | `lib/crud.js` | formulário em `z-dialog` guiado por campos, diálogo de segredo de uso único, filtros e seletor de projeto |
 | `lib/tablestate.js` | preserva busca, ordenação, tamanho e página das tabelas entre atualizações |
@@ -31,17 +36,17 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 
 ## Rotas
 
-`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>`, `#/agentes`, `#/infra`, `#/conhecimento`, `#/config` e, no grupo "Gerir", `#/tarefas`, `#/memoria[/<slug>]`, `#/prds[/<slug>]`, `#/bancos`, `#/acessos`. Tela desconhecida volta para Hoje; slug inválido é descartado.
+`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>[/<aba>]` (abas `tarefas`, `saude`, `bancos`, `memoria`, `prds`), `#/agentes[/<aba>]` (`fila`, `execucoes`, `propostas`, `acessos`; `#/agentes/agente/<agente>` é o detalhe), `#/infra[/<aba>]`, `#/conhecimento[/<aba>]` (`incidentes`, `eventos`), `#/config` e, no grupo "Gerir", `#/tarefas`, `#/memoria[/<slug>]`, `#/prds[/<slug>]`, `#/bancos`, `#/acessos`. Cada aba é uma página própria que busca só o que desenha; aba inválida volta ao dashboard da tela; slug inválido é descartado; tela desconhecida volta para Hoje. A norma de interface está em [principios-ui.md](principios-ui.md) (plano em [plano-ui-v2.md](plano-ui-v2.md)).
 
 ## Tela -> endpoints
 
 | Tela | Leitura | Escrita (exige sessão) |
 | --- | --- | --- |
 | Hoje | `today`, `projects`, `infra`, `infra/summary` (card Infraestrutura), `jobs?state=requested`, `tasks?status=proposta`, `events?open=1` | nenhuma |
-| Portfólio | `projects`; no detalhe também `databases`, `tasks?project=`, `projects/{slug}/changes`, `projects/{slug}/docs?status=vigente`, `agent/context?project=` | `PATCH projects/{slug}` (`next_action` ao sair do campo; `is_active`) |
-| Agentes | `agents/overview`, `agents/runs`, `jobs`, `job-templates`, `agents`, `grants`, `settings/thresholds`, `tasks?status=proposta` | `POST jobs/{id}/approve` (428 com `confirm_token` -> diálogo de confirmação dupla -> reenvio) e `reject`; `POST jobs/from-template` (só `template_id`); `POST tasks/{id}/approve`; `PATCH tasks/{id}` com `descartada` (rejeitar) |
+| Portfólio | lista: `projects`; abas do projeto (cada uma busca só o seu): `tarefas` -> `tasks?project=`; `bancos` -> `databases`; `memoria` -> `projects/{slug}/changes?limit=30`; `prds` -> `projects/{slug}/docs?status=vigente`; `saude` (padrão do detalhe) -> `databases` e `tasks?project=` | `PATCH projects/{slug}` (`next_action` ao sair do campo; `is_active`) |
+| Agentes | dashboard: `agents/overview`, `agents/runs?limit=50`, `settings/thresholds`, `jobs?state=requested`; `fila`: `jobs?limit=100`, `job-templates`; `execucoes`: `agents/runs?limit=50`; `propostas`: `tasks?status=proposta`; `acessos`: `agents`, `grants`; detalhe do agente: `agents/runs?agent=`, `jobs?limit=100` | `POST jobs/{id}/approve` (428 com `confirm_token` -> diálogo de confirmação dupla -> reenvio) e `reject`; `POST jobs/from-template` (só `template_id`); `POST tasks/{id}/approve`; `PATCH tasks/{id}` com `descartada` (rejeitar) |
 | Infra & Quotas (`#/infra[/<aba>]`, alias `#/infra-quotas`) | dashboard: `infra/summary`, `infra`, `network`, `settings/thresholds`; rede: `network`; quotas: `infra`, `collect/status`, `settings/thresholds`; backup e bancos: `infra`, `infra/summary`; certificados e host: `infra`; coletores: `infra`, `collect/status` | alvos de sonda: `POST network/targets`, `PATCH`/`DELETE network/targets/{id}`, `POST network/targets/{id}/check` (só o dono) |
-| Conhecimento | `knowledge?project=&kind=&q=&limit=500`, `projects`, `events?limit=60` | `POST events/{id}/resolve` |
+| Conhecimento | índice: `knowledge?project=&kind=&q=&limit=500`, `projects`, `events?limit=60`; abas `incidentes` e `eventos`: `projects`, `events?limit=60` | `POST events/{id}/resolve` |
 | Configuração | `settings/thresholds` | nenhuma (edição em `/cockpit/config/`) |
 | Tarefas (`#/tarefas`) | `tasks`, `projects` | `POST tasks` (criar/propor), `PATCH tasks/{id}` (título, texto, estado, prioridade, dependências; só o que mudou), `POST tasks/{id}/approve`. "Apagar" é estado `descartada` |
 | Mudanças (`#/memoria/<slug>`) | `projects`, `projects/{slug}/changes` | `POST projects/{slug}/changes`, `POST projects/{slug}/changes/summaries` |
@@ -57,7 +62,7 @@ Mapa do orbit: projetos ativos (`today.active`) na lista e no círculo, com os g
 
 - Leituras abertas; escrita usa `cockpit-api.js` (401 leva ao login com `?next=`; 403/409/422 viram `z-alert` ou aviso com a mensagem do servidor).
 - Atualização ao vivo: ver a seção abaixo. O orbit é reaproveitado e só recebe `update()` quando o JSON mudou de fato; a seleção do foco é mantida.
-- Cada bloco traz selo de idade; blocos `stale` aparecem como "desatualizado".
+- Cada bloco traz uma indicação de estado (ícone + cor + tempo, `lib/status-ui.js`); por linha só quando os horários divergem. Blocos `stale` aparecem como "desatualizado". Sem chips de categoria; ver [principios-ui.md](principios-ui.md).
 - Faixas de cota vêm de `settings/thresholds`.
 
 ## Infra & Quotas e o InfraPulse

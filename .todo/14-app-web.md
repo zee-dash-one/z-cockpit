@@ -75,3 +75,13 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Escrita sem sessão leva ao login com `?next=`
 - [ ] Hil: testar escritas logado (próxima ação, ativo, aprovar/rejeitar, criar job, resolver incidente)
 - [ ] Hil: decidir a troca do `/cockpit/` para este front
+
+## UI v2
+
+- [x] Princípios e plano: [principios-ui.md](../.docs/principios-ui.md), [plano-ui-v2.md](../.docs/plano-ui-v2.md)
+- [x] `lib/status-ui.js`: estado único (ícone + cor + tempo), contador de bloco, sem chips de categoria (tarefa 17)
+- [x] `lib/smart-search.js` (busca genérica) e `lib/sections.js` + roteador com abas e detalhe (tarefas 18, 19)
+- [x] Telas: Hoje, Infra, Portfólio e projeto, Agentes, Conhecimento, Configuração, Tarefas/Memória/PRDs, Bancos/Acessos, Login, OpenCode no front (tarefas 20 a 28 e 36)
+- [x] Fechamento (tarefa 29): CSS de `.app-numcard`, `.app-agent-card`, `.app-card`, valores da Configuração, `.qa-detail-when`; regras mortas removidas; `levelChip` e `ageBadge` saíram de `lib/ui.js` (`chip` fica: `app.js` ainda o usa no selo do topo)
+- [ ] Hil: publicar com `deploy/publish-web.sh` (`cd /data/git/z-one/z-cockpit && deploy/publish-web.sh`)
+- [ ] Hil: conferir as telas no navegador depois de publicar

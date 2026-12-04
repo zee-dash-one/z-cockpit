@@ -31,7 +31,6 @@
 .app-head h2 { margin: 0; font-size: var(--z-fs-h2); }
 .app-head .app-grow { flex: 1; }
 .app-cols { display: grid; gap: var(--z-space-5); grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); align-items: start; }
-.app-cols--wide { grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); }
 .app-hero { min-width: 0; }
 .app-loading { display: flex; align-items: center; gap: var(--z-space-3); padding: var(--z-space-4) 0; }
 .app-loading progress { flex: 1; max-width: 360px; }
@@ -44,16 +43,12 @@
 .app-sub { color: var(--z-text-2); font-size: var(--z-fs-caption); overflow-wrap: anywhere; }
 .app-break { overflow-wrap: anywhere; }
 .app-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.app-metric { font-size: var(--z-fs-display); line-height: 1; font-family: var(--z-font-geo); }
 .app-link { color: var(--z-accent); text-decoration: none; overflow-wrap: anywhere; }
 .app-link:hover { text-decoration: underline; }
 .app-num { font-variant-numeric: tabular-nums; }
 .app-mono { font-family: var(--z-font-mono); overflow-wrap: anywhere; }
 .app-stack-tight { display: flex; flex-direction: column; align-items: flex-start; gap: var(--z-space-2); }
-.app-field-inline { width: 100%; }
-.app-table-note { padding: var(--z-space-3) var(--z-inset); }
 .app-meters { display: grid; gap: var(--z-space-4); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
-.app-quota { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-4); align-items: center; }
 .app-filters { display: flex; flex-wrap: wrap; gap: var(--z-space-4); align-items: end; }
 .app-filters .z-field { min-width: 180px; flex: 1; }
 .app-signals { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-2) var(--z-space-3); align-items: baseline; margin: 0; }
@@ -309,3 +304,17 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-menu > summary:focus-visible, .app-menu button:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 .app-menu__list { position: absolute; top: 100%; right: 0; z-index: 20; margin-top: var(--z-space-1); display: flex; flex-direction: column; gap: var(--z-space-1); min-width: 180px; padding: var(--z-space-2); background: var(--z-elevated); border: 1px solid var(--z-border); border-radius: var(--z-radius, 6px); }
 .app-menu__list > * { text-align: left; }
+
+/* ---- UI v2 closing: number card, agent/project cards, config values, quota glyph ---- */
+.app-numcard { display: flex; flex-direction: column; gap: var(--z-space-1); padding: var(--z-space-4) var(--z-space-5); background: var(--z-surface); border: 1px solid var(--z-border-subtle); border-left: 4px solid var(--z-border); border-radius: var(--z-radius, 6px); min-width: 0; }
+.app-numcard__n { font-family: var(--z-font-geo); font-size: var(--z-fs-metric); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--z-text); }
+.app-numcard__label { color: var(--z-text-2); font-size: var(--z-fs-label); }
+.app-agent-card, .app-card { display: flex; flex-direction: column; gap: var(--z-space-3); min-width: 0; padding: var(--z-space-4) var(--z-space-5); overflow-wrap: anywhere; }
+.app-agent-card:hover, .app-card:hover { background: var(--z-surface-hover); }
+.app-agent-card p, .app-card p, .app-card h3 { margin: 0; }
+.app-card h3 { font-size: var(--z-fs-h4); }
+.app-grid-cards .z-panel .z-stack > strong { color: var(--z-text); font-variant-numeric: tabular-nums; font-size: var(--z-fs-h4); font-weight: 600; }
+.app-grid-cards .z-panel .z-stack > span { color: var(--z-text-2); font-size: var(--z-fs-caption); }
+.qa-num__pct .qa-glyph { margin-right: var(--z-space-1); }
+.qa-detail-when { display: flex; justify-content: flex-end; font-size: var(--z-fs-caption); color: var(--z-text-3, var(--z-text-2)); }
+@media (max-width: 520px) { .app-numcard { padding: var(--z-space-3) var(--z-space-4); } .qa-num { grid-template-columns: minmax(0, 1fr) auto; } .qa-num__amount { grid-column: 1 / -1; text-align: left; } }

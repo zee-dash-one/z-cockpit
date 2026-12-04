@@ -1,6 +1,6 @@
 // Builders for zui markup. They only create elements through h(), so API text stays text.
 import { h, icon } from "./dom.js";
-import { ageText, levelInfo, parseTs, ageSince, pctText } from "./format.js";
+import { parseTs, pctText } from "./format.js";
 
 const ICON_SORT = "M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3";
 const ICON_SEARCH = ["M16 16l4 4"];
@@ -17,12 +17,6 @@ export const nextId = (prefix = "u") => `${prefix}-${(uid += 1)}`;
 /** @deprecated use status-ui.js */
 export function chip(tone, label, { small = true } = {}) {
   return h("span", { class: `z-chip z-chip--${tone}${small ? " z-chip--sm" : ""}` }, h("i", { class: "z-chip__dot", "aria-hidden": "true" }), label);
-}
-
-/** Chip for a RAG level: ok / atenção / crítico / sem dado. `label` overrides the word. @deprecated use status-ui.js */
-export function levelChip(level, label) {
-  const info = levelInfo(level);
-  return chip(info.tone, label || info.word);
 }
 
 export function panel({ title, meta, id } = {}, ...body) {
@@ -45,24 +39,6 @@ export function loading(label = "Carregando") {
 
 export function empty(text) {
   return h("p", { class: "app-empty z-text-caption" }, text);
-}
-
-/**
- * "há 58 s" chip, turning to a warning "desatualizado" when the block says it is stale. `at` is a timestamp or an age in seconds.
- * @deprecated use status-ui.js
- * The chip carries data-age-s / data-rendered so the app can keep its text ageing between fetches (see ageBadges in app.js).
- */
-export function ageBadge({ at, ageS, stale = false, label = "", live = false } = {}) {
-  const secs = typeof ageS === "number" ? ageS : ageSince(at);
-  if (secs === null || secs === undefined) return chip("neutral", `${label}sem dado`.trim());
-  const text = `${label}${ageText(secs)}`.trim();
-  const el = stale ? chip("warn", `desatualizado · ${text}`) : chip("neutral", `há ${text}`);
-  el.setAttribute("data-age-s", String(secs));
-  el.setAttribute("data-rendered", String(Date.now()));
-  el.setAttribute("data-age-prefix", stale ? "desatualizado · " : "há ");
-  el.setAttribute("data-age-label", label);
-  if (live) el.setAttribute("data-age-live", ""); // age of the response itself: every successful refresh resets it to "now"
-  return el;
 }
 
 /** Result of a failed block: an alert that keeps the rest of the screen alive. */
