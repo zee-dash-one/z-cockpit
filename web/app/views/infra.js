@@ -6,7 +6,7 @@ import { REFRESH } from "../lib/config.js";
 import { loadAll } from "../lib/errors.js";
 import { panel, chip, levelChip, ageBadge, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
-import { dashboardCards, dashboardVerdict } from "../lib/infra-dash.js";
+import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH } from "../lib/infra-dash.js";
 import { pulseBadges, INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
@@ -81,10 +81,26 @@ function dashboard(r) {
   const cards = dashboardCards(r);
   return [
     strip,
+    probeDetails(r.network),
     r.infra && !r.infra.ok ? blockError("Números do servidor indisponíveis", r.infra.error) : null,
     h("div", { class: "app-stats" }, cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
       h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0")))),
   ];
+}
+
+// "Sonda": expandable card, one dot per probe target. Open/closed survives the 5 s redraw (module + sessionStorage).
+const PROBE_KEY = "cockpit.infra.sonda.open";
+let probeOpen = (() => { try { return sessionStorage.getItem(PROBE_KEY) === "1"; } catch (_) { return false; } })();
+
+function probeDetails(network) {
+  const m = probeCard(network);
+  const det = h("details", { class: "app-probe", "data-tone": m.tone, "data-card": "sonda", open: probeOpen },
+    h("summary", { class: "app-probe__head", id: "probe-summary" }, h("strong", null, "Sonda"), h("span", { class: "app-sub" }, m.summary)),
+    m.items.length ? h("ul", { class: "app-probe__list" }, m.items.map((i) => h("li", null,
+      h("a", { class: "app-probe__item", href: i.href, title: `${i.name}: ${i.text}` }, h("span", null, i.name),
+        h("span", { class: "app-probe__dot", "data-tone": i.tone, role: "img", "aria-label": `${i.name}: ${i.text}`, title: i.text }, PROBE_GLYPH[i.tone]))))) : null);
+  det.addEventListener("toggle", () => { probeOpen = det.open; try { sessionStorage.setItem(PROBE_KEY, det.open ? "1" : "0"); } catch (_) { /* private mode */ } });
+  return det;
 }
 
 // ------------------------------------------------------------------ rede

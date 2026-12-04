@@ -90,3 +90,31 @@ test("cards: stale or missing data shows 'sem dado', never a green number", () =
   assert.equal(none.length, 10);
   for (const x of none) { assert.equal(x.value, "sem dado"); assert.equal(x.tone, "neutral"); }
 });
+
+import { probeTarget, probeCard } from "../lib/infra-dash.js";
+const tg = (o) => ({ id: 1, label: "Internet (Cloudflare)", enabled: true, state: "ok", level: "green", sample: { latency_ms: 14 }, consecutive_failures: 0, ...o });
+
+test("probeTarget: green only for fresh ok + green; everything else is never green", () => {
+  const ok = probeTarget(tg());
+  assert.deepEqual([ok.name, ok.tone, ok.text, ok.href], ["Internet (Cloudflare)", "ok", "ok · 14 ms", "#/infra/rede"]);
+  assert.equal(probeTarget(tg({ level: "yellow" })).tone, "warn");
+  assert.equal(probeTarget(tg({ level: "red" })).tone, "fail");
+  assert.equal(probeTarget(tg({ level: "unknown" })).tone, "neutral");
+  assert.equal(probeTarget(tg({ state: "stale" })).tone, "warn");
+  assert.equal(probeTarget(tg({ state: "stale" })).text, "desatualizado · 14 ms");
+  const f = probeTarget(tg({ state: "failed", level: "red", sample: null, consecutive_failures: 3 }));
+  assert.deepEqual([f.tone, f.text], ["fail", "falha · 3 falhas seguidas"]);
+  assert.equal(probeTarget(tg({ state: "unknown", level: "unknown" })).tone, "neutral");
+  const off = probeTarget(tg({ enabled: false }));
+  assert.deepEqual([off.tone, off.text], ["neutral", "desligado"]);
+});
+
+test("probeCard: summary and tone; empty and unavailable are gray", () => {
+  const net = (...t) => ({ ok: true, data: { targets: t } });
+  assert.deepEqual([probeCard(net(tg(), tg({ id: 2 }))).summary, probeCard(net(tg())).tone], ["2 alvos · todos ok", "ok"]);
+  assert.equal(probeCard(net(tg(), tg({ id: 2, level: "yellow" }))).summary, "2 alvos · 1 em alerta");
+  assert.equal(probeCard(net(tg(), tg({ id: 2, state: "failed", level: "red" }))).tone, "fail");
+  assert.equal(probeCard(net(tg(), tg({ id: 2, enabled: false }))).tone, "neutral");
+  assert.deepEqual([probeCard(net()).summary, probeCard(net()).tone], ["Nenhuma sonda cadastrada", "neutral"]);
+  assert.equal(probeCard({ ok: false, error: "x" }).unavailable, true);
+});

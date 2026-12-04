@@ -129,3 +129,41 @@ export function dashboardCards({ summary, infra, network, thresholds }) {
   }
   return cards;
 }
+
+const PROBE_WORD = { ok: "ok", warn: "aviso", fail: "falha", neutral: "sem dado" };
+export const PROBE_GLYPH = { ok: "●", warn: "▲", fail: "■", neutral: "○" }; // shape differs per tone: colour is never the only cue
+
+/**
+ * One probe target -> { id, name, tone, text, href }. Uses the state/level the server computed (no threshold here):
+ * green only when state is ok AND level is green; off, stale, failed, unknown and unlevelled targets are never green.
+ * `text` is the accessible words, e.g. "ok · 14 ms", "desligado", "falha · 3 falhas seguidas".
+ */
+export function probeTarget(t) {
+  const name = (t && (t.label || t.host)) || "alvo";
+  const ms = t && t.sample && typeof t.sample.latency_ms === "number" ? `${t.sample.latency_ms} ms` : null;
+  let tone, word;
+  if (!t || t.enabled === false) { tone = "neutral"; word = "desligado"; }
+  else {
+    const b = pulseBadges(t);
+    if (t.state === "ok") {
+      tone = b.levelTone === "ok" || b.levelTone === "warn" || b.levelTone === "fail" ? b.levelTone : "neutral";
+      word = tone === "neutral" ? "sem nível" : PROBE_WORD[tone];
+    } else { tone = b.stateTone === "warn" || b.stateTone === "fail" ? b.stateTone : "neutral"; word = b.stateWord; }
+  }
+  const fails = t && t.consecutive_failures > 0 && tone !== "ok" && t.enabled !== false ? `${t.consecutive_failures} falha${t.consecutive_failures === 1 ? "" : "s"} seguida${t.consecutive_failures === 1 ? "" : "s"}` : null;
+  const text = [word, tone !== "neutral" || t.state === "stale" ? ms : null, fails].filter(Boolean).join(" · ");
+  return { id: t && t.id, name, tone, text, href: "#/infra/rede" };
+}
+
+/** Card model for "Sonda": { tone, summary, items }. `network` is the loadAll block of /api/network. */
+export function probeCard(network) {
+  if (!network || !network.ok) return { tone: "neutral", summary: "indisponível", items: [], unavailable: true };
+  const items = (network.data.targets || []).map(probeTarget);
+  if (!items.length) return { tone: "neutral", summary: "Nenhuma sonda cadastrada", items };
+  const bad = items.filter((i) => i.tone === "warn" || i.tone === "fail");
+  const gray = items.filter((i) => i.tone === "neutral");
+  const n = `${items.length} alvo${items.length === 1 ? "" : "s"}`;
+  if (bad.length) return { tone: bad.some((i) => i.tone === "fail") ? "fail" : "warn", summary: `${n} · ${bad.length} em alerta`, items };
+  if (gray.length) return { tone: "neutral", summary: `${n} · ${gray.length} sem dado`, items };
+  return { tone: "ok", summary: `${n} · todos ok`, items };
+}

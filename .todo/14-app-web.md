@@ -47,6 +47,7 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Certificados (vazio explicado), Bancos e Backup (resumo e link)
 - [x] Prova na API temporária: criar tcp e dns, editar, desligar, checar, remover, 409, 422 por campo, 403, limite de 20
 - [x] Infra & Quotas: dashboard simples (alertas + cartões) e abas que carregam página própria (`#/infra/<aba>`), foco no título ao trocar de aba, cada aba busca só seus dados
+- [x] Dashboard do Infra: card expansível "Sonda" (um item por alvo, bolinha com texto acessível, estado aberto lembrado em sessionStorage)
 - [ ] Hil: testar o CRUD de alvos logado na produção
 - [ ] Hil/backend: rota para cadastrar links https (certificados) ainda não existe
 
