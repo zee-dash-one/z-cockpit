@@ -6,6 +6,9 @@ import { chip, levelChip, ageBadge, blockError, dataTable, button, alertBox, con
 import { runForm, doWrite } from "../lib/crud.js";
 import { validateDatabase, databaseBody, DB_ENGINE, DB_SCOPE, DB_ROLE } from "../lib/forms.js";
 import { sizeText, levelInfo } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 export default {
   title: "Bancos",
@@ -16,7 +19,7 @@ export default {
     const dbs = r.databases.data.databases || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
     return h("div", { class: "app-screen" },
-      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), r.databases.data.sampled_at ? ageBadge({ at: r.databases.data.sampled_at }) : null,
+      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), r.databases.data.sampled_at ? ageBadge({ at: r.databases.data.sampled_at, live: true }) : null,
         button("Registrar banco", { kind: "primary", small: false, onclick: () => register(ctx, slugs) })),
       alertBox("info", "Remover do registro não toca no arquivo", "O banco continua no disco; só deixa de ser monitorado. Só o dono (sessão humana) registra e remove."),
       dataTable({

@@ -4,6 +4,9 @@ import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { panel, chip, levelChip, ageBadge, blockError, empty, dataTable, meter, kv } from "../lib/ui.js";
 import { agoText, ageText, compactNumber, levelInfo, pctText, sizeText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.fastMs };
 
 const COLLECTOR_TONE = { ok: "neutral", stale: "warn", failed: "fail", unknown: "neutral" };
 const COLLECTOR_WORD = { ok: "em dia", stale: "desatualizado", failed: "falhou", unknown: "nunca rodou" }; // freshness of the collector, not health
@@ -109,7 +112,7 @@ function databasesPanel(r) {
 function collectorsPanel(r) {
   if (!r.collect.ok) return panel({ title: "Coletores" }, blockError("Coletores indisponíveis", r.collect.error));
   const c = r.collect.data;
-  return panel({ title: "Coletores", meta: c.pending_requests ? chip("info", `${c.pending_requests} pedido(s) na fila`) : ageBadge({ at: c.sampled_at }) },
+  return panel({ title: "Coletores", meta: c.pending_requests ? chip("info", `${c.pending_requests} pedido(s) na fila`) : ageBadge({ at: c.sampled_at, live: true }) },
     h("ul", { class: "app-items" }, (c.collectors || []).map((x) => h("li", null,
       h("div", { class: "app-row" }, h("span", { class: "app-grow" }, x.name), chip(COLLECTOR_TONE[x.state] || "neutral", COLLECTOR_WORD[x.state] || x.state), h("span", { class: "app-sub" }, `há ${ageText(x.age_s)} · a cada ${ageText(x.interval_s)}`)),
       x.error ? h("span", { class: "app-sub" }, x.error) : null))));

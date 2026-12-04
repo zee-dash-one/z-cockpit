@@ -5,6 +5,9 @@ import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
 import { alertBox, panel, chip, levelChip, ageBadge, blockError, empty, kv, link } from "../lib/ui.js";
 import { agoText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.fastMs };
 
 let selected = null; // the focus of the orbit survives refreshes; selecting only changes focus
 
@@ -52,6 +55,9 @@ async function drawOrbit(host, r) {
       host.addEventListener("z-orbit:select", (e) => { selected = e.detail.id; });
       host.addEventListener("z-orbit:action", () => { /* the action is a link to the project detail; nothing to run */ });
     }
+    const key = JSON.stringify(data);
+    if (host.__last === key) return; // same JSON: no update(), so no animation and no flicker
+    host.__last = key;
     orbit.update(host, data);
   } catch (err) {
     console.error("orbit", err);
@@ -73,7 +79,7 @@ function warningsBlock(r) {
 }
 
 function attentionPanel(r) {
-  const meta = r.today.ok ? ageBadge({ at: r.today.data.sampled_at }) : null;
+  const meta = r.today.ok ? ageBadge({ at: r.today.data.sampled_at, live: true }) : null;
   if (!r.projects.ok) return panel({ title: "Atenções", meta }, blockError("Projetos indisponíveis", r.projects.error));
   const rank = { red: 0, yellow: 1 };
   const items = r.projects.data.projects

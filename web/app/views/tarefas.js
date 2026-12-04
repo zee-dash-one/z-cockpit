@@ -6,6 +6,9 @@ import { chip, ageBadge, blockError, dataTable, button, alertBox } from "../lib/
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY } from "../lib/forms.js";
 import { agoText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 const filters = { project: "", status: "", origin: "" }; // survive refreshes ("" = all)
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
@@ -31,7 +34,7 @@ export default {
         filterSelect({ label: "Projeto", value: filters.project, onChange: (v) => { filters.project = v; rerender(); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: filters.status, onChange: (v) => { filters.status = v; rerender(); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: filters.origin, onChange: (v) => { filters.origin = v; rerender(); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
-        h("span", { class: "app-grow" }), r.tasks.data.sampled_at ? ageBadge({ at: r.tasks.data.sampled_at }) : null,
+        h("span", { class: "app-grow" }), r.tasks.data.sampled_at ? ageBadge({ at: r.tasks.data.sampled_at, live: true }) : null,
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       dataTable({

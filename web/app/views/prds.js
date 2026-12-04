@@ -6,6 +6,9 @@ import { chip, ageBadge, blockError, dataTable, button, alertBox, empty, confirm
 import { runForm, doWrite, projectPicker } from "../lib/crud.js";
 import { validateDoc, docBody } from "../lib/forms.js";
 import { dateTimeText, agoText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 const STATUS_TONE = { rascunho: "neutral", vigente: "ok", substituido: "neutral" };
 const STATUS_WORD = { rascunho: "rascunho", vigente: "vigente", substituido: "substituído" };
@@ -30,7 +33,7 @@ export default {
     if (!list.some((p) => p.slug === r.slug)) return h("div", { class: "app-screen" }, projectPicker({ projects: list, slug: list[0].slug, base: "prds" }), alertBox("warn", "Projeto não encontrado", `Não há projeto "${r.slug}".`));
     const docs = r.docs.ok ? r.docs.data.docs || [] : [];
     return h("div", { class: "app-screen" },
-      h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "prds" }), h("span", { class: "app-grow" }), r.docs.ok ? ageBadge({ at: r.docs.data.sampled_at }) : null,
+      h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "prds" }), h("span", { class: "app-grow" }), r.docs.ok ? ageBadge({ at: r.docs.data.sampled_at, live: true }) : null,
         button("Nova versão", { kind: "primary", small: false, onclick: () => createDoc(ctx, r.slug) })),
       !r.docs.ok ? blockError("Documentos indisponíveis", r.docs.error) : dataTable({
         title: "Versões", label: "Versões de PRD e especificação", searchLabel: "Buscar versão", keep: "docs", rows: docs, pageSize: 10, emptyText: "Nenhuma versão ainda.",

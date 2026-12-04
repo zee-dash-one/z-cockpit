@@ -6,6 +6,9 @@ import { chip, ageBadge, blockError, panel, dataTable, button, alertBox, empty }
 import { runForm, projectPicker } from "../lib/crud.js";
 import { validateChange, changeBody, validateSummary, summaryBody, CHANGE_ENV, CHANGE_KIND } from "../lib/forms.js";
 import { dateTimeText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 export default {
   title: "Mudanças",
@@ -27,7 +30,7 @@ export default {
     const c = r.changes.ok ? r.changes.data : null;
     return h("div", { class: "app-screen" },
       h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "memoria" }), h("span", { class: "app-grow" }),
-        c ? ageBadge({ at: c.sampled_at }) : null,
+        c ? ageBadge({ at: c.sampled_at, live: true }) : null,
         c && c.needs_summary ? button("Resumir os antigos", { onclick: () => summarize(ctx, r.slug) }) : null,
         button("Registrar mudança", { kind: "primary", small: false, onclick: () => register(ctx, r.slug) })),
       !c ? blockError("Memória indisponível", r.changes.error) : [

@@ -4,6 +4,9 @@ import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { alertBox, panel, chip, levelChip, ageBadge, blockError, empty, kv, link, dataTable, nextId } from "../lib/ui.js";
 import { agoText, dateTimeText, sizeText, stageLabel } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 const OPEN = new Set(["proposta", "aberta", "em_andamento"]);
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };

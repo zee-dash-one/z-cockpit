@@ -92,3 +92,7 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 .z-table td { white-space: normal; }
 .z-table td .z-chip, .z-table td .z-btn { white-space: nowrap; }
 .z-table td .app-nowrap { white-space: nowrap; overflow-wrap: normal; }
+
+/* live refresh: banner when the server cannot be reached; old data is dimmed so it never reads as fresh and green */
+.app-banner { margin: 0; padding: var(--z-space-2) var(--z-space-6); background: var(--z-surface); color: var(--z-warn); border-bottom: 1px solid var(--z-border-subtle); }
+.app-main[data-stale] .app-screen { opacity: .72; filter: saturate(.25); }

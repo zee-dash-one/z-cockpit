@@ -5,6 +5,9 @@ import { loadAll, errorMessage } from "../lib/errors.js";
 import { rawPost } from "../lib/raw.js";
 import { panel, chip, ageBadge, blockError, empty, dataTable, meter, button, withBusy, confirmDialog } from "../lib/ui.js";
 import { agoText, dateTimeText, durationText, compactNumber, pctText, stateFromThresholds } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.fastMs };
 
 const JOB_TONE = { requested: "warn", approved: "info", running: "active", done: "ok", failed: "fail", rejected: "neutral", expired: "neutral" };
 const RUN_TONE = { success: "ok", failure: "fail", failed: "fail", running: "active", queued: "info", fila: "info" };
@@ -46,7 +49,7 @@ function summaryRow(r) {
     chip(q.requested > 0 ? "warn" : "neutral", `${q.requested ?? 0} aguardando aprovação`, { small: false }),
     chip("neutral", `${q.approved ?? 0} aprovados`, { small: false }), chip(q.running > 0 ? "active" : "neutral", `${q.running ?? 0} rodando`, { small: false }),
     chip("neutral", `9router: ${o["9router"] || "sem dado"}`, { small: false }),
-    h("span", { class: "app-grow" }), ageBadge({ at: o.sampled_at }));
+    h("span", { class: "app-grow" }), ageBadge({ at: o.sampled_at, live: true }));
 }
 
 // ---- quota: one card per agent; ruler from /api/settings/thresholds, never fixed here

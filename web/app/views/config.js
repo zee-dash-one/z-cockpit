@@ -3,6 +3,9 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { panel, chip, blockError, empty, link } from "../lib/ui.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 const SIGNAL = { quota: "Cota de agentes", commit: "Último commit", backup: "Backup", cert: "Certificado", uptime: "Uptime", deploy: "Deploy", database: "Banco de dados", secrets_rotation: "Rotação de segredos" };
 const FIELD = {

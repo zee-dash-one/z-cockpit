@@ -46,12 +46,21 @@ export function empty(text) {
   return h("p", { class: "app-empty z-text-caption" }, text);
 }
 
-/** "há 58 s" chip, turning to a warning "desatualizado" when the block says it is stale. `at` is a timestamp or an age in seconds. */
-export function ageBadge({ at, ageS, stale = false, label = "" } = {}) {
+/**
+ * "há 58 s" chip, turning to a warning "desatualizado" when the block says it is stale. `at` is a timestamp or an age in seconds.
+ * The chip carries data-age-s / data-rendered so the app can keep its text ageing between fetches (see ageBadges in app.js).
+ */
+export function ageBadge({ at, ageS, stale = false, label = "", live = false } = {}) {
   const secs = typeof ageS === "number" ? ageS : ageSince(at);
   if (secs === null || secs === undefined) return chip("neutral", `${label}sem dado`.trim());
   const text = `${label}${ageText(secs)}`.trim();
-  return stale ? chip("warn", `desatualizado · ${text}`) : chip("neutral", `há ${text}`);
+  const el = stale ? chip("warn", `desatualizado · ${text}`) : chip("neutral", `há ${text}`);
+  el.setAttribute("data-age-s", String(secs));
+  el.setAttribute("data-rendered", String(Date.now()));
+  el.setAttribute("data-age-prefix", stale ? "desatualizado · " : "há ");
+  el.setAttribute("data-age-label", label);
+  if (live) el.setAttribute("data-age-live", ""); // age of the response itself: every successful refresh resets it to "now"
+  return el;
 }
 
 /** Result of a failed block: an alert that keeps the rest of the screen alive. */

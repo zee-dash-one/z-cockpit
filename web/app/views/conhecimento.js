@@ -6,6 +6,9 @@ import { panel, chip, ageBadge, blockError, empty, dataTable, button, withBusy, 
 import { runForm } from "../lib/crud.js";
 import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
 import { agoText, dateTimeText, sizeText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 const filters = { project: "", kind: "", q: "" }; // survive refreshes
 const KIND_WORD = { adr: "ADR", doc: "doc", runbook: "runbook" };
@@ -79,7 +82,7 @@ function incidentsPanel(r, ctx) {
 function eventsPanel(r) {
   if (!r.events.ok) return panel({ title: "Eventos recentes" }, blockError("Eventos indisponíveis", r.events.error));
   const list = (r.events.data.events || []).slice(0, 30);
-  return panel({ title: "Eventos recentes", meta: ageBadge({ at: r.events.data.sampled_at }) },
+  return panel({ title: "Eventos recentes", meta: ageBadge({ at: r.events.data.sampled_at, live: true }) },
     list.length ? h("ul", { class: "app-items" }, list.map((e) => h("li", null,
       h("div", { class: "app-row" }, chip(SEV_TONE[e.severity] || "neutral", e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-sub" }, agoText(e.ts)), e.resolved_at ? chip("ok", "resolvido") : null),
       h("span", { class: "app-break app-clamp" }, e.body)))) : empty("Nenhum evento."));

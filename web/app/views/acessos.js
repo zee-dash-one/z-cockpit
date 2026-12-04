@@ -6,6 +6,9 @@ import { chip, ageBadge, blockError, dataTable, button, alertBox, confirmDialog 
 import { runForm, formDialog, secretDialog } from "../lib/crud.js";
 import { validateAgent, agentCreateBody, agentPatchBody, validateGrant, grantCreateBody, grantPatchBody, GRANT_ACTIONS } from "../lib/forms.js";
 import { agoText } from "../lib/format.js";
+import { REFRESH } from "../lib/config.js";
+
+export const refresh = { intervalMs: REFRESH.slowMs };
 
 export default {
   title: "Acessos",
@@ -16,7 +19,7 @@ export default {
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
     return h("div", { class: "app-screen" },
       alertBox("info", "Só o dono escreve aqui", "Criar, editar, emitir token e revogar exigem a sessão humana do dono. Agentes e outros usuários recebem 403."),
-      h("div", { class: "app-toolbar" }, h("h2", null, "Agentes"), h("span", { class: "app-grow" }), r.agents.ok && r.agents.data.sampled_at ? ageBadge({ at: r.agents.data.sampled_at }) : null,
+      h("div", { class: "app-toolbar" }, h("h2", null, "Agentes"), h("span", { class: "app-grow" }), r.agents.ok && r.agents.data.sampled_at ? ageBadge({ at: r.agents.data.sampled_at, live: true }) : null,
         button("Novo agente", { kind: "primary", small: false, onclick: () => createAgent(ctx) })),
       !r.agents.ok ? blockError("Agentes indisponíveis", r.agents.error) : dataTable({
         title: "Agentes", label: "Agentes cadastrados", searchLabel: "Buscar agente", keep: "agents-admin", rows: agents, pageSize: 10, emptyText: "Nenhum agente.",
