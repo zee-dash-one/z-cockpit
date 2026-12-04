@@ -45,6 +45,45 @@ export function dashboardVerdict(summary) {
   return { kind: "clear", alerts, count: items.filter((x) => x.state === "ok").length };
 }
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+export const ALERT_MAX = 80;
+
+/** Visible text cut to at most `max` characters (code points), ending in "…" at a word boundary when possible. */
+export function truncateText(s, max = ALERT_MAX) {
+  const chars = Array.from(String(s || ""));
+  if (chars.length <= max) return chars.join("");
+  const cut = chars.slice(0, max - 1).join("");
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > max / 2 ? cut.slice(0, sp) : cut).trimEnd()}…`;
+}
+
+/**
+ * One line for an alert of the "Em alerta" strip: { text, full }. `text` is a short count taken from the data already loaded
+ * (banks with a problem, nodes offline, stopped services, stopped containers); without a count it is the server's reason.
+ * `text` is at most ALERT_MAX characters; `full` is the whole reason, for title/aria-label. Never contains "null".
+ */
+export function alertLine(alert, infra, network) {
+  const reason = typeof alert.reason === "string" ? alert.reason.trim() : "";
+  const word = typeof alert.word === "string" ? alert.word : "";
+  const full = reason || word || "";
+  const i = infra && infra.ok ? infra.data : null;
+  let count = null;
+  if (alert.id === "bancos" && i && i.databases && i.databases.counts) {
+    const c = i.databases.counts;
+    const bad = (c.red || 0) + (c.yellow || 0);
+    const unk = c.unknown || 0;
+    if (bad) count = `${plural(bad, "banco com problema", "bancos com problema")}${unk ? `, ${unk} sem dado` : ""}`;
+    else if (unk) count = plural(unk, "banco sem dado", "bancos sem dado");
+  } else if (alert.id === "rede") {
+    const ts = network && network.ok ? network.data.tailscale : null;
+    if (ts && typeof ts.peers_online === "number" && typeof ts.peers_total === "number" && ts.peers_online < ts.peers_total) count = plural(ts.peers_total - ts.peers_online, "nó offline", "nós offline");
+  } else if (alert.id === "host" && i && i.services && i.services.items) {
+    const down = Object.values(i.services.items).filter((v) => !v).length;
+    if (down) count = plural(down, "serviço parado", "serviços parados");
+  }
+  return { text: truncateText(count || full || "sem detalhe"), full: full || count || "" };
+}
+
 const NO_DATA = (id, label, href, sub = "sem dado", tone = "neutral") => ({ id, label, value: "sem dado", sub, tone, href, missing: true });
 const stateSub = (state) => ({ stale: "desatualizado", failed: "falha", unknown: "sem dado" }[state] || "sem dado");
 const stateTone = (state) => ({ stale: "warn", failed: "fail" }[state] || "neutral");

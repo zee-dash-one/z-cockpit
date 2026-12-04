@@ -7,7 +7,7 @@ import { loadAll } from "../lib/errors.js";
 import { panel, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
 import { status, statusOf, statusOfLevel, countBadge } from "../lib/status-ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
-import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH } from "../lib/infra-dash.js";
+import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH, alertLine } from "../lib/infra-dash.js";
 import { INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
@@ -82,8 +82,13 @@ function dashboard(r) {
   if (v.kind === "unavailable") strip = blockError("Resumo de infraestrutura indisponível", r.summary && r.summary.error);
   else if (v.kind === "alerts") {
     strip = panel({ title: "Em alerta", meta: countBadge(v.alerts.length, v.alerts.some((a) => a.tone === "fail") ? "fail" : "warn") },
-      h("ul", { class: "app-items", "data-alerts": true }, v.alerts.map((a) => h("li", null,
-        h("div", { class: "app-row" }, h("a", { class: "app-link", href: a.href }, a.label), status({ kind: a.tone === "neutral" ? "unknown" : a.tone, words: a.word, showAge: false }), h("span", { class: "app-sub app-grow" }, a.reason))))));
+      h("ul", { class: "app-items", "data-alerts": true }, v.alerts.map((a) => {
+        const line = alertLine(a, r.infra, r.network);
+        return h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow" }, a.label),
+          status({ kind: a.tone === "neutral" ? "unknown" : a.tone, words: a.word, showAge: false }),
+          h("span", { class: "app-sub app-break", title: line.full, "aria-label": line.full }, line.text),
+          h("a", { class: "app-link", href: a.href, "aria-label": `${a.label}: ver detalhes` }, "ver detalhes")));
+      })));
   } else if (v.kind === "nodata") strip = alertBox("warn", "Sem dado recente", "Nenhuma área tem observação recente: não dá para dizer que está tudo em ordem.");
   else strip = alertBox("ok", "Tudo em ordem", `${v.count} área${v.count === 1 ? "" : "s"} com dado recente, nada em alerta.`);
   const cards = dashboardCards(r);

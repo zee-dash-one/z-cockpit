@@ -118,3 +118,35 @@ test("probeCard: summary and tone; empty and unavailable are gray", () => {
   assert.deepEqual([probeCard(net()).summary, probeCard(net()).tone], ["Nenhuma sonda cadastrada", "neutral"]);
   assert.equal(probeCard({ ok: false, error: "x" }).unavailable, true);
 });
+
+import { alertLine, truncateText, ALERT_MAX } from "../lib/infra-dash.js";
+
+test("truncateText: at most ALERT_MAX code points, word boundary, no surrogate split", () => {
+  assert.equal(truncateText("curto"), "curto");
+  const long = "queue botz-chat (vazio?): arquivo vazio (0 bytes): candidato a limpeza; state.db /opt/data (vazio?): mais coisa";
+  const t = truncateText(long);
+  assert.ok(Array.from(t).length <= ALERT_MAX);
+  assert.ok(t.endsWith("…"));
+  assert.ok(long.startsWith(t.slice(0, -1)));
+  assert.equal(Array.from(truncateText("🙂".repeat(100), 10)).length, 10);
+  assert.equal(truncateText(""), "");
+});
+
+test("alertLine: counts from loaded data, full reason kept for title, never 'null'", () => {
+  const bancos = it("bancos", "ok", "red", { label: "Bancos", reason: "queue botz-chat (vazio?): arquivo vazio (0 bytes): candidato a limpeza; state.db /opt/data (vazio?): x" });
+  const infra = { ok: true, data: { databases: { count: 9, counts: { red: 1, yellow: 2, unknown: 1 } } } };
+  const b = alertLine(bancos, infra, null);
+  assert.equal(b.text, "3 bancos com problema, 1 sem dado");
+  assert.equal(b.full, bancos.reason);
+  assert.equal(alertLine(bancos, { ok: false }, null).text, truncateText(bancos.reason));
+  const rede = it("rede", "ok", "red", { label: "Rede", reason: "2 nós" });
+  const net = { ok: true, data: { tailscale: { peers_online: 3, peers_total: 5 } } };
+  assert.equal(alertLine(rede, null, net).text, "2 nós offline");
+  assert.equal(alertLine(rede, null, { ok: true, data: { tailscale: { peers_online: 5, peers_total: 5 } } }).text, "2 nós");
+  const host = it("host", "failed", "unknown", { label: "Host", reason: "" });
+  const svc = { ok: true, data: { services: { items: { a: true, b: false, c: false } } } };
+  assert.equal(alertLine(host, svc, null).text, "2 serviços parados");
+  const noReason = alertLine(it("backup", "failed", "unknown", { label: "Backup", reason: "", word: "falha" }), null, null);
+  assert.deepEqual([noReason.text, noReason.full], ["falha", "falha"]);
+  for (const x of [b, alertLine(rede, null, null), noReason]) assert.doesNotMatch(x.text, /null|undefined/);
+});
