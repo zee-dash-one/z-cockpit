@@ -274,3 +274,22 @@ def test_grant_session_rejects_wrong_password_and_bad_minutes(conn, tmp_path, mo
     assert not out.exists()
     assert auth_cli.main(["grant-session", "hil", "--minutes", "99", "--out", str(out)]) == 1
     assert not out.exists()
+
+
+def test_grant_session_hold_revokes_and_removes_file_on_exit(client, conn, local_mode, tmp_path, monkeypatch):
+    add_user(conn)
+    out = tmp_path / "loan"
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": PASSWORD)
+    seen = {}
+
+    def fake_sleep(_):
+        token = out.read_text().strip()
+        seen["live"] = client.get("/api/auth/me", headers={**cookie_header(token), **ORIGIN}).status_code
+        seen["token"] = token
+        raise KeyboardInterrupt  # simulates Ctrl+C inside the hold loop
+
+    monkeypatch.setattr("time.sleep", fake_sleep)
+    with pytest.raises(KeyboardInterrupt):
+        auth_cli.main(["grant-session", "hil", "--hold", "--out", str(out)])
+    assert seen["live"] == 200 and not out.exists()
+    assert client.get("/api/auth/me", headers={**cookie_header(seen["token"]), **ORIGIN}).status_code == 401

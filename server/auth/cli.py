@@ -18,6 +18,8 @@ import argparse
 import getpass
 import os
 import secrets
+import signal
+import time
 import sqlite3
 import sys
 from datetime import timedelta
@@ -72,18 +74,20 @@ def _require_user(conn: sqlite3.Connection, username: str) -> str:
 
 
 LOAN_MAX_MINUTES = 10
+HOLD_MAX_MINUTES = 60
 LOAN_DEFAULT_FILE = "/opt/data/z-cockpit/.loan-session"
 
 
-def grant_session(conn: sqlite3.Connection, username: str, password: str, minutes: int, out: str) -> None:
+def grant_session(conn: sqlite3.Connection, username: str, password: str, minutes: int, out: str,
+                  max_minutes: int = LOAN_MAX_MINUTES) -> str:
     """Confere a senha e grava uma sessão que morre em `minutes` (sem renovação) no arquivo `out` (0640).
 
     A sessão desliza (12 h) por padrão; para não deslizar, `created_at` é recuado para que o teto absoluto
     (created_at + 7 dias) caia exatamente no fim do empréstimo. Só o sha256 do token vai para o banco.
     """
     username = _check_username(username)
-    if not 1 <= minutes <= LOAN_MAX_MINUTES:
-        raise CliError(f"minutos entre 1 e {LOAN_MAX_MINUTES}")
+    if not 1 <= minutes <= max_minutes:
+        raise CliError(f"minutos entre 1 e {max_minutes}")
     row = conn.execute("SELECT scrypt_hash FROM users WHERE username = ? AND disabled_at IS NULL", (username,)).fetchone()
     ok = passwords.verify_password(row["scrypt_hash"] if row else passwords.dummy_hash(), password) and row is not None
     if not ok:
@@ -100,6 +104,31 @@ def grant_session(conn: sqlite3.Connection, username: str, password: str, minute
     with os.fdopen(fd, "w") as fh:
         fh.write(token + "\n")
     os.chmod(out, 0o640)
+    return sha256_hex(token)
+
+
+def _hold(conn: sqlite3.Connection, username: str, password: str, minutes: int, out: str) -> int:
+    """Concede e segura: enquanto este processo vive o agente tem acesso; ao sair (Ctrl+C, SIGTERM, SIGHUP ou fim do
+    prazo) a sessão é revogada e o arquivo apagado. Se o processo morrer à força, vale o prazo (sem renovação)."""
+    id_hash = grant_session(conn, username, password, minutes, out, max_minutes=HOLD_MAX_MINUTES)
+    stop = []
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda *_: stop.append(1))
+    print(f"acesso liberado por até {minutes} min. Ctrl+C encerra e revoga agora.", flush=True)
+    deadline = time.monotonic() + minutes * 60
+    try:
+        while not stop and time.monotonic() < deadline:
+            time.sleep(0.5)
+    finally:
+        conn.execute("UPDATE sessions SET revoked_at = ? WHERE id_hash = ? AND revoked_at IS NULL",
+                     (clock.fmt(clock.now()), id_hash))
+        conn.commit()
+        try:
+            os.remove(out)
+        except FileNotFoundError:
+            pass
+        print("acesso revogado e arquivo apagado.", flush=True)
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -112,6 +141,8 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("user")
     g.add_argument("--minutes", type=int, default=3)
     g.add_argument("--out", default=LOAN_DEFAULT_FILE)
+    g.add_argument("--hold", action="store_true",
+                   help="fica em primeiro plano; Ctrl+C (ou fechar o terminal) revoga a sessão e apaga o arquivo")
     args = parser.parse_args(argv)
 
     migrate()
@@ -127,7 +158,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"usuário '{username}' {'criado' if created else 'atualizado (sessões revogadas)'}")
         elif args.cmd == "grant-session":
             username = _check_username(args.user)
-            grant_session(conn, username, getpass.getpass(f"Senha de {username}: "), args.minutes, args.out)
+            pw = getpass.getpass(f"Senha de {username}: ")
+            if args.hold:
+                return _hold(conn, username, pw, args.minutes if args.minutes != 3 else 30, args.out)
+            grant_session(conn, username, pw, args.minutes, args.out)
             print(f"sessão de {args.minutes} min gravada em {args.out} (não renova; revogue com revoke-sessions)")
         elif args.cmd == "list-users":
             rows = conn.execute(
