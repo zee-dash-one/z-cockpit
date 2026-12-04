@@ -94,6 +94,17 @@ Fontes: `z-bots/core/thalamus/docs/adr/0007-chave-propria.md`, `adr/0008-poder-d
 | P9 | **Raio de explosão mínimo**: banco, processo, chave e token próprios; não reutilizar `ANIMA_KEYS_SECRET`. | Repositório, banco (`/opt/data/z-vault/vault.db`), arquivo de chaves e processo próprios. |
 | P10 | **Segredo colado no chat = queimado.** | Documentado no `AGENTS.md` do z-vault: valor que passou por chat/log é rotacionado. |
 
+### Modelo de ameaça
+
+1. **Agentes rodam como `melchior`** (Claude Code, Codex, OpenCode, runner de agentes) e leem qualquer arquivo desse usuário, inclusive `/opt/data/z-vault/*` se o dono for `melchior`. Por isso os arquivos em repouso só abrem com a senha do Hil.
+2. **Qualquer cliente da LAN/Tailscale alcança o cockpit** (e, no modo `stub`, é o dono). Por isso o cockpit nunca recebe valor nem chave, só referência e metadados.
+3. **Exfiltração do banco, do WAL ou de backup**: cifrado por valor, com AAD; o arquivo de chaves exige a senha (scrypt torna força bruta cara).
+4. **Processo do broker comprometido (fase 2)**: tem a chave de dados e lê o que decifra; não tem a chave admin, então não escreve nem rotaciona. Auto-lock reduz a janela.
+5. **Injeção de prompt** levando um agente a pedir valores: não há rota de leitura para agente; a CLI só entrega valor num TTY; segredo que passou por chat/log é tratado como queimado (P10).
+6. **Adulteração da auditoria**: encadeamento de hash torna a alteração detectável (`audit verify`).
+
+**Quem decifra:** na fase 1, só o processo da CLI, durante um comando, com a senha digitada pelo Hil (as chaves saem da memória ao terminar). Na fase 2, também o broker, com a chave de dados entregue por `unlock`, **nunca** com a chave admin. O cockpit e os agentes nunca decifram.
+
 ### Fase 1 implementável (decisões tomadas)
 
 - **Onde vive**: `/data/git/z-one/z-vault` (já existe, git próprio, como o zui). Pacote `zvault/`, testes em `tests/blue` e `tests/red`.

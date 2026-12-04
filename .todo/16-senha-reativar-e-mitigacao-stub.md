@@ -33,7 +33,7 @@ Onda 0 (agora). **Executor: o Hil** (comandos com `sudo`). Agente nenhum roda es
    sudo grep -c '^COCKPIT_AUTH_STUB_ACK=' /etc/z-cockpit/cockpit.env         # espera 0
    curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:9090/api/auth/me               # espera 401
    curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'X-Actor: hil' -H 'Content-Type: application/json' \
-        -d '{"template_id":"backup-cockpit"}' http://127.0.0.1:9090/api/jobs/from-template  # espera 401 (ou 403 de Origin)
+        -d '{"template_id":"__probe__"}' http://127.0.0.1:9090/api/jobs/from-template  # espera 401 (ou 403 de Origin); 400/404 = ainda em stub. O id não existe: nenhum job é criado
    ```
 3. Auditar o que foi feito na janela (horários do banco em UTC: 04/12 20:03 -03 = `2026-12-04 23:03`; o `replace` aceita os dois formatos gravados, com `T` ou espaço):
    ```sh

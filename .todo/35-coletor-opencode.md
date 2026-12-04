@@ -20,7 +20,7 @@ Onda 1b (depois da 34). **Modelo: sonnet.** Dependências: 34 (pode começar com
 ## Arquivos
 
 - criar `deploy/bin/opencode-usage.py`
-- `deploy/bin/host-snapshot.sh` (uma linha `write opencode-usage.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py`)
+- `deploy/bin/host-snapshot.sh` (uma linha `write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/.local/share/opencode/opencode.db /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py`; caminho explícito, sem depender de `~` sob `runuser`)
 - `server/collectors/quotas.py`
 - `server/config.py` (só se precisar do caminho do banco por variável `COCKPIT_OPENCODE_DB` para testes do script)
 - criar `tests/blue/test_opencode_usage_blue.py` e `tests/red/test_opencode_usage_attack.py`
@@ -40,7 +40,7 @@ Onda 1b (depois da 34). **Modelo: sonnet.** Dependências: 34 (pode começar com
    - se o retrato do OpenCode foi lido com sucesso neste ciclo, **descarta** as linhas `opencode:*` do `agent-control` (evita duas fontes para o mesmo provider/janela); se falhou, mantém as do `agent-control`.
    - a falha de uma fonte não derruba as outras (padrão atual); `status=unavailable` só se todas falharem.
 3. Testes **blue**: banco SQLite sintético criado no teste com as tabelas `session_message`, `account` e `credential` (valores falsos tipo `SYNTH-TOKEN-123`), roda o script com `OPENCODE_DB` apontando para ele e confere o JSON (janelas, grátis vs pago, hits, top_models); coletor grava as linhas esperadas; descarte das linhas do `agent-control`.
-   Testes **red**: a saída do script **não contém** `SYNTH-TOKEN-123` nem o conteúdo das mensagens; a constante SQL não cita `account`, `credential`, `content`, `title`, `directory`; banco como symlink → falha sem stdout; JSON com campo a mais/negativo/gigante/`v: 2` → `BadFormat`; id de modelo hostil (`<script>`, 500 caracteres) vira `"outro"`; retrato velho → fonte indisponível e `agent-control` mantido.
+   Testes **red**: a saída do script **não contém** `SYNTH-TOKEN-123` nem o conteúdo das mensagens; a constante SQL não cita `account`, `credential`, `content`, `title`, `directory`; banco como symlink → falha sem stdout; JSON com campo a mais/negativo/gigante/`v: 2` → `BadFormat`; id de modelo hostil (`<script>`, 500 caracteres) vira `"outro"`; retrato velho → fonte indisponível e `agent-control` mantido; banco + `-wal` + `-shm` copiados para um diretório `chmod 0555` (a unidade do retrato tem `ProtectHome=read-only`) → o script lê **ou** falha sem stdout, nunca saída parcial; o mesmo com o `-shm` ausente.
 4. Doc: "Como o cockpit mede" em `.docs/opencode-quotas.md`.
 
 ## Critérios de aceite
@@ -54,6 +54,9 @@ Onda 1b (depois da 34). **Modelo: sonnet.** Dependências: 34 (pode começar com
 ```sh
 sudo install -m 755 -o root -g root deploy/bin/opencode-usage.py /opt/z-cockpit/bin/opencode-usage.py
 sudo install -m 755 -o root -g root deploy/bin/host-snapshot.sh /opt/z-cockpit/bin/host-snapshot.sh
+# conferir sob a unidade real (ProtectHome=read-only):
+sudo systemctl start z-cockpit-host-snapshot.service
+ls -l --time-style=+%H:%M /opt/data/z-cockpit/host/opencode-usage.json   # existe e com horário de agora
 # atualizar /opt/z-cockpit/app com o commit e reiniciar z-cockpit.service e z-cockpit-collect (com o "sim" do Hil)
 ```
 
