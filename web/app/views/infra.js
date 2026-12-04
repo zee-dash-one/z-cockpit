@@ -14,7 +14,7 @@ import { errorMessage } from "../lib/errors.js";
 import { pickMetric, LIVE_SUB } from "../lib/live.js";
 import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
-import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
+import { trafficPanel, legend, windowPicker, trafficMini } from "../lib/traffic-ui.js";
 import { turboButton } from "../lib/turbo-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
@@ -96,12 +96,14 @@ function dashboard(r) {
   ];
 }
 
-/** "Tráfego" card: ↓ in · ↑ out now plus a 15 min sparkline; links to the Rede tab. Missing data says "sem dado", never zero. */
+/** "Tráfego" card: one mirrored mini chart per interface (↓ above the zero line, ↑ below) with big numbers; links to the Rede tab. */
 function trafficStat(block) {
   const c = trafficCard(block);
-  const spark = !c.missing && c.points.length ? sparkline(c.points, block.data) : null;
+  const list = !c.missing || (block && block.ok) ? (block.data.interfaces || []) : [];
   return h("a", { class: "app-stat app-stat--traffic", href: c.href, "data-tone": c.tone, "data-card": "traffic", "aria-label": `Tráfego: ${c.value}${c.sub ? `, ${c.sub}` : ""}. Abrir a aba Rede.` },
-    h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), spark, h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0"));
+    h("span", { class: "app-stat__label" }, c.label),
+    list.length ? trafficMini(list, block.data) : h("strong", { class: "app-stat__value" }, c.value),
+    list.length ? null : h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0"));
 }
 
 const trafficCache = new Map(); // real response window -> last block: lets a scale change redraw at once with what is in memory

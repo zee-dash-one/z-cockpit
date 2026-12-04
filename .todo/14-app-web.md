@@ -57,6 +57,14 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [ ] Hil: testar o CRUD de alvos logado na produção
 - [ ] Hil/backend: rota para cadastrar links https (certificados) ainda não existe
 
+## Turbo Watcher e padrões de gráficos
+
+- [x] Rota `GET /api/infra/turbo` + amostrador de 1 s sob demanda (concessão de 15 s) e testes blue/red
+- [x] Modal Turbo em canvas (`lib/turbo.js`, `lib/turbo-ui.js`), botão no dashboard de Infra e na aba Rede
+- [x] Cartão de Tráfego do dashboard no padrão espelhado, uma mini-linha por interface
+- [x] Norma [padroes-graficos.md](../.docs/padroes-graficos.md): todo gráfico temporal segue o padrão espelhado até o Hil pedir outro
+- [ ] Hil: reiniciar a API para a rota `/api/infra/turbo` e o amostrador de 1 s passarem a existir
+
 ## Verificação
 
 - [x] `node --test web/app/test/` (125 testes)

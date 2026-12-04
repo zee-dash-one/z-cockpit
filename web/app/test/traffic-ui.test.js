@@ -65,3 +65,14 @@ test("chart mirrored: entrada path above the zero line, saida below, current dot
   assert.match(root.textContent, /pico/);
   assert.equal(all(root, (n) => n.getAttribute && n.getAttribute("data-dot")).filter((d) => d.getAttribute("visibility") === "visible").length, 2);
 });
+
+test("trafficMini: one mirrored mini chart per interface, labelled, 'sem dado' without a current value", async () => {
+  const { trafficMini } = await import("../lib/traffic-ui.js");
+  const dead = { ...iface, name: "tailscale0", label: "Tailscale", state: "unknown", current: null, points: [] };
+  const root = trafficMini([iface, dead], block, T0 + 125000);
+  const svgs = all(root, (n) => n.tagName === "SVG");
+  assert.equal(svgs.length, 2);
+  assert.match(svgs[0].getAttribute("aria-label"), /entrada 100 B\/s/);
+  assert.match(svgs[1].getAttribute("aria-label"), /entrada sem dado, saída sem dado/);
+  assert.equal(all(root, (n) => n.getAttribute && (n.getAttribute("class") || "").includes("tr-area")).length, 4);
+});

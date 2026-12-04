@@ -116,7 +116,7 @@ export function chartModel(iface, block, geom, now = Date.now()) {
   const pts = (iface && iface.points) || [];
   const visible = pts.filter((p) => isNum(p.rx_bps) || isNum(p.tx_bps));
   const peak = Math.max(0, ...visible.map((p) => Math.max(isNum(p.rx_bps) ? p.rx_bps : 0, isNum(p.tx_bps) ? p.tx_bps : 0)));
-  const { max, ticks } = niceScale(peak);
+  const { max, ticks } = geom && geom.maxOverride ? { max: geom.maxOverride, ticks: [] } : niceScale(peak);
   const o = { intervalS: (block && block.interval_s) || 5, t0, t1, max, ...geom };
   return { max, ticks, t0, t1, empty: visible.length === 0, peaks: peaksOf(visible), rx: segments(pts, { ...o, field: "rx_bps", mirror: mir(geom, "rx_bps") }), tx: segments(pts, { ...o, field: "tx_bps", mirror: mir(geom, "tx_bps") }) };
 }

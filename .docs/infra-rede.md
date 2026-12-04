@@ -59,6 +59,10 @@ Só contadores agregados de bytes de `/sys/class/net/<if>/statistics/{rx,tx}_byt
 - **Faixa do usuário (opcional).** `traffic.out_warn_mbps` / `out_danger_mbps` em megabits por segundo; ausentes por padrão (sem faixa, neutro). Vale só para a saída da interface física, aparece na aba Rede e não alimenta alerta do Hoje.
 - Depende de reiniciar a API: a rota e o amostrador (sem reinício a rota dá 404 e o front mostra "Tráfego ainda não disponível no servidor"). A tabela nasce na migração da subida, e o coletor `trafego` entra no próximo ciclo do timer após o deploy do código.
 
+## Turbo (amostrador de 1 s sob demanda)
+
+`server/turbo.py`: thread própria, **dormindo num `Event` sem concessão** (custo zero). `GET /api/infra/turbo` renova uma concessão de 15 s; enquanto ela vale, a thread lê `/sys/class/net/<if>/statistics`, `/proc/stat` e `/proc/meminfo` a cada 1 s e guarda 300 pontos em memória. Reusa as validações de `traffic.py` (regex de nome, `rate`, `cpu_rate`, descarte de reset de contador, dt anormal, delta zero de CPU). Ao acordar, a linha de base é refeita (nenhuma taxa entre a leitura antiga e a nova). Só atualizar a API com reinício para a rota e o amostrador existirem. Contrato em [api.md](api.md).
+
 ## Certificados
 
 O coletor `tls` (1 h) lê **só** `project_links` com `env='prod'` e `https`, de projetos não arquivados. Sem link, nenhum certificado é monitorado e o InfraPulse diz `na` ("nenhum certificado monitorado"), nunca verde.

@@ -2,7 +2,7 @@
 // Built with createElementNS and setAttribute/text nodes only: API data never goes through innerHTML.
 // Entrada (↓) is a solid line, saida (↑) is dashed, and the legend repeats it in words: colour is never the only cue.
 import { clean, h } from "./dom.js";
-import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText, axisLabels, areaD, heldPeak, interpolateAt, xToTime, timeToX, clampTip, animModel, isAnimated, windowOf, renderTime, serverNow, windowStats, statItems, iconShapes, createLoop } from "./traffic.js";
+import { niceScale, WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText, axisLabels, areaD, heldPeak, interpolateAt, xToTime, timeToX, clampTip, animModel, isAnimated, windowOf, renderTime, serverNow, windowStats, statItems, iconShapes, createLoop } from "./traffic.js";
 import { parseTs } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -228,4 +228,34 @@ export function sparkline(points, block, now = Date.now()) {
   const m = chartModel({ points }, { ...(block || {}), window: "15m" }, g, now);
   return s("svg", { class: "tr-spark", viewBox: `0 0 ${g.w} ${g.h}`, "aria-hidden": "true", preserveAspectRatio: "none" },
     SERIES.map((x) => (m[x.key].length ? s("path", { d: pathD(m[x.key]), class: `tr-line ${x.cls}`, fill: "none", "stroke-dasharray": x.dash, "vector-effect": "non-scaling-stroke" }) : null)));
+}
+
+const miniHeld = new Map(); // per interface: held axis peak, so the 5 s dashboard redraw does not jump the scale
+
+/** Dashboard card body: one labelled mini mirrored chart per interface (entrada above the zero line, saida below), big current numbers,
+ * the 15 min peak and the axis scale. Same geometry code as the Rede tab (chartModel / pathD / areaD); gaps break lines; no data says "sem dado". */
+export function trafficMini(ifaces, block, now = Date.now()) {
+  const G = { w: 220, h: 84, pad: { l: 2, r: 2, t: 4, b: 4 }, mirror: true };
+  const ih = G.h - G.pad.t - G.pad.b, y0 = G.pad.t + ih / 2;
+  return h("div", { class: "tr-mini-list" }, (ifaces || []).map((iface) => {
+    const b = { ...(block || {}), window: "15m" };
+    const m0 = chartModel(iface, b, G, now);
+    const st = heldPeak(miniHeld.get(iface.name) || null, m0.peaks.rx !== null || m0.peaks.tx !== null ? Math.max(m0.peaks.rx || 0, m0.peaks.tx || 0) : 0, now);
+    miniHeld.set(iface.name, st);
+    const max = st.h > 0 ? niceScale(st.h).max : m0.max;
+    const model = max === m0.max ? m0 : chartModel(iface, b, { ...G, maxOverride: max }, now);
+    const live = (iface.state === "ok" || iface.state === "stale") && iface.current;
+    const val = (k) => (live ? rateText(iface.current[k]) : "sem dado");
+    const label = `${iface.label || iface.name}: entrada ${val("rx_bps")}, saída ${val("tx_bps")}, pico ${model.peaks.rx === null && model.peaks.tx === null ? "sem dado" : `entrada ${rateText(model.peaks.rx)}, saída ${rateText(model.peaks.tx)}`} em 15 min`;
+    const svg = s("svg", { class: "tr-mini__svg", viewBox: `0 0 ${G.w} ${G.h}`, preserveAspectRatio: "none", role: "img", "aria-label": label },
+      s("line", { x1: 0, x2: G.w, y1: y0, y2: y0, class: "tr-axis" }),
+      SERIES.map((x) => s("path", { class: `tr-area ${x.cls}`, "fill-opacity": 0.18, stroke: "none", d: areaD(model[x.key], y0) })),
+      SERIES.map((x) => s("path", { class: `tr-line ${x.cls}`, fill: "none", "vector-effect": "non-scaling-stroke", d: pathD(model[x.key]) })),
+      model.empty ? s("text", { x: G.w / 2, y: y0 - 4, "text-anchor": "middle", class: "tr-empty" }, "sem dado") : null);
+    const stat = (cls, arrow, key) => h("span", { class: `tr-mini__num ${cls}` }, h("span", { class: "tr-mini__arrow", "aria-hidden": "true" }, arrow), h("strong", null, val(key)));
+    return h("div", { class: "tr-mini", "data-iface": iface.name },
+      h("div", { class: "tr-mini__head" }, h("span", { class: "tr-mini__name" }, iface.label || iface.name),
+        h("span", { class: "tr-mini__meta app-sub" }, `escala ±${rateText(max)}${model.peaks.rx !== null ? ` · pico ↓ ${rateText(model.peaks.rx)} ↑ ${rateText(model.peaks.tx)}` : ""}`)),
+      h("div", { class: "tr-mini__body" }, h("div", { class: "tr-mini__nums" }, stat("tr-mini--rx", "↓", "rx_bps"), stat("tr-mini--tx", "↑", "tx_bps")), svg));
+  }));
 }

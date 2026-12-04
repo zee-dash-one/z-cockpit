@@ -95,6 +95,20 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 - **Layout (v2).** As duas interfaces ficam lado a lado (2 colunas; 1 abaixo de 700 px). Em cada cartão, o gráfico (420x150) e, ao lado, uma lista com ícones SVG: atual, pico e média de entrada (triângulo para baixo) e saída (para cima); pico tem uma barra no topo, média uma onda. As palavras ("pico de entrada") ficam em `title`/`aria-label` e num resumo oculto. Seletor: 30 s, 5 min, 15 min, 1 h | 24 h, 7 d (um só para a seção, em `sessionStorage`). 30 s e 5 min usam `window=15m` e são recortados no cliente.
 - **Código.** Lógica pura em `lib/traffic.js` (`rateText`, `niceScale`, `segments`, `pathD`, `chartModel`, `trafficCard`...) e SVG em `lib/traffic-ui.js` (`createElementNS`, sem `innerHTML`, sem lib). Testes: `test/traffic.test.js` e `test/traffic-ui.test.js`.
 
+## Padrões de gráficos (normativo)
+
+Ver [padroes-graficos.md](padroes-graficos.md). **Todo gráfico de série temporal do cockpit segue o padrão espelhado** (entrada/positivo acima do zero, saída/negativo abaixo; linha fina + área translúcida; cores dos tokens do zui; eixo Y legível com teto 1/2/5×10^n; marcador do valor atual e do pico; hover com linha vertical e valores exatos; lacuna = quebra, nunca zero; texto acessível com `aria-label` e resumo; respeita `prefers-reduced-motion`) **até o Hil pedir outro padrão**. Novos padrões entram na tabela daquele arquivo conforme ele os definir. Implementações: aba Rede (SVG), cartão de Tráfego do dashboard (`trafficMini`, SVG) e Turbo Watcher (canvas).
+
+## Turbo Watcher
+
+Botão **Turbo** no dashboard de Infra e na aba Rede abre um `<dialog>` nativo (`showModal`, Esc e Fechar; o foco volta ao botão). Arquivos: `lib/turbo.js` (funções puras, testadas em `test/turbo.test.js`), `lib/turbo-ui.js` (DOM e canvas), classes `tm-*` em `app.css`.
+
+- **Dados**: `GET /api/infra/turbo?since=` a cada 1 s, o próximo pedido só depois do anterior terminar; aborta ao fechar ou ocultar a aba; recuo exponencial (até 10 s) em erro; 404 mostra "Turbo ainda não disponível no servidor" sem erro. Só pontos reais (dedupe por `ts`, ordem, 300 no máximo); linha só liga pontos vizinhos (até 2,5 s), `null` e lacuna quebram a linha.
+- **Desenho**: um canvas por interface (espelhado, ↓ acima, ↑ abaixo; saída tracejada e quadrada, entrada contínua e redonda), CPU e memória (0-100 %). Teto 1/2/5 que sobe de imediato e desce após 8 s. `devicePixelRatio` + `ResizeObserver`, cores lidas dos tokens a cada abertura. `requestAnimationFrame` só com o modal aberto e a aba visível; o eixo desliza continuamente (a borda direita anda com o relógio local e cada ponto novo só a corrige de leve); pausado ou com `prefers-reduced-motion` desenha só por evento.
+- **Controles**: escalas 30 s, 2 min, 5 min; Pausar/Continuar (continua coletando; ao continuar salta para o agora). Hover, foco e setas (Home/End) mostram o ponto real mais próximo do instante sob o cursor (mesma conversão `xToTime`/`timeToX` do desenho).
+- **Acessibilidade**: canvas com `role="img"` e `aria-label` atualizado a cada 5 s; região de números grandes com `aria-live="off"`; selo `ao vivo · 1 s`, `pausado`, `sem dado`, `aquecendo…`.
+- **Limpeza**: fechar, ocultar a aba ou trocar de rota para o rAF, o fetch, o timer e o observer.
+
 ## Publicar
 
 `deploy/publish-web.sh` (idempotente, usa `sudo install`, dono `zcockpit`, 644/775): copia o `dist/` do zui para `www/zui/`, `web/app` (sem `test/`) para `www/app/`, e `web/lib`, `web/login`, `web/config`, `web/revisao`. O dist do zui vem de `ZUI_DIST` ou do primeiro `dist/` com `zui.css` nos locais conhecidos (o script mostra qual usou). Nunca toca em `www/index.html` nem nos `.bak`; não apaga arquivos que saíram da origem; não mexe no nginx.
