@@ -14,11 +14,12 @@ const ICON_ALERT = {
 let uid = 0;
 export const nextId = (prefix = "u") => `${prefix}-${(uid += 1)}`;
 
+/** @deprecated use status-ui.js */
 export function chip(tone, label, { small = true } = {}) {
   return h("span", { class: `z-chip z-chip--${tone}${small ? " z-chip--sm" : ""}` }, h("i", { class: "z-chip__dot", "aria-hidden": "true" }), label);
 }
 
-/** Chip for a RAG level: ok / atenção / crítico / sem dado. `label` overrides the word. */
+/** Chip for a RAG level: ok / atenção / crítico / sem dado. `label` overrides the word. @deprecated use status-ui.js */
 export function levelChip(level, label) {
   const info = levelInfo(level);
   return chip(info.tone, label || info.word);
@@ -48,6 +49,7 @@ export function empty(text) {
 
 /**
  * "há 58 s" chip, turning to a warning "desatualizado" when the block says it is stale. `at` is a timestamp or an age in seconds.
+ * @deprecated use status-ui.js
  * The chip carries data-age-s / data-rendered so the app can keep its text ageing between fetches (see ageBadges in app.js).
  */
 export function ageBadge({ at, ageS, stale = false, label = "", live = false } = {}) {

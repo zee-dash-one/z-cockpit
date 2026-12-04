@@ -2,6 +2,7 @@
 // the other rows as compact numbers, and a <details> with every row as a z-meter bar. Filters re-render the list in place from the
 // saved view (sessionStorage), so they never depend on a new fetch and survive the 5 s refresh and tab switches.
 import { h, icon } from "./dom.js";
+import { GLYPH, whenBadge } from "./status-ui.js";
 import { meter, empty } from "./ui.js";
 import { ageSince, ageText, pctText } from "./format.js";
 import { AGENT_PROVIDER, highlightParts } from "./quota-search.js";
@@ -9,9 +10,6 @@ import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactL
 import { quotaAgents, groupQuotas } from "./pulse.js";
 import { nextId } from "./ui.js";
 
-const GLYPH = { ok: "✓", warn: "△", fail: "×" };
-const CHECK = "M5 12.5l4.5 4.5L19 7.5";
-const ALERT = ["M12 4l9 16H3z", "M12 10v4M12 17h.01"];
 
 /** Text with the query hits wrapped in <mark> (text nodes only, never markup). */
 export function marked(text, query) {
@@ -19,14 +17,7 @@ export function marked(text, query) {
   return parts.length ? parts.map((p) => (p.hit ? h("mark", { class: "qa-hit" }, p.text) : p.text)) : [String(text ?? "")];
 }
 
-/** One collection indication: icon (check or alert) + "há 2 min". Never colour only: the words are in title and aria-label. */
-export function whenBadge(ts, stale) {
-  const s = ageSince(ts);
-  const when = s === null ? "sem horário" : `há ${ageText(s)}`;
-  const words = stale ? `Coleta desatualizada ou com falha; última coleta ${when}` : `Coleta em dia; última coleta ${when}`;
-  const svg = stale ? icon(...ALERT) : icon(CHECK);
-  return h("span", { class: "qa-when", "data-bad": stale ? "" : undefined, title: words, "aria-label": words, role: "img" }, svg, h("span", { "aria-hidden": "true" }, when));
-}
+export { whenBadge };
 
 function valueText(q, state) {
   const c = compactLine(q);
