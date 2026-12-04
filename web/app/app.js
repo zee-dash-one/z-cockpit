@@ -234,7 +234,7 @@ async function show(route) {
   state.data = data;
   state.fp = fingerprint(data);
   if (!draw(route, data, { soft: false })) return;
-  if (prevRoute && prevRoute.name === route.name && (prevRoute.section || null) !== (route.section || null)) focusTitle(); // tab switch
+  if (prevRoute && prevRoute.name === route.name && ((prevRoute.section || null) !== (route.section || null) || (route.section === "quotas" && (prevRoute.slug || null) !== (route.slug || null)))) focusTitle(); // tab switch, or quotas list <-> agent detail
 
   const sched = createScheduler({
     intervalMs: refresh.intervalMs,

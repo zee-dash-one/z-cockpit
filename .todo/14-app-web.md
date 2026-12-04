@@ -43,6 +43,7 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Card "Infraestrutura" no Hoje (`/api/infra/summary`): estado, nível (só com estado ok), motivo, idade; links por seção
 - [x] Página renomeada para "Infra & Quotas" (`#/infra`, alias `#/infra-quotas`), índice e âncoras com foco no título
 - [x] Quotas completas por agente, janelas de cota x limite, faixa do usuário, filtro e ordem
+- [x] Quotas: filtros consertados (redesenho local, estado em sessionStorage), busca inteligente com aliases/typo, cards com 3 meters nativos + números, página de detalhe `#/infra/quotas/<agente>` com z-meter, uma indicação de coleta por card
 - [x] Rede: Tailscale, alvos de sonda e CRUD (adicionar, editar, ligar/desligar, checar agora, remover); validação espelhando o servidor
 - [x] Certificados (vazio explicado), Bancos e Backup (resumo e link)
 - [x] Prova na API temporária: criar tcp e dns, editar, desligar, checar, remover, 409, 422 por campo, 403, limite de 20

@@ -1,0 +1,150 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { normalize, editDistance, tokenMatchesTerm, filterGroups, highlightParts, AGENT_ALIASES } from "../lib/quota-search.js";
+import { classify, topMeters, restRows, compactLine, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
+import { groupQuotas } from "../lib/pulse.js";
+
+const TS = "2026-12-04T22:21:25Z";
+const row = (provider, window, used, limit, pct, ts = TS) => ({ provider, window, used, limit, pct, ts });
+const ROWS = [
+  row("agy:tokens", "weekly", 242460, 2000000, 12.1), row("agy:requests", "weekly", 13, 1000, 1.3), row("agy:requests", "1m", 1, 10, 10),
+  row("claude:tokens", "weekly", 83274, 500000, 16.7), row("claude:requests", "weekly", 26, 1000, 2.6), row("claude:requests", "1m", 2, 10, 20),
+  row("codex:tokens", "monthly", 359846, 1000000, 36), row("codex:requests", "monthly", 53, 1000, 5.3),
+  row("gemini:requests", "daily", 14, 50, 28), row("gemini:tokens", "daily", 139080, 1500000, 9.3),
+  row("opencode:tokens", "weekly", 134868, 999999999, 0), row("opencode:requests", "1m", 2, 999999, 0),
+];
+const TH = { enabled: true, warn_pct: 60, danger_pct: 85 };
+const agentsOf = (m) => m.groups.map((g) => g.agent).sort();
+const view = (o) => ({ ...DEFAULT_VIEW, open: [], ...o });
+
+test("normalize drops accents and case", () => {
+  assert.equal(normalize("Diária ÇÃO"), "diaria cao");
+});
+
+test("edit distance and typo tolerance (4+ letters, one error)", () => {
+  assert.equal(editDistance("claude", "claued", 2) <= 2, true);
+  assert.equal(editDistance("gemini", "gemni", 1), 1);
+  assert.equal(tokenMatchesTerm("gemni", "gemini"), true);
+  assert.equal(tokenMatchesTerm("geni", "gemini"), true);   // substring-ish: one deletion of the start
+  assert.equal(tokenMatchesTerm("xyzw", "gemini"), false);
+  assert.equal(tokenMatchesTerm("gmn", "gemini"), false);   // under 4 letters: no typo tolerance
+  assert.equal(tokenMatchesTerm("ok", "tokens"), false);    // short tokens match word starts only
+  assert.equal(tokenMatchesTerm("ok", "ok"), true);
+});
+
+test("search by agent name and aliases", () => {
+  const m = (q) => agentsOf(boardModel(ROWS, view({ q }), TH));
+  assert.deepEqual(m("agy"), ["agy"]);
+  assert.deepEqual(m("antigravity"), ["agy"]);
+  assert.deepEqual(m("Google Antigravity"), ["agy"]);
+  assert.deepEqual(m("anthropic"), ["claude"]);
+  assert.deepEqual(m("claude"), ["claude"]);
+  for (const a of ["openai", "chatgpt", "gpt", "codex"]) assert.deepEqual(m(a), ["codex"], a);
+  assert.ok(m("gemini").includes("gemini"));
+  assert.deepEqual(m("google").sort(), ["agy", "gemini"]);
+  assert.deepEqual(m("antigravty"), ["agy"]); // one typo
+  assert.deepEqual(m("claued"), ["claude"]);
+  assert.deepEqual(m("nada-disso"), []);
+  assert.equal(Object.keys(AGENT_ALIASES).length >= 5, true);
+});
+
+test("search by window, metric and state words, narrowing the items", () => {
+  const m = boardModel(ROWS, view({ q: "mensal" }), TH);
+  assert.deepEqual(agentsOf(m), ["codex"]);
+  assert.equal(m.itemsShown, 2);
+  const diaria = boardModel(ROWS, view({ q: "diária" }), TH);
+  assert.deepEqual(agentsOf(diaria), ["gemini"]);
+  assert.deepEqual(agentsOf(boardModel(ROWS, view({ q: "week" }), TH)), ["agy", "claude", "opencode"]);
+  const one = boardModel(ROWS, view({ q: "claude semanal tokens" }), TH);
+  assert.equal(one.itemsShown, 1);
+  assert.equal(boardModel(ROWS, view({ q: "minuto" }), TH).itemsShown, 3);
+});
+
+test("search by state: alerta, perigo and ok follow the user's thresholds", () => {
+  const hot = [...ROWS, row("claude:tokens", "daily", 90, 100, 90)];
+  assert.deepEqual(agentsOf(boardModel(hot, view({ q: "perigo" }), TH)), ["claude"]);
+  assert.deepEqual(agentsOf(boardModel(hot, view({ q: "alerta" }), TH)), []);
+  assert.deepEqual(agentsOf(boardModel(hot, view({ q: "alerta" }), { ...TH, warn_pct: 25 })), ["codex", "gemini"]);
+  assert.ok(boardModel(hot, view({ q: "ok" }), TH).itemsShown > 0);
+  assert.equal(boardModel(ROWS, view({ q: "perigo" }), null).itemsShown, 0); // no thresholds: no state
+});
+
+test("agent filter and counts N of M", () => {
+  const m = boardModel(ROWS, view({ agent: "claude" }), TH);
+  assert.deepEqual(agentsOf(m), ["claude"]);
+  assert.equal(m.agentsTotal, 1);
+  const all = boardModel(ROWS, view({}), TH);
+  assert.equal(all.agentsTotal, 5); assert.equal(all.agentsShown, 5); assert.equal(all.filtering, false);
+  const f = boardModel(ROWS, view({ q: "agy" }), TH);
+  assert.equal(f.agentsShown, 1); assert.equal(f.agentsTotal, 5); assert.equal(f.filtering, true);
+});
+
+test("REGRESSION: the board reads the view on every call, so a filter change needs no new fetch, and the saved view survives a 'refresh'", () => {
+  const store = new Map();
+  const st = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v) };
+  let v = loadView(st);
+  assert.equal(boardModel(ROWS, v, TH).agentsShown, 5);
+  v = { ...v, q: "agy", sort: "nome", open: ["agy"] }; saveView(st, v);
+  assert.deepEqual(agentsOf(boardModel(ROWS, v, TH)), ["agy"]);   // same rows (same fingerprint), different result
+  const again = loadView(st);                                      // what the next 5 s refresh sees
+  assert.deepEqual(again, v);
+  assert.deepEqual(agentsOf(boardModel(ROWS, again, TH)), ["agy"]);
+  assert.deepEqual(loadView({ getItem: () => "{broken" }), DEFAULT_VIEW);
+  assert.deepEqual(loadView({ getItem: () => { throw new Error("x"); } }), DEFAULT_VIEW);
+});
+
+test("classify uses the user's thresholds, never fixed numbers", () => {
+  const q = row("a:tokens", "daily", 1, 100, 55);
+  assert.equal(classify(q, { enabled: true, warn_pct: 50, danger_pct: 85 }), "warn");
+  assert.equal(classify(q, { enabled: true, warn_pct: 60, danger_pct: 85 }), "ok");
+  assert.equal(classify({ ...q, pct: 86 }, TH), "fail");
+  assert.equal(classify({ ...q, pct: 85 }, TH), "warn");
+  assert.equal(classify(q, null), null);
+  assert.equal(classify(q, { ...TH, enabled: false }), null);
+  assert.equal(classify(q, TH, true), null); // stale collector: no verdict
+  assert.equal(classify(row("a:t", "weekly", 5, 999999999, 0), TH), null);
+});
+
+test("top meters: highest use, tie by daily > weekly > monthly, rate windows only in alert/danger, no ceiling excluded", () => {
+  const g = groupQuotas([
+    row("x:tokens", "monthly", 1, 10, 40), row("x:requests", "weekly", 1, 10, 40), row("x:tokens", "daily", 1, 10, 40), row("x:requests", "daily", 1, 10, 5),
+    row("x:requests", "1m", 1, 10, 30), row("x:tokens", "30m", 1, 10, 70), row("x:tokens", "weekly", 5, 999999999, 0),
+  ], {})[0];
+  const top = topMeters(g, TH);
+  assert.equal(top.length, 3);
+  assert.deepEqual(top.map((q) => `${q.window}:${q.metric}`), ["30m:tokens", "daily:tokens", "weekly:requests"]); // 30m is 70% = alert
+  const rest = restRows(g, top);
+  assert.equal(rest.length, 4);
+  assert.ok(!rest.includes(top[0]));
+  const calm = topMeters(g, { ...TH, warn_pct: 80 });
+  assert.deepEqual(calm.map((q) => q.window), ["daily", "weekly", "monthly"]);
+});
+
+test("formatting: compact line and no ceiling", () => {
+  assert.deepEqual(compactLine(row("a:tokens", "monthly", 1200, 10000, 12)), { window: "mensal", pct: "12%", amount: "1,2 mil/10 mil" });
+  assert.equal(compactLine(row("a:tokens", "weekly", 134868, 999999999, 0)).pct, "sem limite");
+  assert.equal(noCeiling(row("a:r", "1m", 2, 999999, 0)), true);
+  assert.equal(noCeiling(row("a:r", "1m", 2, 10, 20)), false);
+});
+
+test("shared collection time: one for the header when all rows share it", () => {
+  const same = groupQuotas(ROWS, {}).find((g) => g.agent === "agy");
+  assert.equal(sharedTs(same), TS);
+  const mixed = groupQuotas([row("z:a", "daily", 1, 10, 1, TS), row("z:b", "daily", 1, 10, 1, "2026-12-04T22:30:00Z")], {})[0];
+  assert.equal(sharedTs(mixed), null);
+});
+
+test("default order is by severity, then highest use", () => {
+  const hot = [...ROWS, row("agy:tokens", "daily", 90, 100, 90)];
+  const groups = groupQuotas(hot, { sort: "nome" });
+  assert.equal(sortGroups(groups, "gravidade", TH)[0].agent, "agy");
+  assert.equal(sortGroups(groups, "gravidade", TH)[1].agent, "codex"); // 36% highest among the rest
+  assert.equal(sortGroups(groups, "nome", TH)[0].agent, "agy");
+});
+
+test("highlight splits text into plain and hit parts, accent-insensitive", () => {
+  assert.deepEqual(highlightParts("Google Antigravity", "gravity"), [{ text: "Google Anti", hit: false }, { text: "gravity", hit: true }]);
+  assert.deepEqual(highlightParts("diária", "diaria"), [{ text: "diária", hit: true }]);
+  assert.deepEqual(highlightParts("claude", ""), [{ text: "claude", hit: false }]);
+  assert.deepEqual(highlightParts("claude", "x"), [{ text: "claude", hit: false }]);
+});

@@ -78,3 +78,14 @@ test("another tab is another page: it reloads, it does not just scroll", () => {
   assert.equal(sameRoute(parseHash("#/infra/rede"), parseHash("#/infra/rede")), true);
   assert.equal(sameRoute(parseHash("#/infra"), parseHash("#/infra")), true);
 });
+
+test("infra/quotas/<agent> is the agent detail route (agent in slug); bad agents fall back to the list", () => {
+  const r = parseHash("#/infra/quotas/Claude");
+  assert.equal(r.section, "quotas"); assert.equal(r.slug, "claude");
+  assert.equal(parseHash("#/infra/quotas").slug, null);
+  assert.equal(parseHash("#/infra/quotas/<img>").slug, null);
+  assert.equal(parseHash("#/infra/quotas/%E0%A4%A").slug, null);
+  assert.equal(parseHash("#/infra/rede/claude").slug, null);
+  assert.equal(sameRoute(parseHash("#/infra/quotas"), parseHash("#/infra/quotas/claude")), false);
+  assert.equal(sameRoute(parseHash("#/infra/quotas/claude"), parseHash("#/infra/quotas/claude")), true);
+});

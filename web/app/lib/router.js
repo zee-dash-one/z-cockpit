@@ -27,6 +27,10 @@ export function parseHash(hash) {
   if (name === "infra" && rest[0]) {
     try { let sec = decodeURIComponent(rest[0]).toLowerCase(); sec = INFRA_SECTION_ALIASES[sec] || sec; if (INFRA_SECTION_IDS.includes(sec)) section = sec; } catch (_) { /* malformed escape: no section */ }
   }
+  // #/infra/quotas/<agent>: the agent detail page. The agent travels in `slug`; an invalid one is dropped (the list opens).
+  if (name === "infra" && section === "quotas" && rest[1]) {
+    try { const a = decodeURIComponent(rest[1]); if (SLUG.test(a)) slug = a.toLowerCase(); } catch (_) { /* malformed escape: no agent */ }
+  }
   return { name, slug, section, notFound: false };
 }
 

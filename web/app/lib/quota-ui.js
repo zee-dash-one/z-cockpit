@@ -1,0 +1,178 @@
+// The Quotas board (DOM). Each agent is a card: up to 3 native meters (<meter class="z-progress">, coloured by the user's thresholds),
+// the other rows as compact numbers, and a <details> with every row as a z-meter bar. Filters re-render the list in place from the
+// saved view (sessionStorage), so they never depend on a new fetch and survive the 5 s refresh and tab switches.
+import { h, icon } from "./dom.js";
+import { meter, empty } from "./ui.js";
+import { ageSince, ageText, pctText } from "./format.js";
+import { AGENT_PROVIDER, highlightParts } from "./quota-search.js";
+import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactLine, sharedTs, latestTs, classify, groupState, noCeiling, allRows, STATE_WORD } from "./quota-view.js";
+import { quotaAgents, groupQuotas } from "./pulse.js";
+import { nextId } from "./ui.js";
+
+const GLYPH = { ok: "✓", warn: "△", fail: "×" };
+const CHECK = "M5 12.5l4.5 4.5L19 7.5";
+const ALERT = ["M12 4l9 16H3z", "M12 10v4M12 17h.01"];
+
+/** Text with the query hits wrapped in <mark> (text nodes only, never markup). */
+export function marked(text, query) {
+  const parts = highlightParts(text, query);
+  return parts.length ? parts.map((p) => (p.hit ? h("mark", { class: "qa-hit" }, p.text) : p.text)) : [String(text ?? "")];
+}
+
+/** One collection indication: icon (check or alert) + "há 2 min". Never colour only: the words are in title and aria-label. */
+export function whenBadge(ts, stale) {
+  const s = ageSince(ts);
+  const when = s === null ? "sem horário" : `há ${ageText(s)}`;
+  const words = stale ? `Coleta desatualizada ou com falha; última coleta ${when}` : `Coleta em dia; última coleta ${when}`;
+  const svg = stale ? icon(...ALERT) : icon(CHECK);
+  return h("span", { class: "qa-when", "data-bad": stale ? "" : undefined, title: words, "aria-label": words, role: "img" }, svg, h("span", { "aria-hidden": "true" }, when));
+}
+
+function valueText(q, state) {
+  const c = compactLine(q);
+  return noCeiling(q) ? `sem limite · ${c.amount}` : `${pctText(q.pct)} · ${c.amount}`;
+}
+
+function nativeMeter(q, th, state, label) {
+  const known = typeof q.pct === "number" && !noCeiling(q);
+  const pct = known ? Math.max(0, Math.min(100, q.pct)) : 0;
+  const usable = th && th.enabled !== false && typeof th.warn_pct === "number" && typeof th.danger_pct === "number" && state;
+  // no threshold configured (or stale): a neutral <progress>, never a colour verdict
+  if (!usable) return h("progress", { class: "z-progress", max: 100, value: pct, "aria-label": label }, pctText(q.pct));
+  return h("meter", { class: "z-progress", min: 0, max: 100, low: th.warn_pct - 0.0001, high: th.danger_pct, optimum: 0, value: pct, "aria-label": label }, pctText(q.pct));
+}
+
+function meterBlock(q, th, stale, query, whenNode) {
+  const state = classify(q, th, stale);
+  const label = rowLabel(q);
+  return h("div", { class: "qa-meter", "data-state": state || undefined },
+    h("div", { class: "qa-meter__head" },
+      h("span", { class: "qa-meter__label" }, marked(label, query)),
+      h("span", { class: "qa-meter__value" }, state ? h("span", { class: "qa-glyph", title: STATE_WORD[state], "aria-label": STATE_WORD[state] }, GLYPH[state]) : null, valueText(q, state), whenNode)),
+    nativeMeter(q, th, state, `${label}: ${valueText(q, state)}${state ? ` (${STATE_WORD[state]})` : ""}`));
+}
+
+function numberRow(q, th, stale, query, whenNode) {
+  const c = compactLine(q);
+  const state = classify(q, th, stale);
+  const label = `${rowMetric(q)} ${c.window}`;
+  return h("li", { class: "qa-num", "data-state": state || undefined },
+    h("span", { class: "qa-num__label" }, marked(label, query)),
+    h("span", { class: "qa-num__pct" }, state ? h("span", { class: "qa-glyph", title: STATE_WORD[state], "aria-label": STATE_WORD[state] }, GLYPH[state]) : null, c.pct),
+    h("span", { class: "qa-num__amount" }, c.amount),
+    whenNode || null);
+}
+const rowMetric = (q) => (q.metric === "tokens" ? "tokens" : q.metric === "requests" ? "req." : q.metric);
+
+function detailRow(q, th, stale, query, whenNode) {
+  const state = classify(q, th, stale);
+  const label = rowLabel(q);
+  const el = meter({ label, pct: noCeiling(q) ? null : q.pct, state, text: valueText(q, state), segments: 24 });
+  // the visible label gets the search highlight; the aria-label stays plain
+  const head = el.firstChild;
+  if (head && head.firstChild) head.firstChild.replaceChildren(...marked(label, query));
+  return h("li", null, el, whenNode ? h("div", { class: "qa-detail-when" }, whenNode) : null);
+}
+
+function card(g, ctx) {
+  const { th, stale, query } = ctx;
+  const top = topMeters(g, th, { stale });
+  const rest = restRows(g, top);
+  const shared = sharedTs(g);
+  const per = (q) => (shared ? null : q.ts ? whenBadge(q.ts, stale) : null);
+  const gs = groupState(g, th, stale);
+  const prov = AGENT_PROVIDER[g.agent];
+  return h("section", { class: "z-panel qa-card", "data-state": gs || undefined, "aria-label": `Agente ${g.agent}` },
+    h("header", { class: "qa-card__head" },
+      h("div", { class: "qa-card__id" }, h("h2", { class: "qa-card__title" }, h("a", { class: "qa-card__link", href: `#/infra/quotas/${encodeURIComponent(g.agent)}`, "aria-label": `Abrir detalhes de ${g.agent}` }, marked(g.agent, query))), prov ? h("span", { class: "qa-card__prov" }, marked(prov, query)) : null),
+      h("div", { class: "qa-card__meta" }, gs ? h("span", { class: "qa-state", "data-state": gs }, h("span", { class: "qa-glyph", "aria-hidden": "true" }, GLYPH[gs]), STATE_WORD[gs]) : null,
+        shared ? whenBadge(shared, stale) : null)),
+    top.length ? h("div", { class: "qa-meters" }, top.map((q) => meterBlock(q, th, stale, query, per(q)))) : h("p", { class: "app-sub" }, "Nenhuma janela com limite definido."),
+    rest.length ? h("ul", { class: "qa-nums", "aria-label": "Outras janelas" }, rest.map((q) => numberRow(q, th, stale, query, per(q)))) : null,
+    h("a", { class: "qa-more app-link", href: `#/infra/quotas/${encodeURIComponent(g.agent)}` }, `Ver todos os ${allRows(g).length} itens`));
+}
+
+let shortcutInstalled = false;
+function installShortcut() {
+  if (shortcutInstalled || typeof document === "undefined") return;
+  shortcutInstalled = true;
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
+    const box = document.getElementById("quota-search");
+    if (box) { e.preventDefault(); box.focus(); box.select(); }
+  });
+}
+
+/**
+ * The whole tab body: toolbar (search, agent, order, counter) and the card list.
+ * opts: { rows, th, stale, store } where store is a Storage-like object (sessionStorage) or null.
+ */
+export function quotaBoard({ rows, th, stale, store }) {
+  installShortcut();
+  let view = loadView(store || { getItem: () => null, setItem: () => {} });
+  const persist = () => { if (store) saveView(store, view); };
+  const agents = quotaAgents(rows);
+  if (view.agent && !agents.includes(view.agent)) view = { ...view, agent: "" };
+
+  const searchId = "quota-search";
+  const input = h("input", { id: searchId, type: "search", value: view.q, placeholder: "agy, claude, semanal, perigo...", autocomplete: "off", spellcheck: "false", "aria-describedby": "quota-count", "aria-keyshortcuts": "/" });
+  input.value = view.q;
+  const agentSel = h("select", { id: nextId("qa") }, [{ value: "", label: "todos" }, ...agents.map((a) => ({ value: a, label: a }))].map((o) => h("option", { value: o.value }, o.label)));
+  agentSel.value = view.agent;
+  const sortSel = h("select", { id: nextId("qa") }, [h("option", { value: "gravidade" }, "gravidade"), h("option", { value: "nome" }, "nome")]);
+  sortSel.value = view.sort;
+  const count = h("span", { id: "quota-count", class: "qa-count", role: "status", "aria-live": "polite" });
+  const list = h("div", { class: "qa-grid" });
+  const clearBtn = h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { set({ q: "", agent: "" }); input.value = ""; agentSel.value = ""; input.focus(); } }, "Limpar filtros");
+
+  const ctxFor = () => ({ th, stale, query: view.q });
+
+  function paint() {
+    const m = boardModel(rows, view, th, stale);
+    count.textContent = m.filtering ? `${m.agentsShown} de ${m.agentsTotal} agentes · ${m.itemsShown} de ${m.itemsTotal} itens` : `${m.agentsTotal} agentes · ${m.itemsTotal} itens`;
+    clearBtn.hidden = !m.filtering;
+    const ctx = ctxFor();
+    if (!m.groups.length) {
+      const what = view.q.trim() ? `Nada casa com "${view.q.trim()}".` : "Nenhuma quota para esse filtro.";
+      list.replaceChildren(h("div", { class: "qa-empty" }, empty(what), h("button", { type: "button", class: "z-btn", onclick: clearBtn.onclick }, "Limpar filtros")));
+    } else list.replaceChildren(...m.groups.map((g) => card(g, ctx)));
+  }
+  function set(patch) { view = { ...view, ...patch }; persist(); paint(); }
+
+  input.addEventListener("input", () => set({ q: input.value }));
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape" && input.value) { e.preventDefault(); e.stopPropagation(); input.value = ""; set({ q: "" }); } });
+  agentSel.addEventListener("change", () => set({ agent: agentSel.value }));
+  sortSel.addEventListener("change", () => set({ sort: sortSel.value }));
+  paint();
+
+  const field = (label, control, grow) => h("div", { class: `z-field${grow ? " qa-grow" : ""}` }, h("label", { class: "z-field__label", for: control.id }, label), h("span", { class: control.tagName === "SELECT" ? "z-input z-select" : "z-input" }, control));
+  const bar = h("div", { class: "app-toolbar qa-bar" }, field("Buscar", input, true), field("Agente", agentSel), field("Ordem", sortSel), h("div", { class: "qa-countwrap" }, count, clearBtn));
+  return h("div", { class: "qa-board" }, bar, list);
+}
+
+/** Detail page of one agent (#/infra/quotas/<agent>): every row as a z-meter bar, no summaries. The top bar is a link back to the list. */
+export function quotaDetail({ rows, th, stale, agent }) {
+  const g = groupQuotas(rows, { agent, sort: "nome" })[0];
+  const back = h("a", { class: "z-btn qa-back", id: "quota-back", href: "#/infra/quotas" }, icon("M15 5l-7 7 7 7"), "Voltar para todos os agentes");
+  const bar = h("div", { class: "app-toolbar qa-bar" }, back);
+  if (!g) return h("div", { class: "qa-board" }, bar, empty(`Sem dados do agente ${agent}.`));
+  const shared = sharedTs(g);
+  const prov = AGENT_PROVIDER[g.agent];
+  const item = (q) => {
+    const state = classify(q, th, stale);
+    const label = rowLabel(q);
+    const c = compactLine(q);
+    const el = meter({ label, pct: noCeiling(q) ? null : q.pct, state, text: valueText(q, state), segments: 30 });
+    const facts = noCeiling(q) ? `${c.amount} usados · sem limite` : `${c.amount.replace("/", " de ")} · ${pctText(q.pct)}`;
+    return h("li", { class: "qa-item" }, el, h("div", { class: "qa-item__foot app-sub" }, h("span", null, `${WINDOW_NAME[q.window] || q.window} · ${facts}`), shared || !q.ts ? null : whenBadge(q.ts, stale)));
+  };
+  const section = (title, list) => (list.length ? h("section", { class: "qa-section" }, h("h3", { class: "qa-section__title" }, title), h("ul", { class: "qa-detail-list" }, list.map(item))) : null);
+  return h("div", { class: "qa-board" }, bar,
+    h("div", { class: "qa-detailhead" },
+      h("div", null, h("span", { class: "qa-card__prov" }, prov || "Agente"), h("p", { class: "app-sub" }, "Janelas de cota entram no resumo e no RAG; limites de taxa (1 e 30 minutos) só informam. A API não informa quando cada janela renova.")),
+      shared ? whenBadge(shared, stale) : null),
+    section("Janelas de cota", g.cotas), section("Janelas de limite (taxa)", g.limites));
+}
+const WINDOW_NAME = { "1m": "janela de 1 minuto", "30m": "janela de 30 minutos", daily: "janela diária", weekly: "janela semanal", monthly: "janela mensal" };

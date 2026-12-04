@@ -1,0 +1,112 @@
+// Pure logic of the Quotas board: classification by the user's thresholds, the top meters of an agent, number formatting,
+// the shared-collection check and the persisted view state. No DOM here.
+import { splitProvider, isUnlimited, groupQuotas, quotaKind } from "./pulse.js";
+import { stateFromThresholds, compactNumber, pctText, parseTs } from "./format.js";
+import { filterGroups } from "./quota-search.js";
+
+export const TOP_METERS = 3;
+/** Higher = more important when percentages tie: daily > weekly > monthly > 30 min > 1 min. */
+const WINDOW_PRIORITY = { daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
+export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
+export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", daily: "diária", weekly: "semanal", monthly: "mensal" };
+export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições" };
+export const STATE_WORD = { ok: "Normal", warn: "Alerta", fail: "Perigo" };
+const NO_CEILING = 999_999; // the collector seeds "no cap" providers with 999999 (rate windows) or 999999999 (quotas)
+
+/** True when the row has no real ceiling: shown as "sem limite", never as a meter. */
+export const noCeiling = (q) => isUnlimited(q) || (typeof q.limit === "number" && q.limit === NO_CEILING);
+
+/** "ok" | "warn" | "fail" | null for a row, from the user's thresholds `th` ({warn_pct, danger_pct, enabled}); null without ceiling, pct or thresholds, or when stale. */
+export function classify(q, th, stale = false) {
+  if (stale || noCeiling(q) || typeof q.pct !== "number") return null;
+  return stateFromThresholds(q.pct, th);
+}
+
+/** Rows (cotas and limites) of a group in one list. */
+export const allRows = (g) => [...g.cotas, ...g.limites];
+
+/**
+ * The meters of a card: up to `max` rows with a ceiling, by highest use, ties by window priority (daily > weekly > monthly), then metric.
+ * Quota windows (daily/weekly/monthly) are candidates always; rate windows (1 and 30 min) only when they are in alert or danger.
+ */
+export function topMeters(g, th, { max = TOP_METERS, stale = false } = {}) {
+  const pool = allRows(g).filter((q) => !noCeiling(q) && typeof q.pct === "number" && (quotaKind(q.window) === "cota" || ["warn", "fail"].includes(classify(q, th, stale))));
+  pool.sort((a, b) => b.pct - a.pct || (WINDOW_PRIORITY[b.window] || 0) - (WINDOW_PRIORITY[a.window] || 0) || String(a.metric).localeCompare(b.metric));
+  return pool.slice(0, max);
+}
+
+/** Rows of the group that are not in the top meters (shown as compact numbers), in a stable order: windows long to short, then metric. */
+export function restRows(g, top) {
+  const shown = new Set(top);
+  return allRows(g).filter((q) => !shown.has(q)).sort((a, b) => (WINDOW_PRIORITY[b.window] || 0) - (WINDOW_PRIORITY[a.window] || 0) || String(a.metric).localeCompare(String(b.metric)));
+}
+
+/** "tokens · semanal" style label of a row. */
+export const rowLabel = (q) => `${METRIC_WORD[q.metric] || q.metric} · ${WINDOW_WORD[q.window] || q.window}`;
+
+/** "semanal 12% · 242 mil/2 mi" (compact number line) or "mensal sem limite · 134,9 mil". */
+export function compactLine(q) {
+  const w = WINDOW_SHORT[q.window] || q.window;
+  if (noCeiling(q)) return { window: w, pct: "sem limite", amount: compactNumber(q.used) };
+  return { window: w, pct: typeof q.pct === "number" ? pctText(q.pct) : "sem dado", amount: `${compactNumber(q.used)}/${compactNumber(q.limit)}` };
+}
+
+/** Shared collection time of a group: the ts when every row has the same one (one indication in the header), else null (one per row). */
+export function sharedTs(g) {
+  const ts = new Set(allRows(g).map((q) => q.ts || ""));
+  return ts.size === 1 && !ts.has("") ? [...ts][0] : null;
+}
+
+/** Newest collection time among rows, or null. */
+export const latestTs = (g) => allRows(g).reduce((best, q) => (parseTs(q.ts) !== null && (best === null || parseTs(q.ts) > parseTs(best)) ? q.ts : best), null);
+
+/** Highest classified severity of a group: fail > warn > ok > null. */
+export function groupState(g, th, stale = false) {
+  let best = null;
+  const rank = { ok: 1, warn: 2, fail: 3 };
+  for (const q of allRows(g)) { const s = classify(q, th, stale); if (s && (!best || rank[s] > rank[best])) best = s; }
+  return best;
+}
+
+/** Cards sorted by severity (default): worst state first, then highest use, then name. "nome" sorts by name. */
+export function sortGroups(groups, sort, th, stale = false) {
+  const rank = { fail: 3, warn: 2, ok: 1 };
+  const list = [...groups];
+  if (sort === "nome") return list.sort((a, b) => a.agent.localeCompare(b.agent));
+  return list.sort((a, b) => (rank[groupState(b, th, stale)] || 0) - (rank[groupState(a, th, stale)] || 0) || b.maxPct - a.maxPct || a.agent.localeCompare(b.agent));
+}
+
+// ------------------------------------------------------------------ view state (survives the 5 s refresh and tab switches)
+
+const KEY = "cockpit.quotas.view";
+export const DEFAULT_VIEW = { agent: "", sort: "gravidade", q: "", open: [] };
+
+/** Reads the saved view from a Storage-like object; bad or missing data gives the defaults. */
+export function loadView(store) {
+  try {
+    const v = JSON.parse(store.getItem(KEY));
+    if (!v || typeof v !== "object") return { ...DEFAULT_VIEW, open: [] };
+    return {
+      agent: typeof v.agent === "string" ? v.agent : "",
+      sort: v.sort === "nome" ? "nome" : "gravidade",
+      q: typeof v.q === "string" ? v.q.slice(0, 80) : "",
+      open: Array.isArray(v.open) ? v.open.filter((x) => typeof x === "string") : [],
+    };
+  } catch (_) { return { ...DEFAULT_VIEW, open: [] }; }
+}
+export function saveView(store, view) { try { store.setItem(KEY, JSON.stringify(view)); } catch (_) { /* storage unavailable: the view just is not remembered */ } }
+
+/**
+ * The board model from rows and the saved view: groups already filtered (agent + text), sorted, with the counts for "N de M".
+ * Reads the view on every call, so a filter change never depends on a new fetch.
+ */
+export function boardModel(rows, view, th, stale = false) {
+  const base = groupQuotas(rows, { agent: view.agent, sort: "nome" });
+  const stateOf = (row) => classify(row, th, stale);
+  const total = base.reduce((n, g) => n + allRows(g).length, 0);
+  const filtered = filterGroups(base, view.q, stateOf);
+  const shown = filtered.reduce((n, g) => n + allRows(g).length, 0);
+  return { groups: sortGroups(filtered, view.sort, th, stale), agentsShown: filtered.length, agentsTotal: base.length, itemsShown: shown, itemsTotal: total, filtering: !!(view.q.trim() || view.agent) };
+}
+
+export { splitProvider };

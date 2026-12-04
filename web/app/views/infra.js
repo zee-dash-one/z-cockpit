@@ -15,6 +15,7 @@ import { pickMetric, LIVE_SUB } from "../lib/live.js";
 import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, trafficMini } from "../lib/traffic-ui.js";
+import { quotaBoard, quotaDetail } from "../lib/quota-ui.js";
 import { turboButton } from "../lib/turbo-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
@@ -23,7 +24,6 @@ export const refresh = { intervalMs: REFRESH.fastMs };
 
 const COLLECTOR_TONE = { ok: "neutral", stale: "warn", failed: "fail", unknown: "neutral" };
 const COLLECTOR_WORD = { ok: "em dia", stale: "desatualizado", failed: "falhou", unknown: "nunca rodou" }; // freshness of the collector, not health
-const quotaView = { agent: "", sort: "uso" }; // filters survive refreshes
 const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
 
 const TAB_LABEL = Object.fromEntries(INFRA_SECTIONS.map((t) => [t.id, t.label]));
@@ -43,7 +43,7 @@ const LOADERS = {
 
 export default {
   title: "Infra & Quotas",
-  titleFor: (route) => (tabOf(route) ? `Infra & Quotas · ${TAB_LABEL[tabOf(route)]}` : "Infra & Quotas"),
+  titleFor: (route) => (tabOf(route) === "quotas" && route.slug ? `Infra & Quotas · Quotas · ${route.slug}` : tabOf(route) ? `Infra & Quotas · ${TAB_LABEL[tabOf(route)]}` : "Infra & Quotas"),
 
   load(route) {
     return loadAll(LOADERS[tabOf(route) || "dashboard"]());
@@ -56,7 +56,7 @@ export default {
     let body;
     if (!tab) body = dashboard(r);
     else if (tab === "rede") body = networkSection(r, ctx);
-    else if (tab === "quotas") body = quotasSection(r, ctx);
+    else if (tab === "quotas") body = quotasSection(r, ctx, route);
     else if (tab === "backup") body = i ? backupsPanel(i.backups, r.summary) : down("Backups");
     else if (tab === "bancos") body = databasesSummary(i, r);
     else if (tab === "certificados") body = i ? certsPanel(i.certs) : down("Certificados");
@@ -278,42 +278,25 @@ function checkNow(ctx, btn, t) {
 
 // ------------------------------------------------------------------ quotas
 
-function quotasSection(r, ctx) {
+function quotasSection(r, ctx, route) {
   if (!r.infra.ok) return blockError("Quotas indisponíveis", r.infra.error);
   const rows = r.infra.data.quotas || [];
   const th = r.thresholds.ok ? (r.thresholds.data.effective || {}).quota : null;
   const collector = r.collect.ok ? (r.collect.data.collectors || []).find((c) => c.name === "quotas") : null;
   const collectorStale = !!collector && collector.state !== "ok";
-  const groups = groupQuotas(rows, quotaView);
-  const agents = quotaAgents(rows);
-  const rule = th ? `Faixas (suas): aviso a partir de ${th.warn_pct}%, perigo acima de ${th.danger_pct}%${th.enabled === false ? " (desligadas)" : ""}.` : "Faixas indisponíveis: os medidores ficam sem cor.";
+  const agent = route && route.slug;
+  if (agent && !quotaAgents(rows).includes(agent)) {
+    // unknown agent: back to the list (replace, so Back does not loop)
+    if (typeof location !== "undefined") setTimeout(() => location.replace("#/infra/quotas"), 0);
+    return empty(`Agente "${agent}" não existe; voltando para a lista.`);
+  }
+  const rule = th ? `Faixas (suas): alerta a partir de ${th.warn_pct}%, perigo acima de ${th.danger_pct}%${th.enabled === false ? " (desligadas)" : ""}.` : "Faixas indisponíveis: os medidores ficam sem cor.";
   return [
-    h("div", { class: "app-toolbar" },
-      filterSelect({ label: "Provedor", value: quotaView.agent, onChange: (v) => { quotaView.agent = v; ctx.reload(); }, options: [{ value: "", label: "todos" }, ...agents.map((a) => ({ value: a, label: a }))] }),
-      filterSelect({ label: "Ordem", value: quotaView.sort, onChange: (v) => { quotaView.sort = v; ctx.reload(); }, options: [{ value: "uso", label: "maior uso primeiro" }, { value: "nome", label: "por nome" }] }),
-      h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, rule),
-      collectorStale ? chip("warn", `coletor ${collector.state === "failed" ? "falhou" : "desatualizado"}`) : null),
     collectorStale ? alertBox("warn", "Dados de quota desatualizados", "O coletor de quotas não está em dia: os números abaixo podem estar velhos e não contam como verdes.") : null,
-    !rows.length ? empty("Sem medição de quota: o coletor ainda não registrou nenhuma janela.") : !groups.length ? empty("Nenhuma quota para esse provedor.") :
-      h("div", { class: "app-cols app-cols--wide" }, groups.map((g) => quotaGroup(g, th, collectorStale))),
-    h("p", { class: "app-sub" }, "Cotas (diária, semanal, mensal) entram no resumo e no RAG. Limites de taxa (1 e 30 minutos) só informam; ficam de fora do resumo."),
+    !rows.length ? empty("Sem medição de quota: o coletor ainda não registrou nenhuma janela.") :
+      agent ? quotaDetail({ rows, th, stale: collectorStale, agent }) : quotaBoard({ rows, th, stale: collectorStale, store: store() }),
+    h("p", { class: "app-sub" }, rule),
   ];
-}
-
-function quotaGroup(g, th, stale) {
-  const row = (q) => {
-    const unl = isUnlimited(q);
-    const pct = unl || typeof q.pct !== "number" ? null : q.pct;
-    const { metric } = splitProvider(q.provider);
-    const label = `${metric === "tokens" ? "Tokens" : metric === "requests" ? "Requisições" : metric} · ${WINDOW_WORD[q.window] || q.window}`;
-    const text = unl ? `${compactNumber(q.used)} · sem limite definido` : `${compactNumber(q.used)} de ${compactNumber(q.limit)} · ${pctText(pct)}`;
-    return h("li", null,
-      meter({ label, pct, state: stale ? null : stateFromThresholds(pct, th), text, segments: 24 }),
-      h("div", { class: "app-row" }, stale ? chip("warn", "desatualizado") : levelChip(q.level), q.ts ? ageBadge({ at: q.ts, stale }) : null, h("span", { class: "app-sub app-grow" }, q.reason || "")));
-  };
-  return panel({ title: g.agent, meta: g.maxPct >= 0 ? `maior uso ${pctText(g.maxPct)}` : "sem limite definido" },
-    g.cotas.length ? [h("h3", { class: "app-sub" }, "Janelas de cota"), h("ul", { class: "app-items" }, g.cotas.map(row))] : null,
-    g.limites.length ? [h("h3", { class: "app-sub" }, "Janelas de limite (taxa)"), h("ul", { class: "app-items" }, g.limites.map(row))] : null);
 }
 
 // ------------------------------------------------------------------ the other sections
