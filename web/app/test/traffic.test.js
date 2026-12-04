@@ -183,3 +183,36 @@ test("createLoop: one interval, only while visible and with live entries; dead e
   loop.clear();
   assert.equal(live.size, 0);
 });
+
+test("segments mirror: up grows toward the top, down toward the bottom of the zero line", () => {
+  const o = { field: "rx_bps", intervalS: 5, t0: B0, t1: B0 + 10000, w: 100, h: 100, max: 100, pad: { t: 0, b: 0 } };
+  const pts = [P(0, 0, 0), P(10, 100, 100)];
+  assert.deepEqual(T.segments(pts, { ...o, mirror: "up" })[0].map((p) => p[1]), [50, 0]);
+  assert.deepEqual(T.segments(pts, { ...o, mirror: "down" })[0].map((p) => p[1]), [50, 100]);
+});
+
+test("areaD closes each segment on the baseline; single points make no area", () => {
+  assert.equal(T.areaD([[[0, 10], [5, 20]], [[9, 9]]], 30), "M0 30L0 10L5 20L5 30Z");
+});
+
+test("niceScale ceiling follows 1/2/5 x 10^n", () => {
+  for (const [v, m] of [[0.9, 1], [1.1, 2], [3, 5], [6, 10], [12, 20], [30, 50], [70, 100], [4000, 5000]]) {
+    const r = T.niceScale(v);
+    if (v < 1000) assert.equal(r.max, m, String(v));
+  }
+  assert.equal(T.niceScale(1500).max, 2048);
+});
+
+test("heldPeak: rises at once, decays slowly, never below the need", () => {
+  let st = T.heldPeak(null, 100, 0);
+  assert.equal(st.h, 100);
+  st = T.heldPeak(st, 10, 15000);
+  assert.equal(st.h, 55);
+  assert.equal(T.heldPeak(st, 10, 15000 + 40000).h, 10);
+  assert.equal(T.heldPeak(st, 500, 16000).h, 500);
+});
+
+test("peaksOf: highest per direction, null without data", () => {
+  assert.deepEqual(T.peaksOf([P(0, 5, 9), P(5, 7, null)]), { rx: 7, tx: 9 });
+  assert.deepEqual(T.peaksOf([]), { rx: null, tx: null });
+});

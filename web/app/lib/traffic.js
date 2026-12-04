@@ -54,11 +54,37 @@ export function segments(points, opts) {
     if (t === null || !isNum(v) || v < 0 || t < t0 || t > t1) { cur = null; prevT = null; continue; }
     if (cur && prevT !== null && t - prevT > GAP_FACTOR * intervalS * 1000) cur = null;
     if (!cur) { cur = []; out.push(cur); }
-    cur.push([pad.l + ((t - t0) / (t1 - t0)) * iw, pad.t + ih - (Math.min(v, max) / max) * ih]);
+    const frac = Math.min(v, max) / max;
+    // mirror: zero line in the middle; "up" (entrada) grows toward the top, "down" (saida) toward the bottom
+    const y = opts.mirror === "up" ? pad.t + ih / 2 - frac * (ih / 2) : opts.mirror === "down" ? pad.t + ih / 2 + frac * (ih / 2) : pad.t + ih - frac * ih;
+    cur.push([pad.l + ((t - t0) / (t1 - t0)) * iw, y]);
     prevT = t;
   }
   return out;
 }
+
+/** Closed filled shapes under each segment down/up to the baseline `y0` (the zero line). */
+export function areaD(segs, y0) {
+  const f = (n) => Math.round(n * 10) / 10;
+  return segs.filter((g) => g.length > 1).map((g) => `M${f(g[0][0])} ${f(y0)}${g.map((p) => `L${f(p[0])} ${f(p[1])}`).join("")}L${f(g[g.length - 1][0])} ${f(y0)}Z`).join("");
+}
+
+/** Stable axis peak: rises at once, decays slowly (linear over `decayMs`). state {h, t} or null -> new state; the axis max is niceScale(state.h). */
+export function heldPeak(state, needed, nowMs, decayMs = 30000) {
+  const n = isNum(needed) && needed > 0 ? needed : 0;
+  if (!state || n >= state.h) return { h: n, t: nowMs };
+  const k = Math.min(1, Math.max(0, nowMs - state.t) / decayMs);
+  return { h: state.h - (state.h - n) * k, t: nowMs };
+}
+
+/** Peak of each direction over the points: { rx, tx } (null when none). */
+export function peaksOf(points) {
+  const r = { rx: null, tx: null };
+  for (const p of points || []) for (const [k, f] of [["rx", "rx_bps"], ["tx", "tx_bps"]]) if (isNum(p[f]) && p[f] >= 0 && (r[k] === null || p[f] > r[k])) r[k] = p[f];
+  return r;
+}
+
+const mir = (geom, field) => (geom && geom.mirror ? (field === "rx_bps" ? "up" : "down") : undefined);
 
 /** "M x y L x y ..." for the segments; a lone point becomes a dot-sized stroke. Numbers rounded to 1 decimal. */
 export function pathD(segs) {
@@ -76,7 +102,7 @@ export function chartModel(iface, block, geom, now = Date.now()) {
   const peak = Math.max(0, ...visible.map((p) => Math.max(isNum(p.rx_bps) ? p.rx_bps : 0, isNum(p.tx_bps) ? p.tx_bps : 0)));
   const { max, ticks } = niceScale(peak);
   const o = { intervalS: (block && block.interval_s) || 5, t0, t1, max, ...geom };
-  return { max, ticks, t0, t1, empty: visible.length === 0, rx: segments(pts, { ...o, field: "rx_bps" }), tx: segments(pts, { ...o, field: "tx_bps" }) };
+  return { max, ticks, t0, t1, empty: visible.length === 0, peaks: peaksOf(visible), rx: segments(pts, { ...o, field: "rx_bps", mirror: mir(geom, "rx_bps") }), tx: segments(pts, { ...o, field: "tx_bps", mirror: mir(geom, "tx_bps") }) };
 }
 
 const fmtSpan = (ms) => (ms < 60e3 ? `${Math.round(ms / 1000)} s` : ms < 3600e3 ? `${Math.floor(ms / 60e3)} min${Math.round((ms % 60e3) / 1000) ? ` ${Math.round((ms % 60e3) / 1000)} s` : ""}` : ms <= 86400e3 ? `${Math.round(ms / 360e3) / 10} h`.replace(".", ",") : `${Math.round(ms / 8640e3) / 10} d`.replace(".", ","));
@@ -189,17 +215,17 @@ export function windowPoints(points, t0, t1, intervalS = 5) {
 
 /** Chart model for the instant `t1` (the sliding window is [t1 - window, t1]). Scale from the peak of all points, so it does not jump per frame.
  * -> { max, ticks, t0, t1, empty, rx, tx, cur } where `cur` = interpolated values at t1 (or null). */
-export function animModel(iface, block, geom, t1) {
+export function animModel(iface, block, geom, t1, scalePeak) {
   const win = windowOf(block && block.window);
   const intervalS = (block && block.interval_s) || 5;
   const t0 = t1 - win.ms;
   const pts = (iface && iface.points) || [];
   const inWin = pts.filter((p) => { const t = parseTs(p && p.ts); return t !== null && t >= t0 && t <= t1; });
   const peak = Math.max(0, ...inWin.map((p) => Math.max(isNum(p.rx_bps) ? p.rx_bps : 0, isNum(p.tx_bps) ? p.tx_bps : 0)));
-  const { max, ticks } = niceScale(peak);
+  const { max, ticks } = niceScale(isNum(scalePeak) ? Math.max(scalePeak, peak) : peak);
   const wp = windowPoints(pts, t0, t1, intervalS);
   const o = { intervalS, t0, t1, max, ...geom };
-  return { max, ticks, t0, t1, empty: !inWin.some((p) => isNum(p.rx_bps) || isNum(p.tx_bps)), rx: segments(wp, { ...o, field: "rx_bps" }), tx: segments(wp, { ...o, field: "tx_bps" }), cur: interpolateAt(pts, t1, intervalS) };
+  return { max, ticks, t0, t1, empty: !inWin.some((p) => isNum(p.rx_bps) || isNum(p.tx_bps)), peak, peaks: peaksOf(inWin), rx: segments(wp, { ...o, field: "rx_bps", mirror: mir(geom, "rx_bps") }), tx: segments(wp, { ...o, field: "tx_bps", mirror: mir(geom, "tx_bps") }), cur: interpolateAt(pts, t1, intervalS) };
 }
 
 /** Peak and average of each direction over the points (ignores missing values): { peak: {rx, tx}, avg: {rx, tx} } with nulls when there is no value. */

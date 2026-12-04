@@ -134,6 +134,8 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 
 ## Como o gráfico de tráfego é desenhado
 
+**Aparência (v3, por feedback do Hil: "difícil de ler").** Gráfico espelhado em torno de uma linha zero central: entrada (▼, azul `--z-chart-2`) acima, saída (▲, laranja `--z-chart-5`) abaixo, cada uma com área translúcida (opacidade 0,18) e traço fino (1,4 px, `vector-effect: non-scaling-stroke`, sem tracejado). Eixo Y com rótulos no teto (+/-), no zero e grade discreta no meio; teto "redondo" 1/2/5 x 10^n que sobe na hora e desce devagar (decaimento linear de 30 s, `heldPeak`, guardado por interface e janela para sobreviver ao redesenho do fetch). Ponto e número do valor atual na ponta direita; linha pontilhada fina com rótulo "pico ..." para o pico da janela de cada direção. Passar o mouse ou usar as setas desenha uma linha vertical e mostra ↓ e ↑ interpolados no instante.
+
 1. **Fonte.** O servidor amostra os contadores das interfaces a cada 5 s e guarda num buffer circular (ring buffer) em memória; 24 h e 7 d vêm do histórico gravado. `GET /api/infra/traffic` devolve esses pontos (`ts`, `rx_bps`, `tx_bps`).
 2. **Busca.** O front busca a cada 5 s (agendador de `lib/refresh.js`, inalterado). 30 s e 5 min pedem `15m` e cortam no cliente.
 3. **Desenho.** Cada série é um `<path>` poligonal (`M x y L x y ...`) em SVG. Pontos ausentes ou separados por mais de 3 intervalos quebram a linha (novo `M`): lacuna nunca é ligada nem vira zero.

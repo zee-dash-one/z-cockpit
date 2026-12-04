@@ -5,6 +5,7 @@ class Node_ {
   removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); c.parentNode = null; return c; }
   replaceChildren() { for (const c of [...this.childNodes]) this.removeChild(c); }
   get textContent() { return this.childNodes.map((c) => (c.nodeType === 3 ? c.data : c.textContent)).join(""); }
+  set textContent(v) { this.replaceChildren(); this.appendChild(this.ownerDocument ? this.ownerDocument.createTextNode(String(v)) : { nodeType: 3, data: String(v), parentNode: null }); }
 }
 class Text_ extends Node_ { constructor(data) { super(3); this.data = String(data); } }
 class Element_ extends Node_ {

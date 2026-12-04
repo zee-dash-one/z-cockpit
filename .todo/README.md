@@ -17,6 +17,12 @@
 - [ ] [08 — Cérebro de tarefas e decisões](08-cerebro-tarefas.md)
 - [ ] [09 — Agendamento e alertas no cockpit](09-agendamento-alertas.md) (substitui cron do z-cron e sininho antigo) (dependente da 01; desenho em `.docs/cerebro.md`)
 
+## Interface (zui)
+
+- [x] [10 — zui, plano 1: fundação](10-zui-fundacao.md) (pronto em 02/12/2026)
+- [x] [11 — zui, plano 2: componentes](11-zui-componentes.md) (pronto em 02/12/2026)
+- [x] [12 — zui, plano 3: z-orbit](12-zui-orbit.md) (pronto em 03/12/2026)
+
 ## Como operar
 
 1. Leia [`AGENTS.md`](../AGENTS.md) → este arquivo → [`.docs/README.md`](../.docs/README.md) → arquivo da tarefa.

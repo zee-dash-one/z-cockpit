@@ -14,12 +14,14 @@ const all = (n, f, out = []) => { if (n.tagName && f(n)) out.push(n); (n.childNo
 
 test("chart: two series (rx solid, tx dashed), gap makes two subpaths, accessible label, no markup from data", () => {
   const root = trafficChart(iface, block, T0 + 125000);
-  const paths = all(root, (n) => n.tagName === "PATH");
+  const paths = all(root, (n) => n.tagName === "PATH" && n.getAttribute("data-series"));
   assert.equal(paths.length, 2);
   const rx = paths.find((p) => p.getAttribute("data-series") === "rx");
   const tx = paths.find((p) => p.getAttribute("data-series") === "tx");
   assert.equal(rx.getAttribute("stroke-dasharray"), null);
-  assert.equal(tx.getAttribute("stroke-dasharray"), "7 4");
+  assert.equal(tx.getAttribute("stroke-dasharray"), null); // thin solid lines; direction is told by above/below the zero line
+  assert.equal(tx.getAttribute("vector-effect"), "non-scaling-stroke");
+  assert.equal(all(root, (n) => n.getAttribute && n.getAttribute("data-area")).length, 2);
   assert.equal((rx.getAttribute("d").match(/M/g) || []).length, 2);
   const svg = all(root, (n) => n.tagName === "SVG")[0];
   assert.equal(svg.getAttribute("role"), "img");
@@ -28,7 +30,7 @@ test("chart: two series (rx solid, tx dashed), gap makes two subpaths, accessibl
 
 test("chart without points says so and draws no line", () => {
   const root = trafficChart({ ...iface, points: [] }, block, T0);
-  assert.equal(all(root, (n) => n.tagName === "PATH").length, 0);
+  assert.ok(all(root, (n) => n.getAttribute && n.getAttribute("data-series")).every((p) => !p.getAttribute("d")));
   assert.match(root.textContent, /sem dado nesta janela/);
 });
 
@@ -41,8 +43,8 @@ test("panel text is the screen reader summary; hostile label stays text", () => 
 
 test("sparkline, legend and picker render", () => {
   assert.equal(all(sparkline(iface.points, block, T0 + 125000), (n) => n.tagName === "PATH").length, 2);
-  assert.match(legend().textContent, /Entrada \(contínua\)/);
-  assert.match(legend().textContent, /Saída \(tracejada\)/);
+  assert.match(legend().textContent, /Entrada \(acima do zero\)/);
+  assert.match(legend().textContent, /Saída \(abaixo do zero\)/);
   let picked = null;
   const store = { setItem: (k, v) => { store.v = v; } };
   const pk = windowPicker("1h", (id) => { picked = id; }, store);
@@ -52,4 +54,14 @@ test("sparkline, legend and picker render", () => {
   btns[5].dispatch("click");
   assert.equal(picked, "7d");
   assert.equal(store.v, "7d");
+});
+
+test("chart mirrored: entrada path above the zero line, saida below, current dots and peak labels", () => {
+  const root = trafficChart(iface, block, T0 + 125000);
+  const ys = (series) => (all(root, (n) => n.getAttribute && n.getAttribute("data-series") === series)[0].getAttribute("d").match(/[ML][\d.]+ ([\d.]+)/g) || []).map((x) => Number(x.split(" ")[1]));
+  const zero = all(root, (n) => n.getAttribute && n.getAttribute("class") === "tr-axis")[0].getAttribute("y1");
+  assert.ok(ys("rx").every((y) => y <= Number(zero)));
+  assert.ok(ys("tx").every((y) => y >= Number(zero)));
+  assert.match(root.textContent, /pico/);
+  assert.equal(all(root, (n) => n.getAttribute && n.getAttribute("data-dot")).filter((d) => d.getAttribute("visibility") === "visible").length, 2);
 });
