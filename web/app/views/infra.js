@@ -12,7 +12,7 @@ import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
 import { pickMetric, LIVE_SUB } from "../lib/live.js";
-import { readWindow, trafficCard, trafficError } from "../lib/traffic.js";
+import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
@@ -30,7 +30,7 @@ const tabOf = (route) => (route && route.section) || null;
 /** Each tab fetches only what it draws. */
 const LOADERS = {
   dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds"), traffic: () => api("infra/traffic?window=15m"), live: () => api("infra/live") }),
-  rede: () => ({ network: () => api("network"), traffic: () => api(`infra/traffic?window=${readWindow(store())}`) }),
+  rede: () => ({ network: () => api("network"), traffic: () => api(`infra/traffic?window=${windowOf(readWindow(store())).fetch}`) }),
   quotas: () => ({ infra: () => api("infra"), collect: () => api("collect/status"), thresholds: () => api("settings/thresholds") }),
   backup: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
   bancos: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
@@ -104,7 +104,7 @@ function trafficStat(block) {
 /** Rede tab: the traffic section (window picker, legend, one chart per interface). */
 function trafficSection(r, ctx) {
   const win = readWindow(store());
-  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), h("span", { class: "app-grow" }),
+  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), isAnimated(win) ? h("span", { class: "app-sub", "data-note": "delay" }, DELAY_NOTE) : null, h("span", { class: "app-grow" }),
     windowPicker(win, () => ctx.reload(), store()));
   if (!r.traffic || !r.traffic.ok) {
     const missing = r.traffic && r.traffic.error && r.traffic.error.status === 404;
@@ -112,12 +112,12 @@ function trafficSection(r, ctx) {
       missing ? alertBox("warn", trafficError(r.traffic), "O servidor ainda não oferece esta leitura; ela aparece depois que a API for atualizada.")
         : blockError(trafficError(r.traffic), r.traffic && r.traffic.error, "sem dado: a leitura falhou e será tentada de novo."));
   }
-  const b = r.traffic.data;
+  const b = { ...r.traffic.data, window: win }; // the response may be a wider window (30 s / 5 min are cut here)
   const list = b.interfaces || [];
   return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, head, legend(),
     !list.length ? alertBox("warn", "Sem interfaces", "Nenhuma interface de rede para medir.") : null,
     !b.sampler && list.length ? h("p", { class: "app-sub" }, "O amostrador do servidor não está rodando: sem dado ao vivo; as janelas de 24 h e 7 d usam o histórico gravado.") : null,
-    list.map((i) => trafficPanel(i, b)));
+    h("div", { class: "tr-grid2" }, list.map((i) => trafficPanel(i, b, { animate: true }))));
 }
 
 // "Sonda": expandable card, one dot per probe target. Open/closed survives the 5 s redraw (module + sessionStorage).

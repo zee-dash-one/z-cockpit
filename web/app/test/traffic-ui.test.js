@@ -47,9 +47,9 @@ test("sparkline, legend and picker render", () => {
   const store = { setItem: (k, v) => { store.v = v; } };
   const pk = windowPicker("1h", (id) => { picked = id; }, store);
   const btns = all(pk, (n) => n.tagName === "BUTTON");
-  assert.equal(btns.length, 4);
+  assert.equal(btns.length, 6);
   assert.equal(btns.find((b) => b.getAttribute("aria-pressed") === "true").textContent, "1 h");
-  btns[3].dispatch("click");
+  btns[5].dispatch("click");
   assert.equal(picked, "7d");
   assert.equal(store.v, "7d");
 });

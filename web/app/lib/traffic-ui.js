@@ -2,11 +2,11 @@
 // Built with createElementNS and setAttribute/text nodes only: API data never goes through innerHTML.
 // Entrada (↓) is a solid line, saida (↑) is dashed, and the legend repeats it in words: colour is never the only cue.
 import { clean, h } from "./dom.js";
-import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText } from "./traffic.js";
+import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText, axisLabels, animModel, isAnimated, windowOf, renderTime, serverNow, windowStats, statItems, iconShapes, createLoop } from "./traffic.js";
 import { parseTs } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const GEOM = { w: 720, h: 240, pad: { l: 74, r: 12, t: 12, b: 26 } };
+const GEOM = { w: 420, h: 150, pad: { l: 62, r: 8, t: 8, b: 22 } };
 
 function s(tag, attrs, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -31,27 +31,27 @@ export function legend() {
 /** Window picker: pressed state in aria-pressed, choice kept in sessionStorage, `onPick(id)` redraws/reloads. */
 export function windowPicker(current, onPick, storage) {
   return h("div", { class: "tr-windows", role: "group", "aria-label": "Janela do gráfico de tráfego" },
-    WINDOWS.map((w) => h("button", { type: "button", class: "z-btn z-btn--sm tr-win", "aria-pressed": w.id === current ? "true" : "false", "data-window": w.id,
+    WINDOWS.map((w) => h("button", { type: "button", class: `z-btn z-btn--sm tr-win${w.id === "24h" ? " tr-win--sep" : ""}`, "aria-pressed": w.id === current ? "true" : "false", "data-window": w.id,
       onclick: () => { try { storage && storage.setItem(WINDOW_KEY, w.id); } catch (_) { /* private mode */ } onPick(w.id); } }, w.label)));
 }
 
 function tickLabel(v) { return rateText(v); }
 
 /** The full chart for one interface. `block` is the API response (window, sampled_at, interval_s). */
-export function trafficChart(iface, block, now = Date.now()) {
-  const m = chartModel(iface, block, GEOM, now);
+export function trafficChart(iface, block, now = Date.now(), opts = {}) {
+  const animate = !!opts.animate && isAnimated(block && block.window);
+  const m = animate ? animModel(iface, block, GEOM, renderTime(now)) : chartModel(iface, block, GEOM, now);
   const { w, h: H, pad } = GEOM;
   const y = (v) => pad.t + (H - pad.t - pad.b) - (v / m.max) * (H - pad.t - pad.b);
   const grid = m.ticks.map((t) => s("g", null,
     s("line", { x1: pad.l, x2: w - pad.r, y1: y(t), y2: y(t), class: t === 0 ? "tr-axis" : "tr-grid" }),
     s("text", { x: pad.l - 6, y: y(t) + 4, "text-anchor": "end", class: "tr-tick" }, tickLabel(t))));
-  const lines = SERIES.map((x) => (m[x.key].length ? s("path", { d: pathD(m[x.key]), class: `tr-line ${x.cls}`, fill: "none", "stroke-dasharray": x.dash, "data-series": x.key }) : null));
+  const lines = SERIES.map((x) => (animate || m[x.key].length ? s("path", { d: pathD(m[x.key]), class: `tr-line ${x.cls}`, fill: "none", "stroke-dasharray": x.dash, "data-series": x.key }) : null));
   const tip = h("div", { class: "tr-tip", "aria-hidden": "true" }, "Passe o mouse ou use as setas para ver os valores.");
   const svg = s("svg", { class: "tr-chart", viewBox: `0 0 ${w} ${H}`, role: "img", "aria-label": chartLabel(iface, block && block.window), tabindex: 0, focusable: "true", "data-empty": m.empty ? "1" : null },
     s("title", null, chartLabel(iface, block && block.window)),
     grid, lines,
-    s("text", { x: pad.l, y: H - 6, class: "tr-tick" }, windowStartLabel(block && block.window)),
-    s("text", { x: w - pad.r, y: H - 6, "text-anchor": "end", class: "tr-tick" }, "agora"),
+    axisLabels(block && block.window, animate).map((l) => s("text", { x: pad.l + l.frac * (w - pad.l - pad.r), y: H - 6, "text-anchor": l.frac === 0 ? "start" : l.frac === 1 ? "end" : "middle", class: "tr-tick", "data-axis": l.frac }, l.text)),
     m.empty ? s("text", { x: (w + pad.l) / 2, y: H / 2, "text-anchor": "middle", class: "tr-empty" }, "sem dado nesta janela") : null);
   const pts = ((iface && iface.points) || []).filter((p) => parseTs(p.ts) !== null);
   const show = (i) => {
@@ -75,16 +75,66 @@ export function trafficChart(iface, block, now = Date.now()) {
     if (ev.key === "ArrowLeft") { at = Math.max(0, at - 1); show(at); ev.preventDefault(); }
     else if (ev.key === "ArrowRight") { at = Math.min(pts.length - 1, at + 1); show(at); ev.preventDefault(); }
   });
-  return h("div", { class: "tr-wrap" }, svg, tip);
+  const wrap = h("div", { class: "tr-wrap" }, svg, tip);
+  // Animated frame: moves the sliding window by rewriting `d` of the existing paths (no new SVG nodes, so focus and tooltip stay).
+  wrap.trFrame = (t) => {
+    const f = animModel(iface, block, GEOM, renderTime(t));
+    for (const x of SERIES) { const el = svg.querySelector(`[data-series="${x.key}"]`); if (el) el.setAttribute("d", pathD(f[x.key])); }
+    return f.cur;
+  };
+  wrap.trSvg = svg;
+  if (animate) wrap.trFrame(now);
+  return wrap;
 }
 
-/** One interface block for the Rede tab: heading, values as text (also the screen-reader summary), chart. */
-export function trafficPanel(iface, block) {
+const loop = createLoop({ setInterval: (f, ms) => setInterval(f, ms), clearInterval: (id) => clearInterval(id), isVisible: () => document.visibilityState === "visible" });
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => loop.sync());
+export const animationLoop = loop;
+
+function icon(kind, dir) {
+  return s("svg", { class: `tr-ico tr-ico--${dir}`, width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true", focusable: "false" },
+    iconShapes(kind, dir).map((p) => s("path", p.fill ? { d: p.d, fill: "currentColor" } : { d: p.d, fill: "none", stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round" })));
+}
+
+/** The compact list: icon + value per item; the words are in title/aria-label (and in the hidden summary of the panel). */
+function statList(items) {
+  const refs = new Map();
+  const ul = h("ul", { class: "tr-stats", "aria-label": "Valores resumidos" }, items.map((it) => {
+    const val = h("span", { class: "tr-stat__val" }, it.text);
+    refs.set(it.key, val);
+    return h("li", { class: "tr-stat", "data-stat": it.key, title: it.word, "aria-label": `${it.word}: ${it.text}` }, icon(it.kind, it.dir), val);
+  }));
+  return { ul, refs };
+}
+
+/** One interface block for the Rede tab: heading, chart with the compact list beside it. `opts.animate`: redraw the sliding window every 500 ms
+ * (15 min and 1 h only). The "current" values follow the interpolated point of the drawn instant (15 s behind); without it, the last real point. */
+export function trafficPanel(iface, block, opts = {}) {
+  const arrivedAt = opts.now ?? Date.now();
+  const sampled = parseTs(block && block.sampled_at) ?? arrivedAt;
+  const animate = !!opts.animate && isAnimated(block && block.window);
+  const chart = trafficChart(iface, block, sampled, { animate });
+  const winMs = windowOf(block && block.window).ms;
+  const inWin = (iface.points || []).filter((p) => { const t = parseTs(p.ts); return t !== null && t >= sampled - winMs; });
+  const st = windowStats(inWin);
+  const peak = winMs >= 15 * 60e3 && iface.peak && typeof iface.peak.rx_bps === "number" ? { rx: iface.peak.rx_bps, tx: iface.peak.tx_bps } : st.peak;
+  const live = iface.state === "ok" || iface.state === "stale";
+  const last = live && iface.current ? iface.current : null;
+  const list = statList(statItems(animate ? (chart.trFrame(sampled)) || last : last, peak, st.avg));
+  const setCur = (cur) => {
+    const items = statItems(cur, peak, st.avg);
+    for (const it of items) if (it.kind === "now") { const el = list.refs.get(it.key); if (el.textContent !== it.text) { el.textContent = it.text; el.parentNode.setAttribute("aria-label", `${it.word}: ${it.text}`); } }
+  };
+  if (animate) {
+    let onScreen = true;
+    if (typeof IntersectionObserver === "function") new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }).observe(chart.trSvg);
+    loop.add({ alive: () => chart.trSvg.isConnected, skip: () => !onScreen, draw: () => setCur(chart.trFrame(serverNow(sampled, arrivedAt, Date.now())) || last) });
+  }
   return h("section", { class: "tr-iface", "data-iface": iface.name, "aria-label": `Tráfego de ${iface.label || iface.name}` },
     h("h3", { class: "tr-iface__title" }, iface.label || iface.name),
-    h("p", { class: "tr-values" }, ifaceSummary(iface)),
+    h("p", { class: "tr-sr" }, ifaceSummary(iface)),
     h("p", { class: "app-sub" }, `Faixa de saída: ${bandText(iface.band)}`),
-    trafficChart(iface, block));
+    h("div", { class: "tr-body" }, chart, list.ul));
 }
 
 /** Dashboard sparkline: both lines over the last 15 minutes, no axes; decorative (the card text carries the values). */

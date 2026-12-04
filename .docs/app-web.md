@@ -92,6 +92,7 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 - **Dashboard (`#/infra`).** Cartão "Tráfego" (2 colunas de largura em telas largas): "↓ X · ↑ Y" atuais da interface física, sparkline de 15 min (decorativa; o texto leva os valores) e link para a aba Rede. Erro, estado `unknown`/`unavailable` ou sem interface: "sem dado", nunca zero.
 - **API sem a rota (404).** "Tráfego ainda não disponível no servidor" no cartão e na aba, sem quebrar o resto.
 - **CPU e memória.** O cartão CPU/Memória do dashboard e a aba Host usam `GET /api/infra/live` (média de 5 s do amostrador) quando existe e está fresco; senão o valor do coletor, com o rótulo "média 1 min do coletor / janela curta". Lógica pura em `lib/live.js` (`pickMetric`), testes em `test/live.test.js`.
+- **Layout (v2).** As duas interfaces ficam lado a lado (2 colunas; 1 abaixo de 700 px). Em cada cartão, o gráfico (420x150) e, ao lado, uma lista com ícones SVG: atual, pico e média de entrada (triângulo para baixo) e saída (para cima); pico tem uma barra no topo, média uma onda. As palavras ("pico de entrada") ficam em `title`/`aria-label` e num resumo oculto. Seletor: 30 s, 5 min, 15 min, 1 h | 24 h, 7 d (um só para a seção, em `sessionStorage`). 30 s e 5 min usam `window=15m` e são recortados no cliente.
 - **Código.** Lógica pura em `lib/traffic.js` (`rateText`, `niceScale`, `segments`, `pathD`, `chartModel`, `trafficCard`...) e SVG em `lib/traffic-ui.js` (`createElementNS`, sem `innerHTML`, sem lib). Testes: `test/traffic.test.js` e `test/traffic-ui.test.js`.
 
 ## Publicar
@@ -130,3 +131,12 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 - Aprovar/rejeitar, editar a próxima ação e resolver incidente só foram verificados até o redirecionamento ao login (sem sessão); o fluxo logado depende do Hil.
 - Tarefas propostas rejeitadas viram `descartada` por `PATCH`; não há rota de rejeição dedicada.
 - Celular: só não quebra (sidebar vira barra; orbit empilha).
+
+## Como o gráfico de tráfego é desenhado
+
+1. **Fonte.** O servidor amostra os contadores das interfaces a cada 5 s e guarda num buffer circular (ring buffer) em memória; 24 h e 7 d vêm do histórico gravado. `GET /api/infra/traffic` devolve esses pontos (`ts`, `rx_bps`, `tx_bps`).
+2. **Busca.** O front busca a cada 5 s (agendador de `lib/refresh.js`, inalterado). 30 s e 5 min pedem `15m` e cortam no cliente.
+3. **Desenho.** Cada série é um `<path>` poligonal (`M x y L x y ...`) em SVG. Pontos ausentes ou separados por mais de 3 intervalos quebram a linha (novo `M`): lacuna nunca é ligada nem vira zero.
+4. **Janela e atraso.** Nas escalas curtas (30 s, 5 min, 15 min, 1 h) o gráfico é redesenhado a cada 500 ms para o instante `agora - 15 s`, interpolando linearmente entre os dois pontos reais ao redor (sempre existem, por causa do atraso). O eixo X desliza continuamente; borda esquerda e direita são pontos interpolados. O "agora" vem do `sampled_at` do servidor mais o tempo decorrido no navegador (sem erro de relógio). Eixo X conta a partir de agora (ex. 30 s: -45 s, -30 s, -15 s). 24 h e 7 d não animam: redesenham a cada busca.
+5. **Quadros.** Cada quadro só reescreve o atributo `d` dos paths existentes (`setAttribute`), sem criar SVG: não pisca, não perde foco nem dica. Os valores "atuais" da lista acompanham o ponto interpolado (por isso também ~15 s atrasados); pico e média são da janela. O cabeçalho avisa "exibindo com 15 s de atraso".
+6. **Pausa.** Um único `setInterval` de 500 ms (`createLoop`) roda só com aba visível e ao menos um gráfico vivo; gráfico fora da tela (IntersectionObserver) é pulado; gráfico removido do DOM (troca de rota/aba ou redesenho) é descartado no próximo quadro e o intervalo para quando não sobra nenhum.
