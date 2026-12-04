@@ -51,3 +51,19 @@ test("runTerms include aliases and state words", () => {
   const t = runTerms(run("codex", "failure", "2026-12-04T09:00:00Z", { project: "z-one" }));
   assert.ok(t.includes("openai") && t.includes("z-one") && t.includes("falha"));
 });
+
+test("unlimitedNumbers: OpenCode requests per window and free-limit hits; null without data", async () => {
+  const { unlimitedNumbers, agentCards } = await import("../lib/agents-view.js");
+  const overview = { quota: [
+    { provider: "opencode:requests", window: "daily", used: 25, lim: 999999999 },
+    { provider: "opencode:requests", window: "weekly", used: 1071, lim: 999999999 },
+    { provider: "opencode:requests", window: "monthly", used: 581, lim: 999999999 },
+    { provider: "opencode:free_hits", window: "daily", used: 2, lim: 999999999 },
+    { provider: "opencode:tokens", window: "daily", used: 5, lim: 999999999 },
+  ] };
+  const card = agentCards({ runs: [], overview, th: null }).find((c) => c.agent === "opencode");
+  assert.deepEqual(card.meters, []);
+  assert.deepEqual(card.numbers.items.map((x) => [x.label, x.value]), [["Pedidos hoje", 25], ["Pedidos na semana", 1071], ["Pedidos no mês", 581]]);
+  assert.equal(card.numbers.freeHits, 2);
+  assert.equal(unlimitedNumbers(null), null);
+});

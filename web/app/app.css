@@ -318,3 +318,13 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .qa-num__pct .qa-glyph { margin-right: var(--z-space-1); }
 .qa-detail-when { display: flex; justify-content: flex-end; font-size: var(--z-fs-caption); color: var(--z-text-3, var(--z-text-2)); }
 @media (max-width: 520px) { .app-numcard { padding: var(--z-space-3) var(--z-space-4); } .qa-num { grid-template-columns: minmax(0, 1fr) auto; } .qa-num__amount { grid-column: 1 / -1; text-align: left; } }
+
+/* Agent card meters: name left; percentage (large) over the amount (small) right. State word only in alert/danger. */
+.app-agent-card .z-meter__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--z-space-3); }
+.app-mhead__name { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.app-mhead__val { display: flex; flex-direction: column; align-items: flex-end; text-align: right; white-space: nowrap; }
+.app-mhead__pct { font-size: 1.15em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.app-mhead__word { font-size: .8em; font-weight: 600; }
+.app-mhead__amount { font-size: .8em; opacity: .75; font-variant-numeric: tabular-nums; }
+.app-mrow { display: flex; justify-content: space-between; gap: var(--z-space-3); }
+.app-mrow--warn { color: var(--z-warn, inherit); }

@@ -10,7 +10,7 @@ import { agoText, dateTimeText, durationText, pctText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
-import { rowLabel, compactLine } from "../lib/quota-view.js";
+import { rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
@@ -54,7 +54,7 @@ export default {
     else if (tab === "execucoes") body = runsPanel(r.runs, { search: true });
     else if (tab === "propostas") body = proposalsPanel(r, ctx);
     else if (tab === "acessos") body = accessPanel(r);
-    else body = dashboard(r);
+    else body = dashboard(r, ctx);
     return h("div", { class: "app-screen" }, tabBar(agent ? null : tab), unknown ? alertBox("warn", "Agente não encontrado", `"${unknown}" não é um agente executável (${EXEC_AGENTS.join(", ")}).`) : null,
       h("div", { class: "z-stack z-gap-3", "data-tab": agent ? "agente" : tab || "dashboard" }, body));
   },
@@ -71,7 +71,7 @@ function statCard({ label, value, sub, href, tone = "neutral", id }) {
   return h("a", { class: "app-stat", href, "data-tone": tone, "data-card": id }, h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value" }, value), h("span", { class: "app-stat__sub app-break" }, sub || "\u00a0"));
 }
 
-function dashboard(r) {
+function dashboard(r, ctx) {
   if (!r.overview.ok) return blockError("Visão geral indisponível", r.overview.error);
   const o = r.overview.data;
   const th = thOf(r);
@@ -96,11 +96,39 @@ function dashboard(r) {
   ];
 }
 
+const STATE_ALERT = { warn: "Alerta", fail: "Perigo" };
+const STATE_GLYPH = { warn: "△", fail: "×" };
+
+/** Card meter in two clean lines: window name left, percentage (large) over the amount (small) on the right. The state word only in alert/danger. */
+function cardMeter(row, state) {
+  const l = compactLine(row);
+  const el = meter({ label: rowLabel(row), pct: typeof row.pct === "number" ? row.pct : null, state, text: `${l.pct} · ${l.amount}`, segments: 30 });
+  const head = el.firstChild;
+  const alert = STATE_ALERT[state];
+  head.replaceChildren(
+    h("span", { class: "app-mhead__name" }, h("strong", null, METRIC_WORD[row.metric] || row.metric), h("span", { class: "app-mhead__amount" }, WINDOW_WORD[row.window] || row.window)),
+    h("span", { class: "app-mhead__val" },
+      h("strong", { class: "app-mhead__pct" }, alert ? h("span", { "aria-hidden": "true" }, `${STATE_GLYPH[state]} `) : null, l.pct),
+      alert ? h("span", { class: "app-mhead__word" }, alert) : null,
+      h("span", { class: "app-mhead__amount" }, l.amount.replace("/", " / "))));
+  return el;
+}
+
+/** Cards of agents with no ceiling (OpenCode): numbers only, no meter. The free-limit hits count gets a warning glyph when > 0. */
+function numbersBlock(n) {
+  return h("div", { class: "z-stack z-gap-1", "data-numbers": true },
+    n.items.map((x) => h("div", { class: "app-mrow" }, h("span", null, x.label), h("strong", { class: "app-num" }, new Intl.NumberFormat("pt-BR").format(x.value)))),
+    n.freeHits > 0
+      ? h("div", { class: "app-mrow app-mrow--warn" }, h("span", null, h("span", { "aria-hidden": "true" }, "△ "), "Limite grátis atingido hoje"), h("strong", { class: "app-num" }, `${n.freeHits} ${n.freeHits === 1 ? "vez" : "vezes"}`))
+      : null,
+    h("span", { class: "app-sub" }, "Sem teto de uso."));
+}
+
 function agentCard(c, ctx, r) {
   return h("section", { class: "z-panel app-agent-card", "data-agent": c.agent },
     h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, link(c.href, c.agent, { class: "app-link" })), h("span", { class: "z-panel__meta" }, c.provider)),
     c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
-    c.meters.length ? c.meters.map(({ row, state }) => { const l = compactLine(row); return meter({ label: rowLabel(row), pct: typeof row.pct === "number" ? row.pct : null, state, text: `${l.pct} · ${l.amount}`, segments: 30 }); }) : h("span", { class: "app-sub" }, "Sem medição de quota."),
+    c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c.numbers ? numbersBlock(c.numbers) : h("span", { class: "app-sub" }, "Sem medição de quota."),
     h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) })));
 }
 

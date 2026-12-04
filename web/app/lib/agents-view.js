@@ -1,6 +1,6 @@
 // Pure model of the Agentes screen: executable agents, cards, last status per agent, alerts and run search terms. No DOM here.
 import { groupQuotas } from "./pulse.js";
-import { topMeters, classify, noCeiling, groupState } from "./quota-view.js";
+import { topMeters, classify, noCeiling, groupState, allRows, isFreeHits } from "./quota-view.js";
 import { AGENT_ALIASES, AGENT_PROVIDER, STATE_TERMS } from "./smart-search.js";
 import { parseTs } from "./format.js";
 
@@ -34,6 +34,21 @@ export function lastStatus(runs, agent) {
   return best ? { kind: best.status === "success" ? "ok" : "fail", at: best.ended_at || best.started_at || null, run: best } : null;
 }
 
+/**
+ * Plain numbers of an agent whose rows have no ceiling (OpenCode): requests today / this week / this month, and the free-limit hits today.
+ * Returns null when the group has none of them. `freeHits` is the count (0 when the row exists), shown with a warning glyph only when > 0.
+ */
+export function unlimitedNumbers(g) {
+  if (!g) return null;
+  const rows = allRows(g);
+  const req = (w) => rows.find((q) => q.metric === "requests" && q.window === w && noCeiling(q));
+  const items = [["daily", "Pedidos hoje"], ["weekly", "Pedidos na semana"], ["monthly", "Pedidos no mês"]]
+    .map(([w, label]) => ({ label, value: (req(w) || {}).used })).filter((x) => typeof x.value === "number");
+  const free = rows.find(isFreeHits);
+  const freeHits = free && typeof free.used === "number" ? free.used : null;
+  return items.length || freeHits !== null ? { items, freeHits } : null;
+}
+
 /** One card per executable agent: name, provider, last status, up to 3 top meters with their state. */
 export function agentCards({ runs, overview, th }) {
   const groups = groupQuotas(quotaRows(overview));
@@ -42,6 +57,7 @@ export function agentCards({ runs, overview, th }) {
     return {
       agent, provider: AGENT_PROVIDER[agent] || "", last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
       meters: g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
+      numbers: g ? unlimitedNumbers(g) : null,
     };
   });
 }
