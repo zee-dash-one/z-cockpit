@@ -2,7 +2,7 @@
 // Built with createElementNS and setAttribute/text nodes only: API data never goes through innerHTML.
 // Entrada (↓) is a solid line, saida (↑) is dashed, and the legend repeats it in words: colour is never the only cue.
 import { clean, h } from "./dom.js";
-import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText, axisLabels, areaD, heldPeak, interpolateAt, animModel, isAnimated, windowOf, renderTime, serverNow, windowStats, statItems, iconShapes, createLoop } from "./traffic.js";
+import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateText, windowStartLabel, bandText, axisLabels, areaD, heldPeak, interpolateAt, xToTime, timeToX, clampTip, animModel, isAnimated, windowOf, renderTime, serverNow, windowStats, statItems, iconShapes, createLoop } from "./traffic.js";
 import { parseTs } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -32,9 +32,15 @@ export function legend() {
 export function windowPicker(current, onPick, storage) {
   return h("div", { class: "tr-windows", role: "group", "aria-label": "Janela do gráfico de tráfego" },
     WINDOWS.map((w) => h("button", { type: "button", class: `z-btn z-btn--sm tr-win${w.id === "24h" ? " tr-win--sep" : ""}`, "aria-pressed": w.id === current ? "true" : "false", "data-window": w.id,
-      onclick: () => { try { storage && storage.setItem(WINDOW_KEY, w.id); } catch (_) { /* private mode */ } onPick(w.id); } }, w.label)));
+      onclick: (ev) => {
+        try { storage && storage.setItem(WINDOW_KEY, w.id); } catch (_) { /* private mode */ }
+        const group = ev && ev.currentTarget && ev.currentTarget.parentNode;
+        if (group && group.querySelectorAll) group.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b.getAttribute("data-window") === w.id ? "true" : "false"));
+        onPick(w.id);
+      } }, w.label)));
 }
 
+const hoverMemo = new Map(); // iface+window -> cursor x: the 5 s rebuild keeps the cursor where the pointer still is
 const held = new Map(); // per interface+window: the held axis peak, so a redraw after a fetch does not reset the scale
 
 /** The mirrored chart for one interface: entrada (down arrow) above the zero line, saida (up arrow) below, thin lines over translucent areas.
@@ -107,32 +113,58 @@ export function trafficChart(iface, block, now = Date.now(), opts = {}) {
   const last = ((iface && iface.points) || []).filter((p) => parseTs(p.ts) !== null).slice(-1)[0];
   paint(animate ? m.cur : (last ? { rx_bps: last.rx_bps, tx_bps: last.tx_bps } : null));
 
-  // hover / keyboard: vertical line plus the interpolated values at that instant
+  // hover / keyboard: the cursor is kept as an x in viewBox units, so it stays under the pointer while the window slides.
+  // The pointer is converted with the SVG's own screen matrix (letterbox, CSS scale and padding included); x <-> instant uses the
+  // same mapping as the paths (xToTime / timeToX over the drawn window, which already includes the 15 s delay).
   const pts = ((iface && iface.points) || []).filter((p) => parseTs(p.ts) !== null);
-  let frac = 1;
-  const showAt = (fr) => {
-    frac = Math.min(1, Math.max(0, fr));
-    const x = pad.l + frac * (w - pad.l - pad.r);
+  const geo = () => ({ t0: m.t0, t1: m.t1, w, pad });
+  const hdots = SERIES.map((x) => s("circle", { r: 3, class: `tr-hdot ${x.cls}`, visibility: "hidden" }));
+  hdots.forEach((d) => svg.appendChild(d));
+  const hover = h("div", { class: "tr-hover", "aria-hidden": "true", hidden: true });
+  let cx = null; // cursor x in viewBox units, null = hidden
+  const hideCursor = () => { cx = null; cursor.setAttribute("visibility", "hidden"); hdots.forEach((d) => d.setAttribute("visibility", "hidden")); hover.hidden = true; };
+  const drawCursor = () => {
+    if (cx === null) return;
+    const t = xToTime(cx, geo());
+    const x = timeToX(t, geo());
     cursor.setAttribute("x1", x); cursor.setAttribute("x2", x); cursor.setAttribute("visibility", "visible");
-    const t = m.t0 + frac * (m.t1 - m.t0);
     const v = interpolateAt(pts, t, (block && block.interval_s) || 5);
-    const when = new Date(t).toLocaleString("pt-BR", { hour12: false });
-    tip.textContent = v ? `${when} · ↓ ${rateText(v.rx_bps)} · ↑ ${rateText(v.tx_bps)}` : `${when} · sem dado`;
+    SERIES.forEach((sr, i) => {
+      const val = v && v[sr.field];
+      if (typeof val === "number") { hdots[i].setAttribute("cx", x); hdots[i].setAttribute("cy", (sr.key === "rx" ? yUp : yDn)(Math.min(val, m.max))); hdots[i].setAttribute("visibility", "visible"); }
+      else hdots[i].setAttribute("visibility", "hidden");
+    });
+    const when = new Date(t).toLocaleTimeString("pt-BR", { hour12: false });
+    const txt = v ? `${when} · ↓ ${rateText(v.rx_bps)} · ↑ ${rateText(v.tx_bps)}` : `${when} · sem dado`;
+    setText(hover, txt);
+    hover.hidden = false;
+    const r = svg.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    const px = r.left - wr.left + (x / w) * r.width;
+    hover.style.left = `${Math.round(clampTip(px, hover.offsetWidth || 150, wr.width))}px`;
+    tip.textContent = txt;
   };
-  svg.addEventListener("mousemove", (ev) => {
+  const toX = (clientX, clientY) => {
+    try {
+      const ctm = svg.getScreenCTM && svg.getScreenCTM();
+      if (ctm && svg.createSVGPoint) { const q = svg.createSVGPoint(); q.x = clientX; q.y = clientY; return q.matrixTransform(ctm.inverse()).x; }
+    } catch (_) { /* fall through */ }
     const r = svg.getBoundingClientRect();
-    if (r.width) showAt((((ev.clientX - r.left) / r.width) * w - pad.l) / (w - pad.l - pad.r));
-  });
-  svg.addEventListener("mouseleave", () => { cursor.setAttribute("visibility", "hidden"); });
-  svg.addEventListener("focus", () => showAt(frac));
-  svg.addEventListener("blur", () => cursor.setAttribute("visibility", "hidden"));
+    return r.width ? ((clientX - r.left) / r.width) * w : null;
+  };
+  let pending = null, raf = 0;
+  const flush = () => { raf = 0; if (pending) { const p = pending; pending = null; const x = toX(p.x, p.y); if (x !== null) { cx = x; hoverMemo.set(key, x); drawCursor(); } } };
+  svg.addEventListener("pointermove", (ev) => { pending = { x: ev.clientX, y: ev.clientY }; if (!raf) raf = (typeof requestAnimationFrame === "function" ? requestAnimationFrame(flush) : (flush(), 0)); });
+  svg.addEventListener("pointerleave", () => { pending = null; hoverMemo.delete(key); hideCursor(); });
+  svg.addEventListener("focus", () => { if (cx === null) cx = w - pad.r; drawCursor(); });
+  svg.addEventListener("blur", () => { hoverMemo.delete(key); hideCursor(); });
+  if (hoverMemo.has(key) && typeof requestAnimationFrame === "function") requestAnimationFrame(() => { if (svg.isConnected && hoverMemo.has(key)) { cx = hoverMemo.get(key); drawCursor(); } });
   svg.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowLeft") { showAt(frac - 0.05); ev.preventDefault(); }
-    else if (ev.key === "ArrowRight") { showAt(frac + 0.05); ev.preventDefault(); }
+    const step = (w - pad.l - pad.r) * 0.05;
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") { cx = Math.min(w - pad.r, Math.max(pad.l, (cx === null ? w - pad.r : cx) + (ev.key === "ArrowLeft" ? -step : step))); drawCursor(); ev.preventDefault(); }
   });
-  const wrap = h("div", { class: "tr-wrap" }, svg, tip);
+  const wrap = h("div", { class: "tr-wrap" }, svg, hover, tip);
   // Animated frame: slides the window by rewriting attributes of the existing nodes (no new SVG nodes, so focus and hover stay).
-  wrap.trFrame = (t) => { m = model(t); paint(m.cur); return m.cur; };
+  wrap.trFrame = (t) => { m = model(t); paint(m.cur); drawCursor(); return m.cur; };
   wrap.trSvg = svg;
   return wrap;
 }
@@ -176,12 +208,12 @@ export function trafficPanel(iface, block, opts = {}) {
     for (const it of items) if (it.kind === "now") { const el = list.refs.get(it.key); if (el.textContent !== it.text) { el.textContent = it.text; el.parentNode.setAttribute("aria-label", `${it.word}: ${it.text}`); } }
   };
   if (animate) {
-    let onScreen = true;
-    if (typeof IntersectionObserver === "function") new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }).observe(chart.trSvg);
+    let onScreen = true, io = null;
+    if (typeof IntersectionObserver === "function") { io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }); io.observe(chart.trSvg); }
     // The panel is built before it is mounted: it gets 2 s to appear in the document, after that a detached SVG means the view moved on.
     let seen = false;
     const alive = () => { if (chart.trSvg.isConnected) { seen = true; return true; } return !seen && Date.now() - arrivedAt < 2000; };
-    loop.add({ alive, skip: () => !onScreen, draw: () => setCur(chart.trFrame(serverNow(sampled, arrivedAt, Date.now())) || last) });
+    loop.add({ alive, dispose: () => io && io.disconnect(), skip: () => !onScreen, draw: () => setCur(chart.trFrame(serverNow(sampled, arrivedAt, Date.now())) || last) });
   }
   return h("section", { class: "tr-iface", "data-iface": iface.name, "aria-label": `Tráfego de ${iface.label || iface.name}` },
     h("h3", { class: "tr-iface__title" }, iface.label || iface.name),

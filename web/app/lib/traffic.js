@@ -63,6 +63,22 @@ export function segments(points, opts) {
   return out;
 }
 
+/** x (viewBox units) -> instant (ms), with the SAME mapping `segments` uses to draw: g = { t0, t1, w, pad: {l, r} }. Clamped to the plot. */
+export function xToTime(x, g) {
+  const iw = g.w - g.pad.l - g.pad.r;
+  return g.t0 + Math.min(1, Math.max(0, (x - g.pad.l) / iw)) * (g.t1 - g.t0);
+}
+/** Instant (ms) -> x in viewBox units (inverse of xToTime inside the plot). */
+export function timeToX(t, g) {
+  return g.pad.l + ((t - g.t0) / (g.t1 - g.t0)) * (g.w - g.pad.l - g.pad.r);
+}
+/** Left offset of a floating tooltip so it stays inside the card: follows the cursor, clamped to [0, wrapW - tipW]. */
+export function clampTip(cursorPx, tipW, wrapW, gap = 12) {
+  const right = cursorPx + gap;
+  const left = right + tipW > wrapW ? cursorPx - gap - tipW : right;
+  return Math.max(0, Math.min(Math.max(0, wrapW - tipW), left));
+}
+
 /** Closed filled shapes under each segment down/up to the baseline `y0` (the zero line). */
 export function areaD(segs, y0) {
   const f = (n) => Math.round(n * 10) / 10;
@@ -271,9 +287,9 @@ export function createLoop(env, frameMs = FRAME_MS) {
   const tick = () => {
     if (!env.isVisible()) { stop(); return; }
     for (const e of [...entries]) {
-      if (!e.alive()) { entries.delete(e); continue; }
+      if (!e.alive()) { entries.delete(e); if (e.dispose) e.dispose(); continue; }
       if (e.skip && e.skip()) continue;
-      try { e.draw(); } catch (_) { entries.delete(e); }
+      try { e.draw(); } catch (_) { entries.delete(e); if (e.dispose) e.dispose(); }
     }
     if (!entries.size) stop();
   };

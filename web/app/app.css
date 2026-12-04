@@ -172,3 +172,8 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 @media (min-width: 700px) { .app-stat--traffic { grid-column: span 2; } }
 
 .tr-win--sep { margin-left: var(--z-space-2); }
+.tr-wrap { position: relative; }
+.tr-hover { position: absolute; top: 4px; left: 0; z-index: 2; pointer-events: none; padding: 2px 6px; border: 1px solid var(--z-border); border-radius: 4px; background: var(--z-surface); color: var(--z-text); font-size: var(--z-fs-caption); font-family: var(--z-font-mono, monospace); white-space: nowrap; max-width: 100%; }
+.tr-hover[hidden] { display: none; }
+.tr-hdot.tr-rx { fill: var(--z-chart-2); stroke: var(--z-surface); } .tr-hdot.tr-tx { fill: var(--z-chart-5); stroke: var(--z-surface); }
+.tr-loading { color: var(--z-text-2); font-size: var(--z-fs-caption); }

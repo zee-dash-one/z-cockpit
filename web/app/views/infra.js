@@ -12,6 +12,7 @@ import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
 import { pickMetric, LIVE_SUB } from "../lib/live.js";
+import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
 
@@ -101,23 +102,51 @@ function trafficStat(block) {
     h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), spark, h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0"));
 }
 
-/** Rede tab: the traffic section (window picker, legend, one chart per interface). */
+const trafficCache = new Map(); // real response window -> last block: lets a scale change redraw at once with what is in memory
+const SHORT_SCALES = ["30s", "5m", "15m"];
+
+/** Rede tab: the traffic section (window picker, legend, one chart per interface). Changing the scale redraws the panels in place:
+ * 30 s / 5 min / 15 min are cut from the 15 min points already in memory (no route reload, no fetch); 1 h / 24 h / 7 d show what is cached
+ * (or the points at hand, with a "carregando…" mark) and the background fetch swaps the data when it arrives. */
 function trafficSection(r, ctx) {
   const win = readWindow(store());
-  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), isAnimated(win) ? h("span", { class: "app-sub", "data-note": "delay" }, DELAY_NOTE) : null, h("span", { class: "app-grow" }),
-    windowPicker(win, () => ctx.reload(), store()));
   if (!r.traffic || !r.traffic.ok) {
     const missing = r.traffic && r.traffic.error && r.traffic.error.status === 404;
     return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, h("h3", null, "Tráfego"),
       missing ? alertBox("warn", trafficError(r.traffic), "O servidor ainda não oferece esta leitura; ela aparece depois que a API for atualizada.")
         : blockError(trafficError(r.traffic), r.traffic && r.traffic.error, "sem dado: a leitura falhou e será tentada de novo."));
   }
-  const b = { ...r.traffic.data, window: win }; // the response may be a wider window (30 s / 5 min are cut here)
-  const list = b.interfaces || [];
-  return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, head, legend(),
-    !list.length ? alertBox("warn", "Sem interfaces", "Nenhuma interface de rede para medir.") : null,
-    !b.sampler && list.length ? h("p", { class: "app-sub" }, "O amostrador do servidor não está rodando: sem dado ao vivo; as janelas de 24 h e 7 d usam o histórico gravado.") : null,
-    h("div", { class: "tr-grid2" }, list.map((i) => trafficPanel(i, b, { animate: true }))));
+  const fresh = r.traffic.data;
+  trafficCache.set(fresh.window, fresh);
+  const note = h("span", { class: "app-sub", "data-note": "delay" });
+  const loading = h("span", { class: "tr-loading", "data-note": "loading" });
+  const grid = h("div", { class: "tr-grid2" });
+  const noIface = h("div", null);
+  const draw = (id) => {
+    const need = windowOf(id);
+    const cached = trafficCache.get(need.fetch);
+    const covers = (bl) => windowOf(bl.window).ms >= need.ms;
+    // the cached block of the scale's own fetch window covers it by definition; else whatever is at hand (marked as loading)
+    const block = cached && covers(cached) ? cached : fresh;
+    const isLoading = !covers(block);
+    note.textContent = isAnimated(id) ? DELAY_NOTE : "";
+    note.hidden = !isAnimated(id);
+    loading.textContent = isLoading ? "carregando…" : "";
+    const b = { ...block, window: id };
+    const list = b.interfaces || [];
+    noIface.replaceChildren(...(!list.length ? [alertBox("warn", "Sem interfaces", "Nenhuma interface de rede para medir.")] : []));
+    grid.replaceChildren(...list.map((i) => trafficPanel(i, b, { animate: true })));
+    return { block, isLoading };
+  };
+  const picker = windowPicker(win, (id) => {
+    const { isLoading } = draw(id);
+    if (isLoading || !SHORT_SCALES.includes(id)) ctx.reload(); // short scales never refetch; the rest refresh in the background
+  }, store());
+  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), note, loading, h("span", { class: "app-grow" }), picker);
+  draw(win);
+  return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, head, legend(), noIface,
+    !fresh.sampler && (fresh.interfaces || []).length ? h("p", { class: "app-sub" }, "O amostrador do servidor não está rodando: sem dado ao vivo; as janelas de 24 h e 7 d usam o histórico gravado.") : null,
+    grid);
 }
 
 // "Sonda": expandable card, one dot per probe target. Open/closed survives the 5 s redraw (module + sessionStorage).
@@ -158,10 +187,11 @@ function networkSection(r, ctx) {
       ["Última leitura", ts.sample && typeof ts.sample.age_s === "number" ? ageBadge({ ageS: ts.sample.age_s, stale: ts.state === "stale" }) : "sem dado"],
     ]),
     h("p", { class: "app-sub" }, "O servidor não informa endereços IP nem nomes de outros nós.")) : null;
+  const sum = networkSummary(n);
   const overall = panel({ title: "Rede (geral)", meta: h("span", { class: "app-row" }, stateChips(n), n.observed_at ? ageBadge({ at: n.observed_at, stale: n.state === "stale" }) : chip("neutral", "sem observação")) },
-    h("span", { class: "app-sub" }, n.reason || ""),
-    h("p", { class: "app-sub" }, "A rede só fica verde quando há sonda cadastrada; sem alvos o estado é “sem dado”. As faixas de latência e de falhas são suas: ",
-      h("a", { class: "app-link", href: "/cockpit/config/" }, "editar em Configuração"), "."));
+    kv(networkRows(sum)),
+    sum.why.length ? h("p", { class: "app-sub" }, `${n.reason || ""}${n.reason ? " · " : ""}A rede só fica verde quando há sonda cadastrada e dado recente; sem alvos o estado é “sem dado”. As faixas de latência e de falhas são suas: `,
+      h("a", { class: "app-link", href: "/cockpit/config/" }, "editar em Configuração"), ".") : null);
   return [
     trafficSection(r, ctx),
     h("div", { class: "app-cols" }, overall, tsCard),

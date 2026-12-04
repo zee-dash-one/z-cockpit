@@ -51,6 +51,7 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Tráfego de rede: seção com gráfico SVG na aba Rede (15 min/1 h/24 h/7 d), cartão com sparkline no dashboard, degradação com 404
 - [x] Tráfego v2: gráficos menores em 2 colunas, lista com ícones (atual/pico/média), escalas 30 s/5 min/15 min/1 h (24 h/7 d separadas), animação a 500 ms com atraso de 15 s por interpolação, explicação em app-web.md
 - [x] Gráfico de tráfego legível: espelhado (entrada acima, saída abaixo), linhas finas e áreas translúcidas, escala 1/2/5 estável, marcador atual, pico pontilhado, cursor vertical
+- [x] Tráfego: hover exato (matriz do SVG), troca de escala instantânea, cartão Rede (geral) com números dos alvos
 - [x] Card Sonda em 2 colunas (1 no celular), foco por dentro
 - [ ] Hil: reiniciar a API para o tráfego aparecer com dado real (rota, amostrador e coletor `trafego`)
 - [ ] Hil: testar o CRUD de alvos logado na produção
@@ -58,7 +59,7 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 
 ## Verificação
 
-- [x] `node --test web/app/test/` (123 testes)
+- [x] `node --test web/app/test/` (125 testes)
 - [x] Suíte Python (1246)
 - [x] Chromium headless: as seis telas com dado real, sem erro de console, sem "undefined"
 - [x] Dado hostil (HTML, ANSI, NUL) só vira texto, no `dom.js` e na página
