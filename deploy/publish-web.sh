@@ -50,6 +50,14 @@ echo "zui: usando $ZUI"
 [ -d "$WWW" ] || { echo "www não existe: $WWW" >&2; exit 1; }
 
 copy_tree "$ZUI" "$WWW/zui"
+# Catálogo do zui (docs/index.html do projeto zui), publicado em www/zui-docs/ com os caminhos ../dist/ trocados por ../zui/.
+ZUI_DOCS="$(dirname "$ZUI")/docs"
+if [ -f "$ZUI_DOCS/index.html" ]; then
+  sudo install -d -m 775 -o "$U" -g "$G" "$WWW/zui-docs"
+  sed 's#\.\./dist/#../zui/#g' "$ZUI_DOCS/index.html" | sudo install -m 644 -o "$U" -g "$G" /dev/stdin "$WWW/zui-docs/index.html"
+  for extra in "$ZUI_DOCS"/*.json; do [ -f "$extra" ] && sudo install -m 644 -o "$U" -g "$G" "$extra" "$WWW/zui-docs/$(basename "$extra")"; done
+  echo "ok: catálogo do zui -> zui-docs/"
+fi
 copy_tree "$REPO/web/app" "$WWW/app"
 copy_tree "$REPO/web/lib" "$WWW/lib"
 copy_tree "$REPO/web/login" "$WWW/login"
