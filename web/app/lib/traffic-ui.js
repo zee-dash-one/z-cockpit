@@ -6,7 +6,7 @@ import { WINDOWS, WINDOW_KEY, chartModel, chartLabel, ifaceSummary, pathD, rateT
 import { parseTs } from "./format.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const GEOM = { w: 420, h: 150, pad: { l: 62, r: 8, t: 8, b: 22 } };
+const GEOM = { w: 320, h: 130, pad: { l: 58, r: 6, t: 8, b: 20 } };
 
 function s(tag, attrs, ...children) {
   const el = document.createElementNS(NS, tag);
@@ -128,7 +128,10 @@ export function trafficPanel(iface, block, opts = {}) {
   if (animate) {
     let onScreen = true;
     if (typeof IntersectionObserver === "function") new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }).observe(chart.trSvg);
-    loop.add({ alive: () => chart.trSvg.isConnected, skip: () => !onScreen, draw: () => setCur(chart.trFrame(serverNow(sampled, arrivedAt, Date.now())) || last) });
+    // The panel is built before it is mounted: it gets 2 s to appear in the document, after that a detached SVG means the view moved on.
+    let seen = false;
+    const alive = () => { if (chart.trSvg.isConnected) { seen = true; return true; } return !seen && Date.now() - arrivedAt < 2000; };
+    loop.add({ alive, skip: () => !onScreen, draw: () => setCur(chart.trFrame(serverNow(sampled, arrivedAt, Date.now())) || last) });
   }
   return h("section", { class: "tr-iface", "data-iface": iface.name, "aria-label": `Tráfego de ${iface.label || iface.name}` },
     h("h3", { class: "tr-iface__title" }, iface.label || iface.name),
