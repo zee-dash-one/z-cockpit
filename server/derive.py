@@ -93,12 +93,13 @@ def collector_states(conn: sqlite3.Connection, now: Optional[datetime] = None) -
         interval = INTERVALS[name]
         ok_at = parse_iso(last_ok["ended_at"] or last_ok["started_at"]) if last_ok else None
         age = _age_s(now, ok_at)
+        future = ok_at is not None and (ok_at - now).total_seconds() > FUTURE_TOLERANCE_S
         if last is None:
             state = UNKNOWN
         elif not last["ok"]:
             state = "failed"
-        elif age is not None and age > STALE_FACTOR * interval:
-            state = "stale"
+        elif future or (age is not None and age > STALE_FACTOR * interval):
+            state = "stale"          # relógio voltou: execução "no futuro" não é dado fresco
         else:
             state = "ok"
         out[name] = {

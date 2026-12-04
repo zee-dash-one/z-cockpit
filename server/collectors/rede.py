@@ -62,7 +62,7 @@ def parse_tailscale(text: str) -> dict:
         raise ValueError("retrato não é um objeto")
     state, online, host, total, up = (raw.get("backend_state"), raw.get("self_online"), raw.get("hostname"),
                                       raw.get("peers_total"), raw.get("peers_online"))
-    if state not in BACKEND_STATES:
+    if not isinstance(state, str) or state not in BACKEND_STATES:
         raise ValueError("backend_state fora da lista")
     if not isinstance(online, bool):
         raise ValueError("self_online inválido")
