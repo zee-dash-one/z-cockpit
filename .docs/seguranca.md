@@ -104,6 +104,8 @@ Escopos: concessão `projetos` com um projeto vale só nele; com projeto vazio v
 
 `python -m server.auth.cli set-password <user> | list-users | disable <user> | enable <user> | revoke-sessions <user>`. A senha vem de `getpass` (duas vezes, mínimo 12 caracteres), nunca é impressa nem registrada; trocar a senha revoga as sessões. Rode como o dono do banco (`zcockpit`).
 
+**Sessão emprestada a um agente:** `sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/cockpit.db /opt/z-cockpit/venv/bin/python -m server.auth.cli grant-session hil` pede a senha uma vez no terminal do Hil, confere e grava um token de sessão que vale 3 minutos (`--minutes`, máximo 10) em `/opt/data/z-cockpit/.loan-session` (0640, grupo `zcockpit`). Não renova (o teto absoluto cai no fim do empréstimo) e nem a senha nem o token são impressos. O agente o usa como cookie `zc_session` e apaga o arquivo no fim. A sessão é do próprio `hil`, então vale as mesmas permissões dele.
+
 ### Pendências da autenticação
 
 - Nginx: hoje remove `Cookie` e `Authorization` em `/cockpit/api/`; precisa repassá-los (e `Origin`, `Host`, `X-Real-IP $remote_addr`, `X-Forwarded-Host`) para o `local` e os tokens funcionarem.

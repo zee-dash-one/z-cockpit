@@ -5,6 +5,8 @@
   disable <user>           desativa e revoga as sessões
   enable <user>            reativa
   revoke-sessions <user>   revoga todas as sessões
+  grant-session <user>     pede a senha UMA vez (no seu terminal), confere e grava uma sessão curta (padrão 3 min,
+                           máx. 10) num arquivo 0640 para um agente usar; a senha e o token nunca são impressos
 
 A senha nunca é impressa nem gravada em log; só o hash scrypt vai para o banco.
 Rode como o dono do banco (usuário zcockpit): sudo -u zcockpit env COCKPIT_DB=... python -m server.auth.cli ...
@@ -14,10 +16,14 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import os
+import secrets
 import sqlite3
 import sys
+from datetime import timedelta
 
 from server.auth import clock, passwords
+from server.auth.local import ABSOLUTE_TTL, sha256_hex
 from server.db import connect, migrate
 
 
@@ -65,12 +71,47 @@ def _require_user(conn: sqlite3.Connection, username: str) -> str:
     return username
 
 
+LOAN_MAX_MINUTES = 10
+LOAN_DEFAULT_FILE = "/opt/data/z-cockpit/.loan-session"
+
+
+def grant_session(conn: sqlite3.Connection, username: str, password: str, minutes: int, out: str) -> None:
+    """Confere a senha e grava uma sessão que morre em `minutes` (sem renovação) no arquivo `out` (0640).
+
+    A sessão desliza (12 h) por padrão; para não deslizar, `created_at` é recuado para que o teto absoluto
+    (created_at + 7 dias) caia exatamente no fim do empréstimo. Só o sha256 do token vai para o banco.
+    """
+    username = _check_username(username)
+    if not 1 <= minutes <= LOAN_MAX_MINUTES:
+        raise CliError(f"minutos entre 1 e {LOAN_MAX_MINUTES}")
+    row = conn.execute("SELECT scrypt_hash FROM users WHERE username = ? AND disabled_at IS NULL", (username,)).fetchone()
+    ok = passwords.verify_password(row["scrypt_hash"] if row else passwords.dummy_hash(), password) and row is not None
+    if not ok:
+        raise CliError("usuário ou senha inválidos")
+    now = clock.now()
+    end = now + timedelta(minutes=minutes)
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        "INSERT INTO sessions (id_hash, username, created_at, expires_at, last_seen_at, ip, user_agent) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (sha256_hex(token), username, clock.fmt(end - ABSOLUTE_TTL), clock.fmt(end), clock.fmt(now), "cli", "grant-session"))
+    conn.commit()
+    fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(token + "\n")
+    os.chmod(out, 0o640)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m server.auth.cli", description=__doc__.split("\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
     for name in ("set-password", "disable", "enable", "revoke-sessions"):
         sub.add_parser(name).add_argument("user")
     sub.add_parser("list-users")
+    g = sub.add_parser("grant-session")
+    g.add_argument("user")
+    g.add_argument("--minutes", type=int, default=3)
+    g.add_argument("--out", default=LOAN_DEFAULT_FILE)
     args = parser.parse_args(argv)
 
     migrate()
@@ -84,6 +125,10 @@ def main(argv: list[str] | None = None) -> int:
                 raise CliError("as senhas não conferem")
             created = set_password(conn, username, first)
             print(f"usuário '{username}' {'criado' if created else 'atualizado (sessões revogadas)'}")
+        elif args.cmd == "grant-session":
+            username = _check_username(args.user)
+            grant_session(conn, username, getpass.getpass(f"Senha de {username}: "), args.minutes, args.out)
+            print(f"sessão de {args.minutes} min gravada em {args.out} (não renova; revogue com revoke-sessions)")
         elif args.cmd == "list-users":
             rows = conn.execute(
                 "SELECT u.username, u.created_at, u.disabled_at, "

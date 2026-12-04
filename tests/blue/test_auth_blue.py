@@ -6,7 +6,7 @@ import pytest
 
 from server.auth import cli as auth_cli
 from server.auth.local import sha256_hex
-from tests.authkit import (ALL, ORIGIN, add_agent, add_user, bearer, cookie_header, cookie_of, do_login,
+from tests.authkit import (ALL, ORIGIN, PASSWORD, add_agent, add_user, bearer, cookie_header, cookie_of, do_login,
                            fake_clock, local_mode, session_headers)  # noqa: F401
 
 TASK = {"scope": "projeto", "project": "alpha", "title": "Tarefa de teste"}
@@ -247,3 +247,30 @@ def test_password_change_revokes_sessions(client, conn, local_mode):
     h = session_headers(client)
     add_user(conn, "hil", "uma senha nova e longa")
     assert client.get("/api/auth/me", headers=h).status_code == 401
+
+
+def test_grant_session_writes_short_session_that_does_not_slide(client, conn, local_mode, tmp_path, fake_clock, capsys, monkeypatch):
+    add_user(conn)
+    out = tmp_path / "loan"
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": PASSWORD)
+    assert auth_cli.main(["grant-session", "hil", "--minutes", "3", "--out", str(out)]) == 0
+    token = out.read_text().strip()
+    printed = capsys.readouterr()
+    assert token not in printed.out + printed.err
+    assert oct(out.stat().st_mode & 0o777) == "0o640"
+    h = {**cookie_header(token), **ORIGIN}
+    assert client.get("/api/auth/me", headers=h).status_code == 200
+    fake_clock.advance(minutes=2)                      # ainda vale e, ao ser usada, não pode renovar para 12 h
+    assert client.get("/api/auth/me", headers=h).status_code == 200
+    fake_clock.advance(minutes=2)                      # 4 min depois: morreu
+    assert client.get("/api/auth/me", headers=h).status_code == 401
+
+
+def test_grant_session_rejects_wrong_password_and_bad_minutes(conn, tmp_path, monkeypatch):
+    add_user(conn)
+    out = tmp_path / "loan"
+    monkeypatch.setattr("getpass.getpass", lambda prompt="": "senha errada demais")
+    assert auth_cli.main(["grant-session", "hil", "--out", str(out)]) == 1
+    assert not out.exists()
+    assert auth_cli.main(["grant-session", "hil", "--minutes", "99", "--out", str(out)]) == 1
+    assert not out.exists()
