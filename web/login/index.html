@@ -19,7 +19,10 @@
   button { margin-top:16px; padding:8px 14px; background:none; color:var(--fg); border:1px solid var(--acc); font:inherit; cursor:pointer; }
   button:disabled { opacity:.5; cursor:default; }
   #msg { min-height:1.4em; margin-top:12px; }
-  .ok { color:var(--ok); } .bad { color:var(--bad); }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .mut { color:var(--mut); }
+  #err { min-height:1.4em; margin-top:12px; color:var(--bad); }
+  #err:empty { display:none; }
+  button:focus-visible { outline:1px solid var(--acc); }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -40,20 +43,31 @@
     <button id="leave" type="button">sair</button>
   </div>
 
+  <!-- Erro: anunciado de imediato (role=alert). Ícone com nome e forma (×), não só cor. -->
+  <div id="err" role="alert"></div>
+
   <div id="msg" role="status" aria-live="polite"></div>
 </main>
-<script>
+<script type="module">
+import { nextPath, errorText } from './lib.js';
+
 (() => {
   // A página vive em /cockpit/login/; a API em /cockpit/api/. Fora do prefixo (dev local), cai em /api/.
   const API = location.pathname.startsWith('/cockpit/') ? '/cockpit/api/auth' : '/api/auth';
   const $ = (id) => document.getElementById(id);
   const say = (text, cls) => { $('msg').textContent = text; $('msg').className = cls || ''; };
-  // ?next=/cockpit/... volta para a página de origem depois de entrar. Só aceita caminho interno do
-  // cockpit (nada de //host, esquema ou outro prefixo), para não virar redirecionamento aberto.
-  const next = (() => {
-    const n = new URLSearchParams(location.search).get('next') || '';
-    return /^\/cockpit\/[^\\]*$/.test(n) && !n.startsWith('//') && !n.includes('://') && !n.includes('..') ? n : null;
-  })();
+  const fail = (status) => {
+    const err = $('err');
+    err.replaceChildren();
+    const icon = document.createElement('span');
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', 'erro');
+    icon.textContent = '× ';
+    err.append(icon, errorText(status));
+  };
+  const clearFail = () => $('err').replaceChildren();
+  // ?next=/cockpit/... volta para a página de origem depois de entrar (validação em lib.js).
+  const next = nextPath(location.search);
   const goNext = () => { if (next) location.replace(next); };
 
   async function call(path, opts) {
@@ -78,13 +92,16 @@
       const { res, data } = await call('/me');
       show(res.ok ? data.principal : null);
     } catch (_) {
-      show(null); say('não foi possível falar com o servidor', 'bad');
+      show(null); fail('network');
     }
+    // Sem sessão: foco no primeiro campo vazio.
+    if (!$('login').hidden) ($('u').value ? $('p') : $('u')).focus();
   }
 
   $('login').addEventListener('submit', async (ev) => {
     ev.preventDefault();
-    $('enter').disabled = true; say('entrando…');
+    const btn = $('enter');
+    btn.disabled = true; btn.setAttribute('aria-busy', 'true'); clearFail(); say('entrando…');
     try {
       const { res, data } = await call('/login', {
         method: 'POST',
@@ -92,11 +109,10 @@
         body: JSON.stringify({ username: $('u').value, password: $('p').value }),
       });
       $('p').value = '';
-      if (res.ok) { show(data.principal); say(next ? 'entrou; voltando…' : 'entrou', 'ok'); goNext(); }
-      else if (res.status === 429) say('muitas tentativas; tente de novo em 15 minutos', 'bad');
-      else say('usuário ou senha inválidos', 'bad');
-    } catch (_) { say('não foi possível falar com o servidor', 'bad'); }
-    $('enter').disabled = false;
+      if (res.ok) { say(next ? 'entrou; voltando…' : 'entrou', 'ok'); show(data.principal); goNext(); }
+      else { say(''); fail(res.status); $('p').focus(); }
+    } catch (_) { $('p').value = ''; say(''); fail('network'); }
+    btn.disabled = false; btn.removeAttribute('aria-busy');
   });
 
   $('leave').addEventListener('click', async () => {
