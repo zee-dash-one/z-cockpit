@@ -106,7 +106,7 @@ Escopos: concessão `projetos` com um projeto vale só nele; com projeto vazio v
 
 **Sessão emprestada a um agente:** `sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/cockpit.db /opt/z-cockpit/venv/bin/python -m server.auth.cli grant-session hil` pede a senha uma vez no terminal do Hil, confere e grava um token de sessão que vale 3 minutos (`--minutes`, máximo 10) em `/opt/data/z-cockpit/.loan-session` (0640, grupo `zcockpit`). Não renova (o teto absoluto cai no fim do empréstimo) e nem a senha nem o token são impressos. O agente o usa como cookie `zc_session` e apaga o arquivo no fim. A sessão é do próprio `hil`, então vale as mesmas permissões dele.
 
-`--hold` (atalho: `~/melchior-commands/cockpit-acesso [minutos]`, padrão 30, máximo 60) fica em primeiro plano: Ctrl+C, SIGTERM ou fechar o terminal revoga a sessão e apaga o arquivo. Se o processo morrer à força, vale o prazo.
+`--hold` (atalho: `mcmds cockpit-acesso [minutos]` ou o menu do `melchior-commands`, padrão 30, máximo 60) fica em primeiro plano: Ctrl+C, SIGTERM ou fechar o terminal revoga a sessão e apaga o arquivo. Se o processo morrer à força, vale o prazo.
 
 ### Pendências da autenticação
 
