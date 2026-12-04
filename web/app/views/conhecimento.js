@@ -1,8 +1,11 @@
-// Conhecimento: searchable index of ADRs/docs/runbooks, plus incidents and recent events with "resolver".
+// Conhecimento: #/conhecimento (busca inteligente no índice), #/conhecimento/incidentes (resolver) e #/conhecimento/eventos.
+// Each tab loads only what it draws. The tab is route.section (see lib/sections.js).
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { panel, chip, ageBadge, blockError, empty, dataTable, button, withBusy, nextId } from "../lib/ui.js";
+import { panel, empty, button, withBusy, blockError, nextId } from "../lib/ui.js";
+import { status, countBadge } from "../lib/status-ui.js";
+import { searchBox, filterList, makeViewStore, installSlashShortcut } from "../lib/smart-search.js";
 import { runForm } from "../lib/crud.js";
 import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
 import { agoText, dateTimeText, sizeText } from "../lib/format.js";
@@ -10,85 +13,119 @@ import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const filters = { project: "", kind: "", q: "" }; // survive refreshes
+const TABS = [{ id: null, label: "Índice" }, { id: "incidentes", label: "Incidentes" }, { id: "eventos", label: "Eventos" }];
+const TAB_LABEL = Object.fromEntries(TABS.filter((t) => t.id).map((t) => [t.id, t.label]));
+const SEARCH_ID = "conhecimento-busca";
 const KIND_WORD = { adr: "ADR", doc: "doc", runbook: "runbook" };
-const SEV_TONE = { critical: "fail", warning: "warn", info: "info" };
+const SEV_KIND = { critical: "fail", high: "fail", medium: "warn", warning: "warn", warn: "warn" };
+const SEV_WORD = { critical: "crítico", high: "alto", medium: "médio", warning: "aviso", warn: "aviso", info: "info" };
+const WORD = { incident: "incidente", decision: "decisão", note: "nota", alert: "alerta", info: "info", warning: "aviso", critical: "crítico" };
 
-function knowledgeUrl() {
+const viewStore = makeViewStore("cockpit.conhecimento.view", { project: "", kind: "" }); // filters survive reloads and visits
+const localStore = () => { try { return localStorage; } catch (_) { return null; } };
+let query = ""; // search text survives refreshes (module state, like the old filters)
+
+const sectionOf = (route) => (route && route.section) || null;
+
+function knowledgeUrl(view) {
   const p = new URLSearchParams({ limit: "500" });
-  if (filters.project) p.set("project", filters.project);
-  if (filters.kind) p.set("kind", filters.kind);
-  if (filters.q.trim()) p.set("q", filters.q.trim().slice(0, 100));
+  if (view.project) p.set("project", view.project);
+  if (view.kind) p.set("kind", view.kind);
   return `knowledge?${p}`;
 }
 
 export default {
   title: "Conhecimento",
+  titleFor: (route) => (sectionOf(route) ? `Conhecimento · ${TAB_LABEL[sectionOf(route)]}` : "Conhecimento"),
 
-  load() {
-    return loadAll({ knowledge: () => api(knowledgeUrl()), projects: () => api("projects"), events: () => api("events?limit=60") });
+  load(route) {
+    const tab = sectionOf(route);
+    const base = { projects: () => api("projects"), events: () => api("events?limit=60") }; // events: incidents count and the tabs
+    const view = viewStore.load(localStore());
+    return loadAll(tab ? base : { ...base, knowledge: () => api(knowledgeUrl(view)) });
   },
 
   render(r, route, ctx) {
-    return h("div", { class: "app-screen" }, h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), button("Registrar evento", { kind: "primary", small: false, onclick: () => registerEvent(ctx, r) })), filterForm(r, ctx), knowledgeTable(r), h("div", { class: "app-cols app-cols--wide" }, incidentsPanel(r, ctx), eventsPanel(r)));
+    const tab = sectionOf(route);
+    installSlashShortcut(tab ? null : () => document.getElementById(SEARCH_ID));
+    const body = !tab ? indexTab(r, ctx) : tab === "incidentes" ? incidentsTab(r, ctx) : eventsTab(r);
+    return h("div", { class: "app-screen" },
+      h("nav", { class: "app-tabs", "aria-label": "Abas de Conhecimento" },
+        TABS.map((t) => h("a", { class: "app-tab", href: t.id ? `#/conhecimento/${t.id}` : "#/conhecimento", "aria-current": (t.id || null) === (tab || null) ? "page" : null }, t.label))),
+      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), button("Registrar evento", { kind: "primary", small: false, onclick: () => registerEvent(ctx, r) })),
+      body);
   },
 };
 
-function filterForm(r, ctx) {
-  const ids = [nextId("kp"), nextId("kk"), nextId("kq")];
-  const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
-  const project = h("select", { id: ids[0] }, h("option", { value: "" }, "todos"), slugs.map((s) => h("option", { value: s, selected: s === filters.project }, s)));
-  const kind = h("select", { id: ids[1] }, [["", "todos"], ["adr", "ADR"], ["doc", "doc (.docs)"], ["runbook", "runbook"]].map(([v, l]) => h("option", { value: v, selected: v === filters.kind }, l)));
-  const q = h("input", { id: ids[2], type: "search", maxlength: "100", placeholder: "parte do título", autocomplete: "off" });
-  q.value = filters.q;
-  const apply = (e) => { if (e) e.preventDefault(); filters.project = project.value; filters.kind = kind.value; filters.q = q.value; ctx.reload(); };
-  project.addEventListener("change", apply); kind.addEventListener("change", apply);
-  return h("form", { class: "app-filters", role: "search", "aria-label": "Filtros do índice", onsubmit: apply },
-    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: ids[0] }, "Projeto"), h("span", { class: "z-input z-select" }, project)),
-    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: ids[1] }, "Tipo"), h("span", { class: "z-input z-select" }, kind)),
-    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: ids[2] }, "Título"), h("span", { class: "z-input" }, q)),
-    button("Buscar", { kind: "primary", small: false, type: "submit" }));
+function openIncidents(r) {
+  if (!r.events.ok) return [];
+  return (r.events.data.events || []).filter((e) => (e.kind === "incident" || e.kind === "alert") && !e.resolved_at);
 }
 
-function knowledgeTable(r) {
-  if (!r.knowledge.ok) return panel({ title: "Índice" }, blockError("Índice indisponível", r.knowledge.error));
+/** Index: incident counter with a link, then the search and the filters, then the list. */
+function indexTab(r, ctx) {
+  const view = viewStore.load(localStore());
+  const save = (patch) => { viewStore.save(localStore(), { ...view, ...patch }); ctx.reload(); };
+  const open = openIncidents(r);
+  const line = h("div", { class: "app-row" }, countBadge(open.length, "fail"), h("a", { class: "app-link", href: "#/conhecimento/incidentes" }, "Ver incidentes"));
+  if (!r.knowledge.ok) return h("div", { class: "z-stack z-gap-3" }, line, panel({ title: "Índice" }, blockError("Índice indisponível", r.knowledge.error)));
+
   const docs = r.knowledge.data.docs || [];
-  return dataTable({
-    title: "Índice de conhecimento", label: "Índice de conhecimento", searchLabel: "Filtrar nesta lista", keep: "knowledge-search", rows: docs, pageSize: 25, emptyText: "Nenhum documento com esses filtros.",
-    columns: [
-      { label: "Título", value: (d) => d.title || "", cell: (d) => h("span", { class: "app-break" }, d.title || "(sem título)") },
-      { label: "Caminho", value: (d) => d.path || "", cell: (d) => h("span", { class: "app-mono app-sub" }, d.path) },
-      { label: "Tipo", value: (d) => d.kind || "", cell: (d) => chip("info", KIND_WORD[d.kind] || d.kind || "?") },
-      { label: "Projeto", value: (d) => d.project || "", cell: (d) => (d.project ? h("a", { class: "app-link", href: `#/portfolio/${encodeURIComponent(d.project)}` }, d.project) : "") },
-      { label: "Tamanho", num: true, value: (d) => d.size ?? -1, cell: (d) => sizeText(d.size) },
-      { label: "Atualizado", value: (d) => d.mtime || "", cell: (d) => agoText(d.mtime) },
-    ],
-  });
+  const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
+  const ids = [nextId("kp"), nextId("kk")];
+  const termsOf = (d) => [d.title || "", d.project || "", KIND_WORD[d.kind] || d.kind || ""];
+  const count = h("span", { class: "app-sub", role: "status", "aria-live": "polite" });
+  const list = h("div", null);
+  const paint = () => {
+    const shown = filterList(docs, query, termsOf);
+    count.textContent = `${shown.length} de ${docs.length}`;
+    list.replaceChildren(shown.length ? h("ul", { class: "app-items" }, shown.map(docItem)) : empty("Nenhum documento com esses filtros."));
+  };
+  const input = searchBox({ id: SEARCH_ID, value: query, placeholder: "título, projeto ou tipo (/)", onInput: (v) => { query = v; paint(); } });
+  const project = h("select", { id: ids[0] }, h("option", { value: "" }, "todos"), slugs.map((s) => h("option", { value: s, selected: s === view.project }, s)));
+  const kind = h("select", { id: ids[1] }, [["", "todos"], ["adr", "ADR"], ["doc", "doc (.docs)"], ["runbook", "runbook"]].map(([v, l]) => h("option", { value: v, selected: v === view.kind }, l)));
+  project.addEventListener("change", () => save({ project: project.value }));
+  kind.addEventListener("change", () => save({ kind: kind.value }));
+  paint();
+
+  const form = h("div", { class: "app-filters", role: "search", "aria-label": "Busca no índice" },
+    field("Buscar", SEARCH_ID, input, true), field("Projeto", ids[0], project), field("Tipo", ids[1], kind), count);
+  return h("div", { class: "z-stack z-gap-3" }, line, form, panel({ title: "Índice de conhecimento" }, list));
 }
 
-function incidentsPanel(r, ctx) {
-  if (!r.events.ok) return panel({ title: "Incidentes" }, blockError("Eventos indisponíveis", r.events.error));
-  const open = (r.events.data.events || []).filter((e) => (e.kind === "incident" || e.kind === "alert") && !e.resolved_at);
+function field(label, id, control, plain) {
+  return h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: id }, label), h("span", { class: plain ? "z-input" : "z-input z-select" }, control));
+}
+
+function docItem(d) {
+  return h("li", null,
+    h("div", { class: "app-row" }, h("span", { class: "app-break" }, d.title || "(sem título)"), h("span", { class: "app-sub" }, KIND_WORD[d.kind] || d.kind || "?"),
+      d.project ? h("a", { class: "app-link", href: `#/portfolio/${encodeURIComponent(d.project)}` }, d.project) : null,
+      h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, sizeText(d.size)), h("span", { class: "app-sub" }, agoText(d.mtime))),
+    h("span", { class: "app-mono app-sub" }, d.path || ""));
+}
+
+function incidentsTab(r, ctx) {
+  if (!r.events.ok) return panel({ title: "Incidentes abertos" }, blockError("Eventos indisponíveis", r.events.error));
+  const open = openIncidents(r);
   const resolve = (e, btn) => withBusy(btn, async () => {
     try { await api(`events/${e.id}/resolve`, { method: "POST" }); ctx.notify("ok", "Resolvido", `Evento #${e.id}`); ctx.reload(); }
     catch (err) { ctx.notify("fail", "Não resolveu", errorMessage(err)); }
   });
-  return panel({ title: "Incidentes abertos", meta: open.length ? chip("fail", String(open.length)) : chip("ok", "0") },
+  return panel({ title: "Incidentes abertos", meta: countBadge(open.length, "fail") },
     open.length ? h("ul", { class: "app-items" }, open.map((e) => h("li", null,
-      h("div", { class: "app-row" }, chip(SEV_TONE[e.severity] || "neutral", e.severity || "?"), chip("neutral", e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-grow" }), button("Resolver", { onclick: (ev) => resolve(e, ev.currentTarget) })),
+      h("div", { class: "app-row" }, status({ kind: SEV_KIND[e.severity] || "unknown", words: SEV_WORD[e.severity] || e.severity || "?", showAge: false }), h("span", { class: "app-sub" }, WORD[e.kind] || e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-grow" }), button("Resolver", { onclick: (ev) => resolve(e, ev.currentTarget) })),
       h("span", { class: "app-break" }, e.body), h("span", { class: "app-sub" }, `${dateTimeText(e.ts)} (${agoText(e.ts)})`)))) : empty("Nenhum incidente aberto."));
 }
 
-function eventsPanel(r) {
+function eventsTab(r) {
   if (!r.events.ok) return panel({ title: "Eventos recentes" }, blockError("Eventos indisponíveis", r.events.error));
   const list = (r.events.data.events || []).slice(0, 30);
-  return panel({ title: "Eventos recentes", meta: ageBadge({ at: r.events.data.sampled_at, live: true }) },
+  return panel({ title: "Eventos recentes", meta: status({ kind: "ok", at: r.events.data.sampled_at, live: true }) },
     list.length ? h("ul", { class: "app-items" }, list.map((e) => h("li", null,
-      h("div", { class: "app-row" }, chip(SEV_TONE[e.severity] || "neutral", e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-sub" }, agoText(e.ts)), e.resolved_at ? chip("ok", "resolvido") : null),
+      h("div", { class: "app-row" }, status({ kind: SEV_KIND[e.severity] || "unknown", words: SEV_WORD[e.severity] || e.severity || "?", showAge: false }), h("span", { class: "app-sub" }, WORD[e.kind] || e.kind), e.project ? h("span", { class: "app-sub" }, e.project) : null, h("span", { class: "app-sub" }, agoText(e.ts)), e.resolved_at ? h("span", { class: "app-sub" }, "resolvido") : null),
       h("span", { class: "app-break app-clamp" }, e.body)))) : empty("Nenhum evento."));
 }
-
-const WORD = { incident: "incidente", decision: "decisão", note: "nota", alert: "alerta", info: "info", warning: "aviso", critical: "crítico" };
 
 function registerEvent(ctx, r) {
   const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
