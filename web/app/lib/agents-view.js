@@ -1,0 +1,84 @@
+// Pure model of the Agentes screen: executable agents, cards, last status per agent, alerts and run search terms. No DOM here.
+import { groupQuotas } from "./pulse.js";
+import { topMeters, classify, noCeiling, groupState } from "./quota-view.js";
+import { AGENT_ALIASES, AGENT_PROVIDER, STATE_TERMS } from "./smart-search.js";
+import { parseTs } from "./format.js";
+
+/** Executable agents, in display order. */
+export const EXEC_AGENTS = ["claude", "codex", "gemini", "opencode", "agy"];
+export const isExecAgent = (slug) => EXEC_AGENTS.includes(slug);
+const FAILED = new Set(["failure", "failed"]);
+const FINISHED = new Set(["success", "failure", "failed"]);
+
+/** Rows of `agents/overview` (provider "agent:metric", used, lim) -> rows of groupQuotas (limit, pct). */
+export function quotaRows(overview) {
+  return ((overview && overview.quota) || []).map((q) => {
+    const limit = q.limit ?? q.lim;
+    const pct = typeof q.pct === "number" ? q.pct : typeof q.used === "number" && limit > 0 ? (q.used / limit) * 100 : null;
+    return { ...q, limit, pct };
+  });
+}
+
+/** Quota group of one agent (or null). */
+export const quotaGroupOf = (groups, agent) => groups.find((g) => g.agent === agent) || null;
+
+const runTime = (x) => parseTs(x.ended_at || x.started_at) ?? 0;
+
+/** Newest finished run of an agent: { kind: "ok"|"fail", at, run } or null when it never ran. */
+export function lastStatus(runs, agent) {
+  let best = null;
+  for (const x of runs || []) {
+    if (x.agent !== agent || !FINISHED.has(x.status)) continue;
+    if (!best || runTime(x) > runTime(best)) best = x;
+  }
+  return best ? { kind: best.status === "success" ? "ok" : "fail", at: best.ended_at || best.started_at || null, run: best } : null;
+}
+
+/** One card per executable agent: name, provider, last status, up to 3 top meters with their state. */
+export function agentCards({ runs, overview, th }) {
+  const groups = groupQuotas(quotaRows(overview));
+  return EXEC_AGENTS.map((agent) => {
+    const g = quotaGroupOf(groups, agent);
+    return {
+      agent, provider: AGENT_PROVIDER[agent] || "", last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
+      meters: g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
+    };
+  });
+}
+
+/** Highest quota (by pct, rows with a ceiling) among all agents: { pct, agent, row } or null. */
+export function topQuota(overview) {
+  let best = null;
+  for (const q of groupQuotas(quotaRows(overview)).flatMap((g) => [...g.cotas, ...g.limites])) {
+    if (noCeiling(q) || typeof q.pct !== "number") continue;
+    if (!best || q.pct > best.pct) best = { pct: q.pct, agent: q.agent, row: q };
+  }
+  return best;
+}
+
+/**
+ * "Em alerta": requested jobs, agents whose last finished run failed, quotas in danger by the user's band.
+ * Quota alerts need configured thresholds `th`; without them (or disabled) there is none. Each: { id, tone, label, reason, href }.
+ */
+export function buildAlerts({ jobs, runs, overview, th }) {
+  const out = [];
+  const requested = (jobs || []).filter((j) => j.state === "requested");
+  if (requested.length) out.push({ id: "jobs", tone: "warn", label: `${requested.length} job${requested.length === 1 ? "" : "s"} aguardando aprovação`, reason: "precisa da sua decisão", href: "#/agentes/fila" });
+  for (const agent of EXEC_AGENTS) {
+    const s = lastStatus(runs, agent);
+    if (s && s.kind === "fail") out.push({ id: `run-${agent}`, tone: "fail", label: `${agent}: a última execução falhou`, reason: (s.run.error || "").slice(0, 120), href: `#/agentes/agente/${agent}` });
+  }
+  for (const g of groupQuotas(quotaRows(overview))) {
+    if (groupState(g, th) === "fail") out.push({ id: `quota-${g.agent}`, tone: "fail", label: `${g.agent}: quota em perigo`, reason: "acima da sua faixa de perigo", href: `#/infra/quotas/${g.agent}` });
+  }
+  return out;
+}
+
+/** Terms a run is found by: agent (with aliases), state words, project and task. */
+export function runTerms(x) {
+  const state = x.status === "success" ? "ok" : FAILED.has(x.status) ? "fail" : "";
+  return [x.agent, ...(AGENT_ALIASES[x.agent] || []), x.status, ...(STATE_TERMS[state] || []), x.project, x.task].filter(Boolean).map(String);
+}
+
+/** Jobs that belong to an agent (payload.agent/target or requester). */
+export const jobsOfAgent = (jobs, agent) => (jobs || []).filter((j) => (j.payload && (j.payload.agent === agent || j.payload.target === agent)) || j.requested_by === agent);

@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EXEC_AGENTS, isExecAgent, lastStatus, buildAlerts, agentCards, topQuota, runTerms, quotaRows } from "../lib/agents-view.js";
+
+const TH = { warn_pct: 70, danger_pct: 90, enabled: true };
+const run = (agent, status, at, extra = {}) => ({ agent, status, started_at: at, ended_at: at, ...extra });
+const quota = (agent, used, lim, w = "weekly") => ({ provider: `${agent}:tokens`, window: w, used, lim, ts: "2026-12-04T10:00:00Z" });
+
+test("lastStatus takes the newest finished run", () => {
+  const runs = [run("claude", "failure", "2026-12-04T08:00:00Z"), run("claude", "success", "2026-12-04T09:00:00Z"), run("claude", "running", "2026-12-04T10:00:00Z")];
+  assert.equal(lastStatus(runs, "claude").kind, "ok");
+  assert.equal(lastStatus(runs, "codex"), null);
+  assert.equal(lastStatus([run("codex", "failed", "2026-12-04T09:00:00Z")], "codex").kind, "fail");
+});
+
+test("alerts: requested job, recent failure", () => {
+  const a = buildAlerts({ jobs: [{ state: "requested" }, { state: "done" }], runs: [run("gemini", "failure", "2026-12-04T09:00:00Z", { error: "boom" })], overview: {}, th: TH });
+  assert.deepEqual(a.map((x) => x.id), ["jobs", "run-gemini"]);
+  assert.equal(buildAlerts({ jobs: [], runs: [run("gemini", "failure", "2026-12-04T08:00:00Z"), run("gemini", "success", "2026-12-04T09:00:00Z")], overview: {}, th: TH }).length, 0);
+});
+
+test("quota in danger only with the user's band", () => {
+  const overview = { quota: [quota("claude", 95, 100), quota("codex", 50, 100)] };
+  assert.deepEqual(buildAlerts({ jobs: [], runs: [], overview, th: TH }).map((x) => x.id), ["quota-claude"]);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: null }).length, 0);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: { ...TH, enabled: false } }).length, 0);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: { warn_pct: 99, danger_pct: 99.5 } }).length, 0);
+});
+
+test("cards: one per executable agent, meters from quota, unknown agent", () => {
+  const overview = { quota: [quota("claude", 80, 100), quota("claude", 10, 100, "monthly")] };
+  const cards = agentCards({ runs: [], overview, th: TH });
+  assert.deepEqual(cards.map((c) => c.agent), EXEC_AGENTS);
+  const c = cards[0];
+  assert.equal(c.provider, "Anthropic");
+  assert.equal(c.meters[0].state, "warn");
+  assert.equal(c.last, null);
+  assert.equal(cards[1].meters.length, 0);
+  assert.equal(isExecAgent("nope"), false);
+  assert.equal(isExecAgent("agy"), true);
+});
+
+test("topQuota and quotaRows", () => {
+  const overview = { quota: [quota("claude", 30, 100), quota("codex", 60, 100), quota("gemini", 1, 999_999_999)] };
+  assert.equal(topQuota(overview).agent, "codex");
+  assert.equal(topQuota({}), null);
+  assert.equal(quotaRows(overview)[0].pct, 30);
+});
+
+test("runTerms include aliases and state words", () => {
+  const t = runTerms(run("codex", "failure", "2026-12-04T09:00:00Z", { project: "z-one" }));
+  assert.ok(t.includes("openai") && t.includes("z-one") && t.includes("falha"));
+});

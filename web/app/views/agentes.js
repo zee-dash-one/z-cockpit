@@ -1,80 +1,119 @@
-// Agentes: runs, 24h failures, quota per agent, job queue with approvals, templates, agents and grants (read only).
+// Agentes: dashboard (cards per agent), tabs fila|execucoes|propostas|acessos and the agent page #/agentes/agente/<agente>.
+// Each tab fetches only what it draws. The approval flow (428 + confirm_token -> confirmDialog -> resend) is unchanged, just moved to "fila".
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { rawPost } from "../lib/raw.js";
-import { panel, chip, ageBadge, blockError, empty, dataTable, meter, button, withBusy, confirmDialog } from "../lib/ui.js";
-import { agoText, dateTimeText, durationText, compactNumber, pctText, stateFromThresholds } from "../lib/format.js";
+import { panel, alertBox, blockError, empty, dataTable, meter, button, link, withBusy, confirmDialog } from "../lib/ui.js";
+import { status, flowState, countBadge } from "../lib/status-ui.js";
+import { agoText, dateTimeText, durationText, pctText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
+import { SECTIONS } from "../lib/sections.js";
+import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
+import { rowLabel, compactLine } from "../lib/quota-view.js";
+import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
-const JOB_TONE = { requested: "warn", approved: "info", running: "active", done: "ok", failed: "fail", rejected: "neutral", expired: "neutral" };
-const RUN_TONE = { success: "ok", failure: "fail", failed: "fail", running: "active", queued: "info", fila: "info" };
-const UNLIMITED = 999_999_999;
+const TAB_LABEL = { fila: "Fila", execucoes: "Execuções", propostas: "Propostas", acessos: "Acessos" };
+const JOB_TONE = { requested: "warn", failed: "fail" }; // only these two carry colour
+const RUN_TONE = { failure: "fail", failed: "fail", running: "active" };
+const thOf = (r) => (r.thresholds && r.thresholds.ok ? (r.thresholds.data.effective || {}).quota || null : null);
+let runsQuery = "";
+
+const tabOf = (route) => (route && route.section && SECTIONS.agentes.includes(route.section) ? route.section : null);
+const agentOf = (route) => (route && route.section === "agente" && isExecAgent(route.slug) ? route.slug : null);
+
+const LOADERS = {
+  dashboard: () => ({ overview: () => api("agents/overview"), runs: () => api("agents/runs?limit=50"), thresholds: () => api("settings/thresholds"), requested: () => api("jobs?state=requested") }),
+  fila: () => ({ jobs: () => api("jobs?limit=100"), templates: () => api("job-templates") }),
+  execucoes: () => ({ runs: () => api("agents/runs?limit=50") }),
+  propostas: () => ({ proposals: () => api("tasks?status=proposta") }),
+  acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
+};
+const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100") });
 
 export default {
   title: "Agentes",
+  titleFor: (route) => (agentOf(route) ? `Agentes · ${agentOf(route)}` : tabOf(route) ? `Agentes · ${TAB_LABEL[tabOf(route)]}` : "Agentes"),
 
-  load() {
-    return loadAll({
-      overview: () => api("agents/overview"),
-      runs: () => api("agents/runs?limit=50"),
-      jobs: () => api("jobs?limit=100"),
-      templates: () => api("job-templates"),
-      agents: () => api("agents"),
-      grants: () => api("grants"),
-      thresholds: () => api("settings/thresholds"),
-      proposals: () => api("tasks?status=proposta"),
-    });
+  load(route) {
+    const agent = agentOf(route);
+    if (agent) return loadAll(agentLoader(agent));
+    return loadAll(LOADERS[tabOf(route) || "dashboard"]());
   },
 
   render(r, route, ctx) {
-    return h("div", { class: "app-screen" },
-      summaryRow(r),
-      h("div", { class: "app-cols app-cols--wide" }, proposalsPanel(r, ctx), templatesPanel(r, ctx)),
-      quotaPanel(r),
-      jobsTable(r, ctx),
-      runsTable(r),
-      h("div", { class: "app-cols app-cols--wide" }, agentsPanel(r), grantsPanel(r)));
+    const tab = tabOf(route);
+    const agent = agentOf(route);
+    const unknown = route && route.section === "agente" && !agent ? route.slug : null;
+    let body;
+    if (agent) body = agentPage(r, agent, ctx);
+    else if (tab === "fila") body = [jobsTable(r.jobs, ctx, { title: "Fila de jobs", keep: "jobs-search" }), templatesPanel(r, ctx)];
+    else if (tab === "execucoes") body = runsPanel(r.runs, { search: true });
+    else if (tab === "propostas") body = proposalsPanel(r, ctx);
+    else if (tab === "acessos") body = accessPanel(r);
+    else body = dashboard(r);
+    return h("div", { class: "app-screen" }, tabBar(agent ? null : tab), unknown ? alertBox("warn", "Agente não encontrado", `"${unknown}" não é um agente executável (${EXEC_AGENTS.join(", ")}).`) : null,
+      h("div", { class: "z-stack z-gap-3", "data-tab": agent ? "agente" : tab || "dashboard" }, body));
   },
 };
 
-function summaryRow(r) {
-  if (!r.overview.ok) return blockError("Visão geral indisponível", r.overview.error);
-  const o = r.overview.data;
-  const q = o.queue || {};
-  return h("div", { class: "app-head" },
-    chip(o.failures_24h > 0 ? "fail" : "ok", `${o.failures_24h} falha${o.failures_24h === 1 ? "" : "s"} em 24 h`, { small: false }),
-    chip(q.requested > 0 ? "warn" : "neutral", `${q.requested ?? 0} aguardando aprovação`, { small: false }),
-    chip("neutral", `${q.approved ?? 0} aprovados`, { small: false }), chip(q.running > 0 ? "active" : "neutral", `${q.running ?? 0} rodando`, { small: false }),
-    chip("neutral", `9router: ${o["9router"] || "sem dado"}`, { small: false }),
-    h("span", { class: "app-grow" }), ageBadge({ at: o.sampled_at, live: true }));
+function tabBar(active) {
+  const tabs = [{ id: null, label: "Dashboard" }, ...SECTIONS.agentes.map((id) => ({ id, label: TAB_LABEL[id] }))];
+  return h("nav", { class: "app-tabs", "aria-label": "Abas de Agentes" },
+    tabs.map((t) => h("a", { class: "app-tab", href: t.id ? `#/agentes/${t.id}` : "#/agentes", "aria-current": (t.id || null) === (active || null) ? "page" : null }, t.label)));
 }
 
-// ---- quota: one card per agent; ruler from /api/settings/thresholds, never fixed here
-function quotaPanel(r) {
-  if (!r.overview.ok) return null;
-  const th = r.thresholds.ok ? (r.thresholds.data.effective || {}).quota : null;
-  const byAgent = new Map();
-  for (const q of r.overview.data.quota || []) {
-    const [agent, metric] = String(q.provider).split(":");
-    if (!byAgent.has(agent)) byAgent.set(agent, []);
-    byAgent.get(agent).push({ ...q, metric: metric || "uso" });
-  }
-  const names = r.agents.ok ? Object.fromEntries((r.agents.data.agents || []).map((a) => [a.slug, a.name])) : {};
-  const cards = [...byAgent.entries()].sort().map(([agent, list]) => panel({ title: names[agent] || agent, meta: agent },
-    ...list.map((q) => {
-      const unlimited = q.lim >= UNLIMITED;
-      const pct = unlimited || !q.lim ? null : (q.used / q.lim) * 100;
-      const label = `${q.metric === "tokens" ? "Tokens" : q.metric === "requests" ? "Requisições" : q.metric} (${q.window})`;
-      const text = unlimited ? `${compactNumber(q.used)} · sem limite definido` : `${compactNumber(q.used)} de ${compactNumber(q.lim)} · ${pctText(pct)}`;
-      return meter({ label, pct, state: stateFromThresholds(pct, th), text, segments: 30 });
-    }),
-    h("span", { class: "app-sub" }, `medido ${agoText((list[0] || {}).ts)}`)));
-  const rule = th ? `faixas: aviso ${th.warn_pct}%, perigo ${th.danger_pct}%${th.enabled === false ? " (desligado)" : ""}` : "faixas indisponíveis: sem cor";
-  return h("div", { class: "z-stack z-gap-3" }, h("div", { class: "app-head" }, h("h2", null, "Cota por agente"), h("span", { class: "app-sub" }, rule)),
-    cards.length ? h("div", { class: "app-cols" }, cards) : empty("Sem medição de cota."));
+// ---- dashboard
+function statCard({ label, value, sub, href, tone = "neutral", id }) {
+  return h("a", { class: "app-stat", href, "data-tone": tone, "data-card": id }, h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value" }, value), h("span", { class: "app-stat__sub app-break" }, sub || "\u00a0"));
+}
+
+function dashboard(r) {
+  if (!r.overview.ok) return blockError("Visão geral indisponível", r.overview.error);
+  const o = r.overview.data;
+  const th = thOf(r);
+  const q = o.queue || {};
+  const runs = r.runs.ok ? r.runs.data.runs || [] : [];
+  const top = topQuota(o);
+  const requested = r.requested.ok ? r.requested.data.jobs || [] : [];
+  const alerts = buildAlerts({ jobs: requested, runs, overview: o, th });
+  const router = o["9router"];
+  return [
+    h("div", { class: "app-stats" },
+      statCard({ id: "failures", label: "Falhas em 24 h", value: String(o.failures_24h ?? 0), href: "#/agentes/execucoes", tone: o.failures_24h > 0 ? "fail" : "neutral" }),
+      statCard({ id: "requested", label: "Aguardando aprovação", value: String(q.requested ?? 0), href: "#/agentes/fila", tone: q.requested > 0 ? "warn" : "neutral" }),
+      statCard({ id: "running", label: "Rodando", value: String(q.running ?? 0), href: "#/agentes/fila" }),
+      statCard({ id: "quota", label: "Quota mais alta", value: top ? pctText(top.pct) : "sem dado", sub: top ? `${top.agent} · ${rowLabel(top.row)}` : "", href: "#/infra/quotas" })),
+    h("p", { class: "app-sub" }, status({ kind: o["9router"] === "ok" || o["9router"] === "up" ? "ok" : router ? "warn" : "unknown", at: o.sampled_at, live: true, label: "", words: `9router: ${router || "sem dado"}` })),
+    alerts.length ? panel({ title: "Em alerta", meta: countBadge(alerts.length, alerts.some((a) => a.tone === "fail") ? "fail" : "warn") },
+      h("ul", { class: "app-items", "data-alerts": true }, alerts.map((a) => h("li", null,
+        h("div", { class: "app-row" }, status({ kind: a.tone, showAge: false }), link(a.href, a.label, { class: "app-link" }), h("span", { class: "app-sub app-grow" }, a.reason)))))) : null,
+    h("div", { class: "app-grid-cards" }, agentCards({ runs, overview: o, th }).map(agentCard)),
+    !r.runs.ok ? blockError("Execuções indisponíveis", r.runs.error) : null,
+  ];
+}
+
+function agentCard(c) {
+  return h("section", { class: "z-panel app-agent-card", "data-agent": c.agent },
+    h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, link(c.href, c.agent, { class: "app-link" })), h("span", { class: "z-panel__meta" }, c.provider)),
+    c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
+    c.meters.length ? c.meters.map(({ row, state }) => { const l = compactLine(row); return meter({ label: rowLabel(row), pct: typeof row.pct === "number" ? row.pct : null, state, text: `${l.pct} · ${l.amount}`, segments: 30 }); }) : h("span", { class: "app-sub" }, "Sem medição de quota."),
+    h("div", { "data-slot": "assign" }));
+}
+
+// ---- agent page
+function agentPage(r, agent, ctx) {
+  const runs = r.runs.ok ? r.runs.data.runs || [] : [];
+  const last = lastStatus(runs, agent);
+  return [
+    h("div", { class: "app-row" }, link("#/agentes", "Voltar para os agentes", { class: "app-link" }), h("span", { class: "app-grow" }), link(`#/infra/quotas/${agent}`, "Ver quota", { class: "app-link" })),
+    h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
+    runsPanel(r.runs, { title: `Execuções de ${agent}`, search: false }),
+    r.jobs.ok ? jobsTable({ ok: true, data: { jobs: jobsOfAgent(r.jobs.data.jobs, agent) } }, ctx, { title: `Jobs de ${agent}`, keep: "agent-jobs" }) : panel({ title: "Jobs" }, blockError("Jobs indisponíveis", r.jobs.error)),
+    h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" })),
+  ];
 }
 
 // ---- jobs
@@ -101,27 +140,26 @@ function jobAction(kind, job, ctx, btn) {
   });
 }
 
-function jobsTable(r, ctx) {
-  if (!r.jobs.ok) return panel({ title: "Fila de jobs" }, blockError("Jobs indisponíveis", r.jobs.error));
-  const jobs = r.jobs.data.jobs || [];
-  const table = dataTable({
-    title: "Fila de jobs", label: "Fila de jobs", searchLabel: "Buscar job", keep: "jobs-search", rows: jobs, pageSize: 10,
+function jobsTable(res, ctx, { title, keep }) {
+  if (!res.ok) return panel({ title }, blockError("Jobs indisponíveis", res.error));
+  const jobs = res.data.jobs || [];
+  return dataTable({
+    title, label: title, searchLabel: "Buscar job", keep, rows: jobs, pageSize: 10,
     columns: [
       { label: "#", num: true, value: (j) => j.id, cell: (j) => j.id },
-      { label: "Tipo", value: (j) => j.kind, cell: (j) => chip("info", j.kind) },
+      { label: "Tipo", value: (j) => j.kind, cell: (j) => j.kind },
       { label: "Resumo", value: (j) => j.summary || "", cell: (j) => h("span", { class: "app-clamp" }, j.summary || "(sem resumo)") },
-      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, chip(JOB_TONE[j.state] || "neutral", j.state), j.error ? h("span", { class: "app-sub" }, j.error) : null) },
+      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.error ? h("span", { class: "app-sub" }, j.error) : null) },
       { label: "Pedido", value: (j) => j.requested_at || "", cell: (j) => h("span", { class: "app-sub" }, `${j.requested_by || "?"} · ${agoText(j.requested_at)}`) },
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
         button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) })) : "") },
     ],
   });
-  return table;
 }
 
 function templatesPanel(r, ctx) {
-  if (!r.templates.ok) return panel({ title: "Pedir a partir de modelo" }, blockError("Modelos indisponíveis", r.templates.error));
+  if (!r.templates.ok) return panel({ title: "Criar job de modelo" }, blockError("Modelos indisponíveis", r.templates.error));
   const list = r.templates.data.templates || [];
   const ask = (t, btn) => withBusy(btn, async () => {
     try {
@@ -130,9 +168,9 @@ function templatesPanel(r, ctx) {
       ctx.reload();
     } catch (err) { ctx.notify("fail", "Não criou o pedido", errorMessage(err)); }
   });
-  return panel({ title: "Pedir a partir de modelo", meta: "o servidor define o conteúdo" },
+  return panel({ title: "Criar job de modelo", meta: "o servidor define o conteúdo" },
     list.length ? h("ul", { class: "app-items" }, list.map((t) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, t.title), chip("info", t.kind), t.needs_double_confirm ? chip("warn", "confirmação dupla") : null,
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, t.title), h("span", { class: "app-sub" }, t.kind), t.needs_double_confirm ? flowState("confirmação dupla", "warn") : null,
         button("Pedir", { disabled: !t.available, onclick: (e) => ask(t, e.currentTarget) })),
       t.available ? null : h("span", { class: "app-sub" }, t.unavailable_reason || "indisponível")))) : empty("Sem modelos."));
 }
@@ -148,47 +186,53 @@ function proposalsPanel(r, ctx) {
       ctx.reload();
     } catch (err) { ctx.notify("fail", "Não deu certo", errorMessage(err)); }
   });
-  return panel({ title: "Tarefas propostas", meta: tasks.length ? chip("warn", String(tasks.length)) : null },
+  return panel({ title: "Tarefas propostas", meta: countBadge(tasks.length) },
     tasks.length ? h("ul", { class: "app-items" }, tasks.map((t) => h("li", null,
       h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`),
         button("Aprovar", { kind: "primary", onclick: (e) => decide(t, "approve", e.currentTarget) }), button("Rejeitar", { onclick: (e) => decide(t, "reject", e.currentTarget) })),
       h("span", { class: "app-sub" }, `${t.project || "servidor"} · proposta de ${t.proposed_by || "?"} ${agoText(t.created_at)}`)))) : empty("Nenhuma tarefa esperando aprovação."));
 }
 
-// ---- runs
-function runsTable(r) {
-  if (!r.runs.ok) return panel({ title: "Execuções recentes" }, blockError("Execuções indisponíveis", r.runs.error));
-  const runs = r.runs.data.runs || [];
-  return dataTable({
-    title: "Execuções recentes", label: "Execuções recentes", searchLabel: "Buscar execução", keep: "runs-search", rows: runs, pageSize: 10,
-    emptyText: "Nenhuma execução registrada.",
-    columns: [
-      { label: "Agente", value: (x) => x.agent, cell: (x) => x.agent },
-      { label: "Estado", value: (x) => x.status, cell: (x) => chip(RUN_TONE[x.status] || "neutral", x.status) },
-      { label: "Tarefa", value: (x) => x.task || "", cell: (x) => h("span", { class: "app-clamp" }, x.task || "") },
-      { label: "Início", value: (x) => x.started_at || "", cell: (x) => dateTimeText(x.started_at) },
-      { label: "Duração", value: (x) => x.ended_at || "", cell: (x) => durationText(x.started_at, x.ended_at) || (x.status === "running" ? "em curso" : "sem dado") },
-      { label: "Erro", sort: false, cell: (x) => (x.error ? h("span", { class: "app-clamp" }, x.error) : "") },
-    ],
-  });
+// ---- runs (smart search: agent with aliases, state, project)
+function runsPanel(res, { title = "Execuções recentes", search }) {
+  if (!res.ok) return panel({ title }, blockError("Execuções indisponíveis", res.error));
+  const runs = res.data.runs || [];
+  const rows = runs.map((x) => ({ x, tr: h("tr", null,
+    h("td", null, x.agent),
+    h("td", null, flowState(x.status, RUN_TONE[x.status])),
+    h("td", null, h("span", { class: "app-clamp" }, x.task || "")),
+    h("td", null, dateTimeText(x.started_at)),
+    h("td", null, durationText(x.started_at, x.ended_at) || (x.status === "running" ? "em curso" : "sem dado")),
+    h("td", null, x.error ? h("span", { class: "app-clamp" }, x.error) : "")) }));
+  const none = h("p", { class: "app-sub", hidden: true }, "Nada encontrado.");
+  const apply = (q) => {
+    runsQuery = q;
+    const keep = new Set(filterList(runs, q, runTerms));
+    for (const row of rows) row.tr.hidden = !keep.has(row.x);
+    none.hidden = !rows.length || rows.some((row) => !row.tr.hidden);
+  };
+  const box = search ? searchBox({ id: "runs-search", value: runsQuery, placeholder: "Buscar execução (agente, estado, projeto)", onInput: apply }) : null;
+  if (box) { box.setAttribute("aria-label", "Buscar execução"); installSlashShortcut(() => box); }
+  if (search && runsQuery) apply(runsQuery);
+  const head = ["Agente", "Estado", "Tarefa", "Início", "Duração", "Erro"];
+  return panel({ title, meta: countBadge(runs.length, "neutral") }, box,
+    runs.length ? h("div", { class: "z-table__scroll", role: "region", "aria-label": title, tabindex: "0" },
+      h("table", { class: "z-table" }, h("thead", null, h("tr", null, head.map((c) => h("th", { scope: "col" }, c)))), h("tbody", null, rows.map((row) => row.tr)))) : empty("Nenhuma execução registrada."), none);
 }
 
-// ---- agents and grants (read only)
-function agentsPanel(r) {
-  if (!r.agents.ok) return panel({ title: "Agentes cadastrados" }, blockError("Agentes indisponíveis", r.agents.error));
-  const agents = r.agents.data.agents || [];
-  return panel({ title: "Agentes cadastrados", meta: `${agents.length} · somente leitura` },
-    agents.length ? h("ul", { class: "app-items" }, agents.map((a) => h("li", null,
-      h("div", { class: "app-row" }, h("strong", null, a.name || a.slug), chip("neutral", a.slug), a.revoked_at ? chip("fail", "revogado") : chip("ok", "ativo")),
-      h("span", { class: "app-sub" }, `${(a.grants || []).length} concessão(ões) · criado ${agoText(a.created_at)}`)))) : empty("Nenhum agente cadastrado."));
+// ---- access (read only, text)
+function accessPanel(r) {
+  const agents = r.agents.ok ? r.agents.data.agents || [] : null;
+  const grants = r.grants.ok ? r.grants.data.grants || [] : null;
+  return [
+    h("p", null, link("#/acessos", "Gerir em Acessos", { class: "app-link" })),
+    !agents ? blockError("Agentes indisponíveis", r.agents.error) : panel({ title: "Agentes cadastrados", meta: `${agents.length} · somente leitura` },
+      agents.length ? h("ul", { class: "app-items" }, agents.map((a) => h("li", null,
+        h("div", { class: "app-row" }, h("strong", null, a.name || a.slug), h("span", { class: "app-sub" }, a.slug), a.revoked_at ? flowState("revogado", "fail") : h("span", { class: "app-sub" }, "ativo")),
+        h("span", { class: "app-sub" }, `${(a.grants || []).length} concessão(ões) · criado ${agoText(a.created_at)}`)))) : empty("Nenhum agente cadastrado.")),
+    !grants ? blockError("Concessões indisponíveis", r.grants.error) : panel({ title: "Concessões", meta: `${grants.length} · somente leitura` },
+      grants.length ? h("ul", { class: "app-items" }, grants.map((g) => h("li", null,
+        h("div", { class: "app-row" }, h("strong", null, g.agent), h("span", { class: "app-sub" }, `${g.scope} · ${g.project || (g.scope === "servidor" ? "servidor" : "todos os projetos")}`)),
+        h("span", { class: "app-sub" }, `${(g.actions || []).join(", ") || "sem ações"} · dada por ${g.granted_by || "?"} ${agoText(g.granted_at)}`)))) : empty("Nenhuma concessão ativa.")),
+  ];
 }
-
-function grantsPanel(r) {
-  if (!r.grants.ok) return panel({ title: "Concessões" }, blockError("Concessões indisponíveis", r.grants.error));
-  const grants = r.grants.data.grants || [];
-  return panel({ title: "Concessões", meta: `${grants.length} · somente leitura` },
-    grants.length ? h("ul", { class: "app-items" }, grants.map((g) => h("li", null,
-      h("div", { class: "app-row" }, h("strong", null, g.agent), chip("info", g.scope), g.project ? chip("neutral", g.project) : chip("neutral", g.scope === "servidor" ? "servidor" : "todos os projetos")),
-      h("span", { class: "app-sub" }, `${(g.actions || []).join(", ") || "sem ações"} · dada por ${g.granted_by || "?"} ${agoText(g.granted_at)}`)))) : empty("Nenhuma concessão ativa."));
-}
-
