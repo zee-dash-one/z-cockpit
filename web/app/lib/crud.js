@@ -10,7 +10,7 @@ import { alertBox, nextId, button } from "./ui.js";
  *          options?: [{ value, label }], hint?, maxlength?, rows?, counter?, readonly?, placeholder?, show?(values) }
  * Resolves with onSubmit's result after a successful save, or null when the dialog is cancelled.
  */
-export function formDialog({ title, intro, fields, values = {}, submitLabel = "Salvar", validate, onSubmit, danger = false }) {
+export function formDialog({ title, intro, fields, values = {}, submitLabel = "Salvar", validate, onSubmit, danger = false, mapError = mapApiErrors }) {
   return new Promise((resolve) => {
     const tid = nextId("frm-t");
     const wrappers = new Map();
@@ -103,7 +103,9 @@ export function formDialog({ title, intro, fields, values = {}, submitLabel = "S
         result = await onSubmit(v);
         dlg.close();
       } catch (err) {
-        const { fields: fe, general: ge } = mapApiErrors(err, fields.map((f) => f.name));
+        const { fields: fe0, general: ge } = mapError(err, fields.map((f) => f.name));
+        const known = new Set(fields.map((f) => f.name));
+        const fe = Object.fromEntries(Object.entries(fe0).filter(([k]) => known.has(k)));
         showErrors(fe);
         if (ge || !Object.keys(fe).length) general.replaceChildren(alertBox("fail", "Não foi possível salvar", ge || errorMessage(err)));
       } finally {

@@ -262,3 +262,100 @@ export function mapApiErrors(err, known = null) {
   }
   return { fields, general: general.join("; ") };
 }
+
+// ------------------------------------------------------------------ network probe targets (mirrors server/netreg.py)
+
+export const NET_MAX_TARGETS = 20;
+export const NET_KIND = ["tcp", "dns"];
+// eslint-disable-next-line no-control-regex
+const NET_CTRL = new RegExp("[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]");
+const NET_LABEL_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?$/;
+const NUMERIC_TLD = /^(?:0[xX][0-9a-fA-F]*|[0-9]+)$/;
+
+function ipv4Bad(h) {
+  const m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(h);
+  if (!m) return null;
+  const o = m.slice(1).map(Number);
+  if (o.some((n) => n > 255)) return "invalid";
+  if (o[0] === 0 || o[0] === 127 || (o[0] === 169 && o[1] === 254) || o[0] >= 224) return "reserved";
+  return "ok";
+}
+
+/** Error message for a probe host, or "" when it looks acceptable (syntax only, like the server; the server decides the rest). */
+export function hostError(host, kind) {
+  const h = text(host).trim();
+  if (!h) return "Informe o host.";
+  if (h.length > 253) return "Host longo demais.";
+  if (/\s/.test(text(host).trim()) || NET_CTRL.test(h) || /[^\x00-\x7f]/.test(h)) return "Host com espaço, controle ou caractere fora de ASCII (use punycode).";
+  if (/[/@?#\\%]/.test(h) || h.includes("://")) return "Só o nome ou o IP: sem esquema, credenciais, caminho ou escopo.";
+  const isV6 = h.includes(":");
+  const v4 = ipv4Bad(h);
+  if (isV6 || v4 !== null) {
+    if (kind === "dns") return "Alvo DNS precisa de um nome, não de um IP.";
+    if (v4 === "invalid") return "IP inválido.";
+    if (v4 === "reserved") return "IP de loopback, link-local, reservado ou não especificado não é aceito.";
+    if (isV6) {
+      const low = h.toLowerCase();
+      if (low === "::1" || low === "::" || /^fe[89ab]/.test(low) || low.startsWith("ff")) return "IP de loopback, link-local, reservado ou não especificado não é aceito.";
+      if (!/^[0-9a-f:.]+$/i.test(h)) return "IP inválido.";
+    }
+    return "";
+  }
+  const name = h.replace(/\.$/, "");
+  if (!name) return "Informe o host.";
+  const labels = name.split(".");
+  if (!labels.every((l) => NET_LABEL_RE.test(l))) return "Nome de host inválido (rótulos de letras, números e hífen, de 1 a 63 caracteres).";
+  const low = name.toLowerCase();
+  if (low === "localhost" || low.endsWith(".localhost")) return "localhost não é aceito.";
+  if (NUMERIC_TLD.test(labels[labels.length - 1])) return "Nome terminado em número não é aceito (pode ser lido como IPv4).";
+  return "";
+}
+
+/** values: { kind, label, host, port, enabled }; ctx: { count, editing } */
+export function validateTarget(v, { count = 0, editing = false } = {}) {
+  const e = {};
+  const kind = v.kind;
+  if (!editing) {
+    if (!NET_KIND.includes(kind)) e.kind = "Escolha tcp ou dns.";
+    if (count >= NET_MAX_TARGETS) e.kind = `Limite de ${NET_MAX_TARGETS} alvos atingido: remova um antes de adicionar.`;
+  }
+  const label = trim(v.label);
+  if (!label) e.label = "Informe o nome do alvo.";
+  else if (len(label) > 80 || CONTROL.test(label)) e.label = "Nome: no máximo 80 caracteres, sem caracteres de controle.";
+  const he = hostError(v.host, kind);
+  if (he) e.host = he;
+  const port = trim(v.port);
+  if (kind === "tcp") {
+    const n = Number(port);
+    if (port === "" || !/^\d+$/.test(port) || !Number.isInteger(n) || n < 1 || n > 65535) e.port = "TCP exige porta inteira de 1 a 65535.";
+  } else if (kind === "dns" && port !== "") e.port = "Alvo DNS não tem porta.";
+  return e;
+}
+
+export function targetCreateBody(v) {
+  const body = { label: trim(v.label), kind: v.kind, host: trim(v.host), enabled: v.enabled !== false };
+  if (v.kind === "tcp") body.port = Number(trim(v.port));
+  return body;
+}
+
+/** Only the changed fields (the kind never changes). Empty object = nothing to save. */
+export function targetPatchBody(orig, v) {
+  const out = {};
+  if (trim(v.label) !== text(orig.label)) out.label = trim(v.label);
+  if (trim(v.host) !== text(orig.host)) out.host = trim(v.host);
+  if (orig.kind === "tcp" && Number(trim(v.port)) !== orig.port) out.port = Number(trim(v.port));
+  if (!!v.enabled !== !!orig.enabled) out.enabled = !!v.enabled;
+  return out;
+}
+
+/** The network API answers 422 with a plain message: pick the field from the words so the form can mark it. */
+export function mapNetworkError(err) {
+  const msg = text(err && err.detail !== undefined ? (typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail)) : err && err.message);
+  const status = err && err.status;
+  if (status === 422 && typeof (err && err.detail) === "string") {
+    if (/porta|tcp exige|dns não tem porta/i.test(msg)) return { fields: { port: msg }, general: "" };
+    if (/label/i.test(msg)) return { fields: { label: msg }, general: "" };
+    if (/host|nome|\bip\b|localhost|loopback|dns precisa/i.test(msg)) return { fields: { host: msg }, general: "" };
+  }
+  return mapApiErrors(err);
+}

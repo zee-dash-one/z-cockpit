@@ -96,3 +96,11 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 /* live refresh: banner when the server cannot be reached; old data is dimmed so it never reads as fresh and green */
 .app-banner { margin: 0; padding: var(--z-space-2) var(--z-space-6); background: var(--z-surface); color: var(--z-warn); border-bottom: 1px solid var(--z-border-subtle); }
 .app-main[data-stale] .app-screen { opacity: .72; filter: saturate(.25); }
+
+/* Infra & Quotas: sections with anchors */
+.app-section { scroll-margin-top: var(--z-space-4); }
+.app-section__title { margin: 0; font-size: var(--z-fs-h2); }
+.app-section__title:focus { outline: 2px solid var(--z-focus); outline-offset: 4px; }
+.app-index { display: flex; flex-wrap: wrap; gap: var(--z-space-2) var(--z-space-5); padding-bottom: var(--z-space-3); border-bottom: 1px solid var(--z-divider); }
+.app-section__title { width: fit-content; max-width: 100%; }
+.z-panel__head { flex-wrap: wrap; row-gap: var(--z-space-2); gap: var(--z-space-2) var(--z-space-4); }

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseHash, hashFor, sameRoute } from "../lib/router.js";
+import { parseHash, hashFor, sameRoute, onlySectionChanged } from "../lib/router.js";
 
 test("empty hash and bare # go to Hoje", () => {
-  assert.deepEqual(parseHash(""), { name: "hoje", slug: null, notFound: false });
-  assert.deepEqual(parseHash("#"), { name: "hoje", slug: null, notFound: false });
-  assert.deepEqual(parseHash("#/"), { name: "hoje", slug: null, notFound: false });
+  assert.deepEqual(parseHash(""), { name: "hoje", slug: null, section: null, notFound: false });
+  assert.deepEqual(parseHash("#"), { name: "hoje", slug: null, section: null, notFound: false });
+  assert.deepEqual(parseHash("#/"), { name: "hoje", slug: null, section: null, notFound: false });
 });
 
 test("each screen parses", () => {
@@ -33,7 +33,7 @@ test("a slug on other screens is ignored", () => {
 });
 
 test("unknown screens fall back to Hoje and say so", () => {
-  assert.deepEqual(parseHash("#/nada"), { name: "hoje", slug: null, notFound: true });
+  assert.deepEqual(parseHash("#/nada"), { name: "hoje", slug: null, section: null, notFound: true });
 });
 
 test("case and query are tolerated", () => {
@@ -54,4 +54,24 @@ test("memoria and prds take a project slug, tarefas does not", () => {
   assert.equal(parseHash("#/prds/z-cockpit").slug, "z-cockpit");
   assert.equal(parseHash("#/tarefas/z-cockpit").slug, null);
   assert.equal(parseHash("#/prds/..%2Fx").slug, null);
+});
+
+test("Infra & Quotas: sections as anchors, alias, bad anchors dropped", () => {
+  assert.equal(parseHash("#/infra/quotas").section, "quotas");
+  assert.equal(parseHash("#/infra/REDE").section, "rede");
+  assert.equal(parseHash("#/infra").section, null);
+  assert.equal(parseHash("#/infra/<img>").section, null);
+  assert.equal(parseHash("#/infra/%E0%A4%A").section, null);
+  assert.equal(parseHash("#/infra/nao-existe").section, null);
+  assert.equal(parseHash("#/infra-quotas").name, "infra");
+  assert.equal(parseHash("#/infra-quotas/certificados").section, "certificados");
+  assert.equal(parseHash("#/hoje/rede").section, null);
+  for (const id of ["rede", "quotas", "backup", "bancos", "certificados", "host", "servicos", "docker", "coletores"]) assert.equal(parseHash(`#/infra/${id}`).section, id);
+});
+
+test("an anchor change on the same screen is a scroll, not a reload", () => {
+  assert.equal(onlySectionChanged(parseHash("#/infra"), parseHash("#/infra/rede")), true);
+  assert.equal(onlySectionChanged(parseHash("#/infra/rede"), parseHash("#/infra/quotas")), true);
+  assert.equal(onlySectionChanged(parseHash("#/infra/rede"), parseHash("#/infra/rede")), false);
+  assert.equal(onlySectionChanged(parseHash("#/hoje"), parseHash("#/infra/rede")), false);
 });

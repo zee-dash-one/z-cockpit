@@ -5,6 +5,7 @@ import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
 import { alertBox, panel, chip, levelChip, ageBadge, blockError, empty, kv, link } from "../lib/ui.js";
 import { agoText } from "../lib/format.js";
+import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
@@ -19,6 +20,7 @@ export default {
       today: () => api("today"),
       projects: () => api("projects"),
       infra: () => api("infra"),
+      pulse: () => api("infra/summary"),
       jobs: () => api("jobs?state=requested"),
       proposals: () => api("tasks?status=proposta"),
       events: () => api("events?open=1&limit=200"),
@@ -32,7 +34,7 @@ export default {
     return h("div", { class: "app-screen" },
       warningsBlock(r),
       hero,
-      h("div", { class: "app-cols" }, attentionPanel(r), approvalsPanel(r), loadPanel(r), incidentsPanel(r)));
+      h("div", { class: "app-cols" }, pulseCard(r.pulse), attentionPanel(r), approvalsPanel(r), loadPanel(r), incidentsPanel(r)));
   },
 };
 

@@ -109,3 +109,56 @@ test("mapApiErrors maps 422 shapes to fields and the rest to general", () => {
   assert.deepEqual(f.mapApiErrors(null), { fields: {}, general: "" });
   assert.equal(f.mapApiErrors({ detail: { a: 1 } }).general, '{"a":1}');
 });
+
+test("hostError mirrors the server host rules", () => {
+  assert.equal(f.hostError("one.one.one.one", "tcp"), "");
+  assert.equal(f.hostError("example.com.", "dns"), "");
+  assert.equal(f.hostError("8.8.8.8", "tcp"), "");
+  assert.equal(f.hostError("2606:4700:4700::1111", "tcp"), "");
+  for (const bad of ["", "  ", "a b.com", "a\u0000.com", "http://x.com", "user@x.com", "x.com/path", "x.com:443", "fe80::1%eth0", "ünï.com", "-bad.com", "a..b", "x".repeat(254), "localhost", "foo.localhost", "2130706433", "0x7f000001", "127.0.0.1", "169.254.169.254", "0.0.0.0", "224.0.0.1", "300.1.1.1", "::1", "::", "fe80::1", "ff02::1"]) {
+    assert.notEqual(f.hostError(bad, "tcp"), "", JSON.stringify(bad));
+  }
+  assert.match(f.hostError("8.8.8.8", "dns"), /nome, não de um IP/);
+  assert.equal(f.hostError("10.0.0.5", "tcp"), "", "private ranges are valid targets");
+});
+
+test("target validation: port rules per kind and the 20 target limit", () => {
+  const tcp = { kind: "tcp", label: "Cloudflare", host: "one.one.one.one", port: "443", enabled: true };
+  assert.deepEqual(f.validateTarget(tcp), {});
+  assert.ok(f.validateTarget({ ...tcp, port: "" }).port);
+  assert.ok(f.validateTarget({ ...tcp, port: "0" }).port);
+  assert.ok(f.validateTarget({ ...tcp, port: "65536" }).port);
+  assert.ok(f.validateTarget({ ...tcp, port: "44.5" }).port);
+  assert.ok(f.validateTarget({ ...tcp, port: "http" }).port);
+  assert.deepEqual(f.validateTarget({ ...tcp, port: "65535" }), {});
+  const dns = { kind: "dns", label: "Resolver", host: "example.com", port: "", enabled: true };
+  assert.deepEqual(f.validateTarget(dns), {});
+  assert.ok(f.validateTarget({ ...dns, port: "53" }).port);
+  assert.ok(f.validateTarget({ ...dns, host: "1.1.1.1" }).host);
+  assert.ok(f.validateTarget({ ...tcp, label: "" }).label);
+  assert.ok(f.validateTarget({ ...tcp, label: "x".repeat(81) }).label);
+  assert.ok(f.validateTarget({ ...tcp, label: "a\u0007b" }).label);
+  assert.ok(f.validateTarget({ ...tcp, kind: "udp" }).kind);
+  assert.match(f.validateTarget(tcp, { count: 20 }).kind, /Limite de 20/);
+  assert.deepEqual(f.validateTarget(tcp, { count: 19 }), {});
+  assert.deepEqual(f.validateTarget({ kind: "tcp", label: "x", host: "ok.com", port: "1" }, { count: 20, editing: true }), {}, "editing is not blocked by the limit");
+});
+
+test("target bodies: port only for tcp, patch only what changed", () => {
+  assert.deepEqual(f.targetCreateBody({ kind: "tcp", label: " CF ", host: " one.one.one.one ", port: "443", enabled: true }), { label: "CF", kind: "tcp", host: "one.one.one.one", enabled: true, port: 443 });
+  assert.deepEqual(f.targetCreateBody({ kind: "dns", label: "R", host: "example.com", port: "53", enabled: false }), { label: "R", kind: "dns", host: "example.com", enabled: false });
+  const orig = { kind: "tcp", label: "CF", host: "one.one.one.one", port: 443, enabled: true };
+  assert.deepEqual(f.targetPatchBody(orig, { label: "CF", host: "one.one.one.one", port: "443", enabled: true }), {});
+  assert.deepEqual(f.targetPatchBody(orig, { label: "CF2", host: "dns.google", port: "853", enabled: false }), { label: "CF2", host: "dns.google", port: 853, enabled: false });
+  assert.deepEqual(f.targetPatchBody({ ...orig, kind: "dns", port: null }, { label: "CF", host: "one.one.one.one", port: "", enabled: true }), {});
+});
+
+test("mapNetworkError puts the server's plain 422 messages on the right field", () => {
+  assert.deepEqual(f.mapNetworkError({ status: 422, detail: "tcp exige porta inteira de 1 a 65535" }), { fields: { port: "tcp exige porta inteira de 1 a 65535" }, general: "" });
+  assert.ok(f.mapNetworkError({ status: 422, detail: "localhost não é aceito" }).fields.host);
+  assert.ok(f.mapNetworkError({ status: 422, detail: "IP de loopback, link-local, reservado ou não especificado não é aceito" }).fields.host);
+  assert.ok(f.mapNetworkError({ status: 422, detail: "label vazio, longo demais (80) ou com caracteres de controle" }).fields.label);
+  assert.equal(f.mapNetworkError({ status: 409, detail: "alvo já registrado (mesmo tipo, host e porta)" }).general, "alvo já registrado (mesmo tipo, host e porta)");
+  assert.equal(f.mapNetworkError({ status: 403, detail: "só o dono humano" }).general, "só o dono humano");
+  assert.ok(f.mapNetworkError({ status: 422, detail: [{ loc: ["body", "port"], msg: "Input should be a valid integer" }] }).fields.port);
+});
