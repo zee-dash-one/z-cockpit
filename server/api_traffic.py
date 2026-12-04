@@ -15,7 +15,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict
 
-from server import thresholds, traffic
+from server import thresholds, traffic, turbo
 from server.auth import require_human_owner, Principal
 from server.collectors import iso, parse_iso
 from server.deps import get_conn, require_write
@@ -115,6 +115,35 @@ def get_live() -> dict:
     return {"cpu": cpu, "cpu_state": cpu_state, "mem": mem, "mem_state": mem_state,
             "sampled_at": iso(datetime.fromtimestamp(now, timezone.utc)), "interval_s": traffic.INTERVAL_S,
             "sampler": sampler is not None}
+
+
+@router.get("/infra/turbo")
+def get_turbo(since: Optional[float] = Query(None, ge=0, allow_inf_nan=False)) -> dict:
+    """Turbo Watcher: pontos reais de 1 s (tráfego por interface, CPU, memória) desde `since` (ms epoch, exclusivo).
+
+    Liga ou renova a concessão de 15 s do amostrador rápido; sem chamadas ele dorme. Não lê /sys nem /proc aqui.
+    """
+    sm = turbo.SAMPLER
+    if sm is None:
+        return {"status": "off", "points": [], "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S,
+                "interfaces": [], "state": {"ifaces": {}, "cpu": "unavailable", "mem": "unavailable"},
+                "now": int(time.time() * 1000)}
+    sm.renew()
+    snap = sm.snapshot(None if since is None else since / 1000.0)
+
+    def pt(f: tuple) -> dict:
+        ts, ifs, cpu, mem = f
+        return {"ts": int(round(ts * 1000)),
+                "ifaces": {n: (None if v is None else {"rx_bps": round(v[0], 1), "tx_bps": round(v[1], 1)})
+                           for n, v in ifs.items()},
+                "cpu_percent": None if cpu is None else round(cpu, 1),
+                "mem_used_percent": None if mem is None else round(mem, 1)}
+
+    return {"status": "warming" if snap["warming"] else "ok", "points": [pt(f) for f in snap["frames"]],
+            "interval_s": turbo.INTERVAL_S, "lease_s": turbo.LEASE_S,
+            "interfaces": [{"name": n, "kind": snap["kinds"].get(n, "other"),
+                            "label": traffic.label_of(n, snap["kinds"].get(n, "other"))} for n in snap["names"]],
+            "state": snap["state"], "now": int(round(snap["now"] * 1000))}
 
 
 class Interfaces(BaseModel):

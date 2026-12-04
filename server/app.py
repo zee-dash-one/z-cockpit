@@ -58,10 +58,13 @@ async def _lifespan(_app: FastAPI):
         finally:
             c.close()
 
+    from server import turbo
     traffic.start_sampler(names)
+    turbo.start_sampler(names)
     try:
         yield
     finally:
+        turbo.stop_sampler()
         traffic.stop_sampler()
 
 
