@@ -28,9 +28,19 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [ ] Hil: testar as escritas logado na produção
 - [ ] Hil: decidir se projetos podem ser criados/removidos pela UI (a API não tem POST/DELETE de projeto)
 
+## Atualização ao vivo
+
+- [x] Agendador central (`lib/refresh.js`, `lib/config.js`): 5 s em Hoje, Infra e Agentes; 30 s nas demais; piso de 2 s
+- [x] Só com aba visível, rota ativa e online; busca imediata ao voltar se o dado estiver velho; `AbortController`; sem sobreposição
+- [x] Recuo 5 a 60 s com jitter, faixa de erro, dado antigo escurecido
+- [x] Pula o ciclo com diálogo, campo em foco, seleção ou botão ocupado; atualiza no lugar; orbit só com JSON mudado
+- [x] Indicador no cabeçalho; 20 testes do agendador com relógio falso
+- [x] Prova no Chromium: 4 ciclos em 20 s visível, 0 requisições oculto, busca imediata ao voltar
+- [ ] Hil/backend: o coletor `infra` mede a cada 60 s; 5 s no front não dá número novo a cada ciclo
+
 ## Verificação
 
-- [x] `node --test web/app/test/` (52 testes)
+- [x] `node --test web/app/test/` (72 testes)
 - [x] Suíte Python (886)
 - [x] Chromium headless: as seis telas com dado real, sem erro de console, sem "undefined"
 - [x] Dado hostil (HTML, ANSI, NUL) só vira texto, no `dom.js` e na página

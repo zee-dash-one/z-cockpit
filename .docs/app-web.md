@@ -10,7 +10,11 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | --- | --- |
 | `index.html` | casca: sidebar com as telas (links funcionam sem JS), topo com sessão, `<main>` |
 | `app.css` | só o que é do app (layout, composição), com tokens `--z-*` |
-| `app.js` | roteador por hash, carga de views sob demanda, erros, atualização a cada 60 s |
+| `app.js` | roteador por hash, carga de views sob demanda, erros, liga o agendador de atualização |
+| `lib/refresh.js` | agendador central (puro: relógio, `document` e `navigator` entram por `env`; testado com relógio falso) |
+| `lib/config.js` | único lugar com os números de atualização (piso, 5 s, 30 s, recuo, jitter) |
+| `lib/net.js` | repassa o `AbortSignal` da carga às leituras (só GET) |
+| `lib/focus.js` | devolve o foco ao mesmo elemento depois de redesenhar |
 | `lib/dom.js` | `h(tag, attrs, ...filhos)`: texto da API entra só como nó de texto ou valor de atributo; sem `innerHTML`; remove ANSI e controles (NUL) |
 | `lib/format.js` | idade, tamanho, data, RAG para chip/medidor (puro) |
 | `lib/router.js` | `parseHash` (puro) |
@@ -51,9 +55,24 @@ Mapa do orbit: projetos ativos (`today.active`) na lista e no círculo, com os g
 ## Comportamento
 
 - Leituras abertas; escrita usa `cockpit-api.js` (401 leva ao login com `?next=`; 403/409/422 viram `z-alert` ou aviso com a mensagem do servidor).
-- Atualização a cada 60 s só com a aba visível. Se os dados não mudaram, nada é redesenhado; se o usuário está digitando ou há diálogo aberto, a troca espera. O orbit é reaproveitado e anima (`update`); a seleção do foco é mantida.
+- Atualização ao vivo: ver a seção abaixo. O orbit é reaproveitado e só recebe `update()` quando o JSON mudou de fato; a seleção do foco é mantida.
 - Cada bloco traz selo de idade; blocos `stale` aparecem como "desatualizado".
 - Faixas de cota vêm de `settings/thresholds`.
+
+## Atualização ao vivo
+
+Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e destruído ao trocar de rota.
+
+- **Intervalo por tela**, declarado na própria view: `export const refresh = { intervalMs: REFRESH.fastMs }`. Hoje, Infra e Agentes: 5 s. Portfólio, Conhecimento, Configuração e as telas de Gerir: 30 s. Os números ficam só em `lib/config.js` (`floorMs` 2 s: nada roda abaixo disso; `fastMs`, `slowMs`, `backoffMs`, `jitter`). Para mudar o ritmo de uma tela, troque a constante na view; para mudar todas, o `config.js`.
+- **Só com a tela à mostra:** aba visível E rota ativa E `navigator.onLine`. Fora disso não há requisição nem timer. Ao voltar (`visibilitychange`, `online`, `pageshow`, troca de rota) busca na hora se o dado for mais velho que o intervalo; senão espera só o que falta. Nada de rajada acumulada.
+- **Sem sobreposição:** `setTimeout` encadeado, uma busca por vez; o `AbortController` cancela a busca ao ocultar ou trocar de rota (as leituras recebem o sinal por `lib/net.js`) e a resposta atrasada é descartada.
+- **Erro:** recuo 5, 10, 20, 40, 60 s (teto 60 s, ±10% de jitter; nunca abaixo do intervalo da tela), volta ao normal no primeiro sucesso. Tela inteira sem resposta: faixa "Sem conexão com o servidor", o último dado bom fica e a tela escurece (nunca verde). Um bloco que falha mantém o último dado bom e a faixa nomeia o bloco; os outros blocos atualizam.
+- **Não destruir o que o usuário faz:** o ciclo é pulado (e tentado no próximo) com `z-dialog` aberto, campo em foco, texto selecionado ou botão ocupado. Se o usuário fica ocupado durante a busca, o resultado é descartado. Depois de uma gravação (`ctx.reload()`) busca na hora, ignorando "ocupado".
+- **Atualiza no lugar:** só redesenha se os dados mudaram (compara sem `sampled_at`/idades); preserva rolagem, foco, busca/ordenação/página/tamanho das tabelas e a seleção do orbit. Selos de idade continuam contando entre buscas; os que mostram a idade da própria resposta voltam a "agora" a cada busca boa.
+- **Cabeçalho:** "ao vivo · atualizado há Ns" (verde só se o último ciclo deu certo e é recente), "pausado (aba oculta | sem rede)", "sem conexão com o servidor, tentando de novo em N s". Só texto, sem animação.
+- **Testes:** `web/app/test/refresh.test.js` (relógio falso: cadência, aba oculta, volta, rota, sobreposição, recuo, ocupado, piso, intervalo por tela, `destroy`).
+
+**Limite conhecido:** o intervalo de 5 s do front só ajuda se o servidor medir na mesma frequência. O coletor `infra` roda a cada 60 s (timer de 1 min), então CPU e memória só mudam cerca de uma vez por minuto no servidor; entre as medidas o front lê o mesmo número. Mexer no coletor ou no timer é do backend e depende de decisão do Hil.
 
 ## Publicar
 
