@@ -3,7 +3,8 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
-import { alertBox, panel, chip, levelChip, ageBadge, blockError, empty, kv, link } from "../lib/ui.js";
+import { alertBox, panel, blockError, empty, link } from "../lib/ui.js";
+import { status, statusOfLevel, countBadge } from "../lib/status-ui.js";
 import { agoText } from "../lib/format.js";
 import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
@@ -81,20 +82,22 @@ function warningsBlock(r) {
 }
 
 function attentionPanel(r) {
-  const meta = r.today.ok ? ageBadge({ at: r.today.data.sampled_at, live: true }) : null;
+  const meta = r.today.ok ? status({ kind: "ok", at: r.today.data.sampled_at, live: true }) : null;
   if (!r.projects.ok) return panel({ title: "Atenções", meta }, blockError("Projetos indisponíveis", r.projects.error));
   const rank = { red: 0, yellow: 1 };
   const items = r.projects.data.projects
     .filter((p) => p.rag === "red" || p.rag === "yellow")
     .sort((a, b) => rank[a.rag] - rank[b.rag] || Number(b.is_active) - Number(a.is_active) || a.slug.localeCompare(b.slug));
-  const shown = items.slice(0, 8);
+  const shown = items.slice(0, 5);
   const down = r.infra.ok ? [...((r.infra.data.services || {}).down || []).map((n) => ["Serviço parado", n]), ...(((r.infra.data.docker || {}).down || []).map((n) => ["Container parado", n]))] : [];
+  const room = Math.max(0, 5 - shown.length);
+  const downShown = down.slice(0, room);
   const list = h("ul", { class: "app-items" },
     shown.map((p) => h("li", null,
-      h("div", { class: "app-row" }, link(`#/portfolio/${encodeURIComponent(p.slug)}`, p.name || p.slug, { class: "app-link" }), levelChip(p.rag), p.is_active ? chip("active", "ativo") : null),
+      h("div", { class: "app-row" }, status({ ...{ kind: statusOfLevel(p.rag) }, showAge: false }), link(`#/portfolio/${encodeURIComponent(p.slug)}`, p.name || p.slug, { class: "app-link" })),
       h("span", { class: "app-sub" }, (p.rag_detail && p.rag_detail.reason) || "sem motivo informado"))),
-    down.map(([what, name]) => h("li", null, h("div", { class: "app-row" }, link("#/infra", name, { class: "app-link" }), chip("warn", what)))));
-  const more = items.length > shown.length ? h("p", { class: "app-sub" }, `+${items.length - shown.length} no `, link("#/portfolio", "Portfólio")) : null;
+    downShown.map(([what, name]) => h("li", null, h("div", { class: "app-row" }, status({ kind: "warn", showAge: false }), link("#/infra", name, { class: "app-link" })), h("span", { class: "app-sub" }, what))));
+  const more = items.length > shown.length || down.length > downShown.length ? h("p", { class: "app-sub" }, link("#/portfolio", "Ver todas", { class: "app-link" })) : null;
   return panel({ title: "Atenções", meta },
     shown.length || down.length ? list : empty("Nenhum projeto em atenção, nada parado."), more);
 }
@@ -105,14 +108,12 @@ function approvalsPanel(r) {
   const err = !r.jobs.ok ? blockError("Jobs indisponíveis", r.jobs.error) : !r.proposals.ok ? blockError("Propostas indisponíveis", r.proposals.error) : null;
   const total = (jobs ? jobs.length : 0) + (tasks ? tasks.length : 0);
   const rows = [
-    ...(jobs || []).map((j) => h("li", null, h("div", { class: "app-row" }, chip("info", `job ${j.kind}`), h("span", { class: "app-grow app-break" }, j.summary || `job #${j.id}`)),
-      h("span", { class: "app-sub" }, `pedido por ${j.requested_by || "?"} ${agoText(j.requested_at)}`))),
-    ...(tasks || []).map((t) => h("li", null, h("div", { class: "app-row" }, chip("info", "tarefa proposta"), h("span", { class: "app-grow app-break" }, `${t.code} ${t.title}`)),
-      h("span", { class: "app-sub" }, `${t.project || "servidor"} · por ${t.proposed_by || "?"}`))),
-  ];
-  return panel({ title: "Aprovações pendentes", meta: total ? chip("warn", String(total)) : null },
+    ...(jobs || []).map((j) => h("li", null, `Job ${j.kind}: ${j.summary || `#${j.id}`}`)),
+    ...(tasks || []).map((t) => h("li", null, `Tarefa proposta: ${t.title}`)),
+  ].slice(0, 3);
+  return panel({ title: "Aprovações pendentes", meta: countBadge(total) },
     err, total ? h("ul", { class: "app-items" }, rows) : (err ? null : empty("Nada esperando aprovação.")),
-    total ? h("p", { class: "app-sub" }, "Decidir em ", link("#/agentes", "Agentes"), ".") : null);
+    total ? h("p", { class: "app-sub" }, link("#/agentes/fila", "Abrir a fila", { class: "app-link" }), " · ", link("#/agentes/propostas", "Ver propostas", { class: "app-link" })) : null);
 }
 
 function loadPanel(r) {
@@ -120,18 +121,24 @@ function loadPanel(r) {
   const load = r.today.data.load || {};
   const parts = load.parts || {};
   const names = [["ativos", "Projetos ativos"], ["aprovacoes", "Aprovações pendentes"], ["incidentes", "Incidentes abertos"], ["sem_proxima_acao", "Ativos sem próxima ação"]];
-  return panel({ title: "Carga cognitiva", meta: `${r.today.data.parking_lot_count ?? "?"} no parking lot` },
-    h("div", { class: "app-metric app-num", "aria-label": `Carga total ${load.total ?? load.value ?? "sem dado"}` }, load.total ?? load.value ?? "—"),
-    kv(names.map(([k, label]) => [label, parts[k] === undefined ? "sem dado" : String(parts[k])])));
+  const detail = names.map(([k, label]) => `${label}: ${parts[k] === undefined ? "sem dado" : parts[k]}`).join("; ");
+  const total = load.total ?? load.value;
+  const word = load.label || load.word || load.level || "";
+  return panel({ title: "Carga cognitiva" },
+    h("div", { class: "app-numcard", title: detail, "aria-label": `Carga total ${total ?? "sem dado"}${word ? `, ${word}` : ""}` },
+      h("span", { class: "app-numcard__n" }, total ?? "—"),
+      word ? h("span", { class: "app-numcard__label" }, String(word)) : null));
 }
 
 function incidentsPanel(r) {
   if (!r.events.ok) return panel({ title: "Incidentes abertos" }, blockError("Eventos indisponíveis", r.events.error));
   const open = (r.events.data.events || []).filter((e) => (e.kind === "incident" || e.kind === "alert") && !e.resolved_at);
-  const tone = { critical: "fail", warning: "warn", info: "info" };
-  return panel({ title: "Incidentes abertos", meta: open.length ? chip("fail", String(open.length)) : chip("ok", "0") },
-    open.length ? h("ul", { class: "app-items" }, open.map((e) => h("li", null,
-      h("div", { class: "app-row" }, chip(tone[e.severity] || "neutral", e.severity || "?"), e.project ? link(`#/portfolio/${encodeURIComponent(e.project)}`, e.project, { class: "app-link" }) : null, h("span", { class: "app-sub" }, agoText(e.ts))),
-      h("span", { class: "app-break" }, e.body)))) : empty("Nenhum incidente aberto."),
-    h("p", { class: "app-sub" }, "Resolver em ", link("#/conhecimento", "Conhecimento"), "."));
+  const kind = { critical: "fail", warning: "warn" };
+  const shown = open.slice(0, 3);
+  return panel({ title: "Incidentes abertos", meta: countBadge(open.length, "fail") },
+    open.length ? h("ul", { class: "app-items" }, shown.map((e) => h("li", null,
+      h("div", { class: "app-row" }, status({ kind: kind[e.severity] || "unknown", showAge: false, words: e.severity || undefined }), e.project ? link(`#/portfolio/${encodeURIComponent(e.project)}`, e.project, { class: "app-link" }) : null, h("span", { class: "app-sub" }, agoText(e.ts))),
+      h("span", { class: "app-break" }, e.body))))
+      : h("div", { class: "app-row" }, status({ kind: "ok", showAge: false }), h("span", null, "Nenhum incidente aberto")),
+    open.length ? h("p", { class: "app-sub" }, link("#/conhecimento/incidentes", "Ver todos", { class: "app-link" })) : null);
 }
