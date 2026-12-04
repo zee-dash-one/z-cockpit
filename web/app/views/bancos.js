@@ -16,7 +16,7 @@ export default {
     const dbs = r.databases.data.databases || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
     return h("div", { class: "app-screen" },
-      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), ageBadge({ at: r.databases.data.sampled_at }),
+      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), r.databases.data.sampled_at ? ageBadge({ at: r.databases.data.sampled_at }) : null,
         button("Registrar banco", { kind: "primary", small: false, onclick: () => register(ctx, slugs) })),
       alertBox("info", "Remover do registro não toca no arquivo", "O banco continua no disco; só deixa de ser monitorado. Só o dono (sessão humana) registra e remove."),
       dataTable({

@@ -88,3 +88,7 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 .z-table { width: 100%; }
 .z-table td, .z-table th { min-width: 0; }
 .z-table td .app-sub { display: block; overflow-wrap: anywhere; word-break: break-word; }
+/* zui sets white-space: nowrap on td, which hides long text behind a horizontal scroll: let cells wrap */
+.z-table td { white-space: normal; }
+.z-table td .z-chip, .z-table td .z-btn { white-space: nowrap; }
+.z-table td .app-nowrap { white-space: nowrap; overflow-wrap: normal; }

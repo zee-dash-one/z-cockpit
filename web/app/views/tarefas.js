@@ -31,13 +31,13 @@ export default {
         filterSelect({ label: "Projeto", value: filters.project, onChange: (v) => { filters.project = v; rerender(); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: filters.status, onChange: (v) => { filters.status = v; rerender(); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: filters.origin, onChange: (v) => { filters.origin = v; rerender(); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
-        h("span", { class: "app-grow" }), ageBadge({ at: r.tasks.data.sampled_at }),
+        h("span", { class: "app-grow" }), r.tasks.data.sampled_at ? ageBadge({ at: r.tasks.data.sampled_at }) : null,
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       dataTable({
         title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
         columns: [
-          { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono" }, taskRef(t)) },
+          { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
           { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
           { label: "Estado", value: (t) => t.status, cell: (t) => chip(STATUS_TONE[t.status] || "neutral", STATUS_WORD[t.status] || t.status) },
           { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: (t) => t.priority || "sem prioridade" },
