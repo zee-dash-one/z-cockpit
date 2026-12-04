@@ -5,10 +5,11 @@ import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { panel, empty, button, withBusy, blockError, nextId } from "../lib/ui.js";
 import { status, countBadge } from "../lib/status-ui.js";
-import { searchBox, filterList, makeViewStore, installSlashShortcut } from "../lib/smart-search.js";
+import { searchBox, highlightParts, makeViewStore, installSlashShortcut } from "../lib/smart-search.js";
 import { runForm } from "../lib/crud.js";
 import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
 import { agoText, dateTimeText, sizeText } from "../lib/format.js";
+import { searchGroups, pageDocs, indexStats, loadOpen, saveOpen, KIND_WORD } from "../lib/knowledge-view.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -16,7 +17,6 @@ export const refresh = { intervalMs: REFRESH.slowMs };
 const TABS = [{ id: null, label: "Índice" }, { id: "incidentes", label: "Incidentes" }, { id: "eventos", label: "Eventos" }];
 const TAB_LABEL = Object.fromEntries(TABS.filter((t) => t.id).map((t) => [t.id, t.label]));
 const SEARCH_ID = "conhecimento-busca";
-const KIND_WORD = { adr: "ADR", doc: "doc", runbook: "runbook" };
 const SEV_KIND = { critical: "fail", high: "fail", medium: "warn", warning: "warn", warn: "warn" };
 const SEV_WORD = { critical: "crítico", high: "alto", medium: "médio", warning: "aviso", warn: "aviso", info: "info" };
 const WORD = { incident: "incidente", decision: "decisão", note: "nota", alert: "alerta", info: "info", warning: "aviso", critical: "crítico" };
@@ -62,24 +62,31 @@ function openIncidents(r) {
   return (r.events.data.events || []).filter((e) => (e.kind === "incident" || e.kind === "alert") && !e.resolved_at);
 }
 
-/** Index: incident counter with a link, then the search and the filters, then the list. */
+/** Index: 4 numbers, search + filters, then collapsed project groups (newest activity first). */
 function indexTab(r, ctx) {
   const view = viewStore.load(localStore());
   const save = (patch) => { viewStore.save(localStore(), { ...view, ...patch }); ctx.reload(); };
   const open = openIncidents(r);
-  const line = h("div", { class: "app-row" }, countBadge(open.length, "fail"), h("a", { class: "app-link", href: "#/conhecimento/incidentes" }, "Ver incidentes"));
-  if (!r.knowledge.ok) return h("div", { class: "z-stack z-gap-3" }, line, panel({ title: "Índice" }, blockError("Índice indisponível", r.knowledge.error)));
+  if (!r.knowledge.ok) return h("div", { class: "z-stack z-gap-3" }, panel({ title: "Índice" }, blockError("Índice indisponível", r.knowledge.error)));
 
   const docs = r.knowledge.data.docs || [];
+  const st = indexStats(docs, open.length);
+  const stat = (label, value, href) => h(href ? "a" : "div", { class: "app-stat", href: href || null, "data-tone": "neutral" },
+    h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value" }, String(value)));
+  const stats = h("div", { class: "app-stats" }, stat("Documentos", st.docs), stat("Projetos com docs", st.projects), stat("Atualizados em 7 dias", st.recent),
+    stat("Incidentes abertos", st.incidents, "#/conhecimento/incidentes"));
+
   const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
   const ids = [nextId("kp"), nextId("kk")];
-  const termsOf = (d) => [d.title || "", d.project || "", KIND_WORD[d.kind] || d.kind || ""];
   const count = h("span", { class: "app-sub", role: "status", "aria-live": "polite" });
   const list = h("div", null);
+  const openSet = loadOpen(sessionStore());
+  const pages = new Map(); // project -> pages shown
   const paint = () => {
-    const shown = filterList(docs, query, termsOf);
-    count.textContent = `${shown.length} de ${docs.length}`;
-    list.replaceChildren(shown.length ? h("ul", { class: "app-items" }, shown.map(docItem)) : empty("Nenhum documento com esses filtros."));
+    const searching = query.trim() !== "";
+    const { groups, shown, total } = searchGroups(docs, query);
+    count.textContent = searching ? `${shown} de ${total}` : "";
+    list.replaceChildren(groups.length ? h("div", { class: "z-stack z-gap-2" }, groups.map((g) => groupNode(g, searching, openSet, pages, paint))) : empty("Nenhum documento com esses filtros."));
   };
   const input = searchBox({ id: SEARCH_ID, value: query, placeholder: "título, projeto ou tipo (/)", onInput: (v) => { query = v; paint(); } });
   const project = h("select", { id: ids[0] }, h("option", { value: "" }, "todos"), slugs.map((s) => h("option", { value: s, selected: s === view.project }, s)));
@@ -90,19 +97,43 @@ function indexTab(r, ctx) {
 
   const form = h("div", { class: "app-filters", role: "search", "aria-label": "Busca no índice" },
     field("Buscar", SEARCH_ID, input, true), field("Projeto", ids[0], project), field("Tipo", ids[1], kind), count);
-  return h("div", { class: "z-stack z-gap-3" }, line, form, panel({ title: "Índice de conhecimento" }, list));
+  return h("div", { class: "z-stack z-gap-3" }, stats, form, list);
+}
+
+const sessionStore = () => { try { return sessionStorage; } catch (_) { return null; } };
+
+function hl(text, q) { return highlightParts(text, q).map((p) => (p.hit ? h("mark", null, p.text) : p.text)); }
+
+function groupNode(g, searching, openSet, pages, repaint) {
+  const isOpen = searching || openSet.has(g.project); // a search opens every group with a hit
+  const det = h("details", { class: "z-panel z-accordion__item", open: isOpen },
+    h("summary", { class: "app-row" }, h("strong", { class: "app-break" }, searching ? hl(g.project, query) : g.project),
+      h("span", { class: "app-sub" }, `${g.docs.length} ${g.docs.length === 1 ? "documento" : "documentos"}`), h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, agoText(g.latest))));
+  det.addEventListener("toggle", () => {
+    if (searching) return; // searching forces open: do not overwrite the remembered state
+    if (det.open) openSet.add(g.project); else openSet.delete(g.project);
+    saveOpen(sessionStore(), openSet);
+  });
+  if (isOpen) {
+    const { items, remaining } = pageDocs(g.docs, pages.get(g.project) || 1);
+    det.append(h("ul", { class: "app-items" }, items.map((d) => docItem(d, searching))),
+      remaining ? button(`Mostrar mais (${remaining})`, { small: true, onclick: () => { pages.set(g.project, (pages.get(g.project) || 1) + 1); openSet.add(g.project); repaint(); } }) : null);
+  } else {
+    // lazy: draw documents only when first opened
+    det.addEventListener("toggle", () => { if (det.open && !det.querySelector("ul")) repaint(); }, { once: false });
+  }
+  return det;
 }
 
 function field(label, id, control, plain) {
   return h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: id }, label), h("span", { class: plain ? "z-input" : "z-input z-select" }, control));
 }
 
-function docItem(d) {
-  return h("li", null,
-    h("div", { class: "app-row" }, h("span", { class: "app-break" }, d.title || "(sem título)"), h("span", { class: "app-sub" }, KIND_WORD[d.kind] || d.kind || "?"),
-      d.project ? h("a", { class: "app-link", href: `#/portfolio/${encodeURIComponent(d.project)}` }, d.project) : null,
-      h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, sizeText(d.size)), h("span", { class: "app-sub" }, agoText(d.mtime))),
-    h("span", { class: "app-mono app-sub" }, d.path || ""));
+function docItem(d, searching) {
+  const title = d.title || "(sem título)";
+  return h("li", { title: d.path || null },
+    h("div", { class: "app-row" }, h("span", { class: "app-break" }, searching ? hl(title, query) : title), h("span", { class: "app-sub" }, KIND_WORD[d.kind] || d.kind || "?"),
+      h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, `${sizeText(d.size)} · ${agoText(d.mtime)}`)));
 }
 
 function incidentsTab(r, ctx) {
