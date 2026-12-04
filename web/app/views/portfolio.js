@@ -1,18 +1,29 @@
-// Portfólio: table of all projects and, with #/portfolio/<slug>, the project detail with inline edits.
+// Portfólio: list (cards for the active projects + parking-lot table) and the project page (summary + one page per tab).
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { alertBox, panel, chip, levelChip, ageBadge, blockError, empty, kv, link, dataTable, nextId } from "../lib/ui.js";
+import { alertBox, panel, blockError, empty, kv, link, nextId } from "../lib/ui.js";
 import { agoText, dateTimeText, sizeText, stageLabel } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
+import { status, statusOfLevel, flowState, countBadge } from "../lib/status-ui.js";
+import { searchBox, installSlashShortcut, makeViewStore, filterList, queryTokens } from "../lib/smart-search.js";
+import { ACTIVE_LIMIT, OPEN, sortActive, sortParking, projectTerms, listCounters, lastCommitAt, summaryCounters } from "../lib/portfolio-view.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const OPEN = new Set(["proposta", "aberta", "em_andamento"]);
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
+const STATUS_TONE = { proposta: "warn", em_andamento: "active" };
 const SIGNAL_LABEL = { deploy: "Deploy", uptime: "Uptime", backup: "Backup", cert: "Certificado", quota: "Cota", "db.health": "Bancos", secrets: "Segredos", commit: "Último commit", next_action: "Próxima ação" };
 const STAGES = ["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"];
-const rank = { red: 3, yellow: 2, green: 1, unknown: 0 };
+const TABS = [
+  { id: "tarefas", label: "Tarefas" }, { id: "saude", label: "Saúde" }, { id: "bancos", label: "Bancos" },
+  { id: "memoria", label: "Memória" }, { id: "prds", label: "PRDs" },
+];
+
+const viewStore = makeViewStore("cockpit.portfolio.view", { q: "" });
+const store = () => { try { return sessionStorage; } catch (_) { return null; } };
+const enc = encodeURIComponent;
+const hrefOf = (slug, tab) => `#/portfolio/${enc(slug)}${tab ? `/${tab}` : ""}`;
 
 export default {
   title: "Portfólio",
@@ -21,66 +32,154 @@ export default {
     const slug = route.slug;
     const base = { projects: () => api("projects") };
     if (!slug) return loadAll(base);
-    const q = encodeURIComponent(slug);
-    return loadAll({
-      ...base,
-      databases: () => api("databases"),
-      tasks: () => api(`tasks?project=${q}`),
-      changes: () => api(`projects/${q}/changes?limit=30`),
-      docs: () => api(`projects/${q}/docs?status=vigente`),
-      context: () => api(`agent/context?project=${q}`),
-    });
+    const q = enc(slug);
+    switch (route.section) {
+      case "tarefas": return loadAll({ ...base, tasks: () => api(`tasks?project=${q}`) });
+      case "bancos": return loadAll({ ...base, databases: () => api("databases") });
+      case "memoria": return loadAll({ ...base, changes: () => api(`projects/${q}/changes?limit=30`) });
+      case "prds": return loadAll({ ...base, docs: () => api(`projects/${q}/docs?status=vigente`) });
+      case "saude": return loadAll(base);
+      default: return loadAll({ ...base, databases: () => api("databases"), tasks: () => api(`tasks?project=${q}`) });
+    }
   },
 
   render(r, route, ctx) {
     if (!r.projects.ok) return h("div", { class: "app-screen" }, blockError("Projetos indisponíveis", r.projects.error));
     const projects = r.projects.data.projects || [];
-    if (!route.slug) return h("div", { class: "app-screen" }, listView(projects, r.projects.data.sampled_at));
+    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects)); }
+    installSlashShortcut(null);
     const project = projects.find((p) => p.slug === route.slug);
-    if (!project) return h("div", { class: "app-screen" }, backLink(),
-      alertBox("warn", "Projeto não encontrado", `Não há projeto com o nome "${route.slug}" (arquivados não aparecem aqui).`));
-    return h("div", { class: "app-screen" }, backLink(), detailView(project, r, ctx));
+    if (!project) return h("div", { class: "app-screen" }, link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
+      alertBox("warn", "Projeto não encontrado", `Não há projeto com o nome "${route.slug}" (arquivados não aparecem aqui).`),
+      h("p", null, link("#/portfolio", "Ver a lista de projetos", { class: "app-link" })));
+    if (route.section) return h("div", { class: "app-screen" }, tabPage(project, route.section, r));
+    return h("div", { class: "app-screen" }, summaryView(project, r, ctx));
   },
 };
 
-const backLink = () => h("p", { class: "app-sub" }, link("#/portfolio", "← Todos os projetos", { class: "app-link" }));
-
 // ---------------------------------------------------------------- list
 
-function listView(projects, sampledAt) {
-  const rows = [...projects].sort((a, b) => Number(b.is_active) - Number(a.is_active) || rank[b.rag] - rank[a.rag] || a.slug.localeCompare(b.slug));
-  const active = projects.filter((p) => p.is_active).length;
-  const table = dataTable({
-    title: "Projetos", label: "Tabela de projetos", searchLabel: "Buscar projeto", keep: "portfolio-search", pageSize: 10, rows,
-    columns: [
-      { label: "Projeto", value: (p) => p.slug, cell: (p) => link(`#/portfolio/${encodeURIComponent(p.slug)}`, p.name || p.slug, { class: "app-link" }) },
-      { label: "Estágio", value: (p) => p.stage || "", cell: (p) => chip("neutral", stageLabel(p.stage)) },
-      { label: "Situação", value: (p) => (p.is_active ? 0 : 1), cell: (p) => (p.is_active ? chip("active", "ativo") : chip("neutral", "parking lot")) },
-      { label: "Próxima ação", value: (p) => p.next_action || "", cell: (p) => (p.next_action ? h("span", { class: "app-clamp" }, p.next_action) : h("span", { class: "app-sub" }, "sem próxima ação")) },
-      { label: "Saúde", value: (p) => rank[p.rag] ?? 0, cell: (p) => h("div", { class: "app-stack-tight" }, levelChip(p.rag), h("span", { class: "app-sub" }, (p.rag_detail && p.rag_detail.reason) || "")) },
-    ],
-  });
-  return h("div", { class: "app-screen" },
-    h("div", { class: "app-head" }, h("h2", null, "Projetos"), chip(active > 3 ? "warn" : "info", `${active} ativo${active === 1 ? "" : "s"} (regra: no máximo 3)`), h("span", { class: "app-grow" }), ageBadge({ at: sampledAt })),
-    table);
+const statNum = (label, value, sub, tone) => h("div", { class: "app-stat", "data-tone": tone || undefined },
+  h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value app-num" }, String(value)), sub ? h("span", { class: "app-stat__sub" }, sub) : null);
+
+function healthStatus(p) {
+  const reason = (p.rag_detail && p.rag_detail.reason) || "";
+  const el = status({ kind: statusOfLevel(p.rag), showAge: false });
+  if (reason) { el.setAttribute("title", reason); }
+  return el;
 }
 
-// ---------------------------------------------------------------- detail
+function projectCard(p) {
+  const commit = lastCommitAt(p);
+  return h("article", { class: "z-panel app-card", "data-slug": p.slug },
+    h("div", { class: "app-row" }, h("h3", { class: "app-grow" }, link(hrefOf(p.slug), p.name || p.slug, { class: "app-link" })), healthStatus(p)),
+    h("p", null, p.next_action ? p.next_action : h("span", { class: "app-sub" }, "sem próxima ação")),
+    h("p", { class: "app-sub" }, `${stageLabel(p.stage)} · último commit ${commit ? agoText(commit) : "sem dado"}`),
+    h("div", { "data-slot": "assign" }));
+}
 
-function detailView(p, r, ctx) {
-  const dbs = r.databases.ok ? (r.databases.data.databases || []).filter((d) => d.project === p.slug) : null;
-  const tasks = r.tasks.ok ? (r.tasks.data.tasks || []).filter((t) => OPEN.has(t.status)) : null;
+function listView(projects) {
+  const c = listCounters(projects);
+  const active = sortActive(projects);
+  const parking = sortParking(projects);
+  const view = viewStore.load(store());
+  const wrap = h("div", { class: "z-stack z-gap-3" });
+  let input = null;
+  const draw = () => {
+    const rows = filterList(parking, view.q, projectTerms);
+    const filtered = queryTokens(view.q).length > 0;
+    const count = h("span", { class: "app-sub", role: "status" }, filtered ? `${rows.length} de ${parking.length}` : `${parking.length} projeto${parking.length === 1 ? "" : "s"}`);
+    const body = rows.length ? h("div", { class: "z-table__scroll", role: "region", "aria-label": "Projetos no parking lot", tabindex: "0" },
+      h("table", { class: "z-table" },
+        h("thead", null, h("tr", null, ["Projeto", "Estágio", "Próxima ação", "Saúde"].map((t) => h("th", { scope: "col" }, t)))),
+        h("tbody", null, rows.map((p) => h("tr", null,
+          h("td", null, link(hrefOf(p.slug), p.name || p.slug, { class: "app-link" })),
+          h("td", null, stageLabel(p.stage)),
+          h("td", null, p.next_action ? h("span", { class: "app-clamp" }, p.next_action) : h("span", { class: "app-sub" }, "sem próxima ação")),
+          h("td", null, healthStatus(p)))))))
+      : h("div", { class: "z-stack z-gap-2" }, empty(filtered ? "Nenhum projeto combina com a busca." : "Nenhum projeto no parking lot."),
+        filtered ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { view.q = ""; viewStore.save(store(), view); if (input) input.value = ""; draw(); } }, "Limpar filtros") : null);
+    wrap.replaceChildren(count, body);
+  };
+  input = searchBox({ id: "portfolio-search", value: view.q, placeholder: "Buscar projeto (nome, estágio, saúde)", onInput: (v) => { view.q = v; viewStore.save(store(), view); draw(); } });
+  input.setAttribute("aria-label", "Buscar projeto");
+  installSlashShortcut(() => input);
+  draw();
   return h("div", { class: "app-screen" },
-    h("div", { class: "app-head" }, h("h2", null, p.name || p.slug), chip(p.is_active ? "active" : "neutral", p.is_active ? "ativo" : "parking lot"), chip("neutral", stageLabel(p.stage)), levelChip(p.rag), h("span", { class: "app-grow" })),
-    h("div", { class: "app-cols app-cols--wide" },
-      h("div", { class: "z-stack z-gap-5" }, nextActionPanel(p, r, ctx), ragPanel(p)),
-      h("div", { class: "z-stack z-gap-5" }, databasesPanel(r, dbs), tasksPanel(r, tasks))),
-    h("div", { class: "app-cols app-cols--wide" }, memoryPanel(r, p.slug), docsPanel(r, p.slug)));
+    h("div", { class: "app-head" }, h("h2", null, "Projetos")),
+    h("div", { class: "app-stats" },
+      statNum("Ativos", c.active, c.overLimit ? `acima da regra: no máximo ${ACTIVE_LIMIT}` : `regra: no máximo ${ACTIVE_LIMIT}`, c.overLimit ? "warn" : null),
+      statNum("Parking lot", c.parking),
+      statNum("Com alerta", c.withAlert, "saúde amarela ou vermelha", c.withAlert ? "warn" : null),
+      statNum("Sem dado", c.noData, "saúde desconhecida")),
+    h("section", { class: "z-stack z-gap-2", "aria-labelledby": "pf-active" },
+      h("h3", { id: "pf-active" }, "Ativos ", countBadge(c.overLimit ? c.active : 0)),
+      active.length ? h("div", { class: "app-grid-cards" }, active.map(projectCard)) : empty("Nenhum projeto ativo.")),
+    h("section", { class: "z-stack z-gap-2", "aria-labelledby": "pf-parking" },
+      h("h3", { id: "pf-parking" }, "Parking lot"),
+      h("span", { class: "z-input" }, input),
+      wrap));
+}
+
+// ---------------------------------------------------------------- project summary
+
+function counterLink(label, value, href, tone) {
+  return h("a", { class: "app-stat", href, "data-tone": tone || undefined },
+    h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value app-num" }, value === null ? "sem dado" : String(value)));
+}
+
+function summaryView(p, r, ctx) {
+  const dbs = r.databases && r.databases.ok ? (r.databases.data.databases || []).filter((d) => d.project === p.slug) : null;
+  const tasks = r.tasks && r.tasks.ok ? r.tasks.data.tasks || [] : null;
+  const n = summaryCounters({ tasks, databases: dbs });
+  return h("div", { class: "app-screen" },
+    link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
+    h("div", { class: "app-head" }, h("h2", { tabindex: "-1" }, p.name || p.slug), healthStatus(p),
+      h("span", { class: "app-sub app-grow" }, `${p.is_active ? "ativo" : "parking lot"} · ${stageLabel(p.stage)}`)),
+    h("p", { class: "app-sub" }, (p.rag_detail && p.rag_detail.reason) || "sem motivo informado"),
+    h("div", { class: "app-stats" },
+      counterLink("Tarefas abertas", n.openTasks, hrefOf(p.slug, "tarefas")),
+      counterLink("Propostas", n.proposals, hrefOf(p.slug, "tarefas"), n.proposals ? "warn" : null),
+      counterLink("Bancos com problema", n.dbProblems, hrefOf(p.slug, "bancos"), n.dbProblems ? "warn" : null),
+      counterLink("PRDs vigentes", "ver", hrefOf(p.slug, "prds")),
+      counterLink("Mudanças recentes", "ver", hrefOf(p.slug, "memoria"))),
+    !r.tasks.ok ? blockError("Tarefas indisponíveis", r.tasks.error) : null,
+    !r.databases.ok ? blockError("Bancos indisponíveis", r.databases.error) : null,
+    h("div", { "data-slot": "assign" }),
+    nextActionPanel(p, r, ctx),
+    tabBar(p.slug, null));
+}
+
+function tabBar(slug, active) {
+  return h("nav", { class: "app-tabs", "aria-label": "Abas do projeto" },
+    [{ id: null, label: "Resumo" }, ...TABS].map((t) => h("a", { class: "app-tab", href: hrefOf(slug, t.id), "aria-current": (t.id || null) === (active || null) ? "page" : null }, t.label)));
+}
+
+// ---------------------------------------------------------------- tabs
+
+function tabPage(p, tab, r) {
+  const label = (TABS.find((t) => t.id === tab) || {}).label || tab;
+  let body;
+  if (tab === "tarefas") body = tasksPanel(r.tasks, p);
+  else if (tab === "saude") body = ragPanel(p);
+  else if (tab === "bancos") body = databasesPanel(r.databases, p);
+  else if (tab === "memoria") body = memoryPanel(r.changes, p.slug);
+  else body = docsPanel(r.docs, p.slug);
+  return h("div", { class: "app-screen" },
+    link(hrefOf(p.slug), "Voltar para o projeto", { class: "app-back" }),
+    h("div", { class: "app-head" }, h("h2", { tabindex: "-1" }, `${p.name || p.slug}: ${label}`)),
+    tabBar(p.slug, tab), body);
 }
 
 function nextActionPanel(p, r, ctx) {
   const id = nextId("next");
   const status = h("div", { class: "z-stack z-gap-2", role: "status" });
+  let timer = null;
+  const flash = (text) => { // "salvo" is plain text in the status region and goes away after 3 s
+    status.replaceChildren(h("span", { class: "app-sub" }, text));
+    clearTimeout(timer);
+    timer = setTimeout(() => status.replaceChildren(), 3000);
+  };
   const input = h("input", { id, type: "text", value: p.next_action || "", maxlength: "500", placeholder: "O que fazer agora neste projeto?", "aria-describedby": `${id}-hint` });
   input.value = p.next_action || "";
   let saved = p.next_action || "";
@@ -92,7 +191,7 @@ function nextActionPanel(p, r, ctx) {
     try {
       await api(`projects/${encodeURIComponent(p.slug)}`, { method: "PATCH", body: { next_action: value === "" ? null : value } });
       saved = value;
-      status.replaceChildren(chip("ok", "salvo"));
+      flash("salvo");
       ctx.reload();
     } catch (err) {
       input.setAttribute("aria-invalid", "true");
@@ -135,7 +234,6 @@ function nextActionPanel(p, r, ctx) {
   } }, STAGES.map((s) => h("option", { value: s }, stageLabel(s))));
   stageSel.value = p.stage;
 
-  const a = r.context.ok ? r.context.data.access || {} : null;
   return panel({ title: "Próxima ação", meta: p.next_action_at ? `definida ${agoText(p.next_action_at)}` : null },
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: id }, "Próxima ação (salva ao sair do campo)"), h("span", { class: "z-input" }, input),
       h("span", { class: "z-field__hint", id: `${id}-hint` }, "Escreva uma frase curta. Enter ou sair do campo salva; campo vazio limpa.")),
@@ -146,48 +244,49 @@ function nextActionPanel(p, r, ctx) {
       ["Categoria", p.category || "sem dado"],
       ["Revisão", p.review_at ? dateTimeText(p.review_at) : "sem data"],
       ["Atualizado", agoText(p.updated_at)],
-      a ? ["Caminho", h("span", { class: "app-mono" }, a.local_path || "sem dado")] : null,
-      a ? ["Remote", h("span", { class: "app-mono" }, a.git_remote || "sem remote")] : null,
-    ]),
-    !r.context.ok ? h("p", { class: "app-sub" }, "Contexto do agente indisponível: sem caminho e remote.") : null);
+    ]));
 }
+
 
 function ragPanel(p) {
   const d = p.rag_detail || {};
   const axis = (name, ax) => {
     const signals = ax && ax.signals ? Object.entries(ax.signals) : [];
     return h("div", { class: "z-stack z-gap-2" },
-      h("div", { class: "app-row" }, h("strong", null, name), levelChip(ax && ax.level)),
+      h("div", { class: "app-row" }, h("strong", null, name), status({ kind: statusOfLevel(ax && ax.level), showAge: false })),
       signals.length ? h("dl", { class: "app-signals" }, signals.flatMap(([k, s]) => [
-        h("dt", null, SIGNAL_LABEL[k] || k, " ", levelChip(s.level)), h("dd", null, s.reason || ""),
+        h("dt", null, SIGNAL_LABEL[k] || k, " ", status({ kind: statusOfLevel(s.level), showAge: false })), h("dd", null, s.reason || ""),
       ])) : h("p", { class: "app-sub" }, "nenhum sinal com dado"));
   };
-  return panel({ title: "Saúde (RAG)", meta: levelChip(p.rag) },
+  return panel({ title: "Saúde (RAG)", meta: healthStatus(p) },
     h("p", { class: "app-sub" }, d.reason || "sem motivo informado"),
     axis("Operação", d.operation), axis("Momentum", d.momentum),
-    d.unknown && d.unknown.length ? h("p", { class: "app-sub" }, `Sem dado: ${d.unknown.join(", ")}`) : null,
+    d.unknown && d.unknown.length ? h("p", { class: "app-sub" }, `Sem dado: ${d.unknown.map((u) => (u && u.signal ? SIGNAL_LABEL[u.signal] || u.signal : u)).join(", ")}`) : null,
     d.disabled && d.disabled.length ? h("p", { class: "app-sub" }, `Desligados nas faixas: ${d.disabled.join(", ")}`) : null);
 }
 
-function databasesPanel(r, dbs) {
-  if (!r.databases.ok) return panel({ title: "Bancos" }, blockError("Bancos indisponíveis", r.databases.error));
+function databasesPanel(res, p) {
+  if (!res.ok) return panel({ title: "Bancos" }, blockError("Bancos indisponíveis", res.error));
+  const dbs = (res.data.databases || []).filter((d) => d.project === p.slug);
   return panel({ title: "Bancos", meta: String(dbs.length) },
     dbs.length ? h("ul", { class: "app-items" }, dbs.map((d) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.label || `banco ${d.id}`), levelChip(d.level)),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.label || `banco ${d.id}`), status({ kind: statusOfLevel(d.level), showAge: false })),
       h("span", { class: "app-sub" }, `${d.stats ? sizeText(d.stats.total_bytes) : "tamanho sem dado"} · ${d.reason || ""}`)))) : empty("Nenhum banco registrado para este projeto."));
 }
 
-function tasksPanel(r, tasks) {
-  if (!r.tasks.ok) return panel({ title: "Tarefas abertas" }, blockError("Tarefas indisponíveis", r.tasks.error));
+function tasksPanel(res, p) {
+  if (!res.ok) return panel({ title: "Tarefas abertas" }, blockError("Tarefas indisponíveis", res.error));
+  const tasks = (res.data.tasks || []).filter((t) => OPEN.has(t.status));
   return panel({ title: "Tarefas abertas", meta: String(tasks.length) },
     tasks.length ? h("ul", { class: "app-items" }, tasks.map((t) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`), chip(t.status === "proposta" ? "info" : t.status === "em_andamento" ? "active" : "neutral", STATUS_WORD[t.status] || t.status)),
-      t.priority ? h("span", { class: "app-sub" }, `prioridade ${t.priority}`) : null))) : empty("Nenhuma tarefa aberta."));
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`), flowState(STATUS_WORD[t.status] || t.status, STATUS_TONE[t.status])),
+      t.priority ? h("span", { class: "app-sub" }, `prioridade ${t.priority}`) : null))) : empty("Nenhuma tarefa aberta."),
+    h("p", { class: "app-sub" }, link("#/tarefas", "Abrir a tela de tarefas", { class: "app-link" })));
 }
 
-function memoryPanel(r, slug) {
-  if (!r.changes.ok) return panel({ title: "Memória de mudanças" }, blockError("Memória indisponível", r.changes.error));
-  const c = r.changes.data;
+function memoryPanel(res, slug) {
+  if (!res.ok) return panel({ title: "Memória de mudanças" }, blockError("Memória indisponível", res.error));
+  const c = res.data;
   const summaries = c.summaries || [];
   const changes = c.changes || [];
   const item = (x) => h("details", { class: "z-panel z-accordion__item" },
@@ -207,12 +306,12 @@ function memoryPanel(r, slug) {
     h("p", { class: "app-sub" }, link(`#/memoria/${encodeURIComponent(slug)}`, "Registrar mudança", { class: "app-link" })));
 }
 
-function docsPanel(r, slug) {
-  if (!r.docs.ok) return panel({ title: "PRDs vigentes" }, blockError("Documentos indisponíveis", r.docs.error));
-  const docs = r.docs.data.docs || r.docs.data.versions || (Array.isArray(r.docs.data) ? r.docs.data : []);
+function docsPanel(res, slug) {
+  if (!res.ok) return panel({ title: "PRDs vigentes" }, blockError("Documentos indisponíveis", res.error));
+  const docs = res.data.docs || res.data.versions || (Array.isArray(res.data) ? res.data : []);
   return panel({ title: "PRDs e especificações vigentes", meta: String(docs.length) },
     docs.length ? h("ul", { class: "app-items" }, docs.map((d) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.title), chip("info", d.kind || "doc"), chip("ok", `v${d.version}`), chip("neutral", d.status || "")),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.title), flowState(`${d.kind || "doc"} v${d.version}${d.status ? ` · ${d.status}` : ""}`)),
       h("span", { class: "app-sub" }, `criado ${agoText(d.created_at)} por ${d.created_by || "?"}`)))) : empty("Nenhum PRD ou especificação vigente."),
     h("p", { class: "app-sub" }, link(`#/prds/${encodeURIComponent(slug)}`, "Gerir versões", { class: "app-link" })));
 }
