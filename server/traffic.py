@@ -42,6 +42,13 @@ BUCKET_S = {"24h": 60, "7d": 600}   # 7 d: 10 min por ponto (1008 pontos) para o
 DB_INTERVAL_S = 60
 
 
+PROC = "/proc"
+
+
+def proc_root() -> Path:
+    return Path(os.environ.get("COCKPIT_PROC", PROC))
+
+
 def sys_root() -> Path:
     return Path(os.environ.get("COCKPIT_SYS_NET", SYS_NET))
 
@@ -120,6 +127,58 @@ def saved_names(conn: sqlite3.Connection) -> Optional[list[str]]:
     return None
 
 
+# ---------------------------------------------------------------- CPU e memória (/proc, só leitura de arquivo)
+
+def parse_cpu_stat(text: str) -> Optional[tuple[int, int]]:
+    """(total, idle) da linha agregada `cpu ` de /proc/stat; idle = idle + iowait. None se não serve.
+
+    Total = user nice system idle iowait irq softirq steal (guest já está dentro de user/nice).
+    """
+    for line in text.splitlines()[:4]:
+        parts = line.split()
+        if parts and parts[0] == "cpu":
+            vals = parts[1:9]
+            if len(vals) < 5 or not all(v.isascii() and v.isdigit() and len(v) < 20 for v in vals):
+                return None
+            n = [int(v) for v in vals]
+            n += [0] * (8 - len(n))
+            return sum(n), n[3] + n[4]
+    return None
+
+
+def cpu_rate(prev: tuple[float, int, int], cur: tuple[float, int, int], interval_s: float) -> Optional[tuple[float, float]]:
+    """(percent, window_s) entre duas leituras (ts, total, idle): média real da janela, como o btop.
+
+    Descarta: dt <= 0 ou > 3x o intervalo, delta de total <= 0, contador que diminuiu (wrap ou reinício) ou idle
+    maior que o total. Nunca devolve zero inventado.
+    """
+    dt = cur[0] - prev[0]
+    dtot, didle = cur[1] - prev[1], cur[2] - prev[2]
+    if dt <= 0 or dt > GAP_FACTOR * interval_s or dtot <= 0 or didle < 0 or didle > dtot:
+        return None
+    return 100.0 * (1 - didle / dtot), dt
+
+
+def parse_meminfo(text: str) -> Optional[tuple[int, int]]:
+    """(total_bytes, available_bytes) de /proc/meminfo; None se faltar campo ou for incoerente."""
+    got: dict[str, int] = {}
+    for line in text.splitlines()[:60]:
+        k, _, rest = line.partition(":")
+        if k in ("MemTotal", "MemAvailable"):
+            f = rest.split()
+            if len(f) >= 1 and f[0].isascii() and f[0].isdigit() and len(f[0]) < 18:
+                got[k] = int(f[0]) * (1024 if len(f) > 1 and f[1] == "kB" else 1)
+    t, a = got.get("MemTotal"), got.get("MemAvailable")
+    return (t, a) if t and a is not None and 0 <= a <= t else None
+
+
+def _read_text(path: Path) -> Optional[str]:
+    try:
+        return path.read_text(encoding="ascii", errors="replace")[:65536]
+    except OSError:
+        return None
+
+
 # ---------------------------------------------------------------- taxas (puras)
 
 def rate(prev: tuple[float, int, int], cur: tuple[float, int, int], interval_s: float) -> Optional[tuple[float, float]]:
@@ -168,6 +227,11 @@ class Sampler:
         self.names_fn, self.interval_s, self.root, self.clock = names_fn, interval_s, root, clock
         self.refresh_names_s = refresh_names_s
         self.rings: dict[str, Ring] = {}
+        self.cpu_last: Optional[tuple[float, int, int]] = None
+        self.cpu_points: deque = deque(maxlen=RING_POINTS)   # (ts, percent, window_s)
+        self.cpu_unavailable = False
+        self.mem_point: Optional[tuple[float, float, int, int]] = None   # (ts, percent, total, available)
+        self.mem_unavailable = False
         self.names: list[str] = []
         self._names_at = float("-inf")
         self.lock = threading.Lock()
@@ -188,6 +252,7 @@ class Sampler:
                 for n in list(self.rings):
                     if n not in names:
                         del self.rings[n]
+        self._tick_host(now)
         for n in self.names:
             c = read_counters(n, self.root)
             with self.lock:
@@ -196,6 +261,33 @@ class Sampler:
                     ring.fail()
                 else:
                     ring.ingest(now, c[0], c[1])
+
+    def _tick_host(self, now: float) -> None:
+        """CPU (diferença entre duas leituras de /proc/stat) e memória. Falha = ponto ausente, nunca zero."""
+        pr = proc_root()
+        text = _read_text(pr / "stat")
+        c = parse_cpu_stat(text) if text is not None else None
+        with self.lock:
+            if c is None:
+                self.cpu_last, self.cpu_unavailable = None, True
+            else:
+                cur, prev = (now, c[0], c[1]), self.cpu_last
+                self.cpu_last, self.cpu_unavailable = cur, False
+                r = cpu_rate(prev, cur, self.interval_s) if prev else None
+                if r is not None:
+                    self.cpu_points.append((now, r[0], r[1]))
+        mtext = _read_text(pr / "meminfo")
+        m = parse_meminfo(mtext) if mtext is not None else None
+        with self.lock:
+            if m is None:
+                self.mem_point, self.mem_unavailable = None, True
+            else:
+                self.mem_point, self.mem_unavailable = (now, 100.0 * (1 - m[1] / m[0]), m[0], m[1]), False
+
+    def live(self) -> dict:
+        with self.lock:
+            return {"cpu": self.cpu_points[-1] if self.cpu_points else None, "cpu_unavailable": self.cpu_unavailable,
+                    "mem": self.mem_point, "mem_unavailable": self.mem_unavailable}
 
     def snapshot(self) -> dict[str, dict]:
         """Cópia segura para a rota: {nome: {points, unavailable}}."""

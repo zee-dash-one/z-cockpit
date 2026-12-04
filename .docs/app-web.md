@@ -91,6 +91,7 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 - **Lacunas.** Intervalo entre pontos acima de 3x o `interval_s` da resposta, valor ausente ou inválido quebra a linha (nunca vira zero). Janela sem pontos mostra "sem dado nesta janela".
 - **Dashboard (`#/infra`).** Cartão "Tráfego" (2 colunas de largura em telas largas): "↓ X · ↑ Y" atuais da interface física, sparkline de 15 min (decorativa; o texto leva os valores) e link para a aba Rede. Erro, estado `unknown`/`unavailable` ou sem interface: "sem dado", nunca zero.
 - **API sem a rota (404).** "Tráfego ainda não disponível no servidor" no cartão e na aba, sem quebrar o resto.
+- **CPU e memória.** O cartão CPU/Memória do dashboard e a aba Host usam `GET /api/infra/live` (média de 5 s do amostrador) quando existe e está fresco; senão o valor do coletor, com o rótulo "média 1 min do coletor / janela curta". Lógica pura em `lib/live.js` (`pickMetric`), testes em `test/live.test.js`.
 - **Código.** Lógica pura em `lib/traffic.js` (`rateText`, `niceScale`, `segments`, `pathD`, `chartModel`, `trafficCard`...) e SVG em `lib/traffic-ui.js` (`createElementNS`, sem `innerHTML`, sem lib). Testes: `test/traffic.test.js` e `test/traffic-ui.test.js`.
 
 ## Publicar

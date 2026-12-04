@@ -93,6 +93,30 @@ def get_traffic(window: Window = Query("15m"), conn: sqlite3.Connection = Depend
             "sampler": sampler is not None}
 
 
+def _live_item(point: Optional[tuple], unavailable: bool, now: float, build) -> tuple[Optional[dict], str]:
+    if point is None:
+        return None, "unavailable" if unavailable else "unknown"
+    age = max(0, int(now - point[0]))
+    if unavailable or age > traffic.GAP_FACTOR * traffic.INTERVAL_S:
+        return None, "unavailable" if unavailable else "stale"
+    return build(age), "ok"
+
+
+@router.get("/infra/live")
+def get_live() -> dict:
+    """CPU e memória do host medidos pelo amostrador da API (média real de 5 s, como o btop). Só leitura de /proc."""
+    now = time.time()
+    sampler = traffic.SAMPLER
+    lv = sampler.live() if sampler is not None else {"cpu": None, "cpu_unavailable": False, "mem": None, "mem_unavailable": False}
+    cpu, cpu_state = _live_item(lv["cpu"], lv["cpu_unavailable"], now, lambda age: {
+        "percent": round(lv["cpu"][1], 1), "age_s": age, "window_s": round(lv["cpu"][2], 1)})
+    mem, mem_state = _live_item(lv["mem"], lv["mem_unavailable"], now, lambda age: {
+        "percent": round(lv["mem"][1], 1), "age_s": age, "total_bytes": lv["mem"][2], "available_bytes": lv["mem"][3]})
+    return {"cpu": cpu, "cpu_state": cpu_state, "mem": mem, "mem_state": mem_state,
+            "sampled_at": iso(datetime.fromtimestamp(now, timezone.utc)), "interval_s": traffic.INTERVAL_S,
+            "sampler": sampler is not None}
+
+
 class Interfaces(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 

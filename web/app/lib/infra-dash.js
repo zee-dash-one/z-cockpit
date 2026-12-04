@@ -3,6 +3,7 @@
 // quota uses the user's ruler (stateFromThresholds); the other areas use the level the server computed from the user's ruler.
 import { pulseBadges, pulseHref, isUnlimited, quotaKind, splitProvider } from "./pulse.js";
 import { stateFromThresholds, pctText } from "./format.js";
+import { pickMetric } from "./live.js";
 
 const RANK = { ok: 1, neutral: 0, warn: 2, fail: 3 };
 const itemOf = (summary, id) => (summary && summary.ok ? (summary.data.items || []).find((x) => x.id === id) : null) || null;
@@ -53,7 +54,7 @@ const days = (d) => (d < 1 ? `${Math.round(d * 24)} h` : `${Math.round(d)} d`);
  * Big-number cards from the dashboard data: { summary, infra, network, thresholds, collect } (loadAll blocks).
  * Each card: { id, label, value, sub, tone, href, missing }.
  */
-export function dashboardCards({ summary, infra, network, thresholds }) {
+export function dashboardCards({ summary, infra, network, thresholds, live }) {
   const i = infra && infra.ok ? infra.data : null;
   const cards = [];
   const host = i && i.host;
@@ -61,8 +62,14 @@ export function dashboardCards({ summary, infra, network, thresholds }) {
   const hostTone = itemTone(itemOf(summary, "host")) || "neutral";
   const hostCard = (id, label, pct, sub) => (!hostFresh ? NO_DATA(id, label, "#/infra/host", host ? stateSub(host.stale ? "stale" : host.state) : "sem dado", host ? stateTone(host.stale ? "stale" : host.state) : "neutral")
     : typeof pct !== "number" ? NO_DATA(id, label, "#/infra/host") : { id, label, value: pctText(pct), sub, tone: hostTone, href: "#/infra/host" });
-  cards.push(hostCard("cpu", "CPU", host && host.cpu_percent, "uso agora"));
-  cards.push(hostCard("mem", "Memória", host && host.mem_percent, "uso agora"));
+  // CPU and memory: the API sampler's 5 s average when it exists; else the collector's short-window value, labelled as such.
+  const liveCard = (id, label, field, collectorPct) => {
+    const m = pickMetric(live, field, hostFresh ? collectorPct : null);
+    if (m.live) return { id, label, value: pctText(m.pct), sub: m.sub, tone: hostFresh ? hostTone : "neutral", href: "#/infra/host" };
+    return hostCard(id, label, collectorPct, m.sub);
+  };
+  cards.push(liveCard("cpu", "CPU", "cpu", host && host.cpu_percent));
+  cards.push(liveCard("mem", "Memória", "mem", host && host.mem_percent));
   const disks = host ? Object.entries(host.disks || {}).filter(([, d]) => d && typeof d.percent === "number") : [];
   const fullest = disks.sort((a, b) => b[1].percent - a[1].percent)[0];
   cards.push(hostCard("disk", "Disco mais cheio", fullest && fullest[1].percent, fullest ? fullest[0] : ""));

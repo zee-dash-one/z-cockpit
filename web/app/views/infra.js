@@ -11,6 +11,7 @@ import { pulseBadges, INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, spl
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
+import { pickMetric, LIVE_SUB } from "../lib/live.js";
 import { readWindow, trafficCard, trafficError } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
 
@@ -28,13 +29,13 @@ const tabOf = (route) => (route && route.section) || null;
 
 /** Each tab fetches only what it draws. */
 const LOADERS = {
-  dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds"), traffic: () => api("infra/traffic?window=15m") }),
+  dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds"), traffic: () => api("infra/traffic?window=15m"), live: () => api("infra/live") }),
   rede: () => ({ network: () => api("network"), traffic: () => api(`infra/traffic?window=${readWindow(store())}`) }),
   quotas: () => ({ infra: () => api("infra"), collect: () => api("collect/status"), thresholds: () => api("settings/thresholds") }),
   backup: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
   bancos: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
   certificados: () => ({ infra: () => api("infra") }),
-  host: () => ({ infra: () => api("infra") }),
+  host: () => ({ infra: () => api("infra"), live: () => api("infra/live") }),
   coletores: () => ({ infra: () => api("infra"), collect: () => api("collect/status") }),
 };
 
@@ -57,7 +58,7 @@ export default {
     else if (tab === "backup") body = i ? backupsPanel(i.backups, r.summary) : down("Backups");
     else if (tab === "bancos") body = databasesSummary(i, r);
     else if (tab === "certificados") body = i ? certsPanel(i.certs) : down("Certificados");
-    else if (tab === "host") body = i ? [hostPanel(i.host), h("div", { class: "app-cols" }, servicesPanel(i.services), dockerPanel(i.docker)), deploysPanel(i.deploys)] : down("Host");
+    else if (tab === "host") body = i ? [hostPanel(i.host, r.live), h("div", { class: "app-cols" }, servicesPanel(i.services), dockerPanel(i.docker)), deploysPanel(i.deploys)] : down("Host");
     else body = [collectorsPanel(r), i ? unmonitoredPanel(i) : null];
     return h("div", { class: "app-screen" }, tabBar(tab), h("div", { class: "z-stack z-gap-3", "data-tab": tab || "dashboard" }, body));
   },
@@ -279,8 +280,9 @@ function quotaGroup(g, th, stale) {
 
 // ------------------------------------------------------------------ the other sections
 
-function hostPanel(host) {
+function hostPanel(host, liveBlock) {
   if (!host) return panel({ title: "Host" }, empty("sem dado"));
+  const cpu = pickMetric(liveBlock, "cpu", host.cpu_percent), mem = pickMetric(liveBlock, "mem", host.mem_percent);
   const stale = !!host.stale || host.state !== "ok";
   const badge = host.state === "ok" ? ageBadge({ ageS: host.age_s, stale: host.stale }) : chip("warn", host.state || "sem dado");
   // no ruler exists for CPU, memory and disks in /api/settings/thresholds: meters show the value without a colour verdict
@@ -288,7 +290,7 @@ function hostPanel(host) {
   return panel({ title: "Host", meta: badge },
     stale ? h("p", { class: "app-sub" }, host.state === "ok" ? `Amostra antiga (${ageText(host.age_s)}): os números podem ter mudado.` : `Estado do coletor: ${host.state}.`) : null,
     h("div", { class: "app-meters" },
-      meter({ label: "CPU", pct: host.cpu_percent }), meter({ label: "Memória", pct: host.mem_percent }),
+      meter({ label: "CPU", pct: cpu.pct, text: cpu.pct === null ? undefined : `${pctText(cpu.pct)} · ${cpu.sub}` }), meter({ label: "Memória", pct: mem.pct, text: mem.pct === null ? undefined : `${pctText(mem.pct)} · ${mem.live ? LIVE_SUB : mem.sub}` }),
       disks.map(([name, d]) => meter({ label: `Disco ${name}`, pct: d && d.percent, text: d ? `${pctText(d.percent)} · ${sizeText(d.used)} de ${sizeText(d.total)}` : "sem dado" }))),
     kv([["Uptime", typeof host.uptime_s === "number" ? ageText(host.uptime_s) : "sem dado"], ["Faixas de cor", "o cockpit não define faixa para CPU, memória e disco"]]));
 }

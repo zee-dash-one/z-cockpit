@@ -416,6 +416,21 @@ Leitura pública como as demais GET de infra; sem escrita. `window` fora da list
 
 `GET/PUT /api/settings/traffic_interfaces`: lista de interfaces (`{"interfaces": [...]}`; até 8 nomes `[a-z0-9_.-]{1,15}`, fora `lo`, `docker0`, `br-*`, `veth*`; 422 se inválida). Sem valor salvo vale o padrão (interface física com `/sys/class/net/<if>/device` e `tailscale0`); nomes que não existem no host são ignorados. PUT: só o dono humano. Chave `traffic_interfaces` em `ui_settings`. O coletor `trafego` aceita `POST /api/sync` com `collector: "trafego"`.
 
+### `GET /api/infra/live` (CPU e memória ao vivo)
+
+Leitura pública; sem escrita. O mesmo amostrador de 5 s do tráfego lê `/proc/stat` e `/proc/meminfo` (só arquivo, nenhum comando) e a rota devolve o último ponto:
+
+```json
+{"cpu": {"percent": 14.2, "age_s": 3, "window_s": 5.0}, "cpu_state": "ok|stale|unavailable|unknown",
+ "mem": {"percent": 41.0, "age_s": 3, "total_bytes": 16700000000, "available_bytes": 9800000000}, "mem_state": "ok|...",
+ "sampled_at": "...", "interval_s": 5, "sampler": true}
+```
+
+- `cpu.percent` é a média real da janela entre duas leituras consecutivas de `/proc/stat` (100 * (1 - Δocioso/Δtotal), ocioso = idle + iowait), como o btop. Descarta o ponto se Δ total <= 0, contador diminuiu, dt <= 0 ou dt > 15 s. `window_s` é o dt real.
+- `mem.percent` = 100 * (1 - MemAvailable / MemTotal).
+- Falha de leitura: `*_state: "unavailable"` e o campo `null`; sem ponto fresco (mais de 15 s): `stale` e `null`; amostrador desligado ou recém-iniciado (ou API sem reiniciar: a rota nem existe, 404): `unknown`/`null`. Nunca zero inventado.
+- O front usa estes valores no cartão CPU e Memória do dashboard e na aba Host ("média de 5 s"); sem a rota ou com falha, cai no `cpu_percent`/`mem_percent` do coletor `infra`, marcado "média 1 min do coletor / janela curta".
+
 ### `GET /api/infra/summary` (InfraPulse)
 
 ```json
