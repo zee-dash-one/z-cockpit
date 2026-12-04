@@ -24,6 +24,7 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | `lib/forms.js` | validadores que espelham os modelos Pydantic (`extra="forbid"`), montagem dos corpos (só campos do modelo; PATCH só o que mudou) e mapeamento de erros 422 para campos (puro, testado) |
 | `lib/crud.js` | formulário em `z-dialog` guiado por campos, diálogo de segredo de uso único, filtros e seletor de projeto |
 | `lib/tablestate.js` | preserva busca, ordenação, tamanho e página das tabelas entre atualizações |
+| `lib/pulse.js` / `lib/pulse-ui.js` | InfraPulse: estado -> selo e tom (invariante: nunca verde sem `state=ok`), pior nível, links das linhas, agrupamento de quotas; o card reaproveitado por Hoje e Infra & Quotas |
 | `lib/raw.js` | POST cru, só para ler o `confirm_token` do 428 do approve |
 | `views/*.js` | uma view por tela: `{ title, load(route), render(data, route, ctx) }` |
 | `test/` | `node --test` (sem dependência) |
@@ -36,10 +37,10 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 
 | Tela | Leitura | Escrita (exige sessão) |
 | --- | --- | --- |
-| Hoje | `today`, `projects`, `infra`, `jobs?state=requested`, `tasks?status=proposta`, `events?open=1` | nenhuma |
+| Hoje | `today`, `projects`, `infra`, `infra/summary` (card Infraestrutura), `jobs?state=requested`, `tasks?status=proposta`, `events?open=1` | nenhuma |
 | Portfólio | `projects`; no detalhe também `databases`, `tasks?project=`, `projects/{slug}/changes`, `projects/{slug}/docs?status=vigente`, `agent/context?project=` | `PATCH projects/{slug}` (`next_action` ao sair do campo; `is_active`) |
 | Agentes | `agents/overview`, `agents/runs`, `jobs`, `job-templates`, `agents`, `grants`, `settings/thresholds`, `tasks?status=proposta` | `POST jobs/{id}/approve` (428 com `confirm_token` -> diálogo de confirmação dupla -> reenvio) e `reject`; `POST jobs/from-template` (só `template_id`); `POST tasks/{id}/approve`; `PATCH tasks/{id}` com `descartada` (rejeitar) |
-| Infra | `infra`, `databases`, `collect/status` | nenhuma |
+| Infra & Quotas (`#/infra[/<seção>]`, alias `#/infra-quotas`) | `infra/summary`, `network`, `infra`, `databases`, `collect/status`, `settings/thresholds` | alvos de sonda: `POST network/targets`, `PATCH`/`DELETE network/targets/{id}`, `POST network/targets/{id}/check` (só o dono) |
 | Conhecimento | `knowledge?project=&kind=&q=&limit=500`, `projects`, `events?limit=60` | `POST events/{id}/resolve` |
 | Configuração | `settings/thresholds` | nenhuma (edição em `/cockpit/config/`) |
 | Tarefas (`#/tarefas`) | `tasks`, `projects` | `POST tasks` (criar/propor), `PATCH tasks/{id}` (título, texto, estado, prioridade, dependências; só o que mudou), `POST tasks/{id}/approve`. "Apagar" é estado `descartada` |
@@ -58,6 +59,14 @@ Mapa do orbit: projetos ativos (`today.active`) na lista e no círculo, com os g
 - Atualização ao vivo: ver a seção abaixo. O orbit é reaproveitado e só recebe `update()` quando o JSON mudou de fato; a seleção do foco é mantida.
 - Cada bloco traz selo de idade; blocos `stale` aparecem como "desatualizado".
 - Faixas de cota vêm de `settings/thresholds`.
+
+## Infra & Quotas e o InfraPulse
+
+- **Estado e nível são coisas diferentes.** Cada linha do InfraPulse mostra o estado da observação em selo próprio (`ok` = "em dia", `unknown` = "sem dado", `stale` = "desatualizado", `failed` = "falha", `na` = "não se aplica"), o nível de saúde **só** quando o estado é `ok` (`lib/pulse.js`, testado em todas as combinações) e a idade da última observação (conta entre as buscas). O selo de topo é o pior nível entre os itens com estado `ok` e, ao lado, quantos estão desatualizados ou com falha.
+- **Âncoras:** `#/infra/<seção>` com `rede`, `quotas`, `backup`, `bancos`, `certificados`, `host`, `servicos`, `docker`, `coletores`. Seguir a âncora só rola (não recarrega) e passa o foco ao título da seção. A linha "Bancos" leva a `#/bancos`, como o `detail_href` da API.
+- **Quotas:** agrupadas por agente, "janelas de cota" (diária, semanal, mensal) separadas das "janelas de limite" (1 e 30 minutos). O medidor usa a faixa do usuário (`settings/thresholds`); o nível e o motivo vêm do servidor; coletor parado deixa tudo "desatualizado". Filtro por provedor e ordem (maior uso primeiro, ou por nome).
+- **Rede:** cartão do Tailscale (sem IP nem nomes de outros nós: o servidor não os dá) e tabela de alvos com CRUD. A validação do cliente espelha `server/netreg.py` (host só nome ou IP, sem espaço, controle, esquema, credenciais, caminho ou escopo; `localhost`, loopback, link-local e reservados recusados; porta 1 a 65535 só em tcp; máximo de 20 alvos). A API responde 422 com texto simples; `mapNetworkError` marca o campo pelo assunto da mensagem. "Checar agora" só pede a medição; enquanto `check_pending`, aparece "aguardando o coletor" e o ciclo de 5 s traz o resultado.
+- **Certificados:** o monitoramento nasce dos links https de produção dos projetos; não há rota HTTP para cadastrá-los (só `python -m server.linkreg add <projeto> <url>` no servidor). Lacuna registrada, sem rota inventada.
 
 ## Atualização ao vivo
 
@@ -102,7 +111,9 @@ Um agendador por tela (`lib/refresh.js`), criado depois da primeira carga e dest
 ## Limites conhecidos
 
 - CPU, memória e disco não têm faixa em `settings/thresholds`: os medidores mostram o valor sem veredito de cor (o z-orbit aplica a regra própria de 60%/90%).
-- Rede e internet não aparecem no anel externo (sem coletor).
+- Rede e internet não aparecem no anel externo do orbit (o orbit mostra só CPU, memória e discos); a rede aparece no card Infraestrutura.
+- O coletor `rede` mede a cada 60 s: latência e estado dos alvos só mudam uma vez por minuto, mesmo com a tela atualizando a cada 5 s.
+- Cadastro de links https (certificados) sem rota HTTP; certificados ficam em "não se aplica" até alguém usar o CLI.
 - Busca, ordenação, tamanho e página das tabelas são preservados nas atualizações (reaplicados pelos controles do zui).
 - O zui põe `white-space: nowrap` nas células; o `app.css` libera a quebra de linha.
 - Aprovar/rejeitar, editar a próxima ação e resolver incidente só foram verificados até o redirecionamento ao login (sem sessão); o fluxo logado depende do Hil.

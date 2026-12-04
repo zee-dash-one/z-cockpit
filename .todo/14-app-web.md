@@ -38,9 +38,20 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Prova no Chromium: 4 ciclos em 20 s visível, 0 requisições oculto, busca imediata ao voltar
 - [ ] Hil/backend: o coletor `infra` mede a cada 60 s; 5 s no front não dá número novo a cada ciclo
 
+## Infra & Quotas e InfraPulse
+
+- [x] Card "Infraestrutura" no Hoje (`/api/infra/summary`): estado, nível (só com estado ok), motivo, idade; links por seção
+- [x] Página renomeada para "Infra & Quotas" (`#/infra`, alias `#/infra-quotas`), índice e âncoras com foco no título
+- [x] Quotas completas por agente, janelas de cota x limite, faixa do usuário, filtro e ordem
+- [x] Rede: Tailscale, alvos de sonda e CRUD (adicionar, editar, ligar/desligar, checar agora, remover); validação espelhando o servidor
+- [x] Certificados (vazio explicado), Bancos e Backup (resumo e link)
+- [x] Prova na API temporária: criar tcp e dns, editar, desligar, checar, remover, 409, 422 por campo, 403, limite de 20
+- [ ] Hil: testar o CRUD de alvos logado na produção
+- [ ] Hil/backend: rota para cadastrar links https (certificados) ainda não existe
+
 ## Verificação
 
-- [x] `node --test web/app/test/` (72 testes)
+- [x] `node --test web/app/test/` (86 testes)
 - [x] Suíte Python (886)
 - [x] Chromium headless: as seis telas com dado real, sem erro de console, sem "undefined"
 - [x] Dado hostil (HTML, ANSI, NUL) só vira texto, no `dom.js` e na página
