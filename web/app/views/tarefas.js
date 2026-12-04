@@ -1,21 +1,27 @@
-// Tarefas: list with filters (project, status, origin) and create / edit / change status / approve.
+// Tarefas: list with smart search and filters (project, status, origin) kept in sessionStorage; create / edit / change status / approve.
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { chip, ageBadge, blockError, dataTable, button, alertBox } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox } from "../lib/ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY } from "../lib/forms.js";
 import { agoText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
+import { countBadge, flowState, status } from "../lib/status-ui.js";
+import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const filters = { project: "", status: "", origin: "" }; // survive refreshes ("" = all)
+const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "" }); // "" = all
+const storage = () => { try { return sessionStorage; } catch (_) { return null; } };
+let searchEl = null; // current search input, for the "/" shortcut
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
-const STATUS_TONE = { proposta: "info", aberta: "neutral", em_andamento: "active", feita: "ok", descartada: "neutral" };
+const STATUS_FLOW_TONE = { proposta: "info", em_andamento: "active" }; // colour only for these two
+const TERM_KEY = { em_andamento: "andamento" };
 
 const originKind = (t) => String(t.origin || "").split(":")[0] || "?";
 const taskRef = (t) => (t.scope === "servidor" ? t.code : `${t.project}/${t.code}`);
+const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || ""];
 
 export default {
   title: "Tarefas",
@@ -23,34 +29,48 @@ export default {
 
   render(r, route, ctx) {
     if (!r.tasks.ok) return h("div", { class: "app-screen" }, blockError("Tarefas indisponíveis", r.tasks.error));
+    const view = viewStore.load(storage()); // re-read on every draw: survives the 30 s refresh and tab switches
     const all = r.tasks.data.tasks || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [...new Set(all.map((t) => t.project).filter(Boolean))].sort();
     const origins = [...new Set(all.map(originKind))].sort();
-    const shown = all.filter((t) => (!filters.project || (filters.project === "__servidor" ? t.scope === "servidor" : t.project === filters.project))
-      && (!filters.status || t.status === filters.status) && (!filters.origin || originKind(t) === filters.origin));
-    const rerender = () => ctx.reload();
+    const propostas = all.filter((t) => t.status === "proposta").length;
+    const slot = h("div", { class: "z-stack z-gap-3" });
+    const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
+    const paint = () => {
+      const shown = filterList(all.filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
+        && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin)), view.q, termsOf);
+      slot.replaceChildren(
+        h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${all.length}`),
+        shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
+        dataTable({
+          title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
+          columns: [
+            { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+            { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
+            { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
+            { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: (t) => t.priority || "sem prioridade" },
+            { label: "Origem", value: (t) => t.origin || "", cell: (t) => h("div", { class: "z-stack z-gap-1" }, h("span", { class: "app-break" }, t.origin || "sem dado"), t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null) },
+            { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
+            { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
+              button("Editar", { onclick: () => editTask(ctx, t) }),
+              taskMenu(ctx, t)) },
+          ],
+        }));
+    };
+    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem)", onInput: (q) => set({ q }) });
+    searchEl = search;
+    installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
+    paint();
     return h("div", { class: "app-screen" },
       h("div", { class: "app-toolbar" },
-        filterSelect({ label: "Projeto", value: filters.project, onChange: (v) => { filters.project = v; rerender(); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
-        filterSelect({ label: "Estado", value: filters.status, onChange: (v) => { filters.status = v; rerender(); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
-        filterSelect({ label: "Origem", value: filters.origin, onChange: (v) => { filters.origin = v; rerender(); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
-        h("span", { class: "app-grow" }), r.tasks.data.sampled_at ? ageBadge({ at: r.tasks.data.sampled_at, live: true }) : null,
+        h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
+        filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
+        filterSelect({ label: "Estado", value: view.status, onChange: (v) => { set({ status: v }); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
+        filterSelect({ label: "Origem", value: view.origin, onChange: (v) => { set({ origin: v }); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
+        h("span", { class: "app-grow" }), countBadge(propostas, "info"), r.tasks.data.sampled_at ? status({ kind: "ok", at: r.tasks.data.sampled_at, live: true }) : null,
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
-      dataTable({
-        title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
-        columns: [
-          { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
-          { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
-          { label: "Estado", value: (t) => t.status, cell: (t) => chip(STATUS_TONE[t.status] || "neutral", STATUS_WORD[t.status] || t.status) },
-          { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: (t) => t.priority || "sem prioridade" },
-          { label: "Origem", value: (t) => t.origin || "", cell: (t) => h("div", { class: "app-stack-tight" }, h("span", { class: "app-break" }, t.origin || "sem dado"), t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null) },
-          { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
-          { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
-            button("Editar", { onclick: () => editTask(ctx, t) }),
-            t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: (e) => doWrite(ctx, e.currentTarget, () => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada", `${taskRef(t)} ${t.title}`) }) : null) },
-        ],
-      }),
+      slot,
       h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou."));
   },
 };
@@ -58,9 +78,22 @@ export default {
 const statusOptions = (list) => list.map((s) => ({ value: s, label: STATUS_WORD[s] }));
 const priorityOptions = [{ value: "", label: "sem prioridade" }, ...TASK_PRIORITY.map((p) => ({ value: p, label: p }))];
 
+/** "Mais" menu: approve (when proposed), change state, and a hidden slot for the assignee action (task 31). */
+function taskMenu(ctx, t) {
+  const write = (fn, okTitle) => (e) => doWrite(ctx, e.currentTarget, fn, okTitle, `${taskRef(t)} ${t.title}`);
+  const setStatus = (status) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, { title: t.title, body: t.body || "", status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") }) });
+  const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
+  return h("details", { class: "app-menu" }, h("summary", null, "Mais"),
+    h("div", { class: "app-menu__list" },
+      t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
+      others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") })),
+      h("button", { type: "button", class: "z-btn z-btn--sm", "data-slot": "assign", hidden: true }, "Atribuir")));
+}
+
 function createTask(ctx, slugs) {
+  const project = viewStore.load(storage()).project;
   return runForm(ctx, {
-    title: "Nova tarefa", submitLabel: "Criar tarefa", values: { scope: "projeto", status: "aberta", project: filters.project && filters.project !== "__servidor" ? filters.project : "" },
+    title: "Nova tarefa", submitLabel: "Criar tarefa", values: { scope: "projeto", status: "aberta", project: project && project !== "__servidor" ? project : "" },
     fields: [
       { name: "scope", label: "Escopo", type: "select", options: [{ value: "projeto", label: "projeto" }, { value: "servidor", label: "servidor (sem projeto)" }] },
       { name: "project", label: "Projeto", type: "select", options: [{ value: "", label: "escolha..." }, ...slugs.map((s) => ({ value: s, label: s }))], show: (v) => v.scope === "projeto" },
@@ -94,4 +127,3 @@ function editTask(ctx, t) {
     onSubmit: (v) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, v) }),
   }, "Tarefa salva", () => `${taskRef(t)} ${t.title}`);
 }
-

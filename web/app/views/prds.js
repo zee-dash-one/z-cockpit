@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { chip, ageBadge, blockError, dataTable, button, alertBox, empty, confirmDialog } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, empty, confirmDialog } from "../lib/ui.js";
+import { flowState, status } from "../lib/status-ui.js";
 import { runForm, doWrite, projectPicker } from "../lib/crud.js";
 import { validateDoc, docBody } from "../lib/forms.js";
 import { dateTimeText, agoText } from "../lib/format.js";
@@ -10,7 +11,6 @@ import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const STATUS_TONE = { rascunho: "neutral", vigente: "ok", substituido: "neutral" };
 const STATUS_WORD = { rascunho: "rascunho", vigente: "vigente", substituido: "substituído" };
 const KIND_WORD = { prd: "PRD", spec: "especificação" };
 
@@ -33,15 +33,15 @@ export default {
     if (!list.some((p) => p.slug === r.slug)) return h("div", { class: "app-screen" }, projectPicker({ projects: list, slug: list[0].slug, base: "prds" }), alertBox("warn", "Projeto não encontrado", `Não há projeto "${r.slug}".`));
     const docs = r.docs.ok ? r.docs.data.docs || [] : [];
     return h("div", { class: "app-screen" },
-      h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "prds" }), h("span", { class: "app-grow" }), r.docs.ok ? ageBadge({ at: r.docs.data.sampled_at, live: true }) : null,
+      h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "prds" }), h("span", { class: "app-grow" }), r.docs.ok ? status({ kind: "ok", at: r.docs.data.sampled_at, live: true }) : null,
         button("Nova versão", { kind: "primary", small: false, onclick: () => createDoc(ctx, r.slug) })),
       !r.docs.ok ? blockError("Documentos indisponíveis", r.docs.error) : dataTable({
         title: "Versões", label: "Versões de PRD e especificação", searchLabel: "Buscar versão", keep: "docs", rows: docs, pageSize: 10, emptyText: "Nenhuma versão ainda.",
         columns: [
-          { label: "Tipo", value: (d) => d.kind, cell: (d) => chip("info", KIND_WORD[d.kind] || d.kind) },
+          { label: "Tipo", value: (d) => d.kind, cell: (d) => KIND_WORD[d.kind] || d.kind },
           { label: "Título", value: (d) => d.title, cell: (d) => h("span", { class: "app-break" }, d.title) },
           { label: "Versão", num: true, value: (d) => d.version, cell: (d) => `v${d.version}` },
-          { label: "Estado", value: (d) => d.status, cell: (d) => chip(STATUS_TONE[d.status] || "neutral", STATUS_WORD[d.status] || d.status) },
+          { label: "Estado", value: (d) => d.status, cell: (d) => (d.status === "vigente" ? status({ kind: "ok", showAge: false, words: STATUS_WORD.vigente }) : flowState(STATUS_WORD[d.status] || d.status)) },
           { label: "Criado", value: (d) => d.created_at || "", cell: (d) => h("span", { class: "app-sub" }, `${d.created_by || "?"} · ${agoText(d.created_at)}`) },
           { label: "Ações", sort: false, cell: (d) => h("div", { class: "app-actions" },
             button("Ler", { onclick: () => readDoc(r.slug, d) }),

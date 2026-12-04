@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { chip, ageBadge, blockError, panel, dataTable, button, alertBox, empty } from "../lib/ui.js";
+import { blockError, panel, dataTable, button, alertBox, empty } from "../lib/ui.js";
+import { status } from "../lib/status-ui.js";
 import { runForm, projectPicker } from "../lib/crud.js";
 import { validateChange, changeBody, validateSummary, summaryBody, CHANGE_ENV, CHANGE_KIND } from "../lib/forms.js";
 import { dateTimeText } from "../lib/format.js";
@@ -30,7 +31,7 @@ export default {
     const c = r.changes.ok ? r.changes.data : null;
     return h("div", { class: "app-screen" },
       h("div", { class: "app-toolbar" }, projectPicker({ projects: list, slug: r.slug, base: "memoria" }), h("span", { class: "app-grow" }),
-        c ? ageBadge({ at: c.sampled_at, live: true }) : null,
+        c ? status({ kind: "ok", at: c.sampled_at, live: true }) : null,
         c && c.needs_summary ? button("Resumir os antigos", { onclick: () => summarize(ctx, r.slug) }) : null,
         button("Registrar mudança", { kind: "primary", small: false, onclick: () => register(ctx, r.slug) })),
       !c ? blockError("Memória indisponível", r.changes.error) : [
@@ -41,7 +42,7 @@ export default {
           title: "Mudanças registradas", label: "Mudanças registradas", searchLabel: "Buscar mudança", keep: "changes", rows: c.changes || [], pageSize: 10, emptyText: "Nenhuma mudança registrada.",
           columns: [
             { label: "Quando", value: (x) => x.occurred_at || "", cell: (x) => dateTimeText(x.occurred_at) },
-            { label: "Onde", value: (x) => `${x.env}/${x.kind}`, cell: (x) => h("div", { class: "app-stack-tight" }, chip(x.env === "prod" ? "active" : "neutral", x.env), chip("info", x.kind), x.ref ? h("span", { class: "app-mono app-sub" }, x.ref) : null) },
+            { label: "Onde", value: (x) => `${x.env}/${x.kind}`, cell: (x) => h("div", { class: "z-stack z-gap-1" }, h("span", null, `${x.env} · ${x.kind}`), x.ref ? h("span", { class: "app-mono app-sub" }, x.ref) : null) },
             { label: "O que mudou", value: (x) => x.what_changed, cell: (x) => h("div", { class: "app-stack-tight" }, h("p", { class: "app-change" }, x.what_changed),
               x.why ? h("span", { class: "app-sub" }, `Por quê: ${x.why}`) : null, x.verification ? h("span", { class: "app-sub" }, `Verificação: ${x.verification}`) : null, x.pending ? h("span", { class: "app-sub" }, `Pendente: ${x.pending}`) : null,
               x.files && x.files.length ? h("span", { class: "app-sub app-mono" }, x.files.join(", ")) : null) },
