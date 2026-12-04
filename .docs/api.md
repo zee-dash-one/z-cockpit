@@ -330,10 +330,10 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 
 ### `GET|PUT|DELETE /api/settings/thresholds`
 
-Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
+Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `network` (`latency_warn_ms` 300, `latency_danger_ms` 2500, `warn_failures` 1, `danger_failures` 3, `stale_after_s` 300; ver [infra-rede.md](infra-rede.md)), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
 
 - `GET` (aberto como as leituras): `{effective, defaults, overrides, units}`. Só o que difere do padrão é guardado.
-- `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo).
+- `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo; na rede, `latency_danger_ms` acima de 3000 e `stale_after_s` abaixo de 120).
 - `DELETE` (só o dono humano): volta ao padrão de fábrica; sem override é um no-op sem evento.
 - Toda mudança grava um evento `note` com quem mudou, o campo, o antes e o depois. Valor salvo corrompido gera aviso no log e cai no padrão de fábrica.
 
@@ -360,6 +360,59 @@ Só grava `collect_requests` (`collector='sqlite'`, `database_id`). Deduplica pe
 ### Outros endpoints
 
 `GET /api/infra` ganha `databases`: `{count, counts{green,yellow,red,unknown}, unmonitored, total_bytes, worst[5]}`. `GET /api/today` ganha `database_alerts` (banco crítico em vermelho) e uma linha em `warnings` por alerta. O RAG do projeto ganha o sinal `db.health` na Operação (o pior banco SQLite do projeto; o motivo cita o banco). `POST /api/sync` continua recusando `collector: "sqlite"`.
+
+## Rede e InfraPulse (tarefa 15)
+
+Ver [infra-rede.md](infra-rede.md) (desenho, estados e limites). Nenhum handler sonda, resolve nome, abre conexão ou executa comando: quem mede é o coletor `rede` (60 s), em processo separado. Escrita só do dono humano (agente com token, mesmo com todas as concessões: 403; sem sessão: 401; modo somente leitura: 403). Corpos com `extra="forbid"` e tipos estritos (`port: true` ou `"443"` dão 422).
+
+### `GET /api/network`
+
+```json
+{"sampled_at": "2026-12-04T14:00:00Z", "enabled": true, "state": "ok", "level": "green",
+ "reason": "2 componente(s) respondendo dentro das faixas", "observed_at": "2026-12-04T13:59:40Z", "age_s": 20,
+ "stale": false, "count": 1, "max_targets": 20,
+ "collector": {"state": "ok", "age_s": 20, "last_ok_at": "2026-12-04T13:59:40Z", "interval_s": 60},
+ "tailscale": {"id": "tailscale", "kind": "tailscale", "label": "Tailscale", "enabled": true, "state": "ok",
+   "level": "green", "reason": "Tailscale ativo, 12 de 27 peers online",
+   "sample": {"ts": "...", "age_s": 20, "ok": true, "latency_ms": null, "error": null},
+   "backend_state": "Running", "self_online": true, "hostname": "z-server-01", "peers_total": 27, "peers_online": 12},
+ "targets": [{"id": 1, "kind": "tcp", "label": "Cloudflare", "host": "one.one.one.one", "port": 443, "enabled": true,
+   "state": "ok", "level": "green", "reason": "respondeu",
+   "sample": {"ts": "...", "age_s": 20, "ok": true, "latency_ms": 18, "error": null},
+   "consecutive_failures": 0, "check_pending": false}]}
+```
+
+`state` é a qualidade da observação: `ok` (medição fresca), `unknown` (nunca medido), `stale` (mais velha que `stale_after_s`, coletor parado ou relógio voltou) e `failed` (coletor falhou ou retrato inválido). `level` é a saúde (`green|yellow|red|unknown`) e **só é verde com `state=ok`**. Alvo desligado vem com `enabled=false`, `reason="desligado"` e fica fora do nível geral. `observed_at` e `age_s` são os do componente **mais velho**. Rede desligada na régua: `state="na"`. Do Tailscale só saem `backend_state`, `self_online`, `hostname` do próprio nó e as contagens de peers: nunca IP, chave nem nome de peer.
+
+### `POST /api/network/targets` (escrita, só o dono humano, 201)
+
+Corpo: `{label (1-80), kind: "tcp"|"dns", host, port (inteiro 1-65535; obrigatório em tcp, proibido em dns), enabled=true}`. A validação é só de sintaxe (nenhum `getaddrinfo` no handler): nome RFC 1123 em ASCII ou IP literal; recusa `localhost`, `*.localhost`, loopback, link-local (inclui 169.254.169.254), não especificado, multicast, reservado, escopo `%`, credenciais, esquema, caminho, espaço/controle, último rótulo numérico/hex (`2130706433`, `0x7f000001`) e IP no tipo dns: **422**. Duplicado (tipo, host, porta): **409**; mais de 20 alvos: **409**; banco travado: **503**.
+
+### `PATCH /api/network/targets/{id}` · `DELETE /api/network/targets/{id}` (escrita, só o dono humano)
+
+PATCH aceita `label`, `host`, `port`, `enabled` (o tipo não muda; sem campo: 400). Trocar `host` ou `port` apaga as medições antigas do alvo. DELETE apaga o alvo e as medições dele. Inexistente: 404.
+
+### `POST /api/network/targets/{id}/check` (escrita, 202)
+
+Só grava `collect_requests` (`collector='rede'`, `net_target_id`); o timer executa e a medição aparece no `GET`. Deduplica pedido ainda `requested` (`deduped: true`). Alvo desligado: 422. O check de um alvo não conta como execução do coletor.
+
+### `GET /api/infra/summary` (InfraPulse)
+
+```json
+{"sampled_at": "2026-12-04T14:00:00Z", "items": [
+ {"id": "rede", "label": "Rede", "state": "ok", "level": "green", "reason": "2 componente(s) respondendo dentro das faixas",
+  "observed_at": "2026-12-04T13:59:40Z", "age_s": 20, "detail_href": "#/infra"},
+ {"id": "backup", "label": "Backup", "state": "stale", "level": "unknown", "reason": "coletor backups parado há 4 h", "observed_at": "...", "age_s": 14400, "detail_href": "#/infra"},
+ {"id": "bancos", "label": "Bancos", "state": "na", "level": "unknown", "reason": "nenhum banco SQLite registrado", "observed_at": null, "age_s": null, "detail_href": "#/bancos"},
+ {"id": "certificados", "label": "Certificados", "state": "na", "level": "unknown", "reason": "nenhum certificado monitorado", "observed_at": null, "age_s": null, "detail_href": "#/infra"},
+ {"id": "quotas", "label": "Quotas", "state": "ok", "level": "yellow", "reason": "codex:tokens (monthly) em 75% do limite (aviso a partir de 70%)", "observed_at": "...", "age_s": 300, "detail_href": "#/infra"}]}
+```
+
+Sempre cinco itens, nesta ordem. `state`: `ok` (observação fresca), `unknown` (nunca observado), `stale` (dado velho: coletor parado, medição antiga ou relógio voltou), `failed` (coletor falhou) e `na` (não se aplica: sem alvo cadastrado ou sinal desligado na régua). `level` segue o RAG e **nunca é `green` com `state` diferente de `ok`**; `na` é sempre `unknown`. `observed_at`/`age_s`: última observação ok do coletor (na rede, o componente mais velho). Fontes: `rede` (acima), `backup` (pior serviço, régua `backup`), `bancos` (pior banco SQLite, régua `database`; sem banco registrado: `na`), `certificados` (hosts https de links `prod` de projetos não arquivados; **zero alvos = `na`**; senão o menor prazo, régua `cert`) e `quotas` (a pior janela diária/semanal/mensal entre provedores, régua `quota`; `1m` e `30m` são rate limit e ficam de fora, como no RAG).
+
+### Outras mudanças
+
+`GET /api/infra` ganha o bloco `network` (`state`, `level`, `reason`, `observed_at`, `age_s`, `stale`, `targets`, `targets_enabled`, `failing`, `tailscale`). `GET /api/today` ganha `network_alerts` e uma linha em `warnings` ("Rede em vermelho: ...") por componente em vermelho com dado fresco. `server_health` ganha `network` e vira `degraded` com rede em vermelho. `POST /api/sync` aceita `collector: "rede"`. A rede **não** entra no RAG por projeto (ver infra-rede.md).
 
 ## Infra, conhecimento e incidentes (tarefa 04)
 

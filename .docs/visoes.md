@@ -50,6 +50,7 @@ Bordas exatas: nos sinais crescentes (cota, commit, backup, banco, rotação), v
 | segredos (fase 2) | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, cofre trancado | ausente, rotação vencida |
 | certificado | >14 dias | 7–14 dias | <7 dias |
 | quota | <70% | 70–90% | >90% (a tela Infra usa a mesma régua) |
+| rede (sonda) | responde, <300 ms | 1 falha seguida, ou latência 300–2500 ms | 3 falhas seguidas, ou >2500 ms |
 | commit | <7 dias | 7–14 dias | >14 dias |
 | próxima ação | definida | vazia, projeto no parking lot | vazia, projeto ativo (`is_active=1`) |
 
@@ -61,7 +62,7 @@ RAG      = pior(Operação, Momentum) + motivo (qual eixo puxou)
 
 O sinal "segredos" só entra no cálculo quando o cofre (fase 2) existir; até lá, fica fora da Operação. Drift de `.env` é **não monitorado** e fica fora do MVP.
 
-Cota é um sinal do servidor (agentes), não de um projeto: entra na Operação dos projetos ativos. O backup de um projeto é o do serviço com o nome do projeto; sem backup com esse nome, o sinal não se aplica. Só o uptime tem histerese (3 falhas seguidas, contadas pela ordem de coleta).
+Rede (`infra.network`: Tailscale e sondas do dono) é um sinal do **servidor**, sem projeto: não entra na Operação de cada projeto. Vai para o Hoje (`network_alerts`, aviso) e para `server_health`, e só quando vermelho com dado fresco; rede sem dado, desatualizada ou sem alvos é `unknown`/`na`, nunca verde (ver [infra-rede.md](infra-rede.md)). Cota é um sinal do servidor (agentes), não de um projeto: entra na Operação dos projetos ativos. O backup de um projeto é o do serviço com o nome do projeto; sem backup com esse nome, o sinal não se aplica. Só o uptime tem histerese (3 falhas seguidas, contadas pela ordem de coleta).
 
 `unknown` é estado válido: coletor que não rodou nas últimas 24h não é "tudo ok". Falha de health só derruba o status após 3 coletas seguidas (histerese).
 
