@@ -38,7 +38,15 @@ _CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f  ]")
 
 def forbidden_ip(ip: str) -> bool:
     """True para loopback, link-local, não especificado, multicast e reservado (e IPv4 mapeado em IPv6)."""
-    return _forbidden_ip(ip)
+    if _forbidden_ip(ip):
+        return True
+    try:
+        addr = ipaddress.ip_address(ip.split("%")[0])
+    except ValueError:
+        return True
+    if isinstance(addr, ipaddress.IPv6Address) and addr.sixtofour is not None:     # 2002:7f00:1::, 6to4 de IP local
+        return _forbidden_ip(str(addr.sixtofour))
+    return False
 
 
 def validate_label(label: object) -> str:

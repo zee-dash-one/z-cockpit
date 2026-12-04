@@ -42,7 +42,8 @@ def count_targets(conn):
 
 BAD_HOSTS = [
     "localhost", "LOCALHOST", "foo.localhost", "localhost.", "127.0.0.1", "127.1", "2130706433", "0x7f000001",
-    "0177.0.0.1", "0.0.0.0", "::1", "::", "169.254.169.254", "fe80::1", "::ffff:127.0.0.1", "::ffff:169.254.169.254",
+    "0177.0.0.1", "0.0.0.0", "::1", "::", "169.254.169.254", "fe80::1", "::ffff:127.0.0.1", "::ffff:169.254.169.254", "::ffff:7f00:1", "::127.0.0.1", "2002:7f00:1::1",
+    "2002:a9fe:a9fe::1",
     "224.0.0.1", "240.0.0.1", "file:///etc/passwd", "file://x", "http://x@y", "user:pw@host.example", "x@y.example",
     "a b.example", "a\x00b.example", "a\x1b[31mb.example", "\x1b[0m", "..", "a..b.example", "../etc/passwd",
     "ex%41mple.org", "[::1]", "a/b.example", "evil.example#@127.0.0.1", "1.2.3.4.5", "a\nb.example", "a\tb.example",
