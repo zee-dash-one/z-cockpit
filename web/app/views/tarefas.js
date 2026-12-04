@@ -1,5 +1,6 @@
 // Tarefas: list with smart search and filters (project, status, origin) kept in sessionStorage; create / edit / change status / approve.
-import { api } from "/cockpit/lib/cockpit-api.js";
+// Loaded lazily so the pure helpers can be imported by the node tests (the /cockpit path only exists in the browser).
+const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { blockError, dataTable, button, alertBox } from "../lib/ui.js";
@@ -21,6 +22,23 @@ const STATUS_FLOW_TONE = { proposta: "info", em_andamento: "active" }; // colour
 const TERM_KEY = { em_andamento: "andamento" };
 
 const originKind = (t) => String(t.origin || "").split(":")[0] || "?";
+/** Short origin: "import:.todo/01-fundacao.md" -> "import · 01-fundacao" (full value goes to title). */
+export const shortOrigin = (origin) => {
+  const o = String(origin || "");
+  const i = o.indexOf(":");
+  if (i < 0) return o;
+  const rest = o.slice(i + 1).split("/").pop().replace(/\.md$/i, "");
+  return rest ? `${o.slice(0, i)} · ${rest}` : o.slice(0, i);
+};
+/** Dash for empty values (secondary colour, named for screen readers); text only when there is a value. */
+const dashCell = (label) => h("span", { class: "app-sub", role: "img", "aria-label": label, title: label }, "—");
+export const priorityCell = (t) => (t.priority ? t.priority : dashCell("sem prioridade"));
+export const responsibleCell = (t) => (t.assigned_to ? h("span", { class: "app-mono" }, t.assigned_to) : dashCell("sem responsável"));
+export const originCell = (t) => h("div", { class: "z-stack z-gap-1" },
+  h("span", { class: "app-nowrap", title: t.origin || "sem dado" }, t.origin ? shortOrigin(t.origin) : "sem dado"),
+  t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null);
+/** replaceChildren() turns null into the text "null": keep only real nodes. */
+export const slotChildren = (...children) => children.filter((c) => c !== null && c !== undefined && c !== false);
 const taskRef = (t) => (t.scope === "servidor" ? t.code : `${t.project}/${t.code}`);
 const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel"];
 
@@ -41,24 +59,24 @@ export default {
     const paint = () => {
       const shown = filterList(all.filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
         && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin)), view.q, termsOf);
-      slot.replaceChildren(
+      slot.replaceChildren(...slotChildren(
         h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${all.length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
-        dataTable({
+        dataTableNoSearch({
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
             { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
             { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
             { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
-            { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: (t) => t.priority || "sem prioridade" },
-            { label: "Responsável", value: (t) => t.assigned_to || "", cell: (t) => (t.assigned_to ? h("span", { class: "app-mono" }, t.assigned_to) : h("span", { class: "app-sub" }, "ninguém")) },
-            { label: "Origem", value: (t) => t.origin || "", cell: (t) => h("div", { class: "z-stack z-gap-1" }, h("span", { class: "app-break" }, t.origin || "sem dado"), t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null) },
+            { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: priorityCell },
+            { label: "Responsável", value: (t) => t.assigned_to || "", cell: responsibleCell },
+            { label: "Origem", value: (t) => t.origin || "", cell: originCell },
             { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
             { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
               button("Editar", { onclick: () => editTask(ctx, t) }),
               taskMenu(ctx, t, agents)) },
           ],
-        }));
+        })));
     };
     const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
     searchEl = search;
@@ -77,6 +95,14 @@ export default {
       h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou."));
   },
 };
+
+/** dataTable with its own search hidden: the search box above the toolbar is the only one (ui.js is not touched). */
+function dataTableNoSearch(opts) {
+  const table = dataTable(opts);
+  const embedded = table.querySelector(".z-table__search");
+  if (embedded) embedded.style.display = "none";
+  return table;
+}
 
 const statusOptions = (list) => list.map((s) => ({ value: s, label: STATUS_WORD[s] }));
 const priorityOptions = [{ value: "", label: "sem prioridade" }, ...TASK_PRIORITY.map((p) => ({ value: p, label: p }))];
