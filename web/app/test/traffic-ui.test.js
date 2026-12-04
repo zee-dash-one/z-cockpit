@@ -1,0 +1,55 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { installFakeDom } from "./fake-dom.js";
+
+installFakeDom();
+const { trafficChart, trafficPanel, sparkline, windowPicker, legend } = await import("../lib/traffic-ui.js");
+
+const T0 = Date.parse("2026-12-04T12:00:00Z");
+const pt = (s, rx, tx) => ({ ts: new Date(T0 + s * 1000).toISOString(), rx_bps: rx, tx_bps: tx });
+const iface = { name: "enp2s0", label: "Física (<img onerror=x>)", kind: "physical", state: "ok", band: { level: "unknown", reason: "sem faixa" },
+  points: [pt(0, 100, 10), pt(5, 200, 20), pt(10, 300, 30), pt(120, 100, 10), pt(125, 100, 10)], current: { rx_bps: 100, tx_bps: 10, age_s: 1 }, peak: { rx_bps: 300, tx_bps: 30 } };
+const block = { window: "15m", sampled_at: new Date(T0 + 125000).toISOString(), interval_s: 5 };
+const all = (n, f, out = []) => { if (n.tagName && f(n)) out.push(n); (n.childNodes || []).forEach((c) => all(c, f, out)); return out; };
+
+test("chart: two series (rx solid, tx dashed), gap makes two subpaths, accessible label, no markup from data", () => {
+  const root = trafficChart(iface, block, T0 + 125000);
+  const paths = all(root, (n) => n.tagName === "PATH");
+  assert.equal(paths.length, 2);
+  const rx = paths.find((p) => p.getAttribute("data-series") === "rx");
+  const tx = paths.find((p) => p.getAttribute("data-series") === "tx");
+  assert.equal(rx.getAttribute("stroke-dasharray"), null);
+  assert.equal(tx.getAttribute("stroke-dasharray"), "7 4");
+  assert.equal((rx.getAttribute("d").match(/M/g) || []).length, 2);
+  const svg = all(root, (n) => n.tagName === "SVG")[0];
+  assert.equal(svg.getAttribute("role"), "img");
+  assert.match(svg.getAttribute("aria-label"), /agora entrada/);
+});
+
+test("chart without points says so and draws no line", () => {
+  const root = trafficChart({ ...iface, points: [] }, block, T0);
+  assert.equal(all(root, (n) => n.tagName === "PATH").length, 0);
+  assert.match(root.textContent, /sem dado nesta janela/);
+});
+
+test("panel text is the screen reader summary; hostile label stays text", () => {
+  const p = trafficPanel(iface, block);
+  assert.equal(all(p, (n) => n.tagName === "IMG").length, 0);
+  assert.match(p.textContent, /pico entrada/);
+  assert.match(p.textContent, /Faixa de saída: sem faixa/);
+});
+
+test("sparkline, legend and picker render", () => {
+  assert.equal(all(sparkline(iface.points, block, T0 + 125000), (n) => n.tagName === "PATH").length, 2);
+  assert.match(legend().textContent, /Entrada \(contínua\)/);
+  assert.match(legend().textContent, /Saída \(tracejada\)/);
+  let picked = null;
+  const store = { setItem: (k, v) => { store.v = v; } };
+  const pk = windowPicker("1h", (id) => { picked = id; }, store);
+  const btns = all(pk, (n) => n.tagName === "BUTTON");
+  assert.equal(btns.length, 4);
+  assert.equal(btns.find((b) => b.getAttribute("aria-pressed") === "true").textContent, "1 h");
+  btns[3].dispatch("click");
+  assert.equal(picked, "7d");
+  assert.equal(store.v, "7d");
+});

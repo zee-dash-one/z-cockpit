@@ -48,13 +48,16 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Prova na API temporária: criar tcp e dns, editar, desligar, checar, remover, 409, 422 por campo, 403, limite de 20
 - [x] Infra & Quotas: dashboard simples (alertas + cartões) e abas que carregam página própria (`#/infra/<aba>`), foco no título ao trocar de aba, cada aba busca só seus dados
 - [x] Dashboard do Infra: card expansível "Sonda" (um item por alvo, bolinha com texto acessível, estado aberto lembrado em sessionStorage)
+- [x] Tráfego de rede: seção com gráfico SVG na aba Rede (15 min/1 h/24 h/7 d), cartão com sparkline no dashboard, degradação com 404
+- [x] Card Sonda em 2 colunas (1 no celular), foco por dentro
+- [ ] Hil: reiniciar a API para o tráfego aparecer com dado real (rota, amostrador e coletor `trafego`)
 - [ ] Hil: testar o CRUD de alvos logado na produção
 - [ ] Hil/backend: rota para cadastrar links https (certificados) ainda não existe
 
 ## Verificação
 
-- [x] `node --test web/app/test/` (92 testes)
-- [x] Suíte Python (886)
+- [x] `node --test web/app/test/` (108 testes)
+- [x] Suíte Python (1246)
 - [x] Chromium headless: as seis telas com dado real, sem erro de console, sem "undefined"
 - [x] Dado hostil (HTML, ANSI, NUL) só vira texto, no `dom.js` e na página
 - [x] Escrita sem sessão leva ao login com `?next=`

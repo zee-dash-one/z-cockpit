@@ -11,6 +11,10 @@ import { pulseBadges, INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, spl
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
+import { readWindow, trafficCard, trafficError } from "../lib/traffic.js";
+import { trafficPanel, legend, windowPicker, sparkline } from "../lib/traffic-ui.js";
+
+const store = () => { try { return sessionStorage; } catch (_) { return null; } };
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -24,8 +28,8 @@ const tabOf = (route) => (route && route.section) || null;
 
 /** Each tab fetches only what it draws. */
 const LOADERS = {
-  dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds") }),
-  rede: () => ({ network: () => api("network") }),
+  dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds"), traffic: () => api("infra/traffic?window=15m") }),
+  rede: () => ({ network: () => api("network"), traffic: () => api(`infra/traffic?window=${readWindow(store())}`) }),
   quotas: () => ({ infra: () => api("infra"), collect: () => api("collect/status"), thresholds: () => api("settings/thresholds") }),
   backup: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
   bancos: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
@@ -83,9 +87,36 @@ function dashboard(r) {
     strip,
     probeDetails(r.network),
     r.infra && !r.infra.ok ? blockError("Números do servidor indisponíveis", r.infra.error) : null,
-    h("div", { class: "app-stats" }, cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
-      h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0")))),
+    h("div", { class: "app-stats" }, [trafficStat(r.traffic), ...cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
+      h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0")))]),
   ];
+}
+
+/** "Tráfego" card: ↓ in · ↑ out now plus a 15 min sparkline; links to the Rede tab. Missing data says "sem dado", never zero. */
+function trafficStat(block) {
+  const c = trafficCard(block);
+  const spark = !c.missing && c.points.length ? sparkline(c.points, block.data) : null;
+  return h("a", { class: "app-stat app-stat--traffic", href: c.href, "data-tone": c.tone, "data-card": "traffic", "aria-label": `Tráfego: ${c.value}${c.sub ? `, ${c.sub}` : ""}. Abrir a aba Rede.` },
+    h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), spark, h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0"));
+}
+
+/** Rede tab: the traffic section (window picker, legend, one chart per interface). */
+function trafficSection(r, ctx) {
+  const win = readWindow(store());
+  const head = h("div", { class: "app-toolbar" }, h("h3", null, "Tráfego"), h("span", { class: "app-grow" }),
+    windowPicker(win, () => ctx.reload(), store()));
+  if (!r.traffic || !r.traffic.ok) {
+    const missing = r.traffic && r.traffic.error && r.traffic.error.status === 404;
+    return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, h("h3", null, "Tráfego"),
+      missing ? alertBox("warn", trafficError(r.traffic), "O servidor ainda não oferece esta leitura; ela aparece depois que a API for atualizada.")
+        : blockError(trafficError(r.traffic), r.traffic && r.traffic.error, "sem dado: a leitura falhou e será tentada de novo."));
+  }
+  const b = r.traffic.data;
+  const list = b.interfaces || [];
+  return h("section", { class: "z-stack z-gap-3", "data-section": "traffic" }, head, legend(),
+    !list.length ? alertBox("warn", "Sem interfaces", "Nenhuma interface de rede para medir.") : null,
+    !b.sampler && list.length ? h("p", { class: "app-sub" }, "O amostrador do servidor não está rodando: sem dado ao vivo; as janelas de 24 h e 7 d usam o histórico gravado.") : null,
+    list.map((i) => trafficPanel(i, b)));
 }
 
 // "Sonda": expandable card, one dot per probe target. Open/closed survives the 5 s redraw (module + sessionStorage).
@@ -111,7 +142,7 @@ function stateChips(item) {
 }
 
 function networkSection(r, ctx) {
-  if (!r.network.ok) return blockError("Rede indisponível", r.network.error);
+  if (!r.network.ok) return [trafficSection(r, ctx), blockError("Rede indisponível", r.network.error)];
   const n = r.network.data;
   const ts = n.tailscale;
   const targets = n.targets || [];
@@ -131,6 +162,7 @@ function networkSection(r, ctx) {
     h("p", { class: "app-sub" }, "A rede só fica verde quando há sonda cadastrada; sem alvos o estado é “sem dado”. As faixas de latência e de falhas são suas: ",
       h("a", { class: "app-link", href: "/cockpit/config/" }, "editar em Configuração"), "."));
   return [
+    trafficSection(r, ctx),
     h("div", { class: "app-cols" }, overall, tsCard),
     h("div", { class: "app-toolbar" }, h("h3", null, "Alvos de sonda"), h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, `${targets.length} de ${max}`),
       button("Adicionar alvo", { kind: "primary", small: false, disabled: full, title: full ? `Limite de ${max} alvos` : undefined, onclick: () => createTarget(ctx, targets.length) })),
