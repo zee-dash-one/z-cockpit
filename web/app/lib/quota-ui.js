@@ -4,9 +4,9 @@
 import { h, icon } from "./dom.js";
 import { GLYPH, whenBadge } from "./status-ui.js";
 import { meter, empty } from "./ui.js";
-import { ageSince, ageText, pctText } from "./format.js";
+import { ageSince, ageText, pctText, compactNumber } from "./format.js";
 import { AGENT_PROVIDER, highlightParts } from "./quota-search.js";
-import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactLine, sharedTs, latestTs, classify, groupState, noCeiling, allRows, STATE_WORD } from "./quota-view.js";
+import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactLine, sharedTs, latestTs, classify, groupState, noCeiling, allRows, isFreeHits, STATE_WORD } from "./quota-view.js";
 import { quotaAgents, groupQuotas } from "./pulse.js";
 import { nextId } from "./ui.js";
 
@@ -44,13 +44,24 @@ function meterBlock(q, th, stale, query, whenNode) {
 }
 
 function numberRow(q, th, stale, query, whenNode) {
-  const c = compactLine(q);
   const state = classify(q, th, stale);
+  const glyph = state ? h("span", { class: "qa-glyph", title: STATE_WORD[state], "aria-label": STATE_WORD[state] }, GLYPH[state]) : null;
+  // OpenCode: no published ceiling, so "sem limite · N pedidos" in the numbers; the free-limit counter is "N vez(es) hoje", no meter
+  if (isFreeHits(q)) {
+    const label = rowLabel(q);
+    return h("li", { class: "qa-num", "data-state": state || undefined },
+      h("span", { class: "qa-num__label" }, marked(label, query)),
+      h("span", { class: "qa-num__pct" }, glyph),
+      h("span", { class: "qa-num__amount" }, `${q.used} ${q.used === 1 ? "vez" : "vezes"} hoje`),
+      whenNode || null);
+  }
+  const c = compactLine(q);
   const label = `${rowMetric(q)} ${c.window}`;
+  const opencodeReqs = q.agent === "opencode" && q.metric === "requests" && noCeiling(q);
   return h("li", { class: "qa-num", "data-state": state || undefined },
     h("span", { class: "qa-num__label" }, marked(label, query)),
-    h("span", { class: "qa-num__pct" }, state ? h("span", { class: "qa-glyph", title: STATE_WORD[state], "aria-label": STATE_WORD[state] }, GLYPH[state]) : null, c.pct),
-    h("span", { class: "qa-num__amount" }, c.amount),
+    h("span", { class: "qa-num__pct" }, glyph, c.pct),
+    h("span", { class: "qa-num__amount" }, opencodeReqs ? `${compactNumber(q.used)} pedidos` : c.amount),
     whenNode || null);
 }
 const rowMetric = (q) => (q.metric === "tokens" ? "tokens" : q.metric === "requests" ? "req." : q.metric);

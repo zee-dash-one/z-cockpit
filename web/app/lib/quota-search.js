@@ -12,7 +12,11 @@ export const WINDOW_TERMS = {
   "30m": ["30 minutos", "30 min", "30m", "minuto", "minute"],
   "1m": ["1 minuto", "1 min", "1m", "minuto", "minute"],
 };
-export const METRIC_TERMS = { tokens: ["tokens", "token"], requests: ["requisicoes", "requisicao", "requests", "request", "req"] };
+export const METRIC_TERMS = {
+  tokens: ["tokens", "token"],
+  requests: ["requisicoes", "requisicao", "requests", "request", "req"],
+  free_hits: ["limite", "gratis", "free", "free limit", "429"],
+};
 export const agentTerms = (agent) => [normalize(agent), ...(AGENT_ALIASES[agent] || []).map(normalize), ...(AGENT_PROVIDER[agent] ? [normalize(AGENT_PROVIDER[agent])] : [])];
 
 /** Terms of one quota row: its window, metric and state words. `state` is "ok"|"warn"|"fail"|null. */

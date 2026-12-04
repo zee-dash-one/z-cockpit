@@ -9,15 +9,19 @@ export const TOP_METERS = 3;
 const WINDOW_PRIORITY = { daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
 export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
 export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", daily: "diária", weekly: "semanal", monthly: "mensal" };
-export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições" };
+export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido" };
 export const STATE_WORD = { ok: "Normal", warn: "Alerta", fail: "Perigo" };
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with 999999 (rate windows) or 999999999 (quotas)
 
 /** True when the row has no real ceiling: shown as "sem limite", never as a meter. */
 export const noCeiling = (q) => isUnlimited(q) || (typeof q.limit === "number" && q.limit === NO_CEILING);
 
+/** The OpenCode "free limit reached" counter (`opencode:free_hits`): a count of hits, never a meter. */
+export const isFreeHits = (q) => q.metric === "free_hits" || String(q.provider || "").endsWith(":free_hits");
+
 /** "ok" | "warn" | "fail" | null for a row, from the user's thresholds `th` ({warn_pct, danger_pct, enabled}); null without ceiling, pct or thresholds, or when stale. */
 export function classify(q, th, stale = false) {
+  if (isFreeHits(q)) return !stale && q.used > 0 ? "warn" : null;
   if (stale || noCeiling(q) || typeof q.pct !== "number") return null;
   return stateFromThresholds(q.pct, th);
 }
@@ -30,7 +34,7 @@ export const allRows = (g) => [...g.cotas, ...g.limites];
  * Quota windows (daily/weekly/monthly) are candidates always; rate windows (1 and 30 min) only when they are in alert or danger.
  */
 export function topMeters(g, th, { max = TOP_METERS, stale = false } = {}) {
-  const pool = allRows(g).filter((q) => !noCeiling(q) && typeof q.pct === "number" && (quotaKind(q.window) === "cota" || ["warn", "fail"].includes(classify(q, th, stale))));
+  const pool = allRows(g).filter((q) => !isFreeHits(q) && !noCeiling(q) && typeof q.pct === "number" && (quotaKind(q.window) === "cota" || ["warn", "fail"].includes(classify(q, th, stale))));
   pool.sort((a, b) => b.pct - a.pct || (WINDOW_PRIORITY[b.window] || 0) - (WINDOW_PRIORITY[a.window] || 0) || String(a.metric).localeCompare(b.metric));
   return pool.slice(0, max);
 }

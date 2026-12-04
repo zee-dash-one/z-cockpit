@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, editDistance, tokenMatchesTerm, filterGroups, highlightParts, AGENT_ALIASES } from "../lib/quota-search.js";
-import { classify, topMeters, restRows, compactLine, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
+import { METRIC_WORD, classify, topMeters, restRows, compactLine, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
 import { groupQuotas } from "../lib/pulse.js";
 
 const TS = "2026-12-04T22:21:25Z";
@@ -147,4 +147,25 @@ test("highlight splits text into plain and hit parts, accent-insensitive", () =>
   assert.deepEqual(highlightParts("diária", "diaria"), [{ text: "diária", hit: true }]);
   assert.deepEqual(highlightParts("claude", ""), [{ text: "claude", hit: false }]);
   assert.deepEqual(highlightParts("claude", "x"), [{ text: "claude", hit: false }]);
+});
+
+test("opencode free_hits: never a top meter, classify 0 -> null and 2 -> warn, no fixed threshold", () => {
+  const g = groupQuotas([
+    row("opencode:free_hits", "daily", 2, 999999999, 0), row("opencode:requests", "daily", 25, 999999999, 0),
+    row("opencode:requests", "1m", 2, 999999, 0), row("x:tokens", "daily", 1, 10, 30),
+  ], {})[0];
+  assert.deepEqual(topMeters(g, TH).map((q) => q.metric), ["tokens"]);
+  assert.equal(topMeters({ ...g, cotas: [row("opencode:free_hits", "daily", 90, 100, 90)], limites: [] }, TH).length, 0);
+  assert.equal(classify(row("opencode:free_hits", "daily", 0, 999999999, 0), TH), null);
+  assert.equal(classify(row("opencode:free_hits", "daily", 2, 999999999, 0), TH), "warn");
+  assert.equal(classify(row("opencode:free_hits", "daily", 2, 999999999, 0), null), "warn");
+  assert.equal(classify(row("opencode:free_hits", "daily", 2, 999999999, 0), TH, true), null);
+  assert.equal(METRIC_WORD.free_hits, "Limite grátis atingido");
+});
+
+test("opencode card is found by 'gratis' and 'zen' (aliases) and by 'free limit' on the free_hits row", () => {
+  const names = (q) => agentsOf(boardModel([...ROWS, row("opencode:free_hits", "daily", 2, 999999999, 0)], view({ q }), TH));
+  assert.deepEqual(names("gratis"), ["opencode"]);
+  assert.deepEqual(names("zen"), ["opencode"]);
+  assert.deepEqual(names("limite"), ["opencode"]);
 });
