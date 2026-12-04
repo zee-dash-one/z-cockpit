@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { chip, levelChip, ageBadge, blockError, dataTable, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { status, statusOfLevel, flowState } from "../lib/status-ui.js";
 import { runForm, doWrite } from "../lib/crud.js";
 import { validateDatabase, databaseBody, DB_ENGINE, DB_SCOPE, DB_ROLE } from "../lib/forms.js";
 import { sizeText, levelInfo } from "../lib/format.js";
@@ -19,7 +20,7 @@ export default {
     const dbs = r.databases.data.databases || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
     return h("div", { class: "app-screen" },
-      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), r.databases.data.sampled_at ? ageBadge({ at: r.databases.data.sampled_at, live: true }) : null,
+      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), r.databases.data.sampled_at ? status({ kind: "ok", at: r.databases.data.sampled_at, live: true }) : null,
         button("Registrar banco", { kind: "primary", small: false, onclick: () => register(ctx, slugs) })),
       alertBox("info", "Remover do registro não toca no arquivo", "O banco continua no disco; só deixa de ser monitorado. Só o dono (sessão humana) registra e remove."),
       dataTable({
@@ -28,7 +29,8 @@ export default {
           { label: "Banco", value: (d) => d.label || "", cell: (d) => h("div", { class: "app-stack-tight" }, h("span", { class: "app-break" }, d.label || `banco ${d.id}`),
             h("span", { class: "app-sub" }, `${d.engine} · ${d.scope}${d.role ? ` · ${d.role}` : ""}${d.critical ? " · crítico" : ""}`), d.path ? h("span", { class: "app-sub app-mono" }, d.path) : null) },
           { label: "Projeto", value: (d) => d.project || "", cell: (d) => d.project || "sem projeto" },
-          { label: "Sinal", value: (d) => levelInfo(d.level).word, cell: (d) => h("div", { class: "app-stack-tight" }, levelChip(d.level), flags(d), h("span", { class: "app-sub" }, d.reason || "")) },
+          { label: "Sinal", value: (d) => levelInfo(d.level).word, cell: (d) => sinal(d) },
+          { label: "Observação", value: (d) => sinais(d).map((s) => s.text).join(" · "), cell: (d) => observacao(d) },
           { label: "Tamanho", num: true, value: (d) => (d.stats && d.stats.total_bytes) ?? -1, cell: (d) => (d.stats ? sizeText(d.stats.total_bytes) : "sem dado") },
           { label: "Ações", sort: false, cell: (d) => h("div", { class: "app-actions" },
             d.engine === "sqlite" ? button("Pedir check", { onclick: (e) => doWrite(ctx, e.currentTarget, async () => { const res = await api(`databases/${d.id}/check`, { method: "POST" }); if (res && res.deduped) ctx.notify("info", "Já havia um pedido", "O próximo ciclo do coletor faz o check."); }, "Check pedido", `${d.label || d.id}: o coletor mede no próximo ciclo.`) }) : null,
@@ -38,12 +40,25 @@ export default {
   },
 };
 
-function flags(d) {
+// Um estado só (ícone + cor + palavra); o motivo vai no title.
+function sinal(d) {
+  const el = status({ kind: statusOfLevel(d.level), showAge: false });
+  if (d.reason) el.setAttribute("title", d.reason);
+  return el;
+}
+
+function sinais(d) {
   const out = [];
-  if (d.stats && d.stats.total_bytes === 0) out.push(chip("warn", "vazio: candidato a limpeza"));
-  if (/só metadados/.test(d.reason || "")) out.push(chip("info", "só metadados"));
-  if (d.monitored === false) out.push(chip("neutral", "não monitorado"));
-  return out.length ? h("div", { class: "app-actions" }, out) : null;
+  if (d.stats && d.stats.total_bytes === 0) out.push({ text: "vazio: candidato a limpeza", warn: true });
+  if (/só metadados/.test(d.reason || "")) out.push({ text: "só metadados" });
+  if (d.monitored === false) out.push({ text: "não monitorado" });
+  return out;
+}
+
+// Texto só; ícone de aviso apenas para "vazio".
+function observacao(d) {
+  const parts = sinais(d).map((s) => (s.warn ? flowState(s.text, "warn") : s.text));
+  return parts.length ? h("span", { class: "app-sub" }, parts.flatMap((x, i) => (i ? [" · ", x] : [x]))) : null;
 }
 
 const opt = (list, empty) => [...(empty ? [{ value: "", label: empty }] : []), ...list.map((v) => ({ value: v, label: v }))];

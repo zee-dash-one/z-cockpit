@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { chip, ageBadge, blockError, dataTable, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { status } from "../lib/status-ui.js";
 import { runForm, formDialog, secretDialog } from "../lib/crud.js";
 import { validateAgent, agentCreateBody, agentPatchBody, validateGrant, grantCreateBody, grantPatchBody, GRANT_ACTIONS } from "../lib/forms.js";
 import { agoText } from "../lib/format.js";
@@ -19,12 +20,12 @@ export default {
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
     return h("div", { class: "app-screen" },
       alertBox("info", "Só o dono escreve aqui", "Criar, editar, emitir token e revogar exigem a sessão humana do dono. Agentes e outros usuários recebem 403."),
-      h("div", { class: "app-toolbar" }, h("h2", null, "Agentes"), h("span", { class: "app-grow" }), r.agents.ok && r.agents.data.sampled_at ? ageBadge({ at: r.agents.data.sampled_at, live: true }) : null,
+      h("div", { class: "app-toolbar" }, h("h2", null, "Agentes"), h("span", { class: "app-grow" }), r.agents.ok && r.agents.data.sampled_at ? status({ kind: "ok", at: r.agents.data.sampled_at, live: true }) : null,
         button("Novo agente", { kind: "primary", small: false, onclick: () => createAgent(ctx) })),
       !r.agents.ok ? blockError("Agentes indisponíveis", r.agents.error) : dataTable({
         title: "Agentes", label: "Agentes cadastrados", searchLabel: "Buscar agente", keep: "agents-admin", rows: agents, pageSize: 10, emptyText: "Nenhum agente.",
         columns: [
-          { label: "Agente", value: (a) => a.slug, cell: (a) => h("div", { class: "app-stack-tight" }, h("strong", null, a.name || a.slug), h("span", { class: "app-sub app-mono" }, a.slug)) },
+          { label: "Agente", value: (a) => a.slug, cell: (a) => h("div", { class: "app-stack-tight" }, h("strong", null, a.name || a.slug), h("span", { class: "app-sub app-mono" }, a.slug), a.revoked_at ? status({ kind: "fail", showAge: false, words: "revogado" }) : null) },
           { label: "Chave SSH", value: (a) => a.ssh_key_ref || "", cell: (a) => (a.ssh_key_ref ? h("span", { class: "app-mono app-sub" }, a.ssh_key_ref) : "sem chave") },
           { label: "Concessões", num: true, value: (a) => (a.grants || []).length, cell: (a) => String((a.grants || []).length) },
           { label: "Criado", value: (a) => a.created_at || "", cell: (a) => agoText(a.created_at) },
@@ -37,9 +38,9 @@ export default {
         title: "Concessões ativas", label: "Concessões ativas", searchLabel: "Buscar concessão", keep: "grants-admin", rows: r.grants.data.grants || [], pageSize: 10, emptyText: "Nenhuma concessão ativa.",
         columns: [
           { label: "Agente", value: (g) => g.agent, cell: (g) => g.agent },
-          { label: "Escopo", value: (g) => g.scope, cell: (g) => chip("info", g.scope) },
+          { label: "Escopo", value: (g) => g.scope, cell: (g) => g.scope },
           { label: "Projeto", value: (g) => g.project || "", cell: (g) => g.project || (g.scope === "servidor" ? "servidor" : "todos os projetos") },
-          { label: "Ações", value: (g) => (g.actions || []).join(","), cell: (g) => (g.actions && g.actions.length ? h("div", { class: "app-actions" }, g.actions.map((x) => chip("neutral", x))) : h("span", { class: "app-sub" }, "nenhuma (só propõe)")) },
+          { label: "Ações", value: (g) => (g.actions || []).join(","), cell: (g) => (g.actions && g.actions.length ? g.actions.join(", ") : h("span", { class: "app-sub" }, "nenhuma (só propõe)")) },
           { label: "Concedida", value: (g) => g.granted_at || "", cell: (g) => h("span", { class: "app-sub" }, `${g.granted_by || "?"} · ${agoText(g.granted_at)}`) },
           { label: "", sort: false, cell: (g) => h("div", { class: "app-actions" }, button("Editar ações", { onclick: () => editGrant(ctx, g) }), button("Revogar", { kind: "danger", onclick: () => revokeGrant(ctx, g) })) },
         ],
