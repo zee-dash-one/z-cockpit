@@ -46,12 +46,13 @@ Estado: construído; falta o Hil testar as escritas logado e decidir a troca do 
 - [x] Rede: Tailscale, alvos de sonda e CRUD (adicionar, editar, ligar/desligar, checar agora, remover); validação espelhando o servidor
 - [x] Certificados (vazio explicado), Bancos e Backup (resumo e link)
 - [x] Prova na API temporária: criar tcp e dns, editar, desligar, checar, remover, 409, 422 por campo, 403, limite de 20
+- [x] Infra & Quotas: dashboard simples (alertas + cartões) e abas que carregam página própria (`#/infra/<aba>`), foco no título ao trocar de aba, cada aba busca só seus dados
 - [ ] Hil: testar o CRUD de alvos logado na produção
 - [ ] Hil/backend: rota para cadastrar links https (certificados) ainda não existe
 
 ## Verificação
 
-- [x] `node --test web/app/test/` (86 testes)
+- [x] `node --test web/app/test/` (92 testes)
 - [x] Suíte Python (886)
 - [x] Chromium headless: as seis telas com dado real, sem erro de console, sem "undefined"
 - [x] Dado hostil (HTML, ANSI, NUL) só vira texto, no `dom.js` e na página

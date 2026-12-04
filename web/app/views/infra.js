@@ -1,12 +1,12 @@
-// Infra & Quotas: InfraPulse summary, then sections with stable ids (rede, quotas, backup, bancos, certificados, host,
-// servicos, docker, coletores). #/infra/<section> scrolls to the section and focuses its title.
+// Infra & Quotas: a simple dashboard at #/infra (alerts + big numbers) and one page per tab: #/infra/<rede|quotas|backup|
+// bancos|certificados|host|coletores>. Each tab loads only its own data; the tab is route.section (see lib/router.js).
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { REFRESH } from "../lib/config.js";
 import { loadAll } from "../lib/errors.js";
 import { panel, chip, levelChip, ageBadge, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
-import { pulseCard } from "../lib/pulse-ui.js";
+import { dashboardCards, dashboardVerdict } from "../lib/infra-dash.js";
 import { pulseBadges, INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
@@ -19,42 +19,72 @@ const COLLECTOR_WORD = { ok: "em dia", stale: "desatualizado", failed: "falhou",
 const quotaView = { agent: "", sort: "uso" }; // filters survive refreshes
 const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
 
+const TAB_LABEL = Object.fromEntries(INFRA_SECTIONS.map((t) => [t.id, t.label]));
+const tabOf = (route) => (route && route.section) || null;
+
+/** Each tab fetches only what it draws. */
+const LOADERS = {
+  dashboard: () => ({ summary: () => api("infra/summary"), infra: () => api("infra"), network: () => api("network"), thresholds: () => api("settings/thresholds") }),
+  rede: () => ({ network: () => api("network") }),
+  quotas: () => ({ infra: () => api("infra"), collect: () => api("collect/status"), thresholds: () => api("settings/thresholds") }),
+  backup: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
+  bancos: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
+  certificados: () => ({ infra: () => api("infra") }),
+  host: () => ({ infra: () => api("infra") }),
+  coletores: () => ({ infra: () => api("infra"), collect: () => api("collect/status") }),
+};
+
 export default {
   title: "Infra & Quotas",
+  titleFor: (route) => (tabOf(route) ? `Infra & Quotas · ${TAB_LABEL[tabOf(route)]}` : "Infra & Quotas"),
 
-  load() {
-    return loadAll({
-      infra: () => api("infra"), databases: () => api("databases"), collect: () => api("collect/status"),
-      summary: () => api("infra/summary"), network: () => api("network"), thresholds: () => api("settings/thresholds"),
-    });
+  load(route) {
+    return loadAll(LOADERS[tabOf(route) || "dashboard"]());
   },
 
   render(r, route, ctx) {
-    const i = r.infra.ok ? r.infra.data : null;
-    return h("div", { class: "app-screen" },
-      sectionIndex(),
-      pulseCard(r.summary, { id: "resumo" }),
-      section("rede", "Rede", networkSection(r, ctx)),
-      section("quotas", "Quotas", quotasSection(r, ctx)),
-      section("backup", "Backup", i ? backupsPanel(i.backups, r.summary) : blockError("Backups indisponíveis", r.infra.error)),
-      section("bancos", "Bancos", databasesSummary(i, r)),
-      section("certificados", "Certificados", i ? certsPanel(i.certs) : blockError("Certificados indisponíveis", r.infra.error)),
-      section("host", "Host", i ? [hostPanel(i.host), deploysPanel(i.deploys)] : blockError("Host indisponível", r.infra.error)),
-      section("servicos", "Serviços", i ? servicesPanel(i.services) : blockError("Serviços indisponíveis", r.infra.error)),
-      section("docker", "Docker", i ? dockerPanel(i.docker) : blockError("Docker indisponível", r.infra.error)),
-      section("coletores", "Coletores", [collectorsPanel(r), i ? unmonitoredPanel(i) : null]));
+    const tab = tabOf(route);
+    const i = r.infra && r.infra.ok ? r.infra.data : null;
+    const down = (what) => blockError(`${what} indisponível`, r.infra && r.infra.error);
+    let body;
+    if (!tab) body = dashboard(r);
+    else if (tab === "rede") body = networkSection(r, ctx);
+    else if (tab === "quotas") body = quotasSection(r, ctx);
+    else if (tab === "backup") body = i ? backupsPanel(i.backups, r.summary) : down("Backups");
+    else if (tab === "bancos") body = databasesSummary(i, r);
+    else if (tab === "certificados") body = i ? certsPanel(i.certs) : down("Certificados");
+    else if (tab === "host") body = i ? [hostPanel(i.host), h("div", { class: "app-cols" }, servicesPanel(i.services), dockerPanel(i.docker)), deploysPanel(i.deploys)] : down("Host");
+    else body = [collectorsPanel(r), i ? unmonitoredPanel(i) : null];
+    return h("div", { class: "app-screen" }, tabBar(tab), h("div", { class: "z-stack z-gap-3", "data-tab": tab || "dashboard" }, body));
   },
 };
 
-/** A titled section with a stable id. The title takes focus when the anchor is followed (keyboard users land on it). */
-function section(id, title, ...body) {
-  return h("section", { id, class: "app-section z-stack z-gap-3", "aria-labelledby": `${id}-t` },
-    h("h2", { id: `${id}-t`, class: "app-section__title", tabindex: "-1", "data-section-title": true }, title), body);
+/** Tab bar: every sub-page loads its own page (no scrolling anchors). The active tab has aria-current="page". */
+function tabBar(active) {
+  const tabs = [{ id: null, label: "Dashboard" }, ...INFRA_SECTIONS];
+  return h("nav", { class: "app-tabs", "aria-label": "Abas de Infra & Quotas" },
+    tabs.map((t) => h("a", { class: "app-tab", href: t.id ? `#/infra/${t.id}` : "#/infra", "aria-current": (t.id || null) === (active || null) ? "page" : null }, t.label)));
 }
 
-function sectionIndex() {
-  return h("nav", { class: "app-index", "aria-label": "Seções de Infra & Quotas" },
-    INFRA_SECTIONS.map((s) => h("a", { class: "app-link", href: `#/infra/${s.id}` }, s.label)));
+// ------------------------------------------------------------------ dashboard
+
+function dashboard(r) {
+  const v = dashboardVerdict(r.summary);
+  let strip;
+  if (v.kind === "unavailable") strip = blockError("Resumo de infraestrutura indisponível", r.summary && r.summary.error);
+  else if (v.kind === "alerts") {
+    strip = panel({ title: "Em alerta", meta: chip(v.alerts.some((a) => a.tone === "fail") ? "fail" : "warn", `${v.alerts.length} item${v.alerts.length === 1 ? "" : "s"}`) },
+      h("ul", { class: "app-items", "data-alerts": true }, v.alerts.map((a) => h("li", null,
+        h("div", { class: "app-row" }, h("a", { class: "app-link", href: a.href }, a.label), chip(a.tone, a.word), h("span", { class: "app-sub app-grow" }, a.reason))))));
+  } else if (v.kind === "nodata") strip = alertBox("warn", "Sem dado recente", "Nenhuma área tem observação recente: não dá para dizer que está tudo em ordem.");
+  else strip = alertBox("ok", "Tudo em ordem", `${v.count} área${v.count === 1 ? "" : "s"} com dado recente, nada em alerta.`);
+  const cards = dashboardCards(r);
+  return [
+    strip,
+    r.infra && !r.infra.ok ? blockError("Números do servidor indisponíveis", r.infra.error) : null,
+    h("div", { class: "app-stats" }, cards.map((c) => h("a", { class: "app-stat", href: c.href, "data-tone": c.tone, "data-card": c.id },
+      h("span", { class: "app-stat__label" }, c.label), h("strong", { class: "app-stat__value" }, c.value), h("span", { class: "app-stat__sub app-break" }, c.sub || "\u00a0")))),
+  ];
 }
 
 // ------------------------------------------------------------------ rede

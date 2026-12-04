@@ -7,7 +7,7 @@
 // Refresh rules live in lib/refresh.js (scheduler) and lib/config.js (numbers); docs: .docs/app-web.md "Atualização ao vivo".
 import { init as zuiInit, destroy as zuiDestroy } from "/cockpit/zui/zui.js";
 import { mountSession } from "/cockpit/lib/cockpit-api.js";
-import { parseHash, sameRoute, onlySectionChanged } from "./lib/router.js";
+import { parseHash, sameRoute } from "./lib/router.js";
 import { fingerprint, errorMessage, mergeResults, allBlocksFailed } from "./lib/errors.js";
 import { ageText } from "./lib/format.js";
 import { h, mount } from "./lib/dom.js";
@@ -154,14 +154,10 @@ function draw(route, data, { soft }) {
   return true;
 }
 
-/** Scrolls to the section named by #/infra/<id> and puts keyboard focus on its title (no section: back to the top). */
-function scrollToSection(route) {
-  if (!route.section) { window.scrollTo(0, 0); return; }
-  const sec = document.getElementById(route.section);
-  if (!sec || !main.contains(sec)) return;
-  sec.scrollIntoView({ block: "start" });
-  const title = sec.querySelector("[data-section-title]");
-  if (title) title.focus({ preventScroll: true });
+/** Puts keyboard focus on the page title (used when the user switches tabs, so a screen reader announces the new page). */
+function focusTitle() {
+  if (!titleEl.hasAttribute("tabindex")) titleEl.setAttribute("tabindex", "-1");
+  titleEl.focus({ preventScroll: true });
 }
 
 function reload() {
@@ -210,10 +206,12 @@ async function show(route) {
   if (seq !== state.seq) return;
   const { view, refresh } = loaded;
   if (state.node) zuiDestroy(state.node);
+  const prevRoute = state.route;
   state.node = null; state.view = view; state.route = route; state.fp = null; state.data = null;
   mount(main, loading("Carregando " + view.title));
-  titleEl.textContent = view.title;
-  document.title = `${view.title} · z-cockpit`;
+  const pageTitle = view.titleFor ? view.titleFor(route) : view.title;
+  titleEl.textContent = pageTitle;
+  document.title = `${pageTitle} · z-cockpit`;
   markNav(route);
   window.scrollTo(0, 0);
 
@@ -236,7 +234,7 @@ async function show(route) {
   state.data = data;
   state.fp = fingerprint(data);
   if (!draw(route, data, { soft: false })) return;
-  if (route.section) scrollToSection(route);
+  if (prevRoute && prevRoute.name === route.name && (prevRoute.section || null) !== (route.section || null)) focusTitle(); // tab switch
 
   const sched = createScheduler({
     intervalMs: refresh.intervalMs,
@@ -266,7 +264,6 @@ function onEnvChange() { if (state.sched) state.sched.notify(); renderStatus(); 
 window.addEventListener("hashchange", () => {
   const route = parseHash(location.hash);
   if (route.notFound) history.replaceState(null, "", "#/hoje");
-  if (onlySectionChanged(state.route, route)) { state.route = route; scrollToSection(route); return; }
   onRoute();
 });
 document.addEventListener("visibilitychange", onEnvChange);
