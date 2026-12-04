@@ -153,6 +153,7 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     ).rowcount
     n += thin_db_stats(conn, now)
     n += thin_net_samples(conn, now)
+    n += conn.execute("DELETE FROM net_traffic WHERE ts < ?", (cutoff_iso,)).rowcount
     conn.execute(
         "INSERT INTO collector_runs (collector, started_at, ended_at, ok, items) VALUES (?,?,?,1,?)",
         (RETENTION_NAME, iso(now), iso(now), n),

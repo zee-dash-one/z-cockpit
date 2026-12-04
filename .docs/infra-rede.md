@@ -48,6 +48,16 @@ Aviso precisa ser menor que perigo (422). Nada de "peers online em %": peer offl
 
 Decisão (revisável pelo Hil): a rede é sinal do **servidor** (`infra.network`), sem projeto, como a cota; mas, diferente da cota, **não** entra na Operação de cada projeto, porque uma sonda que o dono apontou para qualquer destino derrubaria todos os projetos ativos por um motivo que não é deles. O critério é o do `db.health`: o sinal vale para quem ele mede. Vai para o Hoje (`network_alerts` e uma linha em `warnings`) e para o `server_health` (`degraded`; servido em `/api/agent/context`, com o sinal exposto como `signals["infra.network"]`), e só quando está vermelho **com dado fresco**; `unknown`/`stale`/`na` nunca alertam nem pintam verde. Para ligar à Operação dos projetos depois: somar `derive.network_signal` em `derive_project` (mesmo ponto onde entra `ctx["quota"]`).
 
+## Tráfego (entrada e saída)
+
+Só contadores agregados de bytes de `/sys/class/net/<if>/statistics/{rx,tx}_bytes` (ler arquivo de /sys não é executar comando). Nenhum IP, nome de peer ou destino. Interfaces: padrão = a física (com `device`) e `tailscale0`; ignora `lo`, `docker0`, `br-*`, `veth*`; lista em `ui_settings` (`traffic_interfaces`), nomes validados por `^[a-z0-9_.-]{1,15}$` e só os que existem.
+
+- **Amostrador (5 s, no processo da API).** Thread iniciada no lifespan e parada no shutdown (`server/traffic.py`); anel de 720 pontos por interface (1 h). Custo: 4 leituras de arquivo minúsculo por tick com 2 interfaces e cerca de 60 KB de memória; nada em disco. `COCKPIT_TRAFFIC_SAMPLER=0` desliga. Um processo da API só (com vários workers cada um teria o próprio anel). Reiniciar a API zera o anel (o gráfico de 15 min/1 h recomeça); o histórico longo não se perde.
+- **Taxa** = diferença / dt. Contador que diminui descarta o ponto (sem pico falso); dt <= 0 ou > 3x o intervalo vira lacuna; falha de leitura é ponto ausente e estado `unavailable`, nunca zero.
+- **Coletor `trafego` (60 s, timer).** Grava `net_traffic` (`iface`, `ts`, `rx_bytes`, `tx_bytes`); retenção de 30 dias. A rota calcula as taxas entre linhas vizinhas (mesmas regras) e agrega: 24 h por minuto, 7 d em baldes de 10 min.
+- **Faixa do usuário (opcional).** `traffic.out_warn_mbps` / `out_danger_mbps` em megabits por segundo; ausentes por padrão (sem faixa, neutro). Vale só para a saída da interface física, aparece na aba Rede e não alimenta alerta do Hoje.
+- Depende de reiniciar a API: a rota e o amostrador (sem reinício a rota dá 404 e o front mostra "Tráfego ainda não disponível no servidor"). A tabela nasce na migração da subida, e o coletor `trafego` entra no próximo ciclo do timer após o deploy do código.
+
 ## Certificados
 
 O coletor `tls` (1 h) lê **só** `project_links` com `env='prod'` e `https`, de projetos não arquivados. Sem link, nenhum certificado é monitorado e o InfraPulse diz `na` ("nenhum certificado monitorado"), nunca verde.

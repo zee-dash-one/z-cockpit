@@ -36,6 +36,7 @@ Fails = Annotated[int, Field(strict=True, ge=1, le=100)]
 Mb = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=10_000_000)]
 FreePct = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=100)]
 Ms = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=1, le=60_000)]
+Mbps = Annotated[float, Field(strict=True, allow_inf_nan=False, gt=0, le=100_000)]
 Seconds = Annotated[int, Field(strict=True, ge=120, le=86_400)]
 
 
@@ -159,6 +160,20 @@ class Network(_Base):
         return self
 
 
+class Traffic(_Base):
+    """Tráfego de saída da interface física, em megabits por segundo. Ausente (None) = sem faixa, sem alerta."""
+
+    out_warn_mbps: Optional[Mbps] = None
+    out_danger_mbps: Optional[Mbps] = None
+
+    @model_validator(mode="after")
+    def _v(self):
+        self._check_unit("Mbps")
+        if self.out_warn_mbps is not None and self.out_danger_mbps is not None:
+            _asc(self, "out_warn_mbps", "out_danger_mbps", "Mbps")
+        return self
+
+
 class SecretsRotation(_Base):
     warn_pct: Pct = 80
     danger_pct: Pct = 100
@@ -180,6 +195,7 @@ class Thresholds(BaseModel):
     deploy: Deploy = Field(default_factory=Deploy)
     database: Database = Field(default_factory=Database)
     network: Network = Field(default_factory=Network)
+    traffic: Traffic = Field(default_factory=Traffic)
     secrets_rotation: SecretsRotation = Field(default_factory=SecretsRotation)
 
 
@@ -196,6 +212,7 @@ UNITS: dict[str, dict[str, str]] = {
                  "skip_check_above_mb": "MB"},
     "network": {"latency_warn_ms": "ms", "latency_danger_ms": "ms", "warn_failures": "falhas",
                 "danger_failures": "falhas", "stale_after_s": "s"},
+    "traffic": {"out_warn_mbps": "Mbps", "out_danger_mbps": "Mbps"},
     "secrets_rotation": {"warn_pct": "%", "danger_pct": "%"},
 }
 

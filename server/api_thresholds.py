@@ -25,7 +25,7 @@ BODY_MAX = 16 * 1024
 
 
 def _fmt(v) -> str:
-    return "ligado" if v is True else "desligado" if v is False else f"{v:g}"
+    return "ligado" if v is True else "desligado" if v is False else "sem faixa" if v is None else f"{v:g}"
 
 
 def _changes(before: dict, after: dict) -> list[str]:

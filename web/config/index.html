@@ -88,6 +88,8 @@ const SIGNALS = [
     { latency_warn_ms: "Latência: aviso", latency_danger_ms: "Latência: perigo",
       warn_failures: "Falhas seguidas: aviso", danger_failures: "Falhas seguidas: perigo",
       stale_after_s: "Medição desatualizada após" }],
+  ["traffic", "Tráfego de saída (interface física)", "Opcional: deixe em branco para não ter faixa (sem alerta). Em megabits por segundo (Mbps = bytes/s x 8 / 1.000.000). Amarelo a partir do aviso, vermelho acima do perigo; aparece só na aba Rede, não gera alerta no Hoje.",
+    { out_warn_mbps: "Saída: aviso", out_danger_mbps: "Saída: perigo" }],
   ["secrets_rotation", "Rotação de segredos", "Fase do cofre. Prazo de rotação consumido, em %.",
     { warn_pct: "Aviso", danger_pct: "Perigo" }],
 ];
@@ -107,9 +109,9 @@ function render() {
     const rows = Object.keys(labels).map(f => `
       <div class="row">
         <label for="${sig}.${f}">${esc(labels[f])}</label>
-        <input type="number" step="any" id="${sig}.${f}" data-sig="${sig}" data-field="${f}" value="${e[f]}">
+        <input type="number" step="any" id="${sig}.${f}" data-sig="${sig}" data-field="${f}" value="${e[f] ?? ""}">
         <span class="u">${esc(units[sig][f])}</span>
-        <span class="def">padrão de fábrica: ${d[f]} ${esc(units[sig][f])}</span>
+        <span class="def">padrão de fábrica: ${d[f] === null ? "sem faixa" : d[f] + " " + esc(units[sig][f])}</span>
       </div>
       <div class="err" id="err.${sig}.${f}" hidden></div>`).join("");
     return `<section class="card" id="card.${sig}">

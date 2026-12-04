@@ -30,6 +30,7 @@ from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
 from server.api_network import router as network_router
+from server.api_traffic import router as traffic_router
 from server.api_tasks import router as tasks_router
 from server.api_thresholds import router as thresholds_router
 from server.config import readonly
@@ -47,7 +48,21 @@ ACTIVE_LIMIT = 3
 async def _lifespan(_app: FastAPI):
     validate_config()   # modo stub sem ACK, modo inválido ou oidc sem implementação: o serviço não sobe
     migrate()
-    yield
+    from server import traffic
+    from server.db import connect
+
+    def names() -> list[str]:
+        c = connect()
+        try:
+            return traffic.configured_names(c)
+        finally:
+            c.close()
+
+    traffic.start_sampler(names)
+    try:
+        yield
+    finally:
+        traffic.stop_sampler()
 
 
 app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan, dependencies=[Depends(reads_gate)])
@@ -62,6 +77,7 @@ app.include_router(agents_router)
 app.include_router(jobs_router)
 app.include_router(collect_router)
 app.include_router(infra_router)
+app.include_router(traffic_router)
 app.include_router(databases_router)
 app.include_router(network_router)
 app.include_router(events_router)

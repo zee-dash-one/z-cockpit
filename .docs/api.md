@@ -330,7 +330,7 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 
 ### `GET|PUT|DELETE /api/settings/thresholds`
 
-Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `network` (`latency_warn_ms` 300, `latency_danger_ms` 2500, `warn_failures` 1, `danger_failures` 3, `stale_after_s` 300; ver [infra-rede.md](infra-rede.md)), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
+Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `network` (`latency_warn_ms` 300, `latency_danger_ms` 2500, `warn_failures` 1, `danger_failures` 3, `stale_after_s` 300; ver [infra-rede.md](infra-rede.md)), `traffic` (`out_warn_mbps`, `out_danger_mbps`: opcionais, ausentes por padrão = sem faixa; Mbps), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
 
 - `GET` (aberto como as leituras): `{effective, defaults, overrides, units}`. Só o que difere do padrão é guardado.
 - `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo; na rede, `latency_danger_ms` acima de 3000 e `stale_after_s` abaixo de 120).
@@ -395,6 +395,26 @@ PATCH aceita `label`, `host`, `port`, `enabled` (o tipo não muda; sem campo: 40
 ### `POST /api/network/targets/{id}/check` (escrita, 202)
 
 Só grava `collect_requests` (`collector='rede'`, `net_target_id`); o timer executa e a medição aparece no `GET`. Deduplica pedido ainda `requested` (`deduped: true`). Alvo desligado: 422. O check de um alvo não conta como execução do coletor.
+
+### `GET /api/infra/traffic?window=15m|1h|24h|7d` (tráfego de rede)
+
+Leitura pública como as demais GET de infra; sem escrita. `window` fora da lista: 422 (padrão `15m`). Resposta:
+
+```json
+{"interfaces": [{"name": "enp2s0", "label": "Física (enp2s0)", "kind": "physical|tailscale|other",
+  "points": [{"ts": "2026-12-04T14:00:05Z", "rx_bps": 1200.0, "tx_bps": 300.0}],
+  "current": {"rx_bps": 1200.0, "tx_bps": 300.0, "age_s": 3}, "peak": {"rx_bps": 9000.0, "tx_bps": 800.0},
+  "state": "ok|stale|unavailable|unknown",
+  "band": {"level": "unknown|green|yellow|red", "reason": "sem faixa", "out_warn_mbps": null, "out_danger_mbps": null}}],
+ "window": "15m", "sampled_at": "...", "interval_s": 5, "sampler": true}
+```
+
+- `rx_bps`/`tx_bps` são **bytes por segundo** (nome do contrato). Só números agregados: nenhum IP, peer ou destino.
+- `15m` e `1h` vêm do anel em memória do amostrador (5 s, 720 pontos por interface); `24h` (1 ponto por minuto) e `7d` (1 ponto por 10 min) vêm de `net_traffic` (coletor `trafego`). `interval_s` é o espaçamento esperado dos pontos: o front quebra a linha quando o intervalo entre pontos passa de 3x isso (lacuna).
+- Contador que diminui (reinício) ou intervalo anormal descarta o ponto; falha de leitura é ponto ausente e `state: "unavailable"`, nunca zero. `unknown`: amostrador não rodando ou sem leitura ainda (API recém-iniciada ou sem reiniciar após o deploy); `stale`: último ponto com mais de 15 s.
+- `band`: faixa opcional do usuário (`traffic.out_warn_mbps`/`out_danger_mbps`, em Mbps, ausentes por padrão = `sem faixa`, neutro). Só a interface física é avaliada, só informa (não entra no Hoje nem no RAG).
+
+`GET/PUT /api/settings/traffic_interfaces`: lista de interfaces (`{"interfaces": [...]}`; até 8 nomes `[a-z0-9_.-]{1,15}`, fora `lo`, `docker0`, `br-*`, `veth*`; 422 se inválida). Sem valor salvo vale o padrão (interface física com `/sys/class/net/<if>/device` e `tailscale0`); nomes que não existem no host são ignorados. PUT: só o dono humano. Chave `traffic_interfaces` em `ui_settings`. O coletor `trafego` aceita `POST /api/sync` com `collector: "trafego"`.
 
 ### `GET /api/infra/summary` (InfraPulse)
 

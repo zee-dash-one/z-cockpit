@@ -250,6 +250,18 @@ CREATE TABLE IF NOT EXISTS net_samples (
 CREATE INDEX IF NOT EXISTS idx_net_samples_target ON net_samples(target_id, id);
 CREATE INDEX IF NOT EXISTS idx_net_samples_ts ON net_samples(ts);
 
+-- Contadores de tráfego por interface (só bytes agregados, a cada 60 s; nenhum IP, peer ou destino).
+-- Taxa = diferença entre linhas vizinhas / dt, calculada na leitura (contador que diminui = reinício, ponto descartado).
+CREATE TABLE IF NOT EXISTS net_traffic (
+    iface    TEXT    NOT NULL,
+    ts       TEXT    NOT NULL,
+    rx_bytes INTEGER NOT NULL,
+    tx_bytes INTEGER NOT NULL,
+    PRIMARY KEY (iface, ts),
+    CHECK (rx_bytes >= 0 AND tx_bytes >= 0)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS idx_net_traffic_ts ON net_traffic(ts);
+
 CREATE TABLE IF NOT EXISTS agent_runs (
     id            INTEGER PRIMARY KEY,
     project_id    INTEGER REFERENCES projects(id) ON DELETE SET NULL,

@@ -45,6 +45,7 @@ Não há `status` nem `milestone`/`milestone_at` em `projects`: o estado do proj
 | `databases` | registro curado: projeto, motor, escopo, caminho, criticidade, orçamento |
 | `db_stats` | observação append-only por coleta |
 | `net_targets` | alvos de sonda de rede definidos pelo dono: `label`, `kind` (`tcp`\|`dns`), `host`, `port`, `enabled` (máximo 20) |
+| `net_traffic` | contadores `rx_bytes`/`tx_bytes` por interface (`iface`, `ts`), 1 linha por minuto, só bytes agregados; chave (`iface`,`ts`); a taxa é calculada na leitura |
 | `net_samples` | medição por alvo e coleta (`ok`, `latency_ms`, `error` em categoria fixa); `target_id` NULL = Tailscale, com `detail` JSON só de campos seguros; CASCADE ao apagar o alvo |
 
 `databases.engine` aceita `sqlite`, `d1`, `convex`, `supabase`, `postgres`, `outro`. Só `sqlite` tem arquivo e, portanto, `db_stats`. `scope` separa `production` de `local`/`dev` — a cópia local nunca representa a produção.
@@ -106,6 +107,7 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | --- | --- |
 | `checks` | 30 dias (agregação diária depois) |
 | `db_stats` | 30 dias detalhado; 1 ano com uma amostra por dia |
+| `net_traffic` | 30 dias (1 linha por minuto por interface, ~43 mil linhas por interface); depois apaga |
 | `net_samples` | 30 dias detalhado; 1 ano com uma amostra por dia por alvo (e pelo Tailscale) |
 | `agent_runs` | 90 dias |
 | `events` | permanente |

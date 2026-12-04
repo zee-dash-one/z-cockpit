@@ -31,6 +31,7 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("COCKPIT_AGENT_FALLBACK", str(tmp_path / "no-agent-fallback.sh"))
     monkeypatch.setenv("COCKPIT_SYSTEMCTL", str(tmp_path / "no-systemctl"))
     monkeypatch.setenv("COCKPIT_AGENT_CONTROL", str(tmp_path / "no-agent-control.sh"))
+    monkeypatch.setenv("COCKPIT_TRAFFIC_SAMPLER", "0")   # sem thread lendo /sys real nos testes
     for var in ("COCKPIT_BACKUP_DIR", "COCKPIT_NOTIFICATIONS_DB", "COCKPIT_DOCKER_MAP", "COCKPIT_DOCKER_MAP_FILE",
                 "COCKPIT_RATE_LIMITER"):
         monkeypatch.delenv(var, raising=False)
