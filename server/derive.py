@@ -234,6 +234,22 @@ def cert_days(not_after: Optional[str], days_left: int, now: datetime) -> int:
     return int((na - now).total_seconds() // 86400)
 
 
+def cert_hosts(conn) -> set[str]:
+    """Hosts https de produção que o coletor `tls` observa (projetos não arquivados). Vazio = nada a monitorar."""
+    from urllib.parse import urlsplit
+
+    hosts = set()
+    for ln in conn.execute("SELECT l.url FROM project_links l JOIN projects p ON p.id = l.project_id "
+                           "WHERE l.env = 'prod' AND p.stage != 'arquivado'"):
+        try:
+            p = urlsplit(ln["url"])
+            if p.scheme.lower() == "https" and p.hostname:
+                hosts.add(p.hostname.lower())
+        except ValueError:
+            continue
+    return hosts
+
+
 def cert_signal(conn, project_id: int, states: dict, th=None) -> Optional[dict]:
     from urllib.parse import urlsplit
 
@@ -450,6 +466,177 @@ def database_signal(conn, project_id: int, states: dict, th=None) -> Optional[di
     return sig(top, value, "; ".join(f"banco {i['label']}: {i['reason']}" for i in items if i["level"] == top))
 
 
+# ---------------------------------------------------------------- rede
+
+NET_FUTURE_TOLERANCE_S = 120     # medição além disso no futuro = relógio voltou: não é dado fresco
+STATE_ORDER = ("failed", "stale", "unknown", "ok")     # do pior para o melhor (estado da observação, não da saúde)
+
+
+def _net_sample(conn, target_id: Optional[int], limit: int = 1) -> list:
+    return conn.execute("SELECT * FROM net_samples WHERE target_id IS ? ORDER BY id DESC LIMIT ?",
+                        (target_id, max(1, limit))).fetchall()
+
+
+def _net_state(sample, cstate: str, th: thr.Thresholds, now: datetime) -> tuple[str, Optional[str], Optional[int]]:
+    """(estado, motivo se não for ok, idade em s) da última medição de um componente da rede.
+
+    Estado é a qualidade da observação: ok | unknown (nunca medido) | stale (velha, ou relógio voltou) |
+    failed (coletor falhou). A saúde (nível) só vale quando o estado é ok.
+    """
+    if sample is None:
+        if cstate == "failed":
+            return "failed", "coletor rede falhou", None
+        return "unknown", ("coletor rede nunca rodou" if cstate == "unknown" else "nunca medido"), None
+    when = parse_iso(sample["ts"])
+    if when is None:
+        return "failed", "medição com data inválida", None
+    raw = (now - when).total_seconds()
+    if raw < -NET_FUTURE_TOLERANCE_S:
+        return "stale", "medição no futuro (relógio voltou)", None
+    age = int(max(0.0, raw))
+    if cstate == "failed":
+        return "failed", "coletor rede falhou", age
+    if age > th.network.stale_after_s or cstate == "stale":
+        return "stale", f"última medição há {_fmt_age(age)} (desatualizada após {th.network.stale_after_s}s)", age
+    return "ok", None, age
+
+
+def _tailscale_component(conn, cstate: str, th: thr.Thresholds, now: datetime) -> dict:
+    rows = _net_sample(conn, None)
+    s = rows[0] if rows else None
+    state, why, age = _net_state(s, cstate, th, now)
+    comp = {"id": "tailscale", "kind": "tailscale", "label": "Tailscale", "enabled": True, "state": state,
+            "level": UNKNOWN, "reason": why or "", "sample": None, "backend_state": None, "self_online": None,
+            "hostname": None, "peers_total": None, "peers_online": None}
+    if s is not None:
+        comp["sample"] = {"ts": s["ts"], "age_s": age, "ok": bool(s["ok"]), "latency_ms": None, "error": s["error"]}
+        try:
+            det = json.loads(s["detail"]) if s["detail"] else None
+        except ValueError:
+            det = None
+        if isinstance(det, dict):
+            for k in ("backend_state", "self_online", "hostname", "peers_total", "peers_online"):
+                comp[k] = det.get(k)
+        elif state == "ok":
+            state, comp["state"] = "failed", "failed"       # linha ok=0 sem detalhe: retrato inválido
+            comp["reason"] = s["error"] or "retrato do Tailscale inválido"
+    if comp["state"] == "ok":
+        bs, online = comp["backend_state"], comp["self_online"]
+        peers = f"{comp['peers_online']} de {comp['peers_total']} peers online"
+        if bs == "Running" and online:
+            comp["level"], comp["reason"] = GREEN, f"Tailscale ativo, {peers}"
+        elif bs == "Starting":
+            comp["level"], comp["reason"] = YELLOW, "Tailscale iniciando"
+        else:
+            comp["level"], comp["reason"] = RED, f"Tailscale {bs}" + ("" if online else ", nó offline")
+    return comp
+
+
+def _target_component(conn, t, cstate: str, th: thr.Thresholds, now: datetime) -> dict:
+    c = th.network
+    comp = {"id": t["id"], "kind": t["kind"], "label": t["label"], "host": t["host"], "port": t["port"],
+            "enabled": bool(t["enabled"]), "state": UNKNOWN, "level": UNKNOWN, "reason": "desligado",
+            "sample": None, "consecutive_failures": 0}
+    if not t["enabled"]:
+        return comp
+    rows = _net_sample(conn, t["id"], c.danger_failures)
+    s = rows[0] if rows else None
+    state, why, age = _net_state(s, cstate, th, now)
+    comp["state"], comp["reason"] = state, why or ""
+    if s is None:
+        return comp
+    comp["sample"] = {"ts": s["ts"], "age_s": age, "ok": bool(s["ok"]), "latency_ms": s["latency_ms"],
+                      "error": s["error"]}
+    streak = 0
+    for r in rows:
+        if r["ok"]:
+            break
+        streak += 1
+    comp["consecutive_failures"] = streak
+    if state != "ok":
+        return comp
+    levels, reasons = [thr.level_failures(streak, c.warn_failures, c.danger_failures)], []
+    if streak:
+        reasons.append(f"{streak} falha(s) seguida(s): {s['error'] or 'sem resposta'} "
+                       f"(aviso a partir de {c.warn_failures}, perigo a partir de {c.danger_failures})")
+    if s["ok"] and s["latency_ms"] is not None:
+        lv = thr.level_asc(s["latency_ms"], c.latency_warn_ms, c.latency_danger_ms)
+        levels.append(lv)
+        which = {GREEN: f"aviso a partir de {c.latency_warn_ms:g} ms", YELLOW: f"aviso a partir de {c.latency_warn_ms:g} ms",
+                 RED: f"perigo acima de {c.latency_danger_ms:g} ms"}[lv]
+        if lv != GREEN or not reasons:
+            reasons.append(f"{s['latency_ms']} ms ({which})")
+    comp["level"] = worst(levels)
+    comp["reason"] = "; ".join(reasons) or "respondeu"
+    return comp
+
+
+def aggregate_states(parts: list[dict]) -> str:
+    """Pior estado de observação entre as partes (failed > stale > unknown > ok). Sem partes: unknown."""
+    states = {p["state"] for p in parts}
+    for s in STATE_ORDER:
+        if s in states:
+            return s
+    return UNKNOWN
+
+
+def cap_level(state: str, level: str) -> str:
+    """Nunca verde quando a observação não está ok (dado ausente, velho ou coletor falho)."""
+    return UNKNOWN if state != "ok" and level == GREEN else level
+
+
+def network_overview(conn, now: datetime, states: dict, th: Optional[thr.Thresholds] = None) -> dict:
+    """Rede: Tailscale + alvos ligados. Estado da observação e nível de saúde separados; nunca verde sem dado fresco."""
+    th = _th(conn, th)
+    cstate = states["rede"]["state"]
+    tailscale = _tailscale_component(conn, cstate, th, now)
+    targets = [_target_component(conn, t, cstate, th, now) for t in conn.execute("SELECT * FROM net_targets ORDER BY id")]
+    live = [tailscale] + [t for t in targets if t["enabled"]]
+    if not th.network.enabled:
+        return {"enabled": False, "state": "na", "level": UNKNOWN, "reason": "desligado", "observed_at": None,
+                "age_s": None, "stale": False, "tailscale": tailscale, "targets": targets}
+    state = aggregate_states(live)
+    level = worst(p["level"] for p in live)
+    level = cap_level(state, level)
+    seen = [p["sample"] for p in live if p["sample"]]
+    oldest = min(seen, key=lambda x: x["ts"]) if seen else None
+    ages = [x["age_s"] for x in seen if x["age_s"] is not None]
+    # Motivo: o que puxou o nível; se a observação não está ok, quem está sem dado.
+    bad = [p for p in live if p["state"] != "ok"]
+    pulled = [f"{p['label']}: {p['reason']}" for p in live if p["state"] == "ok" and p["level"] == level and level in RANK
+              and level != GREEN]
+    if level == GREEN:
+        reason = f"{len(live)} componente(s) respondendo dentro das faixas"
+    else:
+        reason = "; ".join(pulled[:3])
+    if bad:
+        reason = (reason + " | " if reason else "") + "sem dado fresco: " + "; ".join(
+            f"{p['label']} ({p['reason']})" for p in bad[:3])
+    return {"enabled": True, "state": state, "level": level, "reason": reason or "sem dado",
+            "observed_at": oldest["ts"] if oldest else None,
+            "age_s": max(ages) if ages else None, "stale": state in ("stale", "failed"),
+            "tailscale": tailscale, "targets": targets}
+
+
+def network_signal(conn, states: dict, now: Optional[datetime] = None, th=None) -> dict:
+    """infra.network: sinal de Operação do SERVIDOR (não de projeto; ver .docs/infra-rede.md)."""
+    ov = network_overview(conn, now or _utcnow(), states, _th(conn, th))
+    if not ov["enabled"]:
+        return _off()
+    return sig(ov["level"], {"state": ov["state"]}, ov["reason"])
+
+
+def network_alerts(conn, now: Optional[datetime] = None) -> list[dict]:
+    """Componentes de rede em vermelho com dado fresco (para o Hoje), como os bancos críticos."""
+    now = now or _utcnow()
+    ov = network_overview(conn, now, collector_states(conn, now))
+    if not ov["enabled"]:
+        return []
+    return [{"id": p["id"], "label": p["label"], "reason": p["reason"]}
+            for p in [ov["tailscale"], *[t for t in ov["targets"] if t["enabled"]]]
+            if p["state"] == "ok" and p["level"] == RED]
+
+
 # ---------------------------------------------------------------- RAG
 
 def _pulled(axis: str, signals: dict) -> list[str]:
@@ -533,11 +720,13 @@ def server_health(conn: sqlite3.Connection, now: Optional[datetime] = None) -> d
     now = now or _utcnow()
     ctx = build_context(conn, now)
     states = ctx["collectors"]
+    net = network_overview(conn, now, states, ctx["thresholds"])
+    net_red = net["enabled"] and net["state"] == "ok" and net["level"] == RED
     problems = [f"{n}: {s['state']}" for n, s in states.items() if s["state"] in ("stale", "failed")]
     never = [n for n, s in states.items() if s["state"] == UNKNOWN]
     if len(never) == len(states):
         state = UNKNOWN
-    elif problems or ctx["quota"]["level"] == RED:
+    elif problems or ctx["quota"]["level"] == RED or net_red:
         state = "degraded"
     else:
         state = "ok"
@@ -563,6 +752,7 @@ def server_health(conn: sqlite3.Connection, now: Optional[datetime] = None) -> d
         "problems": problems,
         "never_ran": never,
         "quota": ctx["quota"],
+        "network": {"state": net["state"], "level": net["level"], "reason": net["reason"]},
         "backup": None if backup is None else {"service": backup["service"], "ts": backup["ts"]},
         "cert": None if cert is None else {"host": cert["host"], "days_left": cert["days_left"]},
         "docker": None if docker is None else {k: docker[k] for k in ("total", "running", "down") if k in docker},

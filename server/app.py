@@ -29,6 +29,7 @@ from server.api_events import router as events_router
 from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
+from server.api_network import router as network_router
 from server.api_tasks import router as tasks_router
 from server.api_thresholds import router as thresholds_router
 from server.config import readonly
@@ -62,6 +63,7 @@ app.include_router(jobs_router)
 app.include_router(collect_router)
 app.include_router(infra_router)
 app.include_router(databases_router)
+app.include_router(network_router)
 app.include_router(events_router)
 app.include_router(thresholds_router)
 
@@ -134,6 +136,8 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
 
     db_alerts = derive.database_alerts(conn)
     warnings.extend(f"Banco crítico em vermelho: {a['label']} ({a['reason']})" for a in db_alerts)
+    net_alerts = derive.network_alerts(conn)
+    warnings.extend(f"Rede em vermelho: {a['label']} ({a['reason']})" for a in net_alerts)
 
     return {
         "sampled_at": _now(),
@@ -141,6 +145,7 @@ def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "parking_lot_count": parked,
         "warnings": warnings,
         "database_alerts": db_alerts,
+        "network_alerts": net_alerts,
         "load": derive.load(conn),
     }
 

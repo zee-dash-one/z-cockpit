@@ -1,6 +1,6 @@
 #!/bin/sh
 # Retrato do host para os coletores do z-cockpit (roda como root, pelo z-cockpit-host-snapshot.timer).
-# Grava só dados não sensíveis: estado dos containers e status de cotas dos agentes.
+# Grava só dados não sensíveis: estado dos containers, status de cotas dos agentes e o resumo reduzido do Tailscale.
 # Os coletores (usuário zcockpit) leem daqui em vez de ganhar o grupo docker ou acesso aos scripts da MALICE.
 set -eu
 OUT=/opt/data/z-cockpit/host
@@ -43,3 +43,24 @@ db_meta() {
 # db_meta é função de shell (o timeout de write() não executa funções): grava atômico aqui mesmo.
 tmp=$(mktemp "$OUT/.db-meta.tsv.XXXXXX")
 if db_meta > "$tmp"; then chmod 644 "$tmp"; mv -f "$tmp" "$OUT/db-meta.tsv"; else rm -f "$tmp"; fi
+
+# Tailscale: SÓ campos seguros e reduzidos. O filtro jq é a fronteira de privacidade: a saída do `tailscale status --json`
+# (IPs, chaves de nó, nomes de peers) passa pelo pipe e nunca toca o disco. Sai: estado do backend, se o próprio nó está
+# online, o hostname do próprio nó e duas contagens (peers e peers online). Nada mais.
+# Roda como melchior (o socket do tailscaled aceita o operador). jq falha (e o arquivo anterior fica, envelhece e vira
+# "desatualizado" na API) se a saída não tiver o formato esperado.
+TS_FILTER='
+  ((.Peer // {}) | if type == "object" then . else {} end) as $p
+  | {v: 1,
+     backend_state: (.BackendState | if type == "string" and test("^(Running|Stopped|Starting|NeedsLogin|NeedsMachineAuth|NoState)$") then . else error("backend_state") end),
+     self_online: ((.Self.Online // false) | if type == "boolean" then . else false end),
+     hostname: ((.Self.HostName // "" | tostring) | if test("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$") then . else "desconhecido" end),
+     peers_total: ($p | length),
+     peers_online: ([$p[] | select(type == "object" and .Online == true)] | length)}
+'
+ts_snapshot() {
+    raw=$(timeout 20 runuser -u melchior -- tailscale status --json 2>/dev/null) || return 1
+    printf '%s' "$raw" | timeout 10 jq -ec "$TS_FILTER"
+}
+tmp=$(mktemp "$OUT/.tailscale.json.XXXXXX")
+if ts_snapshot > "$tmp"; then chmod 644 "$tmp"; mv -f "$tmp" "$OUT/tailscale.json"; else rm -f "$tmp"; fi

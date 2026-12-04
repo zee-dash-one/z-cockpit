@@ -219,6 +219,37 @@ CREATE TABLE IF NOT EXISTS db_stats (
 );
 CREATE INDEX IF NOT EXISTS idx_db_stats_db_ts ON db_stats(database_id, ts);
 
+-- Rede (tarefa 15). Alvos de sonda de saída definidos pelo usuário (nada fixo no código) e as medições.
+-- tcp: connect com timeout, sem enviar nada. dns: resolve o nome e mede o tempo. Nunca HTTP, nunca lê conteúdo.
+CREATE TABLE IF NOT EXISTS net_targets (
+    id         INTEGER PRIMARY KEY,
+    label      TEXT    NOT NULL,
+    kind       TEXT    NOT NULL,                     -- tcp|dns
+    host       TEXT    NOT NULL,                     -- hostname ou IP literal (tcp); só nome (dns)
+    port       INTEGER,                              -- 1..65535 para tcp; NULL para dns
+    enabled    INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+    CHECK (kind IN ('tcp', 'dns')),
+    CHECK (enabled IN (0, 1)),
+    CHECK ((kind = 'tcp' AND port BETWEEN 1 AND 65535) OR (kind = 'dns' AND port IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_net_targets ON net_targets(kind, host, COALESCE(port, 0));
+
+-- target_id NULL = linha do Tailscale (campos seguros e reduzidos em `detail`). Apagar o alvo apaga o histórico dele
+-- (CASCADE, nunca SET NULL: NULL é o Tailscale).
+CREATE TABLE IF NOT EXISTS net_samples (
+    id         INTEGER PRIMARY KEY,
+    target_id  INTEGER REFERENCES net_targets(id) ON DELETE CASCADE,
+    ts         TEXT    NOT NULL,
+    ok         INTEGER NOT NULL,
+    latency_ms INTEGER,
+    error      TEXT,
+    detail     TEXT,
+    CHECK (ok IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_net_samples_target ON net_samples(target_id, id);
+CREATE INDEX IF NOT EXISTS idx_net_samples_ts ON net_samples(ts);
+
 CREATE TABLE IF NOT EXISTS agent_runs (
     id            INTEGER PRIMARY KEY,
     project_id    INTEGER REFERENCES projects(id) ON DELETE SET NULL,
@@ -282,8 +313,9 @@ END;
 -- O handler HTTP só grava a linha; o timer de coletores executa e registra o resultado.
 CREATE TABLE IF NOT EXISTS collect_requests (
     id           INTEGER PRIMARY KEY,
-    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|infra|knowledge|sqlite|notificacoes|vault
+    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|infra|knowledge|sqlite|notificacoes|rede|vault
     database_id  INTEGER REFERENCES databases(id) ON DELETE CASCADE, -- só para sqlite
+    net_target_id INTEGER REFERENCES net_targets(id) ON DELETE CASCADE, -- só para rede (check de um alvo)
     requested_by TEXT    NOT NULL,
     requested_at TEXT    NOT NULL DEFAULT (datetime('now')),
     state        TEXT    NOT NULL DEFAULT 'requested',

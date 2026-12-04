@@ -19,7 +19,7 @@ from server.deps import get_conn, require_write
 
 router = APIRouter(prefix="/api", tags=["coleta"])
 
-CollectorName = Literal["all", "git", "http", "tls", "docker", "todo", "adr", "quotas", "backups", "notificacoes", "infra", "knowledge"]
+CollectorName = Literal["all", "git", "http", "tls", "docker", "todo", "adr", "quotas", "backups", "notificacoes", "infra", "knowledge", "rede"]
 
 
 class SyncBody(BaseModel):
@@ -36,7 +36,7 @@ def sync(body: Optional[SyncBody] = None, principal: Principal = Depends(require
     conn.execute("BEGIN IMMEDIATE")
     try:
         row = conn.execute(
-            "SELECT id FROM collect_requests WHERE collector = ? AND state = 'requested' AND database_id IS NULL "
+            "SELECT id FROM collect_requests WHERE collector = ? AND state = 'requested' AND database_id IS NULL AND net_target_id IS NULL "
             "ORDER BY id LIMIT 1",
             (body.collector,)).fetchone()
         if row is not None:

@@ -119,6 +119,20 @@ def thin_db_stats(conn: sqlite3.Connection, now: datetime) -> int:
     return n
 
 
+def thin_net_samples(conn: sqlite3.Connection, now: datetime) -> int:
+    """net_samples: 30 dias detalhado; depois uma amostra por dia por alvo (a última) até 1 ano; o resto sai.
+
+    A linha do Tailscale (target_id NULL) forma o próprio grupo.
+    """
+    cutoff, limit = iso(now - timedelta(days=RETENTION_DAYS)), iso(now - timedelta(days=DB_STATS_KEEP_DAYS))
+    n = conn.execute("DELETE FROM net_samples WHERE ts < ?", (limit,)).rowcount
+    n += conn.execute(
+        "DELETE FROM net_samples WHERE ts < ? AND id NOT IN "
+        "(SELECT MAX(id) FROM net_samples WHERE ts < ? GROUP BY COALESCE(target_id, -1), substr(ts, 1, 10))",
+        (cutoff, cutoff)).rowcount
+    return n
+
+
 def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     """Uma vez por dia. Só apaga linhas antigas (sempre com WHERE de data)."""
     row = conn.execute("SELECT started_at FROM collector_runs WHERE collector = ? ORDER BY id DESC LIMIT 1",
@@ -138,6 +152,7 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
         "DELETE FROM collect_requests WHERE requested_at < ? AND state IN ('done', 'failed')", (cutoff_sql,)
     ).rowcount
     n += thin_db_stats(conn, now)
+    n += thin_net_samples(conn, now)
     conn.execute(
         "INSERT INTO collector_runs (collector, started_at, ended_at, ok, items) VALUES (?,?,?,1,?)",
         (RETENTION_NAME, iso(now), iso(now), n),
@@ -195,6 +210,12 @@ def process_requests(conn: sqlite3.Connection, now: datetime, sources: dict, tim
             # Check de um banco só: não conta como execução do coletor (não zera o intervalo nem o selo stale).
             res = execute("sqlite", now, {**sources, "sqlite_database_id": req["database_id"],
                                           "sqlite_force_check": True}, timeout)
+            finish_request(conn, req["id"], now, res.ok, None if res.ok else (res.error or res.status))
+            done.append(req["id"])
+            continue
+        if req["collector"] == "rede" and req["net_target_id"] is not None:
+            # Check de um alvo só: não conta como execução do coletor (não zera o intervalo nem o selo stale).
+            res = execute("rede", now, {**sources, "net_target_id": req["net_target_id"]}, timeout)
             finish_request(conn, req["id"], now, res.ok, None if res.ok else (res.error or res.status))
             done.append(req["id"])
             continue

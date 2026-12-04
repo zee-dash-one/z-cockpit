@@ -11,6 +11,8 @@ Regra das bordas (documentada em .docs/visoes.md):
   valor > perigo é vermelho;
 - invertido (certificado, dias que faltam): valor > aviso é verde; perigo <= valor <= aviso é amarelo;
   valor < perigo é vermelho;
+- rede: latência da última medição boa pela régua crescente (ms); falhas seguidas como o uptime;
+  `stale_after_s` é a idade a partir da qual a medição vira "desatualizada" (nunca verde);
 - uptime (falhas seguidas): falhas >= aviso é amarelo; falhas >= perigo é vermelho;
 - deploy: mais de `warn_days_without` dias sem deploy é amarelo (o vermelho é "último deploy falhou").
 """
@@ -33,6 +35,8 @@ Days = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=3650)]
 Fails = Annotated[int, Field(strict=True, ge=1, le=100)]
 Mb = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=10_000_000)]
 FreePct = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=0, le=100)]
+Ms = Annotated[float, Field(strict=True, allow_inf_nan=False, ge=1, le=60_000)]
+Seconds = Annotated[int, Field(strict=True, ge=120, le=86_400)]
 
 
 class _Base(BaseModel):
@@ -136,6 +140,25 @@ class Database(_Base):
         return self
 
 
+class Network(_Base):
+    """Rede (sondas de saída e Tailscale). Falha única não pisca: histerese por falhas seguidas, como o uptime."""
+
+    latency_warn_ms: Ms = 300             # latência da última medição boa: amarelo a partir daqui
+    latency_danger_ms: Ms = 2500          # vermelho acima disso (a sonda desiste em 3 s: acima de 3000 nunca dispara)
+    warn_failures: Fails = 1              # falhas seguidas de uma sonda: amarelo
+    danger_failures: Fails = 3            # falhas seguidas: vermelho
+    stale_after_s: Seconds = 300          # medição mais velha que isso é "desatualizada" (coleta a cada 60 s)
+
+    @model_validator(mode="after")
+    def _v(self):
+        _asc(self, "latency_warn_ms", "latency_danger_ms", "ms")
+        _asc(self, "warn_failures", "danger_failures", "falhas")
+        if self.latency_danger_ms > 3000:
+            raise ValueError(f"latency_danger_ms ({self.latency_danger_ms:g}) acima de 3000 nunca dispara: "
+                             "a sonda desiste em 3 s")
+        return self
+
+
 class SecretsRotation(_Base):
     warn_pct: Pct = 80
     danger_pct: Pct = 100
@@ -156,6 +179,7 @@ class Thresholds(BaseModel):
     uptime: Uptime = Field(default_factory=Uptime)
     deploy: Deploy = Field(default_factory=Deploy)
     database: Database = Field(default_factory=Database)
+    network: Network = Field(default_factory=Network)
     secrets_rotation: SecretsRotation = Field(default_factory=SecretsRotation)
 
 
@@ -170,6 +194,8 @@ UNITS: dict[str, dict[str, str]] = {
     "database": {"warn_budget_pct": "%", "danger_budget_pct": "%", "wal_warn_mb": "MB", "freelist_warn_pct": "%",
                  "quick_check_small_days": "dias", "quick_check_large_days": "dias", "quick_check_large_mb": "MB",
                  "skip_check_above_mb": "MB"},
+    "network": {"latency_warn_ms": "ms", "latency_danger_ms": "ms", "warn_failures": "falhas",
+                "danger_failures": "falhas", "stale_after_s": "s"},
     "secrets_rotation": {"warn_pct": "%", "danger_pct": "%"},
 }
 

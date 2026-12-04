@@ -84,6 +84,10 @@ const SIGNALS = [
       wal_warn_mb: "WAL acima de (aviso)", freelist_warn_pct: "Páginas livres acima de (aviso)",
       quick_check_small_days: "quick_check de banco pequeno a cada", quick_check_large_days: "quick_check de banco grande a cada",
       quick_check_large_mb: "Banco é grande acima de", skip_check_above_mb: "Não verificar acima de" }],
+  ["network", "Rede (sondas e Tailscale)", "Latência da última medição boa: amarelo a partir do aviso, vermelho acima do perigo (a sonda desiste em 3 s, então o perigo vai até 3000 ms). Falhas seguidas evitam que uma queda isolada pinte vermelho. Medição mais velha que o limite abaixo é \"desatualizada\" e nunca aparece verde.",
+    { latency_warn_ms: "Latência: aviso", latency_danger_ms: "Latência: perigo",
+      warn_failures: "Falhas seguidas: aviso", danger_failures: "Falhas seguidas: perigo",
+      stale_after_s: "Medição desatualizada após" }],
   ["secrets_rotation", "Rotação de segredos", "Fase do cofre. Prazo de rotação consumido, em %.",
     { warn_pct: "Aviso", danger_pct: "Perigo" }],
 ];
