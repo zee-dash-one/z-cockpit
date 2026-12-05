@@ -363,6 +363,34 @@ class DispatchIn(BaseModel):
     tier: Literal["light", "heavy"]
 
 
+def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier: str) -> tuple[str, dict, Optional[int]]:
+    """(ref, payload, project_id) do job de despacho. Único lugar que monta prompt e cwd (rota e cron).
+
+    Levanta HTTPException (409/422) se a tarefa não puder ser despachada.
+    """
+    if not CODE_RE.match(row["code"] or ""):
+        raise HTTPException(status_code=409, detail="código da tarefa fora do padrão; despacho recusado")
+    task_id = row["id"]
+    ref = _ref(row["scope"], row["project_slug"], row["code"])
+    title = " ".join(redact(row["title"] or "").split())[:200]
+    if row["scope"] == "projeto":
+        slug = row["project_slug"]
+        if not jc.valid_slug(slug):
+            raise HTTPException(status_code=409, detail="slug do projeto fora do padrão; despacho recusado")
+        repo = repos_base().rstrip("/") + "/" + slug
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo)
+        raw = {"agent": agent, "tier": tier, "prompt": prompt, "project": slug,
+               "task_id": task_id, "cwd_project": slug}
+    else:
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO)
+        raw = {"agent": agent, "tier": tier, "prompt": prompt, "task_id": task_id}
+    try:
+        payload, project_id = jc.validate_payload("run_agent", raw, conn)
+    except jc.PayloadError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors) from None
+    return ref, payload, project_id
+
+
 @router.post("/{task_id}/dispatch", status_code=201, dependencies=[Depends(require_write)],
              summary="Despachar tarefa para um agente (job run_agent `requested`, ou `approved` com permissão vigente; só o Hil)")
 def dispatch_task(
@@ -375,25 +403,7 @@ def dispatch_task(
     row = _task_row(conn, task_id)
     if row["status"] not in DISPATCHABLE:
         raise HTTPException(status_code=409, detail="só tarefas 'aberta' ou 'em_andamento' podem ser despachadas")
-    if not CODE_RE.match(row["code"] or ""):
-        raise HTTPException(status_code=409, detail="código da tarefa fora do padrão; despacho recusado")
-    ref = _ref(row["scope"], row["project_slug"], row["code"])
-    title = " ".join(redact(row["title"] or "").split())[:200]
-    if row["scope"] == "projeto":
-        slug = row["project_slug"]
-        if not jc.valid_slug(slug):
-            raise HTTPException(status_code=409, detail="slug do projeto fora do padrão; despacho recusado")
-        repo = repos_base().rstrip("/") + "/" + slug
-        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo)
-        raw = {"agent": body.agent, "tier": body.tier, "prompt": prompt, "project": slug,
-               "task_id": task_id, "cwd_project": slug}
-    else:
-        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO)
-        raw = {"agent": body.agent, "tier": body.tier, "prompt": prompt, "task_id": task_id}
-    try:
-        payload, project_id = jc.validate_payload("run_agent", raw, conn)
-    except jc.PayloadError as exc:
-        raise HTTPException(status_code=422, detail=exc.errors) from None
+    ref, payload, project_id = build_dispatch(conn, row, body.agent, body.tier)
 
     # Abre a própria transação (BEGIN IMMEDIATE): roda antes de qualquer UPDATE aqui. A permissão de
     # execução do agente (tarefa 40) é avaliada dentro dela: vigente -> job `approved`; senão `requested`.

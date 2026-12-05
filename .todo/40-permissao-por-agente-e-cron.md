@@ -1,6 +1,6 @@
 # 40 — Permissão por agente e cron que pega tarefas (plano)
 
-**Status:** fases 1 e 2 feitas (05/12/2026; tabela `agent_run_grants`, porque `agent_grants` já é a concessão de escrita de tarefas; rotas `GET|PUT|DELETE /api/agents/{agent}/run-grant`; campo extra `allow_sensitive`). Fases 3–5 pendentes. **Pedido do Hil (05/12/2026):** o fluxo é "com agente decidimos as tarefas e registramos no cockpit; depois, por pedido ou por cron, os agentes pegam as tarefas e começam a resolver". A aprovação **depende da autorização do agente**: com permissão vigente, o aceite já está dado; sem ela, o job espera na fila. Modelo: **opus** para o desenho e a segurança, **sonnet/haiku** para o resto. Cada fase termina com testes (blue e red) e commit.
+**Status:** fases 1, 2 e 3 feitas (fase 3: `server/task_cron.py`, unidades em `deploy/systemd/z-cockpit-task-cron.*` ainda NÃO instaladas) (05/12/2026; tabela `agent_run_grants`, porque `agent_grants` já é a concessão de escrita de tarefas; rotas `GET|PUT|DELETE /api/agents/{agent}/run-grant`; campo extra `allow_sensitive`). Fases 4–5 pendentes. **Pedido do Hil (05/12/2026):** o fluxo é "com agente decidimos as tarefas e registramos no cockpit; depois, por pedido ou por cron, os agentes pegam as tarefas e começam a resolver". A aprovação **depende da autorização do agente**: com permissão vigente, o aceite já está dado; sem ela, o job espera na fila. Modelo: **opus** para o desenho e a segurança, **sonnet/haiku** para o resto. Cada fase termina com testes (blue e red) e commit.
 
 ## Decisões do Hil
 

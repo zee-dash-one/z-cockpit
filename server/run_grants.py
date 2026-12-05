@@ -24,7 +24,7 @@ import re
 import sqlite3
 import unicodedata
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from server import jobs_core as jc
 from server.agent_wrapper import CwdError, resolve_cwd
@@ -94,9 +94,16 @@ def used_today(conn: sqlite3.Connection, agent: str, now: datetime) -> int:
                         (approver(agent), day_start)).fetchone()[0]
 
 
-def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: Optional[str],
-             task: Any, now: datetime) -> tuple[Optional[dict], str]:
-    """(permissão usada, motivo). Permissão None = o job espera o Hil; o motivo diz por quê."""
+class Skipped(Exception):
+    """O criador (cron) desistiu dentro da transação: nada é gravado."""
+
+
+class NoGrant(Skipped):
+    """Sem permissão vigente: o cron aborta em vez de criar job `requested` (só o pedido manual enche a fila)."""
+
+
+def vigente(conn: sqlite3.Connection, agent: str, now: datetime) -> tuple[Optional[dict], str]:
+    """(permissão, motivo). Permissão None = o agente não tem permissão vigente agora."""
     if agent not in jc.AGENTS:
         return None, "agente fora da lista de execução"
     row = active_row(conn, agent)
@@ -112,6 +119,15 @@ def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: O
     a = conn.execute("SELECT revoked_at FROM agents WHERE slug = ?", (agent,)).fetchone()
     if a is not None and a["revoked_at"]:
         return None, "agente revogado"
+    return g, "vigente"
+
+
+def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: Optional[str],
+             task: Any, now: datetime) -> tuple[Optional[dict], str]:
+    """(permissão usada, motivo). Permissão None = o job espera o Hil; o motivo diz por quê."""
+    g, reason = vigente(conn, agent, now)
+    if g is None:
+        return None, reason
     if g["tiers"] is not None and tier not in g["tiers"]:
         return None, f"tier {tier} fora da permissão"
     if project_slug is None:
@@ -134,17 +150,26 @@ def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: O
 
 
 def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: Optional[int], task: Any,
-                        summary: str, requested_by: str) -> tuple[int, dict]:
-    """Cria o job `run_agent` do despacho, avaliando a permissão na mesma transação. (job_id, aprovação)."""
+                        summary: str, requested_by: str, require_grant: bool = False,
+                        guard: Optional[Callable[[sqlite3.Connection], None]] = None) -> tuple[int, dict]:
+    """Cria o job `run_agent` do despacho, avaliando a permissão na mesma transação. (job_id, aprovação).
+
+    `require_grant` (cron): sem permissão vigente nada é criado (levanta NoGrant, transação desfeita);
+    com permissão vigente mas fora do escopo (tier, repositório) o job nasce `requested`. `guard(conn)` roda
+    na mesma transação antes de decidir e pode levantar Skipped."""
     from server.api_jobs import _insert_job
 
     info: dict = {"approved": False, "approved_by": None, "grant_id": None, "reason": ""}
 
     def decide(c: sqlite3.Connection, now: datetime) -> Optional[dict]:
+        if guard is not None:
+            guard(c)            # dentro da transação: levanta Skipped para não gravar nada (ex.: job duplicado)
         g, reason = evaluate(c, agent=payload["agent"], tier=payload["tier"],
                              project_slug=payload.get("cwd_project"), task=task, now=now)
         info["reason"] = reason
         if g is None:
+            if require_grant and vigente(c, payload["agent"], now)[0] is None:
+                raise NoGrant(reason)      # revogada/vencida entre a seleção e a criação: não cria nada
             return None
         info.update(approved=True, approved_by=approver(g["agent"]), grant_id=g["id"])
         usage = "" if g["daily_limit"] is None else f" (uso do dia: {used_today(c, g['agent'], now) + 1}/{g['daily_limit']})"

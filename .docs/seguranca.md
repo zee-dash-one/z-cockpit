@@ -169,6 +169,26 @@ permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil`
 - Auditoria: `approved_by = "permissão:<agente>"`; evento com o resumo da permissão usada (id, limites, uso do dia);
   evento ao definir e ao revogar; histórico das permissões fica na tabela.
 
+#### Cron de tarefas (fase 3)
+
+`python -m server.task_cron --once` (timer de 10 min versionado em `deploy/systemd/z-cockpit-task-cron.*`, não
+instalado) cria jobs para tarefas prontas **pelo mesmo caminho do despacho manual** (`build_dispatch` +
+`create_dispatch_job`); nada é executado ali, quem executa continua sendo o runner de agentes. Garantias:
+
+- Só age para agente com permissão **vigente**; sem ela não cria job (nem `requested`): a fila só enche por pedido
+  manual. A permissão é relida a cada tarefa; se cair entre a seleção e o INSERT, a transação é desfeita.
+- Tarefa sensível sem `allow_sensitive` e agente com limite diário esgotado são puladas (não vão para a fila).
+  Repositório ou tier fora da permissão vigente: job `requested`, para o Hil decidir.
+- `heavy` só com prioridade `alta` **e** permissão que aceite heavy; senão `light`.
+- Pronta = `aberta`, com dono na lista de execução, dependências `feita` no mesmo escopo (código desconhecido ou
+  lixo espera), sem job de despacho da tarefa aberto nem terminado nas últimas 24 h (evita laço de repetição e
+  pedido repetido depois de rejeição). A guarda roda dentro da transação do INSERT: dois crons ao mesmo tempo
+  não duplicam.
+- No máximo 5 jobs por execução (`--max-jobs`, teto 50), por prioridade e id; fila cheia (200 `requested`) para o cron.
+- 3 últimos jobs concluídos do agente falharam: o agente é pulado e um evento de aviso é gravado (1 a cada 6 h).
+- Auditoria: job com `requested_by = "cron"`; evento do job (resumo da permissão); `task_events` com
+  `actor = "cron"` e `source = "cron"`.
+
 ## Token de produtor
 
 - Arquivo `/opt/data/z-cockpit/producer.token`, dono `zcockpit`. Como os produtores (scripts e agentes que rodam como `melchior`) leem o token é pendência de implementação.

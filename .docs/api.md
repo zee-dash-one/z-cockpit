@@ -598,3 +598,14 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | `GET /api/schedules` | agendamentos do cockpit | 09 |
 
 Ver [arquitetura.md](arquitetura.md) para os componentes e [modelo-dados.md](modelo-dados.md) para as tabelas.
+
+### Cron de tarefas (linha de comando, sem rota HTTP)
+
+`python -m server.task_cron --once [--max-jobs 5]` (1 a 50). Imprime JSON
+`{"created": [{task_id, ref, agent, tier, job_id, state, reason}], "skipped": [{task_id, ref, reason}],
+"paused_agents": [...], "stopped": null | "limite de jobs por execução" | "fila de aprovação cheia"}`.
+Seleciona tarefas `aberta` com `assigned_to`, dependências `feita` e sem job de despacho aberto ou das últimas
+24 h; cria o job como o despacho manual (`requested_by = "cron"`; `approved` por `permissão:<agente>` se estiver
+dentro da permissão, `requested` se o repositório ou o tier ficar fora). Agente sem permissão vigente: nada é
+criado. Tier `light`; `heavy` só para prioridade `alta` com permissão que cubra heavy. Regras e auditoria em
+`.docs/seguranca.md` (Cron de tarefas).

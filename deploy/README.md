@@ -124,3 +124,18 @@ Unidades em `deploy/systemd/`: `z-cockpit-runner.service` (oneshot, usuário `zc
 ## Reverter
 
 `sudo systemctl disable --now z-cockpit-runner.timer` e remover as unidades. Jobs `approved` ficam parados.
+
+---
+
+# Cron de tarefas (exige o "sim" do Hil)
+
+Unidades em `deploy/systemd/`: `z-cockpit-task-cron.service` (oneshot, usuário `zcockpit`, `python -m server.task_cron
+--once --max-jobs 5`) e `z-cockpit-task-cron.timer` (a cada 10 min). Só grava jobs no banco; quem executa é o
+`z-cockpit-agent-runner`. **Nada foi instalado nem habilitado.** Sem permissão de execução vigente em nenhum
+agente, o cron não cria nada.
+
+1. `sudo cp deploy/systemd/z-cockpit-task-cron.{service,timer} /etc/systemd/system/` e `sudo systemctl daemon-reload`
+2. Teste sem timer: `sudo systemctl start z-cockpit-task-cron.service` e `journalctl -u z-cockpit-task-cron.service -n 30`
+3. Habilitar: `sudo systemctl enable --now z-cockpit-task-cron.timer`
+
+Reverter: `sudo systemctl disable --now z-cockpit-task-cron.timer` e remover as unidades. Jobs já criados ficam na fila.
