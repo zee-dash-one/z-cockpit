@@ -113,7 +113,7 @@ function taskMenu(ctx, t, agents) {
   const write = (fn, okTitle) => (e) => doWrite(ctx, e.currentTarget, fn, okTitle, `${taskRef(t)} ${t.title}`);
   const setStatus = (status) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, { title: t.title, body: t.body || "", status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") }) });
   const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
-  return h("details", { class: "app-menu" }, h("summary", null, "Mais"),
+  return h("details", { class: "app-menu" }, h("summary", { class: "z-btn z-btn--sm" }, "Mais"),
     h("div", { class: "app-menu__list" },
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") })),
