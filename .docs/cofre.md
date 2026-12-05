@@ -6,7 +6,7 @@
 
 ## Integração implementada (fase 3 do zvault, 05/12/2026)
 
-**Código e testes; sem deploy.** Decisões e passo a passo de entrega do token em `z-vault/.docs/cofre.md` ("Implementação da fase 3"). Onde este documento (mais abaixo) diverge, vale esta seção: a cifra é AES-256-GCM (não Fernet), o fingerprint é HMAC de 8 hex e quem revela é o dono humano `hil`.
+**No ar desde 05/12/2026** (broker instalado, token entregue, coletor verde). **Tutorial passo a passo para criar o cofre, instalar o broker, destrancar e ligar o cockpit: `z-vault/.docs/tutorial.md`** (<https://github.com/zee-dash-one/z-vault/blob/main/.docs/tutorial.md>). Decisões em `z-vault/.docs/cofre.md` ("Implementação da fase 3"). Onde este documento (mais abaixo) diverge, vale esta seção: a cifra é AES-256-GCM (não Fernet), o fingerprint é HMAC de 8 hex e quem revela é o dono humano `hil`.
 
 | Peça | Onde | O que faz |
 | --- | --- | --- |
