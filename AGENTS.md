@@ -80,7 +80,7 @@ Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/in
 
 - O serviço escuta **somente** `127.0.0.1:9090`. Nada de `0.0.0.0`.
 - Nenhum handler HTTP executa comando. Execução só pelo runner, a partir de `jobs` com `state=approved`.
-- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. A UI só cria job escolhendo o id de um modelo fixo do servidor.
+- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. A UI só cria job escolhendo o id de um modelo fixo do servidor **ou despachando uma tarefa existente (id da tarefa + agente + tier, listas fechadas); o prompt e o diretório de trabalho são montados pelo servidor, sem texto do cliente.** Todo job criado pela UI passa por aprovação humana (`hil`) antes de executar.
 - Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Só `melchior` aprova jobs e revela segredos; MALICE e SIX só leem.
 - Sem segredo no banco. Só nomes e referências (inclusive chaves SSH: só o nome).
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
