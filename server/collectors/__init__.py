@@ -29,6 +29,7 @@ INTERVALS: dict[str, int] = {
     "sqlite": 900,
     "rede": 60,
     "trafego": 60,
+    "vault": 900,
 }
 NAMES = tuple(INTERVALS)
 STALE_FACTOR = 3

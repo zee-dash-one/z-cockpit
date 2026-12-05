@@ -73,6 +73,7 @@ function warningsBlock(r) {
   if (r.today.ok) {
     for (const w of r.today.data.warnings || []) out.push(alertBox("warn", "Aviso", w));
     for (const a of r.today.data.database_alerts || []) out.push(alertBox("fail", "Banco crítico", typeof a === "string" ? a : `${a.label || a.id}: ${a.reason || "vermelho"}`));
+    for (const a of r.today.data.secret_alerts || []) out.push(alertBox("fail", "Segredo crítico", `${a.project} · ${a.env}/${a.key}: ${a.reason || "ausente ou vencido"}`));
     const n = (r.today.data.active || []).length;
     if (n > 3) out.push(alertBox("warn", "Regra dos 3 ativos", `Há ${n} projetos ativos; o combinado é no máximo 3. O resto vai para o parking lot.`));
   } else {

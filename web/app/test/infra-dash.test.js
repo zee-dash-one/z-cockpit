@@ -51,7 +51,7 @@ const FULL = {
 
 test("cards: the numbers that matter, with the user's quota ruler", () => {
   const c = dashboardCards(FULL);
-  assert.deepEqual(c.map((x) => x.id), ["cpu", "mem", "disk", "services", "docker", "tailscale", "backup", "bancos", "quota", "certs"]);
+  assert.deepEqual(c.map((x) => x.id), ["cpu", "mem", "disk", "services", "docker", "tailscale", "backup", "bancos", "quota", "certs", "cofre"]);
   assert.equal(card(c, "disk").sub, "/data");
   assert.match(card(c, "disk").value, /81/);
   assert.equal(card(c, "services").value, "2 de 3");
@@ -87,7 +87,7 @@ test("cards: stale or missing data shows 'sem dado', never a green number", () =
   for (const id of ["cpu", "mem", "disk", "services", "docker"]) { assert.equal(card(c, id).value, "sem dado", id); assert.notEqual(card(c, id).tone, "ok", id); }
   assert.equal(card(c, "services").tone, "fail");
   const none = dashboardCards({ summary: { ok: false }, infra: { ok: false }, network: { ok: false }, thresholds: { ok: false } });
-  assert.equal(none.length, 10);
+  assert.equal(none.length, 11);
   for (const x of none) { assert.equal(x.value, "sem dado"); assert.equal(x.tone, "neutral"); }
 });
 

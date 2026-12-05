@@ -124,3 +124,20 @@ def job_timeout(kind: str) -> float:
         except ValueError:
             pass
     return float(JOB_TIMEOUTS[kind])
+
+
+# ---------------------------------------------------------------- cofre (zvault, fase 3)
+
+ZVAULT_SOCKET_DEFAULT = "/run/z-vault/broker.sock"
+
+
+def zvault_token_file() -> str | None:
+    """Arquivo com o consumer_token do zvault (base64, 0400 do usuário do serviço). Sem ele: cofre não configurado.
+
+    O token nunca vai para o banco, resposta, log ou variável de ambiente; é relido a cada uso.
+    """
+    return env_path("COCKPIT_ZVAULT_TOKEN_FILE")
+
+
+def zvault_socket() -> str:
+    return env_path("COCKPIT_ZVAULT_SOCKET") or ZVAULT_SOCKET_DEFAULT

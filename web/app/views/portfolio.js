@@ -8,6 +8,7 @@ import { agoText, dateTimeText, sizeText, stageLabel } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { status, statusOfLevel, flowState, countBadge } from "../lib/status-ui.js";
 import { searchBox, installSlashShortcut, makeViewStore, filterList, queryTokens } from "../lib/smart-search.js";
+import { secretsPanel } from "../lib/secrets-view.js";
 import { ACTIVE_LIMIT, OPEN, sortActive, sortParking, projectTerms, listCounters, lastCommitAt, summaryCounters } from "../lib/portfolio-view.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -17,7 +18,7 @@ const STATUS_TONE = { proposta: "warn", em_andamento: "active" };
 const SIGNAL_LABEL = { deploy: "Deploy", uptime: "Uptime", backup: "Backup", cert: "Certificado", quota: "Cota", "db.health": "Bancos", secrets: "Segredos", commit: "Último commit", next_action: "Próxima ação" };
 const STAGES = ["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"];
 const TABS = [
-  { id: "tarefas", label: "Tarefas" }, { id: "saude", label: "Saúde" }, { id: "bancos", label: "Bancos" },
+  { id: "tarefas", label: "Tarefas" }, { id: "saude", label: "Saúde" }, { id: "bancos", label: "Bancos" }, { id: "segredos", label: "Segredos" },
   { id: "memoria", label: "Memória" }, { id: "prds", label: "PRDs" },
 ];
 
@@ -37,6 +38,7 @@ export default {
     switch (route.section) {
       case "tarefas": return loadAll({ ...base, tasks: () => api(`tasks?project=${q}`) });
       case "bancos": return loadAll({ ...base, databases: () => api("databases") });
+      case "segredos": return loadAll({ ...base, secrets: () => api(`projects/${q}/secrets`) });
       case "memoria": return loadAll({ ...base, changes: () => api(`projects/${q}/changes?limit=30`) });
       case "prds": return loadAll({ ...base, docs: () => api(`projects/${q}/docs?status=vigente`) });
       case "saude": return loadAll(base);
@@ -166,6 +168,7 @@ function tabPage(p, tab, r) {
   if (tab === "tarefas") body = tasksPanel(r.tasks, p);
   else if (tab === "saude") body = ragPanel(p);
   else if (tab === "bancos") body = databasesPanel(r.databases, p);
+  else if (tab === "segredos") body = secretsPanel(r.secrets, p.slug, { api });
   else if (tab === "memoria") body = memoryPanel(r.changes, p.slug);
   else body = docsPanel(r.docs, p.slug);
   return h("div", { class: "app-screen" },

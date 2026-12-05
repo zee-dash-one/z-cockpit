@@ -48,6 +48,7 @@ COLUMN_MIGRATIONS = [
     ("databases", "monitor", "TEXT NOT NULL DEFAULT 'full'"),
     ("tasks", "assigned_to", "TEXT"),
     ("collect_requests", "net_target_id", "INTEGER REFERENCES net_targets(id) ON DELETE CASCADE"),
+    ("secrets", "last_used_at", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

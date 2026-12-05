@@ -173,7 +173,23 @@ export function dashboardCards({ summary, infra, network, thresholds, live }) {
     const first = certs.reduce((a, b) => (b.days_left < a.days_left ? b : a));
     cards.push({ id: "certs", label: "Certificado que vence primeiro", value: `${Math.floor(first.days_left)} dias`, sub: first.host || "", tone: cTone || "neutral", href: "#/infra/certificados" });
   }
+  cards.push(cofreCard(i && i.cofre));
   return cards;
+}
+
+/** "Cofre" card: pending items (absent required keys + overdue rotation). Locked is a warning; not configured or no data is neutral, never green. */
+export function cofreCard(c) {
+  const href = "#/infra/cofre";
+  if (!c || c.state === "unknown") return NO_DATA("cofre", "Cofre", href);
+  if (c.state === "na") return NO_DATA("cofre", "Cofre", href, "não configurado");
+  if (c.state !== "ok") return NO_DATA("cofre", "Cofre", href, stateSub(c.state), stateTone(c.state));
+  const n = c.counts || {};
+  const bad = (n.missing_required || 0) + (n.overdue || 0);
+  const locked = c.vault === "locked";
+  const sub = [locked ? "trancado" : null, n.missing_required ? `${n.missing_required} ausente${n.missing_required === 1 ? "" : "s"}` : null,
+    n.overdue ? `${n.overdue} rotação vencida` : null, n.near_due ? `${n.near_due} perto do prazo` : null].filter(Boolean).join(" · ");
+  const tone = bad ? "fail" : locked || n.near_due ? "warn" : c.vault === "open" ? "ok" : "neutral";
+  return { id: "cofre", label: "Cofre: pendências", value: String(bad), sub: sub || "rotação em dia", tone, href };
 }
 
 const PROBE_WORD = { ok: "ok", warn: "aviso", fail: "falha", neutral: "sem dado" };

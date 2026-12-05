@@ -173,7 +173,7 @@ def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "free_tiers": dict(NOT_MONITORED),
         "dns": dict(NOT_MONITORED),
         "terminal_web": dict(NOT_MONITORED),
-        "cofre": {"state": "não monitorado", "note": "zvault ainda não existe (projeto /data/git/z-one/z-vault)"},
+        "cofre": derive.vault_overview(conn, now, states, th),
     }
 
 
@@ -324,6 +324,12 @@ def _pulse_quotas(conn, now, states, th) -> dict:
     return _collector_item("quotas", "Quotas", HREF_INFRA, states, "quotas", ov["level"], ov["reason"], state=state)
 
 
+def _pulse_cofre(conn, now, states, th) -> dict:
+    ov = derive.vault_overview(conn, now, states, th)
+    return pulse_item("cofre", "Cofre", ov["state"], ov["level"], ov["reason"], ov["observed_at"], ov["age_s"],
+                      HREF_INFRA + "/cofre")
+
+
 @router.get("/infra/summary", summary="InfraPulse: rede, backup, bancos, certificados e quotas (estado e nível)")
 def infra_summary(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     now = derive._utcnow()
@@ -332,4 +338,4 @@ def infra_summary(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {"sampled_at": iso(now), "items": [
         _pulse_rede(conn, now, states, th), _pulse_backup(conn, now, states, th),
         _pulse_bancos(conn, now, states, th), _pulse_certs(conn, now, states, th),
-        _pulse_quotas(conn, now, states, th)]}
+        _pulse_quotas(conn, now, states, th), _pulse_cofre(conn, now, states, th)]}

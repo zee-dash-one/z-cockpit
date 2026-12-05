@@ -46,6 +46,7 @@ Projetos ativos, contagem do parking lot e avisos.
 - `active`: lista de projetos ativos (formato do projeto, abaixo).
 - `parking_lot_count`: quantos projetos estão no parking lot (sem contar arquivados).
 - `warnings`: textos de aviso. Hoje: mais de 3 ativos, e ativos sem próxima ação.
+- `secret_alerts`: segredos críticos (obrigatórios, ou `secret` de prod) ausentes no cofre ou com rotação vencida: `[{project, env, key, reason, href}]` (fase 3 do zvault; ver [cofre.md](cofre.md)).
 - `load`: carga cognitiva, `{value, total, parts, active, pending_approvals, open_incidents, active_without_next}`; `total` (= `value`) é a soma das quatro parcelas e `parts` as traz como `{ativos, aprovacoes, incidentes, sem_proxima_acao}`. `aprovacoes` = jobs `requested` + tarefas em `proposta`; `incidentes` = `events` com `kind=incident` e `resolved_at` vazio. Os campos planos antigos continuam.
 
 ### `GET /api/projects?include_archived=false`
@@ -203,13 +204,27 @@ Corpo: `{ "kind": "prd" | "spec", "title": "…", "body": "…", "status": "rasc
 
 Corpo: `{ "status": "vigente" | "substituido" }`. Só a versão vigente pode ser marcada como substituída (senão **409**).
 
+## Segredos (cofre zvault, fase 3)
+
+Só metadados; nenhum valor é guardado no banco. Desenho em [cofre.md](cofre.md).
+
+`GET /api/infra` → `cofre`: `{state, level, vault, reason, observed_at, age_s, counts{total, present, missing_required, overdue, near_due}, attention[até 10: project, env, key, level, reason]}` (antes era "não monitorado").
+
+### `GET /api/projects/{slug}/secrets`
+
+`{ sampled_at, project, vault, signal, items, access, can_reveal, reveal_refusal, clipboard_ttl_s }`, com `Cache-Control: no-store`. `vault`: estado do cofre (`state` da observação e `vault`: `open|locked|not_configured|error|unknown`). Cada item: `id, env, key, ref, sensitivity, required, present, rotate_days, last_rotated_at, last_used_at, last_seen_at, rotation {pct, due_at, days_left, overdue}, level, reason, critical, reveal ("yes"|"confirm"|"cli")` e, em prod, `cli` com o comando `zvault get`. `access`: os 20 acessos mais recentes (`ts, actor, action, result, env, key`).
+
+### `POST /api/projects/{slug}/secrets/{id}/reveal` (só o humano `hil`, sessão `local`)
+
+Corpo opcional `{ "confirm": "<CHAVE>" }` (obrigatório em `homol`). Responde `{ env, key, value, clipboard_ttl_s }` com `no-store`. **403** em `prod` (detalhe com `zvault get <slug> prod <CHAVE>`), no modo `stub`, para agente, outro humano ou sessão emprestada; **409** sem confirmação em homol ou chave ausente no cofre; **423** cofre trancado; **503** broker ou token indisponível; **404** segredo de outro projeto ou chave sumida. Todo resultado (menos o 409 de confirmação) grava `secret_access`. Não existe rota de rotação: rotação é `zvault rotate` no terminal.
+
 ## Coleta
 
 Os coletores rodam fora da API (`python -m server.collect`, pelo `z-cockpit-collect.timer`). A API só pede e mostra.
 
 ### `POST /api/sync` (escrita)
 
-Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" | "infra" | "knowledge" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista ou campo extra geram **422**. Exige qualquer principal autenticado. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
+Corpo opcional: `{ "collector": "all" | "git" | "http" | "tls" | "docker" | "todo" | "adr" | "quotas" | "backups" | "notificacoes" | "infra" | "knowledge" | "rede" | "trafego" | "vault" }` (padrão `all`). **Só grava uma linha em `collect_requests`; não executa nada.** Responde **202** com `{ "id", "collector", "state": "requested", "deduped" }`. Se já existe um pedido igual em `requested`, devolve o id dele com `deduped: true` (a tela não enche a fila). Nome fora da lista ou campo extra geram **422**. Exige qualquer principal autenticado. O timer reivindica o pedido (`requested`, `running`, depois `done` ou `failed` com o erro) no próximo ciclo; pedido `running` há mais de 15 min é marcado `failed`.
 
 ### `GET /api/collect/status`
 
@@ -485,7 +500,7 @@ Leitura pública; sem escrita. O mesmo amostrador de 5 s do tráfego lê `/proc/
  {"id": "quotas", "label": "Quotas", "state": "ok", "level": "yellow", "reason": "codex:tokens (monthly) em 75% do limite (aviso a partir de 70%)", "observed_at": "...", "age_s": 300, "detail_href": "#/infra"}]}
 ```
 
-Sempre cinco itens, nesta ordem. `state`: `ok` (observação fresca), `unknown` (nunca observado), `stale` (dado velho: coletor parado, medição antiga ou relógio voltou), `failed` (coletor falhou) e `na` (não se aplica: sem alvo cadastrado ou sinal desligado na régua). `level` segue o RAG e **nunca é `green` com `state` diferente de `ok`**; `na` é sempre `unknown`. `observed_at`/`age_s`: última observação ok do coletor (na rede, o componente mais velho). Fontes: `rede` (acima), `backup` (pior serviço, régua `backup`), `bancos` (pior banco SQLite, régua `database`; sem banco registrado: `na`), `certificados` (hosts https de links `prod` de projetos não arquivados; **zero alvos = `na`**; senão o menor prazo, régua `cert`) e `quotas` (a pior janela diária/semanal/mensal entre provedores, régua `quota`; `1m` e `30m` são rate limit e ficam de fora, como no RAG).
+Sempre seis itens, nesta ordem (o sexto, `cofre`, entrou com a fase 3 do zvault: `na` sem configuração, aviso com o cofre trancado, `failed` com broker ou token indisponível; `detail_href` `#/infra/cofre`). `state`: `ok` (observação fresca), `unknown` (nunca observado), `stale` (dado velho: coletor parado, medição antiga ou relógio voltou), `failed` (coletor falhou) e `na` (não se aplica: sem alvo cadastrado ou sinal desligado na régua). `level` segue o RAG e **nunca é `green` com `state` diferente de `ok`**; `na` é sempre `unknown`. `observed_at`/`age_s`: última observação ok do coletor (na rede, o componente mais velho). Fontes: `rede` (acima), `backup` (pior serviço, régua `backup`), `bancos` (pior banco SQLite, régua `database`; sem banco registrado: `na`), `certificados` (hosts https de links `prod` de projetos não arquivados; **zero alvos = `na`**; senão o menor prazo, régua `cert`) e `quotas` (a pior janela diária/semanal/mensal entre provedores, régua `quota`; `1m` e `30m` são rate limit e ficam de fora, como no RAG).
 
 ### Outras mudanças
 

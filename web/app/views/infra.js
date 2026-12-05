@@ -17,6 +17,7 @@ import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, trafficMini } from "../lib/traffic-ui.js";
 import { quotaBoard, quotaDetail } from "../lib/quota-ui.js";
+import { cofrePanel } from "../lib/secrets-view.js";
 import { turboButton } from "../lib/turbo-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
@@ -39,6 +40,7 @@ const LOADERS = {
   bancos: () => ({ infra: () => api("infra"), summary: () => api("infra/summary") }),
   certificados: () => ({ infra: () => api("infra") }),
   host: () => ({ infra: () => api("infra"), live: () => api("infra/live") }),
+  cofre: () => ({ infra: () => api("infra") }),
   coletores: () => ({ infra: () => api("infra"), collect: () => api("collect/status") }),
 };
 
@@ -62,6 +64,7 @@ export default {
     else if (tab === "bancos") body = databasesSummary(i, r);
     else if (tab === "certificados") body = i ? certsPanel(i.certs) : down("Certificados");
     else if (tab === "host") body = i ? [hostPanel(i.host, r.live), h("div", { class: "app-cols" }, servicesPanel(i.services), dockerPanel(i.docker)), deploysPanel(i.deploys)] : down("Host");
+    else if (tab === "cofre") body = i ? cofrePanel(i.cofre) : down("Cofre");
     else body = [collectorsPanel(r), i ? unmonitoredPanel(i) : null];
     return h("div", { class: "app-screen" }, tabBar(tab), h("div", { class: "z-stack z-gap-3", "data-tab": tab || "dashboard" }, body));
   },
@@ -391,6 +394,6 @@ function deploysPanel(deploys) {
 function unmonitoredPanel(i) {
   const row = (name, b, extra) => h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow" }, name), status({ kind: "na", words: (b && b.state) || "não monitorado" })), extra ? h("span", { class: "app-sub" }, extra) : null);
   return panel({ title: "Não monitorado", meta: "sem coletor" },
-    h("ul", { class: "app-items" }, row("Free tiers (Cloudflare, Supabase, Convex, Firebase)", i.free_tiers), row("DNS externo", i.dns), row("Terminal web", i.terminal_web), row("Cofre de segredos", i.cofre, i.cofre && i.cofre.note)),
+    h("ul", { class: "app-items" }, row("Free tiers (Cloudflare, Supabase, Convex, Firebase)", i.free_tiers), row("DNS externo", i.dns), row("Terminal web", i.terminal_web)),
     h("p", { class: "app-sub" }, "Sem coletor, o cockpit não mostra número: nunca aparece como verde."));
 }

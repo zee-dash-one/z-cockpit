@@ -92,6 +92,7 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/sync` | qualquer principal autenticado |
 | `POST /api/jobs` | token de produtor (arquivo) **ou** token de agente com `criar` em `servidor` |
 | `POST /api/jobs/from-template` | `criar` em `servidor` (humano `hil` ou agente com a concessão); o job ainda exige aprovação |
+| `POST /api/projects/{slug}/secrets/{id}/reveal` | só humano `hil` com sessão do provedor `local` (não stub, não sessão emprestada); `prod` sempre 403 |
 | `POST /api/auth/login`, `/logout` | sem principal; checagem de Origin |
 | `GET /api/auth/me` | principal atual ou 401 |
 
@@ -184,8 +185,9 @@ Regras:
 - Duas chaves separadas: a **chave de dados** (`ZVAULT_SECRET`, decifra) e a **chave admin** (deriva o `admin_token`). O broker só recebe a chave de dados e o `consumer_token`; **nunca vê a chave admin**.
 - O broker fala por socket UNIX (`/run/z-vault/broker.sock`) com `consumer_token`; escrita e rotação são só da CLI com `admin_token`. O cockpit não rotaciona: mostra "rotação vencida".
 - Trancado = a chave de dados saiu da memória do broker; só volta com `zvault unlock` pela CLI. Trancado ou sem chave, o cofre falha fechado e a tela mostra "trancado" — nunca verde.
-- `dev` e `homol` podem ser revelados na tela, com confirmação e só pelo `melchior`; `prod` só por CLI/CUBU por padrão.
-- O valor revelado vai para a área de transferência com expiração e nunca entra no DOM, `localStorage` ou log.
+- `dev` e `homol` podem ser revelados na tela só pelo dono humano `hil` com sessão `local` (não `stub`, não token de agente, não sessão emprestada); `homol` exige digitar o nome da chave (checado no servidor); `prod` é sempre 403 com a instrução `zvault get` (implementado em 05/12/2026, ver [cofre.md](cofre.md)).
+- O valor revelado vai para a área de transferência com expiração (30 s) e nunca entra no DOM, `localStorage` ou log; a resposta é `no-store`.
+- O `consumer_token` do cockpit fica num arquivo 0400 do `zcockpit` (`COCKPIT_ZVAULT_TOKEN_FILE`), relido a cada uso; nunca no banco, ambiente, resposta ou log.
 - Toda leitura, cópia, rotação e recusa grava auditoria sem o valor.
 
 ## O que não fazer

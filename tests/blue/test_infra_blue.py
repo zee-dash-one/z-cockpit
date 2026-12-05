@@ -212,8 +212,9 @@ def test_api_infra_with_good_snapshot(client, conn, pid, clock):
     assert body["deploys"][0]["project"] == "alpha" and body["deploys"][0]["ok"] is True
     for k in ("free_tiers", "dns", "terminal_web"):
         assert body[k] == {"state": "não monitorado"}
-    assert body["cofre"] == {"state": "não monitorado",
-                             "note": "zvault ainda não existe (projeto /data/git/z-one/z-vault)"}
+    # cofre agora tem coletor (fase 3 do zvault): sem execução ainda, é "sem dado", nunca verde
+    assert body["cofre"]["state"] == "unknown" and body["cofre"]["level"] == "unknown"
+    assert body["cofre"]["counts"]["total"] == 0
 
 
 def test_api_infra_marks_old_sample_stale(client, conn, clock):

@@ -53,6 +53,7 @@ export const INFRA_SECTIONS = [
   { id: "bancos", label: "Bancos" },
   { id: "certificados", label: "Certificados" },
   { id: "host", label: "Host" },
+  { id: "cofre", label: "Cofre" },
   { id: "coletores", label: "Coletores" },
 ];
 /** Tabs of Infra & Quotas (#/infra/<id>); the dashboard is #/infra with no id. */

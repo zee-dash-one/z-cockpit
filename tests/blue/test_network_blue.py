@@ -376,7 +376,7 @@ def test_config_page_has_network_fields():
 
 def items_by_id(client):
     d = client.get("/api/infra/summary").json()
-    assert [i["id"] for i in d["items"]] == ["rede", "backup", "bancos", "certificados", "quotas"]
+    assert [i["id"] for i in d["items"]] == ["rede", "backup", "bancos", "certificados", "quotas", "cofre"]
     return {i["id"]: i for i in d["items"]}
 
 
@@ -396,6 +396,8 @@ def seed_ok(conn, pid, now):
     """Dado fresco e saudável em todas as fontes."""
     for name in ("rede", "backups", "sqlite", "tls", "quotas"):
         mark(conn, name, now)
+    conn.execute("INSERT INTO collector_runs (collector, started_at, ended_at, ok, items, detail) "
+                 "VALUES ('vault', ?, ?, 1, 0, '{\"vault\": \"open\"}')", (iso(now), iso(now)))
     add_ts_sample(conn, now)
     add_sample(conn, add_target(conn, label="seed", host="seed.example.org"), now)
     conn.execute("INSERT INTO backups (service, ts, ok, size) VALUES ('alpha', ?, 1, 10)", (iso(now - timedelta(hours=2)),))
@@ -419,7 +421,7 @@ def test_summary_all_green_only_with_fresh_good_data(client, conn, pid):
 
 
 @pytest.mark.parametrize("collector,item", [("rede", "rede"), ("backups", "backup"), ("sqlite", "bancos"),
-                                            ("tls", "certificados"), ("quotas", "quotas")])
+                                            ("tls", "certificados"), ("quotas", "quotas"), ("vault", "cofre")])
 @pytest.mark.parametrize("mode", ["never", "stale", "failed"])
 def test_summary_never_green_without_fresh_data(client, conn, pid, collector, item, mode):
     now = derive._utcnow()

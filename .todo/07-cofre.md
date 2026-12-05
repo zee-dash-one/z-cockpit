@@ -2,6 +2,8 @@
 
 > **Nota:** o cofre virou o projeto próprio `zvault` em `/data/git/z-one/z-vault`. O plano detalhado (componente, broker e verificação por fase) está em `/data/git/z-one/z-vault/.todo/` (`01-componente.md`, `02-broker.md`, `03-integracao-cockpit.md`). Aqui fica só a integração com o cockpit (espelho `secrets`/`secret_access` e aba Segredos).
 
+> **Integração feita em código e testes (05/12/2026), sem deploy.** Desenho e pendências em [`.docs/cofre.md`](../.docs/cofre.md) ("Integração implementada").
+
 > **Fase 2 — fora do MVP.** Só começa depois de 01–06 publicados. Ver [`.docs/plano.md`](../.docs/plano.md).
 
 **Objetivo:** segredos de `dev`, `homol` e `prod` num componente separado, sem tocar no cofre de login do CUBU.
@@ -31,9 +33,9 @@
 
 - [ ] `SELECT` no `vault.db` não mostra o valor (cifrado)
 - [ ] nenhuma listagem ou log traz valor ou fingerprint completo
-- [ ] sem `ZVAULT_SECRET` o cofre falha fechado e a tela mostra "trancado"
+- [x] sem chave de dados o cofre falha fechado e a tela mostra "trancado" (aviso, nunca verde; em teste, sem deploy)
 - [ ] `consumer_token` não escreve; nem a chave admin nem o `admin_token` chegam ao broker
 - [ ] `zvault lock` tira a chave de dados da memória do broker; só `zvault unlock` a devolve
-- [ ] reveal em `dev`/`homol` funciona; `prod` retorna 403 com instrução de CLI
-- [ ] rotação pela CLI grava auditoria e devolve só fingerprint; o cockpit mostra "rotação vencida" quando o prazo passa
-- [ ] `cockpit.db` não contém valor de segredo nenhum
+- [x] reveal em `dev`/`homol` funciona (só `hil`, sessão local); `prod` retorna 403 com instrução de CLI (em teste, sem deploy)
+- [x] rotação pela CLI grava auditoria e devolve só fingerprint; o cockpit mostra "rotação vencida" quando o prazo passa (em teste, sem deploy)
+- [x] `cockpit.db` não contém valor de segredo nenhum (em teste, sem deploy)

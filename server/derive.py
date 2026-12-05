@@ -17,6 +17,7 @@ Regras que importam:
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -646,6 +647,157 @@ def network_alerts(conn, now: Optional[datetime] = None) -> list[dict]:
             if p["state"] == "ok" and p["level"] == RED]
 
 
+# ---------------------------------------------------------------- cofre (zvault)
+
+VAULT = "vault"
+ENV_ORDER = {"dev": 0, "homol": 1, "prod": 2}
+
+
+def _latest_ok_detail(conn, name: str) -> Optional[dict]:
+    r = conn.execute("SELECT detail FROM collector_runs WHERE collector = ? AND ok = 1 ORDER BY id DESC LIMIT 1",
+                     (name,)).fetchone()
+    try:
+        d = json.loads(r["detail"]) if r and r["detail"] else None
+    except ValueError:
+        return None
+    return d if isinstance(d, dict) else None
+
+
+def vault_status(conn, states: dict) -> dict:
+    """Estado do cofre visto pelo coletor. Trancado = aviso; não configurado = `na`; nunca verde sem leitura aberta.
+
+    `state` é o da observação (ok|stale|failed|unknown|na) e `vault` o do cofre (open|locked|not_configured|error|unknown).
+    """
+    st = states[VAULT]
+    base = {"observed_at": st["last_ok_at"], "age_s": st["age_s"]}
+    if st["state"] == UNKNOWN:
+        return {**base, "state": UNKNOWN, "level": UNKNOWN, "vault": UNKNOWN, "reason": "coletor vault nunca rodou"}
+    if st["state"] == "failed":
+        return {**base, "state": "failed", "level": UNKNOWN, "vault": "error",
+                "reason": st["error"] or "falha ao ler o cofre"}
+    detail = _latest_ok_detail(conn, VAULT) or {}
+    v = detail.get("vault") if detail.get("vault") in ("open", "locked", "not_configured") else UNKNOWN
+    if st["state"] == "stale":
+        return {**base, "state": "stale", "level": UNKNOWN, "vault": v, "reason": _collector_gap(states, VAULT) or ""}
+    if v == "not_configured":
+        return {**base, "state": "na", "level": UNKNOWN, "vault": v,
+                "reason": "cofre não configurado no cockpit (sem arquivo do consumer_token)"}
+    if v == "locked":
+        return {**base, "state": "ok", "level": YELLOW, "vault": v,
+                "reason": "cofre trancado: metadados da última leitura aberta (destranque com zvault unlock)"}
+    if v == "open":
+        return {**base, "state": "ok", "level": GREEN, "vault": v, "reason": "cofre destrancado e sincronizado"}
+    return {**base, "state": UNKNOWN, "level": UNKNOWN, "vault": UNKNOWN, "reason": "estado do cofre sem dado"}
+
+
+def secret_item(r, now: datetime, th: thr.Thresholds) -> dict:
+    """Um segredo do espelho com nível e motivo. Nunca há valor aqui: o espelho não guarda valor."""
+    c = th.secrets_rotation
+    out = {"id": r["id"], "env": r["env"], "key": r["key"], "ref": r["ref"], "sensitivity": r["sensitivity"],
+           "required": bool(r["required"]), "present": None if r["present"] is None else bool(r["present"]),
+           "rotate_days": r["rotate_days"], "last_rotated_at": r["last_rotated_at"],
+           "last_used_at": r["last_used_at"], "last_seen_at": r["last_seen_at"], "rotation": None,
+           "critical": bool(r["required"]) or (r["env"] == "prod" and r["sensitivity"] == "secret")}
+    if r["present"] is None:
+        return {**out, "level": UNKNOWN, "reason": "presença desconhecida"}
+    if not r["present"]:
+        if r["required"]:
+            return {**out, "level": RED, "reason": "ausente no cofre (obrigatória no .env.example)"}
+        return {**out, "level": UNKNOWN, "reason": "não está mais no cofre"}
+    if r["sensitivity"] != "secret":
+        return {**out, "level": GREEN, "reason": f"presente ({r['sensitivity']}: sem prazo de rotação)"}
+    if not c.enabled:
+        return {**out, "level": GREEN, "reason": "presente (rotação desligada na régua)"}
+    last = parse_iso(r["last_rotated_at"])
+    if not r["rotate_days"] or last is None:
+        return {**out, "level": UNKNOWN, "reason": "presente, sem data da última troca do valor"}
+    age_d = (_age_s(now, last) or 0) / 86400
+    pct = age_d / r["rotate_days"] * 100
+    due = last + timedelta(days=r["rotate_days"])
+    left = (due - now).total_seconds() / 86400
+    level = thr.level_asc(pct, c.warn_pct, c.danger_pct)
+    rot = {"pct": round(pct, 1), "due_at": iso(due), "days_left": math.floor(left),
+           "overdue": level == RED}
+    if level == RED:
+        reason = f"rotação vencida há {max(1, int(-left))} dia(s)" if left < 0 else f"rotação vencida ({pct:.0f}% do prazo)"
+    elif level == YELLOW:
+        reason = f"rotação perto do prazo ({pct:.0f}% do prazo; vence em {max(0, int(left))} dia(s))"
+    else:
+        reason = f"rotação em dia (vence em {int(left)} dia(s))"
+    return {**out, "rotation": rot, "level": level, "reason": reason}
+
+
+def secret_items(conn, now: datetime, th: thr.Thresholds, project_id: Optional[int] = None) -> list[dict]:
+    sql = ("SELECT s.*, p.slug project FROM secrets s JOIN projects p ON p.id = s.project_id "
+           "WHERE s.provider = 'zvault'" + (" AND s.project_id = ?" if project_id is not None else ""))
+    rows = conn.execute(sql, (project_id,) if project_id is not None else ()).fetchall()
+    items = [{**secret_item(r, now, th), "project": r["project"]} for r in rows]
+    return sorted(items, key=lambda i: (i["project"], ENV_ORDER.get(i["env"], 9), i["key"]))
+
+
+def _secret_counts(items: list[dict]) -> dict:
+    return {"total": len(items),
+            "present": sum(1 for i in items if i["present"]),
+            "missing_required": sum(1 for i in items if i["present"] is False and i["required"]),
+            "overdue": sum(1 for i in items if i["rotation"] and i["rotation"]["overdue"]),
+            "near_due": sum(1 for i in items if i["rotation"] and i["level"] == YELLOW)}
+
+
+def secrets_signal(conn, project_id: int, now: datetime, states: dict, th=None, vs: Optional[dict] = None) -> Optional[dict]:
+    """Sinal `secrets` do projeto. Sem linha no espelho: None. Cofre trancado: no mínimo amarelo, nunca verde."""
+    th = _th(conn, th)
+    items = secret_items(conn, now, th, project_id)
+    if not items:
+        return None
+    vs = vs or vault_status(conn, states)
+    counts = _secret_counts(items)
+    if vs["state"] != "ok":
+        return sig(UNKNOWN, counts, vs["reason"])
+    top = worst(i["level"] for i in items)
+    parts = [f"{i['env']}/{i['key']}: {i['reason']}" for i in items if i["level"] == top and top in (RED, YELLOW)][:3]
+    if vs["vault"] == "locked":
+        top = worst([top, YELLOW])
+        parts.insert(0, "cofre trancado")
+    if top == GREEN:
+        return sig(GREEN, counts, f"{counts['present']} segredo(s) presente(s), rotação em dia")
+    if top == UNKNOWN:
+        return sig(UNKNOWN, counts, "segredos sem dado de presença ou rotação")
+    return sig(top, counts, "; ".join(parts))
+
+
+def secret_alerts(conn, now: Optional[datetime] = None) -> list[dict]:
+    """Segredos críticos (obrigatórios, ou `secret` de prod) ausentes ou com rotação vencida (para o Hoje)."""
+    now = now or _utcnow()
+    th = thr.load(conn)
+    return [{"project": i["project"], "env": i["env"], "key": i["key"], "reason": i["reason"],
+             "href": f"#/portfolio/{i['project']}/segredos"}
+            for i in secret_items(conn, now, th) if i["critical"] and i["level"] == RED]
+
+
+def vault_overview(conn, now: datetime, states: dict, th=None) -> dict:
+    """Bloco "Cofre" de Infra & Quotas: estado do cofre, contagens e os piores itens."""
+    th = _th(conn, th)
+    vs = vault_status(conn, states)
+    items = secret_items(conn, now, th)
+    counts = _secret_counts(items)
+    level, reason = vs["level"], vs["reason"]
+    if vs["state"] == "ok":
+        worst_items = worst(i["level"] for i in items)
+        level = worst([level, worst_items]) if worst_items in RANK else level
+        bits = []
+        if counts["missing_required"]:
+            bits.append(f"{counts['missing_required']} obrigatória(s) ausente(s)")
+        if counts["overdue"]:
+            bits.append(f"{counts['overdue']} com rotação vencida")
+        if counts["near_due"]:
+            bits.append(f"{counts['near_due']} perto do prazo")
+        if bits:
+            reason = ("cofre trancado; " if vs["vault"] == "locked" else "") + ", ".join(bits)
+    top = [{k: i[k] for k in ("project", "env", "key", "level", "reason")}
+           for i in sorted(items, key=lambda i: -RANK.get(i["level"], -1)) if i["level"] in (RED, YELLOW)][:10]
+    return {**vs, "level": level, "reason": reason, "counts": counts, "attention": top}
+
+
 # ---------------------------------------------------------------- RAG
 
 def _pulled(axis: str, signals: dict) -> list[str]:
@@ -668,6 +820,7 @@ def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx:
         ("cert", cert_signal(conn, p["id"], states, th)),
         ("quota", ctx["quota"] if p["is_active"] else None),
         ("db.health", database_signal(conn, p["id"], states, th)),
+        ("secrets", secrets_signal(conn, p["id"], now, states, th, ctx.get("vault"))),
     ):
         if is_off(s):
             disabled.append(name)
@@ -699,7 +852,8 @@ def build_context(conn: sqlite3.Connection, now: Optional[datetime] = None) -> d
     now = now or _utcnow()
     states = collector_states(conn, now)
     th = thr.load(conn)      # uma leitura da régua por requisição/ciclo, sem cache global
-    return {"now": now, "collectors": states, "thresholds": th, "quota": quota_overview(conn, states, th)}
+    return {"now": now, "collectors": states, "thresholds": th, "quota": quota_overview(conn, states, th),
+            "vault": vault_status(conn, states)}
 
 
 def derive_projects(conn: sqlite3.Connection, rows, now: Optional[datetime] = None) -> list[dict]:

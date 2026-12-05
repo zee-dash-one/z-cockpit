@@ -3,7 +3,7 @@ class Node_ {
   constructor(nodeType) { this.nodeType = nodeType; this.childNodes = []; this.parentNode = null; }
   appendChild(c) { if (c.parentNode) c.parentNode.removeChild(c); c.parentNode = this; this.childNodes.push(c); return c; }
   removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); c.parentNode = null; return c; }
-  replaceChildren() { for (const c of [...this.childNodes]) this.removeChild(c); }
+  replaceChildren(...nodes) { for (const c of [...this.childNodes]) this.removeChild(c); for (const n of nodes) if (n !== null && n !== undefined) this.appendChild(typeof n === "object" ? n : new Text_(n)); }
   get textContent() { return this.childNodes.map((c) => (c.nodeType === 3 ? c.data : c.textContent)).join(""); }
   set textContent(v) { this.replaceChildren(); this.appendChild(this.ownerDocument ? this.ownerDocument.createTextNode(String(v)) : { nodeType: 3, data: String(v), parentNode: null }); }
 }

@@ -3,7 +3,7 @@ import { INFRA_SECTION_IDS, INFRA_SECTION_ALIASES } from "./pulse.js";
 
 export const SECTIONS = {
   infra: INFRA_SECTION_IDS,
-  portfolio: ["tarefas", "saude", "bancos", "memoria", "prds"],
+  portfolio: ["tarefas", "saude", "bancos", "segredos", "memoria", "prds"],
   agentes: ["fila", "execucoes", "propostas", "acessos"],
   conhecimento: ["incidentes", "eventos"],
 };

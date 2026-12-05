@@ -364,7 +364,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_decisions_project_path ON decisions(projec
 
 -- ---------------------------------------------------------------- cofre
 
--- Fase 2 (fora do MVP). Espelho de metadados do zvault. Nunca guarda valor.
+-- Espelho de metadados do zvault (fase 3). Nunca guarda valor, cifrado ou não.
+-- Escrito só pelo coletor `vault` (operação `meta` do broker); `ref` é o caminho lógico z-vault://<ns>/<env>/<KEY>.
+-- last_rotated_at = última troca do valor (set ou rotate); last_used_at = último `get` no cofre.
 CREATE TABLE IF NOT EXISTS secrets (
     id              INTEGER PRIMARY KEY,
     project_id      INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -377,6 +379,7 @@ CREATE TABLE IF NOT EXISTS secrets (
     rotate_days     INTEGER,
     last_rotated_at TEXT,
     last_seen_at    TEXT,
+    last_used_at    TEXT,
     present         INTEGER,                         -- 1|0|NULL (desconhecido)
     notes           TEXT,
     created_at      TEXT    NOT NULL DEFAULT (datetime('now')),

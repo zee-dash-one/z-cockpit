@@ -62,8 +62,8 @@ O cockpit **não guarda segredo**. Guarda o espelho de metadados do componente `
 
 | Tabela | Papel |
 | --- | --- |
-| `secrets` | projeto, ambiente, chave, referência, sensibilidade, prazo, presença |
-| `secret_access` | auditoria de revelação, cópia e rotação, sem valor |
+| `secrets` | projeto, ambiente, chave, referência, sensibilidade, obrigatória, prazo, última troca do valor, último uso, última leitura, presença (escrita só pelo coletor `vault`) |
+| `secret_access` | auditoria de revelação pelo cockpit (ator, ação, resultado, hora), sem valor; rotação não passa pelo cockpit |
 
 `secrets.ref` aponta para o cofre (`z-vault://devotio/prod/STRIPE_SECRET_KEY`). O valor cifrado vive só no `vault.db` do `zvault`, com chave própria. Detalhes em [cofre.md](cofre.md).
 
