@@ -18,12 +18,18 @@ O que **amarra ao servidor do Hil** (contagem por arquivo, não por linha):
 | Agentes do Hil | `agent-fallback.sh`, CLIs claude/codex/gemini/opencode, cotas, `opencode.db`, `mcmds` |
 | z-vault | socket UNIX + `SO_PEERCRED` (só Linux), usuário `zvault` |
 
-## Decisões a tomar antes (do Hil)
+## Decisões do Hil (05/12/2026)
 
-- [ ] Quem é o público: um amigo técnico (instala sozinho com o README) ou qualquer pessoa (instalador de um comando)?
-- [ ] Licença e repositório: o repositório `zee-dash-one/z-cockpit` já é público; confirmar licença e se segredos/dados do Hil nunca entraram no histórico.
-- [ ] Agentes de IA entram no produto ou ficam como "extra opcional"?
-- [ ] Windows: só via Docker/WSL2 (recomendado) ou nativo (projeto separado)?
+1. **Público:** um amigo (técnico o bastante para seguir um README e rodar comandos). Não é produto de massa; não precisa de suporte nem de interface de instalação gráfica.
+2. **Empacotamento:** provavelmente **um instalador**, **um Docker** ou **migrar para um Electron** (ainda não escolhido; ver fase 6 e a nota abaixo).
+3. **Agentes de IA entram no produto, mas cada pessoa cadastra os seus**: nada de agentes, tokens ou cotas do Hil vêm junto; a instalação começa sem agentes e cada usuário registra os seus pela tela Acessos/Agentes.
+4. **Windows:** adiado. "A gente resolve se um dia precisar" (fase 7 fica parada).
+
+Ainda em aberto (não bloqueia a fase 0): licença do repositório e confirmação de que nenhum dado do Hil entrou no histórico (a fase 0 verifica).
+
+### Nota sobre Electron
+
+Um Electron empacota só a **tela**; o servidor (API Python + coletores) continuaria existindo, ou teria de ser embutido (Python empacotado junto). Isso muda o modelo: o cockpit viraria um **app pessoal que monitora a máquina onde roda**, em vez de um painel de servidor acessado por navegador. Faz sentido para um amigo que quer o painel no próprio computador; não serve para monitorar um servidor remoto. Docker/instalador mantêm o modelo atual (servidor + navegador). A escolha entre os três é decisão a tomar antes da fase 6; as fases 0 a 5 valem para os três caminhos.
 
 ## Fases
 
@@ -55,17 +61,17 @@ O que **amarra ao servidor do Hil** (contagem por arquivo, não por linha):
 - Revisar nginx/Caddy: cabeçalhos, `Origin`, cookies `Secure`/`HttpOnly`/`SameSite`; documentar o que **não** expor (a API de escrita, o broker do cofre).
 - Critério: teste red (tentativas sem sessão, token de agente, cross-origin) passa na instalação limpa.
 
-### Fase 5 — Agentes e cofre como módulos opcionais (opus) · ~2 dias
-- Agentes: interface de **adaptador** (comando configurável por agente no `cockpit.env`), em vez de `agent-fallback.sh` fixo; sem CLIs instalados, a aba Agentes mostra "nenhum agente configurado" com passo a passo.
+### Fase 5 — Agentes (cadastro por usuário) e cofre como módulo opcional (opus) · ~2 dias
+- Agentes: cada usuário **cadastra os seus** (decisão 3): nome, comando, tokens e cotas pela tela, sem nada pré-carregado. Interface de **adaptador** (comando configurável por agente, em vez de `agent-fallback.sh` fixo). Sem agentes cadastrados, a aba Agentes mostra "nenhum agente configurado" com passo a passo. `seed_access.py` com os agentes do Hil deixa de ser padrão.
 - Cofre: documentar como módulo opcional do repositório `z-vault`; sem ele, a aba Segredos fica oculta. No Linux o tutorial atual (`z-vault/.docs/tutorial.md`) já serve; trocar usuários fixos por variáveis.
 - Critério: instalação sem agentes e sem cofre funciona por completo (Hoje, Portfólio, Tarefas, Infra, Conhecimento).
 
-### Fase 6 — Documentação e empacotamento (haiku) · ~1 dia
+### Fase 6 — Documentação e empacotamento (haiku; formato a decidir) · ~1 dia (instalador/Docker) ou ~1 semana (Electron)
 - `README` de produto (o que é, requisitos, instalação em 3 comandos, capturas de tela, FAQ), `docs/INSTALL.md`, `docs/SEGURANCA.md`, `docs/ATUALIZAR.md`.
-- Pacote opcional: contêiner Docker (`docker compose up`) para Windows/WSL2 e quem não quer systemd; `.deb` ou tarball versionado com `VERSION`.
+- Formato (decisão 2, a tomar): **instalador** (`install.sh`, fase 3), **Docker** (`docker compose up`) ou **Electron** (app pessoal; ver nota). Começar pelo instalador, que já é a fase 3; Docker é barato depois; Electron só se o Hil quiser o painel como app de desktop.
 - Critério: alguém que nunca viu o projeto instala só pelos documentos (teste com o amigo ou com um agente "novato" sem contexto).
 
-### Fase 7 (opcional) — Windows
+### Fase 7 — Windows (ADIADA por decisão do Hil: só se um dia precisar)
 - **Via Docker Desktop/WSL2** (recomendado): reaproveita a imagem da fase 6; custo baixo, valor médio (Host/serviços do Windows não aparecem).
 - **Nativo** (projeto separado, ~semanas): reescrever coletores de host com WMI/PowerShell, serviço Windows, ACLs no lugar de `0600/0400`, named pipe no lugar do socket UNIX (e substituto de `SO_PEERCRED` no z-vault). Só se houver demanda real.
 
@@ -73,7 +79,8 @@ O que **amarra ao servidor do Hil** (contagem por arquivo, não por linha):
 - **Vazamento de dados do Hil** no repositório público → fase 0 antes de qualquer outra coisa.
 - **Modo `stub`/sem senha** exposto por descuido → fase 4 remove do instalador.
 - **Regressão no servidor do Hil** ao trocar valores fixos por configuração → manter os valores atuais como padrão do arquivo de configuração **dele** e rodar a suíte completa a cada passo.
-- **Escopo**: agentes e cofre são o que mais acopla; manter como módulos opcionais.
+- **Escopo**: agentes e cofre são o que mais acopla; manter como módulos opcionais, com cadastro por usuário.
+- **Electron** muda o modelo (app local, não painel de servidor); decidir antes da fase 6.
 
 ## Ordem sugerida e estimativa
 0 → 1 → 2 → 3 → 4 → 5 → 6 (≈ 10–12 dias de trabalho de agente, com revisão do Hil nas decisões acima). Fase 7 só sob demanda.
