@@ -12,6 +12,7 @@ import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
 import { rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
+import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
@@ -32,7 +33,8 @@ const LOADERS = {
   propostas: () => ({ proposals: () => api("tasks?status=proposta") }),
   acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
 };
-const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents") });
+const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents"),
+  runGrant: () => api(`agents/${encodeURIComponent(agent)}/run-grant`), session: () => api("auth/me", { redirectOn401: false }) });
 
 export default {
   title: "Agentes",
@@ -139,6 +141,7 @@ function agentPage(r, agent, ctx) {
   return [
     h("div", { class: "app-row" }, link("#/agentes", "Voltar para os agentes", { class: "app-link" }), h("span", { class: "app-grow" }), link(`#/infra/quotas/${agent}`, "Ver quota", { class: "app-link" })),
     h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
+    runGrantPanel(r.runGrant, agent, r.session, ctx),
     runsPanel(r.runs, { title: `Execuções de ${agent}`, search: false }),
     r.jobs.ok ? jobsTable({ ok: true, data: { jobs: jobsOfAgent(r.jobs.data.jobs, agent) } }, ctx, { title: `Jobs de ${agent}`, keep: "agent-jobs" }) : panel({ title: "Jobs" }, blockError("Jobs indisponíveis", r.jobs.error)),
     h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" }, assignedList(r, agent, ctx))),

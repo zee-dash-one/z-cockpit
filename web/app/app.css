@@ -355,3 +355,8 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 
 .app-guide-body { padding: var(--z-space-2) var(--z-space-3) var(--z-space-3); }
 .app-cmd { margin: 0; padding: var(--z-space-2); background: var(--z-bg, #0b0b12); border: 1px solid var(--z-border-subtle); overflow-x: auto; white-space: pre-wrap; user-select: all; }
+
+/* Permissões do agente (lib/run-grant-view.js) */
+.app-facts { margin: 0; display: grid; gap: var(--z-space-1); }
+.app-facts dd { margin: 0; }
+.app-facts dt { min-width: 9rem; }

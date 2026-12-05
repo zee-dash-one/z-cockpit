@@ -19,6 +19,7 @@ class Element_ extends Node_ {
   }
   get children() { return this.childNodes.filter((c) => c.nodeType === 1); }
   setAttribute(k, v) { this.attributes.set(k, String(v)); }
+  removeAttribute(k) { this.attributes.delete(k); }
   getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
   addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); }
   dispatch(t) { for (const fn of this.listeners[t] || []) fn({ type: t, target: this }); }
