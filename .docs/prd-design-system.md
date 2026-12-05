@@ -433,7 +433,7 @@ Derivado da spec 4. Composição de `InlineEditor` com regra de projeto injetada
 - **Propósito:** editar a próxima ação do projeto em foco.
 - **Entradas:** `projectSlug`, `nextAction`, `nextActionAt`.
 - **Eventos:** `save`, `cancel`. **VERIFICADO** com a API: `PATCH /api/projects/{slug}` aceita `next_action` e `next_action_at`.
-- **Estados:** herdados do `InlineEditor`. Mais: projeto ativo sem próxima ação (destacado, como "red" na API), com texto "sem próxima ação".
+- **Estados:** herdados do `InlineEditor`. Mais: projeto ativo sem próxima ação (neutro, nível "unknown" na API; não é falha), com texto "sem próxima ação".
 - **Acessibilidade:** igual ao `InlineEditor`. Rótulo explícito "Próxima ação de {projeto}".
 
 ### 6.18 FreshnessIndicator

@@ -619,7 +619,10 @@ def test_all_signals_unknown_is_not_green(conn, pid, now):
     p = conn.execute("SELECT * FROM projects WHERE slug='gamma'").fetchone()
     d = derive.derive_project(conn, p, now)
     assert d["operation"]["level"] == "unknown"
-    assert d["level"] in ("yellow", "red", "green") and d["momentum"]["signals"]["commit"]["level"] == "unknown"
+    # sem dado e sem próxima ação (neutra): tudo desconhecido, então o nível é "unknown", nunca verde
+    assert d["momentum"]["signals"]["commit"]["level"] == "unknown"
+    assert d["momentum"]["signals"]["next_action"]["level"] == "unknown"
+    assert d["level"] == "unknown"
 
 
 def test_unknown_signal_never_makes_red(conn, pid, now):

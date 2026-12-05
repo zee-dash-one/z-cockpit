@@ -1,7 +1,7 @@
 """API da fatia 01: saúde, Hoje e Portfólio (sem coletores, sem jobs).
 
 Regras (ver .docs/visoes.md e .docs/modelo-dados.md):
-- RAG da "próxima ação": vermelho = ativo sem próxima ação; amarelo = parking lot; verde = demais.
+- Próxima ação: sem próxima ação é neutro (cinza), nunca falha; verde = definida.
 - Regra dos 3: acima de 3 projetos ativos gera aviso em /api/today, nunca bloqueia.
 - Nenhum handler executa comando. Serviço escuta somente em 127.0.0.1 (ver uvicorn no README).
 """

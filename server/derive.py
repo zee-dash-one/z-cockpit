@@ -342,12 +342,10 @@ def commit_signal(conn, project_id: int, now: datetime, states: dict, th=None) -
 
 
 def next_action_signal(p) -> dict:
-    has = bool((p["next_action"] or "").strip())
-    if has:
+    """Sem próxima ação é neutro (cinza), nunca falha: falta definir o que fazer, nada quebrou."""
+    if (p["next_action"] or "").strip():
         return sig(GREEN, None, "próxima ação definida")
-    if p["is_active"]:
-        return sig(RED, None, "projeto ativo sem próxima ação")
-    return sig(YELLOW, None, "sem próxima ação" + (" (parking lot)" if p["parking_lot"] else ""))
+    return sig(UNKNOWN, None, "sem próxima ação" + (" (parking lot)" if p["parking_lot"] else ""))
 
 
 # ---------------------------------------------------------------- bancos (SQLite)
@@ -838,7 +836,7 @@ def derive_project(conn: sqlite3.Connection, p: sqlite3.Row, now: datetime, ctx:
              (_pulled("momentum", mo) if mo_level == level else [])
     reason = "; ".join(pulled) if pulled else "tudo em dia"
     unknown = [{"signal": n, "reason": s["reason"]} for axis in (op, mo) for n, s in axis.items()
-               if s["level"] == UNKNOWN]
+               if s["level"] == UNKNOWN and n != "next_action"]    # sem próxima ação não é falta de dado
     if unknown:
         reason += " | sem dado: " + ", ".join(f"{u['signal']} ({u['reason']})" for u in unknown)
     if disabled:

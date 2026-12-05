@@ -417,7 +417,12 @@ def test_collector_timeout(conn, now):
 def test_api_projects_has_rag_detail_and_context_health(client, conn, pid, now):
     p = {x["slug"]: x for x in client.get("/api/projects").json()["projects"]}
     assert p["alpha"]["rag_detail"]["level"] == p["alpha"]["rag"]
-    assert p["beta"]["rag"] == "red" and "próxima ação" in p["beta"]["rag_detail"]["reason"]
+    # sem próxima ação é neutro: nunca vermelho, aparece no sinal e fica fora de "sem dado"
+    beta = p["beta"]["rag_detail"]
+    assert p["beta"]["rag"] != "red"
+    assert beta["momentum"]["signals"]["next_action"]["level"] == "unknown"
+    assert "sem próxima ação" in beta["momentum"]["signals"]["next_action"]["reason"]
+    assert all(u["signal"] != "next_action" for u in beta["unknown"])
     today = client.get("/api/today").json()
     assert today["load"]["value"] >= 2 and "rag_detail" in today["active"][0]
     ctx = client.get("/api/agent/context", params={"project": "alpha"}).json()
