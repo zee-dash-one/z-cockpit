@@ -81,6 +81,7 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/tasks` | `criar` no escopo (projeto ou servidor). Agente sem `criar` ainda propõe: status forçado a `proposta`, 201 com `note` |
 | `PATCH /api/tasks/{id}` | status `feita`/`descartada`: `concluir`; qualquer outro campo ou status: `editar`. Agente não tira uma proposta de `proposta` (só descarta, com `concluir`) |
 | `POST /api/tasks/{id}/approve` | só humano `hil` |
+| `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação obrigatória) |
 | `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
 | `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |
 | `PUT /api/settings/today_layout` | só humano `hil` |
@@ -130,7 +131,7 @@ Separação rígida:
 
 | Quem | Pode |
 | --- | --- |
-| UI (navegador) | listar `jobs`, criar job **só a partir de modelo fixo do servidor**, aprovar, rejeitar (só `melchior`), editar campos do projeto |
+| UI (navegador) | listar `jobs`, criar job **só a partir de modelo fixo do servidor ou despachando uma tarefa existente** (id da tarefa + agente + tier, listas fechadas; prompt e pasta montados pelo servidor), aprovar, rejeitar (só `melchior`), editar campos do projeto |
 | Produtor (agente/script) | criar `jobs` com token, ingerir deploy e execução |
 | Runner | executar `jobs` em `state=approved` |
 | Timer de coletores | executar `collect_requests` gravados por `/api/sync` e `/api/databases/{id}/check` |
@@ -213,5 +214,12 @@ Regras:
   (quem pode aprovar também recebe o token); protege contra clique acidental. A defesa real é a autenticação pendente.
 - Pendências para o Hil: autenticação de quem aprova (hoje `X-Actor` não é prova); permissão de `restart_service` para
   `zcockpit` (polkit); credenciais e escrita do `agent-fallback.sh` para `zcockpit`; como os produtores leem o token.
-- `run_agent` não define diretório de trabalho: o projeto só vincula o registro. Quota "depois" é do agente pedido,
-  mesmo que o `agent-fallback.sh` troque de agente.
+- `run_agent` só define diretório de trabalho quando o payload traz `cwd_project` (despacho de tarefa de projeto,
+  `POST /api/tasks/{id}/dispatch`). Regra do `cwd`: o runner, **na hora de executar** (não só na criação), calcula
+  `realpath(COCKPIT_REPOS_BASE/<slug>)` e recusa (job `failed`, erro redigido, nada executa, sem `agent_runs`) se o slug
+  não casar com a regex de slug ou tiver `..`, se a pasta não existir ou não for diretório, ou se o caminho real não
+  começar com `realpath(base) + "/"` (symlink para fora, a própria base). O caminho resolvido vai para `run_limited(cwd=)`.
+  Sem `cwd_project`, o projeto só vincula o registro. `agent_runs.task` recebe a ref da tarefa despachada. Quota "depois"
+  é do agente pedido, mesmo que o `agent-fallback.sh` troque de agente.
+- Despacho: nenhum texto do cliente entra no prompt. O corpo aceita só `agent` e `tier` (listas fechadas); o prompt é um
+  texto fixo do servidor com ref, título redigido (até 200), slug e pasta. O corpo da tarefa não entra.

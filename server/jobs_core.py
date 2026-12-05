@@ -86,6 +86,9 @@ class RunAgentPayload(BaseModel):
     tier: Literal["light", "heavy"]
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
     project: Optional[str] = Field(default=None, max_length=80)
+    # Despacho de tarefa (POST /api/tasks/{id}/dispatch): tarefa de origem e pasta de trabalho (slug do projeto).
+    task_id: Optional[int] = Field(default=None, ge=1)
+    cwd_project: Optional[str] = Field(default=None, max_length=80)
 
     @field_validator("prompt")
     @classmethod
@@ -96,12 +99,17 @@ class RunAgentPayload(BaseModel):
             raise ValueError("prompt vazio")
         return v
 
-    @field_validator("project")
+    @field_validator("project", "cwd_project")
     @classmethod
     def _project(cls, v: Optional[str]) -> Optional[str]:
-        if v is not None and not SLUG_RE.match(v):
+        if v is not None and not valid_slug(v):
             raise ValueError("slug de projeto inválido")
         return v
+
+
+def valid_slug(value: Any) -> bool:
+    """Slug de projeto seguro para virar nome de pasta: regex fechada e sem `..`."""
+    return isinstance(value, str) and bool(SLUG_RE.match(value)) and ".." not in value
 
 
 class TargetPayload(BaseModel):
@@ -142,6 +150,15 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
     data = parsed.model_dump()
     project_id = None
     if kind == "run_agent":
+        # campos opcionais do despacho só entram quando presentes: payloads antigos ficam idênticos
+        for key in ("task_id", "cwd_project"):
+            if data[key] is None:
+                data.pop(key)
+        if "cwd_project" in data and data["cwd_project"] != data["project"]:
+            raise PayloadError([{"loc": ["payload", "cwd_project"], "msg": "cwd_project deve ser igual a project",
+                                 "type": "value_error"}])
+        if "task_id" in data and conn.execute("SELECT 1 FROM tasks WHERE id = ?", (data["task_id"],)).fetchone() is None:
+            raise PayloadError([{"loc": ["payload", "task_id"], "msg": "tarefa não existe", "type": "value_error"}])
         if data["project"] is not None:
             row = conn.execute("SELECT id FROM projects WHERE slug = ?", (data["project"],)).fetchone()
             if row is None:

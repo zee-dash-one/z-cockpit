@@ -19,7 +19,7 @@ from datetime import timedelta
 from typing import Optional
 
 from server import jobs_core as jc
-from server.agent_wrapper import run_agent_job
+from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
 from server.config import job_log_dir, job_timeout, systemctl_path
@@ -113,6 +113,17 @@ def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[
     conn.commit()
 
 
+def _task_ref(conn: sqlite3.Connection, task_id) -> Optional[str]:
+    """Ref da tarefa despachada (`slug#code` ou `servidor#code`), lida na hora; None se não houver."""
+    if not isinstance(task_id, int) or isinstance(task_id, bool):
+        return None
+    t = conn.execute("SELECT t.scope, t.code, p.slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+                     "WHERE t.id = ?", (task_id,)).fetchone()
+    if t is None:
+        return f"tarefa #{task_id}"
+    return f"{t['slug']}#{t['code']}" if t["scope"] == "projeto" else f"servidor#{t['code']}"
+
+
 def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     kind = row["kind"]
     try:
@@ -128,7 +139,20 @@ def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     error = ""
     try:
         if kind == "run_agent":
-            result, error = run_agent_job(conn, job_id=row["id"], project_id=row["project_id"], payload=payload)
+            # cwd revalidado aqui, na execução: o que valia na criação pode ter mudado (symlink, pasta removida,
+            # payload gravado direto no banco). Recusado = job failed sem rodar nada.
+            cwd = None
+            refused = ""
+            if payload.get("cwd_project") is not None:
+                try:
+                    cwd = resolve_cwd(payload["cwd_project"])
+                except CwdError as exc:
+                    refused = redact(str(exc))
+            if refused:
+                result.rc, error = 1, f"cwd recusado: {refused}"
+            else:
+                result, error = run_agent_job(conn, job_id=row["id"], project_id=row["project_id"], payload=payload,
+                                              cwd=cwd, task_ref=_task_ref(conn, payload.get("task_id")))
         else:
             try:
                 argv = _build(kind, payload)

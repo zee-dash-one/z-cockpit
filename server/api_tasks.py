@@ -21,7 +21,11 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from server import jobs_core as jc
+from server.api_jobs import _insert_job, _job_out
 from server.auth import Principal, authorize, can, require_human_owner, require_principal
+from server.collectors._util import redact
+from server.config import repos_base
 from server.deps import get_conn, require_write
 from server.jobs_core import AGENTS as JOB_AGENTS
 
@@ -335,3 +339,71 @@ def approve_task(
            {"status": ["proposta", "aberta"], "proposed_by": row["proposed_by"]})
     conn.commit()
     return _task_dict(_task_row(conn, task_id))
+
+
+# ---------------------------------------------------------------- despacho para execução (tarefa 32)
+
+# Texto fixo do prompt. Só entram ref, título (redigido, até 200), slug e pasta, todos do servidor.
+# O corpo da tarefa não entra: o agente lê pela API de contexto.
+DISPATCH_PROMPT = ("Você foi designado para a tarefa {ref} do cockpit ({title}). Antes de editar, leia "
+                   "GET /cockpit/api/agent/context?project={slug} e siga o AGENTS.md do projeto. "
+                   "Trabalhe só em {repo}. Ao terminar, registre a mudança e atualize a tarefa.")
+# Tarefa de servidor não tem projeto nem pasta: o contexto vem do z-cockpit e o job roda sem cwd.
+DISPATCH_SERVER_SLUG = "z-cockpit"
+DISPATCH_SERVER_REPO = "o servidor (tarefa sem repositório; mudança em projeto exige tarefa do projeto)"
+DISPATCHABLE = ("aberta", "em_andamento")
+CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
+
+
+class DispatchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    agent: Literal["claude", "codex", "gemini", "opencode", "agy"]
+    tier: Literal["light", "heavy"]
+
+
+@router.post("/{task_id}/dispatch", status_code=201, dependencies=[Depends(require_write)],
+             summary="Despachar tarefa para um agente (cria job run_agent `requested`; só o Hil)")
+def dispatch_task(
+    task_id: int,
+    body: DispatchIn,
+    principal: Principal = Depends(require_human_owner),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    actor = principal.id
+    row = _task_row(conn, task_id)
+    if row["status"] not in DISPATCHABLE:
+        raise HTTPException(status_code=409, detail="só tarefas 'aberta' ou 'em_andamento' podem ser despachadas")
+    if not CODE_RE.match(row["code"] or ""):
+        raise HTTPException(status_code=409, detail="código da tarefa fora do padrão; despacho recusado")
+    ref = _ref(row["scope"], row["project_slug"], row["code"])
+    title = " ".join(redact(row["title"] or "").split())[:200]
+    if row["scope"] == "projeto":
+        slug = row["project_slug"]
+        if not jc.valid_slug(slug):
+            raise HTTPException(status_code=409, detail="slug do projeto fora do padrão; despacho recusado")
+        repo = repos_base().rstrip("/") + "/" + slug
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo)
+        raw = {"agent": body.agent, "tier": body.tier, "prompt": prompt, "project": slug,
+               "task_id": task_id, "cwd_project": slug}
+    else:
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO)
+        raw = {"agent": body.agent, "tier": body.tier, "prompt": prompt, "task_id": task_id}
+    try:
+        payload, project_id = jc.validate_payload("run_agent", raw, conn)
+    except jc.PayloadError as exc:
+        raise HTTPException(status_code=422, detail=exc.errors) from None
+
+    # _insert_job abre a própria transação (BEGIN IMMEDIATE): roda antes de qualquer UPDATE aqui.
+    job_id = _insert_job(conn, kind="run_agent", payload=payload, project_id=project_id,
+                         summary=f"Tarefa {ref} → {body.agent}"[:200], requested_by=actor, template_id=None)
+    detail: dict = {"message": f"despachada para {body.agent} ({body.tier}); job #{job_id} aguarda aprovação",
+                    "job_id": job_id}
+    if row["assigned_to"] is None:
+        conn.execute("UPDATE tasks SET assigned_to = ?, updated_at = ? WHERE id = ? AND assigned_to IS NULL",
+                     (body.agent, _now(), task_id))
+        detail["assigned_to"] = [None, body.agent]
+    _event(conn, task_id, ref, actor, "update", detail)
+    conn.commit()
+    return {"task": _task_dict(_task_row(conn, task_id)),
+            "job": _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())}

@@ -10,6 +10,7 @@ import signal
 import subprocess
 import threading
 from dataclasses import dataclass
+from typing import Optional
 
 MAX_OUTPUT = 1_000_000      # bytes guardados da saída; o resto é descartado (e contado)
 
@@ -34,13 +35,19 @@ def minimal_env(*, with_home: bool = False) -> dict[str, str]:
     return env
 
 
-def run_limited(argv: list[str], *, timeout: float, env: dict[str, str], max_output: int = MAX_OUTPUT) -> ExecResult:
-    """Roda `argv` (shell=False). Levanta FileNotFoundError, PermissionError ou ExecTimeout."""
+def run_limited(argv: list[str], *, timeout: float, env: dict[str, str], max_output: int = MAX_OUTPUT,
+                cwd: Optional[str] = None) -> ExecResult:
+    """Roda `argv` (shell=False), opcionalmente em `cwd` (já validado por quem chama).
+
+    Levanta FileNotFoundError, PermissionError ou ExecTimeout.
+    """
     if not argv or any((not isinstance(a, str)) or "\x00" in a for a in argv):
         raise ValueError("argumento inválido")
+    if cwd is not None and (not isinstance(cwd, str) or "\x00" in cwd or not cwd.startswith("/")):
+        raise ValueError("cwd inválido")
     proc = subprocess.Popen(
         argv, shell=False, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        start_new_session=True, close_fds=True,
+        start_new_session=True, close_fds=True, cwd=cwd,
     )
     chunks: list[bytes] = []
     state = {"kept": 0, "dropped": 0}

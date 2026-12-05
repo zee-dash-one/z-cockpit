@@ -7,14 +7,15 @@ O prompt vai como argumento único; nada passa por shell.
 
 from __future__ import annotations
 
+import os
 import sqlite3
-from typing import Optional
+from typing import Any, Optional
 
 from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout
+from server.config import agent_control_path, agent_fallback_path, job_timeout, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -48,18 +49,44 @@ def quota_tokens(agent: str) -> Optional[int]:
     return None
 
 
+class CwdError(ValueError):
+    """Pasta de trabalho recusada; a mensagem é segura para gravar (sem caminho do cliente)."""
+
+
+def resolve_cwd(slug: Any) -> str:
+    """Pasta real do projeto `slug` dentro da base dos repositórios. Chamada na hora de executar.
+
+    Recusa: slug fora da regex (ou com `..`), pasta inexistente, que não seja diretório, ou cujo
+    caminho real (symlinks resolvidos) saia de `realpath(base) + "/"`. Devolve o caminho resolvido.
+    """
+    if not jc.valid_slug(slug):
+        raise CwdError("cwd_project inválido")
+    base = os.path.realpath(repos_base())
+    path = os.path.realpath(os.path.join(base, slug))
+    if not path.startswith(base.rstrip("/") + "/"):
+        raise CwdError("cwd_project fora da base dos repositórios")
+    if not os.path.isdir(path):
+        raise CwdError("pasta do projeto não existe ou não é diretório")
+    return path
+
+
 def _tail(text: str) -> str:
     return redact(text)[-ERROR_MAX:]
 
 
-def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional[int], payload: dict) -> tuple[ExecResult, str]:
-    """Executa o job `run_agent`. Devolve (resultado, erro_redigido). `agent_runs` é gravado aqui."""
+def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional[int], payload: dict,
+                  cwd: Optional[str] = None, task_ref: Optional[str] = None) -> tuple[ExecResult, str]:
+    """Executa o job `run_agent`. Devolve (resultado, erro_redigido). `agent_runs` é gravado aqui.
+
+    `cwd` já vem resolvido por `resolve_cwd` (o runner valida antes de chamar); `task_ref` vai para
+    `agent_runs.task` no lugar do prompt quando o job veio de um despacho de tarefa.
+    """
     agent, tier, prompt = payload["agent"], payload["tier"], payload["prompt"]
     before = quota_tokens(agent)
     cur = conn.execute(
         "INSERT INTO agent_runs (project_id, job_id, agent, task, status, started_at, quota_before) "
         "VALUES (?, ?, ?, ?, 'running', ?, ?)",
-        (project_id, job_id, agent, redact(prompt)[:200], iso(jc.utcnow()), before))
+        (project_id, job_id, agent, redact(task_ref or prompt)[:200], iso(jc.utcnow()), before))
     run_id = cur.lastrowid
     conn.commit()
 
@@ -67,7 +94,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     error = ""
     try:
         argv = [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
-        result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True))
+        result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
     except ExecTimeout as exc:

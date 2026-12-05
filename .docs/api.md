@@ -139,6 +139,23 @@ Altera `title`, `body`, `status`, `priority`, `depends_on` ou `assigned_to`. Cam
 
 Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
 
+### `POST /api/tasks/{id}/dispatch` (escrita, só o humano `hil`)
+
+Despacha a tarefa para um agente: cria um job `run_agent` que **nasce `requested`** e só roda depois de
+`POST /api/jobs/{id}/approve`. Corpo **exatamente** `{"agent": "claude|codex|gemini|opencode|agy", "tier": "light|heavy"}`;
+qualquer outro campo (`prompt`, `cwd`, `project`…) ou tipo errado dá **422**.
+
+- O servidor monta o prompt a partir de um texto fixo (`api_tasks.DISPATCH_PROMPT`) com a ref da tarefa, o título
+  (redigido, sem quebras de linha, até 200), o slug e a pasta `<COCKPIT_REPOS_BASE>/<slug>`. O corpo da tarefa não entra:
+  o agente lê pela API de contexto. Tarefa de servidor usa o contexto `?project=z-cockpit` e roda sem pasta de trabalho.
+- Payload gravado: `{agent, tier, prompt, project, task_id, cwd_project}` (`cwd_project = slug`; tarefa de servidor: sem
+  `cwd_project` e `project = null`). `summary` = `Tarefa <ref> → <agente>`, `requested_by` = `hil`.
+- Se a tarefa não tem responsável, `assigned_to` vira o agente. Gera evento `update` com `message`, `job_id` e,
+  quando houver, `assigned_to = [null, agente]`.
+- Resposta 201: `{"task": {...}, "job": {...}}`.
+- Erros: 403 token de agente ou outro usuário; 404 tarefa inexistente; 409 tarefa `proposta`, `feita` ou `descartada`
+  (só `aberta` e `em_andamento`), ou código/slug fora do padrão; 422 corpo inválido; 429 fila de aprovação cheia.
+
 **Autor:** é o principal autenticado (slug do token do agente, ou o usuário humano da sessão). `X-Actor` só vale no modo `stub` (testes); no `local` é ignorado, e com token de agente um valor diferente do slug dá 403. Cada rota exige uma ação de concessão (ver a tabela em [seguranca.md](seguranca.md)).
 
 **Concessões:** ainda não são aplicadas. Quando o Hil definir as regras, a checagem entra aqui.
@@ -278,7 +295,8 @@ mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no
 
 `Authorization: Bearer <token de produtor>` (arquivo `COCKPIT_PRODUCER_TOKEN_FILE`). Corpo
 `{"kind", "payload", "summary"?}`, tudo com campos extras proibidos. Payload por kind:
-`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?}`;
+`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?, task_id?, cwd_project?}`
+(`task_id` precisa existir; `cwd_project` precisa ser igual a `project`; os dois só aparecem no payload quando enviados);
 `deploy|restart_service|backup` = `{target}` com o alvo na allowlist do servidor (`COCKPIT_JOB_TARGETS_FILE`).
 Respostas: 201 com o job; 401 token ausente/errado; 503 token não configurado (falha fechada); 422 kind/payload/projeto
 inválido (a resposta nunca ecoa o payload); 413 corpo acima de 2 MB; 429 fila com 200 `requested`.

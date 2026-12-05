@@ -108,6 +108,14 @@ def systemctl_path() -> str:
     return env_path("COCKPIT_SYSTEMCTL") or SYSTEMCTL_DEFAULT
 
 
+REPOS_BASE_DEFAULT = "/data/git/z-one"
+
+
+def repos_base() -> str:
+    """Pasta-base dos repositórios: o projeto `slug` fica em `<base>/<slug>` (cwd do agente despachado)."""
+    return env_path("COCKPIT_REPOS_BASE") or REPOS_BASE_DEFAULT
+
+
 def job_timeout(kind: str) -> float:
     raw = env_path(f"COCKPIT_JOB_TIMEOUT_{kind.upper()}")
     if raw:
