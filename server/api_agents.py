@@ -21,6 +21,8 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from server import jobs_core as jc
+from server import run_grants
 from server.auth import Principal, require_human_owner
 from server.deps import ACTOR_RE, get_conn, now_utc, project_row, require_write
 
@@ -191,8 +193,10 @@ def revoke_agent(slug: str, _owner: Principal = Depends(require_human_owner),
     conn.execute("UPDATE agents SET revoked_at = ? WHERE id = ?", (now, row["id"]))
     n = conn.execute("UPDATE agent_grants SET revoked_at = ? WHERE agent_id = ? AND revoked_at IS NULL",
                      (now, row["id"])).rowcount
+    # permissão de execução (tarefa 40) cai junto, e os jobs pré-aprovados não iniciados são rejeitados
+    _, jobs_rejected = run_grants.revoke(conn, slug, _owner.id, jc.utcnow())
     conn.commit()
-    return {"agent": slug, "revoked_at": now, "grants_revoked": n}
+    return {"agent": slug, "revoked_at": now, "grants_revoked": n, "jobs_rejected": jobs_rejected}
 
 
 # ---------------------------------------------------------------- concessões

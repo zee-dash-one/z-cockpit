@@ -22,7 +22,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from server import jobs_core as jc
-from server.api_jobs import _insert_job, _job_out
+from server import run_grants
+from server.api_jobs import _job_out
 from server.auth import Principal, authorize, can, require_human_owner, require_principal
 from server.collectors._util import redact
 from server.config import repos_base
@@ -363,7 +364,7 @@ class DispatchIn(BaseModel):
 
 
 @router.post("/{task_id}/dispatch", status_code=201, dependencies=[Depends(require_write)],
-             summary="Despachar tarefa para um agente (cria job run_agent `requested`; só o Hil)")
+             summary="Despachar tarefa para um agente (job run_agent `requested`, ou `approved` com permissão vigente; só o Hil)")
 def dispatch_task(
     task_id: int,
     body: DispatchIn,
@@ -394,11 +395,18 @@ def dispatch_task(
     except jc.PayloadError as exc:
         raise HTTPException(status_code=422, detail=exc.errors) from None
 
-    # _insert_job abre a própria transação (BEGIN IMMEDIATE): roda antes de qualquer UPDATE aqui.
-    job_id = _insert_job(conn, kind="run_agent", payload=payload, project_id=project_id,
-                         summary=f"Tarefa {ref} → {body.agent}"[:200], requested_by=actor, template_id=None)
-    detail: dict = {"message": f"despachada para {body.agent} ({body.tier}); job #{job_id} aguarda aprovação",
-                    "job_id": job_id}
+    # Abre a própria transação (BEGIN IMMEDIATE): roda antes de qualquer UPDATE aqui. A permissão de
+    # execução do agente (tarefa 40) é avaliada dentro dela: vigente -> job `approved`; senão `requested`.
+    job_id, approval = run_grants.create_dispatch_job(conn, payload=payload, project_id=project_id, task=row,
+                                                      summary=f"Tarefa {ref} → {body.agent}"[:200],
+                                                      requested_by=actor)
+    if approval["approved"]:
+        message = (f"despachada para {body.agent} ({body.tier}); job #{job_id} aprovado pela permissão "
+                   f"#{approval['grant_id']} de {body.agent}")
+    else:
+        message = f"despachada para {body.agent} ({body.tier}); job #{job_id} aguarda aprovação"
+    detail: dict = {"message": message, "job_id": job_id, "approved_by": approval["approved_by"],
+                    "grant_id": approval["grant_id"], "auto_approval": approval["reason"]}
     if row["assigned_to"] is None:
         conn.execute("UPDATE tasks SET assigned_to = ?, updated_at = ? WHERE id = ? AND assigned_to IS NULL",
                      (body.agent, _now(), task_id))
@@ -406,4 +414,5 @@ def dispatch_task(
     _event(conn, task_id, ref, actor, "update", detail)
     conn.commit()
     return {"task": _task_dict(_task_row(conn, task_id)),
-            "job": _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())}
+            "job": _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()),
+            "approval": approval}

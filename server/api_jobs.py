@@ -19,7 +19,7 @@ import os
 import secrets
 import sqlite3
 from datetime import timedelta
-from typing import Any, Literal, Optional
+from typing import Any, Callable, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -115,20 +115,38 @@ async def _json_body(request: Request, limit: int = MAX_BODY) -> Any:
 
 
 def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_id: Optional[int],
-                summary: str, requested_by: str, template_id: Optional[str]) -> int:
+                summary: str, requested_by: str, template_id: Optional[str],
+                decide: Optional[Callable[[sqlite3.Connection, Any], Optional[dict]]] = None) -> int:
+    """Grava o job `requested` numa transação BEGIN IMMEDIATE.
+
+    `decide(conn, now)` roda DENTRO da mesma transação (permissão de execução, tarefa 40): devolve None
+    (o job espera o Hil) ou {"approved_by": str, "event": str} (o job nasce `approved`). Ler a permissão,
+    contar o uso do dia e inserir ficam atômicos.
+    """
     now = jc.utcnow()
     conn.execute("BEGIN IMMEDIATE")
     try:
-        pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE state = 'requested'").fetchone()[0]
-        if pending >= jc.MAX_PENDING:
-            conn.rollback()
-            raise HTTPException(status_code=429, detail="fila de aprovação cheia")
-        cur = conn.execute(
-            "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, requested_at) "
-            "VALUES (?, ?, ?, ?, ?, 'requested', ?, ?)",
-            (project_id, kind, template_id, summary, json.dumps(payload, ensure_ascii=False, sort_keys=True),
-             requested_by, iso(now)))
-        jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by} (aguarda aprovação)")
+        approval = decide(conn, now) if decide is not None else None
+        if approval is None:
+            pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE state = 'requested'").fetchone()[0]
+            if pending >= jc.MAX_PENDING:
+                conn.rollback()
+                raise HTTPException(status_code=429, detail="fila de aprovação cheia")
+        payload_json = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        if approval is None:
+            cur = conn.execute(
+                "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, "
+                "requested_at) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?)",
+                (project_id, kind, template_id, summary, payload_json, requested_by, iso(now)))
+            jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by} (aguarda aprovação)")
+        else:
+            cur = conn.execute(
+                "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, "
+                "requested_at, approved_by, approved_at) VALUES (?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?)",
+                (project_id, kind, template_id, summary, payload_json, requested_by, iso(now),
+                 approval["approved_by"], iso(now)))
+            jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by}; "
+                         + approval["event"])
         conn.commit()
     except BaseException:
         if conn.in_transaction:

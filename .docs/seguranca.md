@@ -81,7 +81,8 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/tasks` | `criar` no escopo (projeto ou servidor). Agente sem `criar` ainda propõe: status forçado a `proposta`, 201 com `note` |
 | `PATCH /api/tasks/{id}` | status `feita`/`descartada`: `concluir`; qualquer outro campo ou status: `editar`. Agente não tira uma proposta de `proposta` (só descarta, com `concluir`) |
 | `POST /api/tasks/{id}/approve` | só humano `hil` |
-| `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação obrigatória) |
+| `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação do Hil), ou `approved` se o agente tem permissão de execução vigente (`approved_by = "permissão:<agente>"`) |
+| `PUT` e `DELETE /api/agents/{agent}/run-grant` | só humano `hil` com sessão do provedor `local` própria (não stub, não sessão emprestada); agente e outro usuário 403, sem sessão 401 |
 | `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
 | `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |
 | `PUT /api/settings/today_layout` | só humano `hil` |
@@ -147,6 +148,26 @@ Regras:
 6. Job sem aprovação expira em 24h.
 7. `restart_service` e `deploy` exigem confirmação dupla na UI (dois cliques, não um).
 8. Toda execução gera `event` com alvo, resultado e como voltar atrás.
+
+### Permissão de execução por agente (tarefa 40)
+
+A aprovação de um job de despacho é **humana** (`hil`, `POST /api/jobs/{id}/approve`) ou **antecipada** por uma
+permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil` e revogável). Regras:
+
+- Padrão: agente sem permissão (ou com `auto_run: false`) **não roda sozinho**.
+- Todo limite é opcional (`null` = sem limite): `tiers`, `repos`, `daily_limit`, `expires_at`. Liberdade total só
+  se o Hil conceder. Tarefa sensível (segurança, deploy, cofre, segredos; lista de palavras em
+  `server/run_grants.py`) fica fora por padrão; `allow_sensitive: true` libera.
+- Mesmo com liberdade total: prompt e `cwd` continuam montados pelo servidor; a pasta precisa estar dentro de
+  `COCKPIT_REPOS_BASE` na criação e é revalidada pelo runner; o cofre não é aberto por job.
+- Escrita da permissão: só o `hil` com sessão `local` própria (mesma regra do reveal de segredo). Um agente com
+  sessão emprestada não se concede execução.
+- Avaliação, contagem do dia (UTC, por agente: trocar a permissão não zera) e INSERT na mesma transação
+  `BEGIN IMMEDIATE`.
+- Revogar (ou trocar) tem efeito imediato: jobs pré-aprovados ainda `approved` viram `rejected`; a permissão é
+  relida a cada criação. Revogar o agente revoga a permissão de execução.
+- Auditoria: `approved_by = "permissão:<agente>"`; evento com o resumo da permissão usada (id, limites, uso do dia);
+  evento ao definir e ao revogar; histórico das permissões fica na tabela.
 
 ## Token de produtor
 

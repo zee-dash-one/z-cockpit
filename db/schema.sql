@@ -447,6 +447,31 @@ CREATE TABLE IF NOT EXISTS agent_grants (
 CREATE UNIQUE INDEX IF NOT EXISTS uq_grant_active_scope
     ON agent_grants(agent_id, scope, COALESCE(project_id, 0)) WHERE revoked_at IS NULL;
 
+-- Permissão de execução por agente (tarefa 40). Separada de agent_grants (que é escrita de tarefas).
+-- Com permissão vigente (auto_run=1, não revogada, não vencida e dentro dos limites), o job de
+-- despacho nasce 'approved' com approved_by = 'permissão:<agente>'. Fora dela, nasce 'requested'.
+-- Todo limite é opcional: NULL = sem limite. Só o humano hil (sessão local própria) escreve aqui.
+-- Trocar a permissão revoga a linha ativa e grava outra (o histórico fica na tabela).
+CREATE TABLE IF NOT EXISTS agent_run_grants (
+    id              INTEGER PRIMARY KEY,
+    agent           TEXT    NOT NULL,                -- slug da lista fechada de execução (jobs_core.AGENTS)
+    auto_run        INTEGER NOT NULL DEFAULT 0,      -- 0 = não roda sozinho (padrão)
+    tiers_json      TEXT,                            -- JSON ["light","heavy"] ou NULL = qualquer
+    repos_json      TEXT,                            -- JSON [slug, ...] ou NULL = qualquer sob COCKPIT_REPOS_BASE
+    daily_limit     INTEGER,                         -- jobs pré-aprovados por dia UTC, ou NULL = sem limite
+    expires_at      TEXT,                            -- ISO UTC, ou NULL = até revogar
+    allow_sensitive INTEGER NOT NULL DEFAULT 0,      -- 1 = cobre também tarefas de segurança/deploy/cofre
+    granted_by      TEXT    NOT NULL,
+    granted_at      TEXT    NOT NULL,
+    revoked_at      TEXT,
+    revoked_by      TEXT,
+    CHECK (auto_run IN (0, 1)),
+    CHECK (allow_sensitive IN (0, 1)),
+    CHECK (daily_limit IS NULL OR daily_limit >= 1)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_run_grant_active ON agent_run_grants(agent) WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_jobs_approved_by ON jobs(approved_by, approved_at);
+
 -- Tarefa de um projeto. O código (ex.: '08') identifica a tarefa dentro do projeto.
 CREATE TABLE IF NOT EXISTS tasks (
     id            INTEGER PRIMARY KEY,
