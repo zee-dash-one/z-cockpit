@@ -140,7 +140,7 @@ export function secretsPanel(res, slug, deps = {}) {
   };
   const notes = [];
   if (d.vault && d.vault.vault === "locked") notes.push(alertBox("warn", "Cofre trancado", "Os dados abaixo são da última leitura com o cofre aberto. Para destrancar: zvault unlock no terminal."));
-  if (d.vault && d.vault.state === "na") notes.push(alertBox("info", "Cofre não configurado", "O cockpit ainda não tem o consumer_token do zvault; nada aqui é observado."));
+  if (d.vault && d.vault.state === "na") notes.push(alertBox("info", "Cofre não configurado", "O cockpit ainda não tem o consumer_token do zvault; nada aqui é observado. Passo a passo em Infra & Quotas › Cofre (#/infra/cofre)."));
   if (d.vault && d.vault.state === "failed") notes.push(alertBox("fail", "Falha ao ler o cofre", d.vault.reason || "sem detalhe"));
   const groups = groupByEnv(items);
   const groupEl = (g) => h("section", { class: "z-stack z-gap-2", "aria-labelledby": `sec-${g.env}` },
@@ -184,4 +184,35 @@ export function cofrePanel(c) {
       h("span", { class: "app-sub" }, a.reason || ""))))
       : empty(vs.kind === "ok" ? "Nenhuma pendência de rotação ou chave ausente." : "Nada a listar."),
     h("p", { class: "app-sub" }, "Rotação só no terminal (zvault rotate). O cockpit guarda só metadados, nunca o valor."));
+}
+
+// ---------------------------------------------------------------- guide (how to create and register the vault)
+
+const RUN = "cd /opt/z-vault && sudo -u zvault /usr/bin/python3 -m zvault";
+export const VAULT_GUIDE = [
+  { title: "Antes de começar", text: "Todo comando que pede senha precisa de um terminal de verdade (janela de terminal ou SSH). Não funciona pelo ! do Claude Code nem por script: o cofre recusa senha sem terminal, de propósito. Nunca cole a senha em chat, arquivo ou comando; guarde-a no gerenciador de senhas. Sem ela não há recuperação.", cmds: [] },
+  { title: "1. Criar o cofre (uma vez)", text: "Como melchior. A pasta /opt/data/z-vault não pode existir antes. Senha com no mínimo 12 caracteres, digitada duas vezes.", cmds: ["cd /data/git/z-one/z-vault && /usr/bin/python3 -m zvault init"] },
+  { title: "2. Instalar o broker (uma vez)", text: "Cria o usuário zvault, copia o código e liga o serviço, que sobe trancado. Depois disso o cofre é do usuário zvault e todo comando com senha roda como ele.", cmds: [
+    "sudo useradd --system --no-create-home --shell /usr/sbin/nologin --gid zcockpit zvault",
+    "sudo mkdir -p /opt/z-vault && git -C /data/git/z-one/z-vault archive HEAD zvault | sudo tar -x -C /opt/z-vault && sudo chown -R root:root /opt/z-vault",
+    "sudo chown -R zvault:zcockpit /opt/data/z-vault && sudo chmod 0700 /opt/data/z-vault",
+    "sudo install -m 0644 /data/git/z-one/z-vault/deploy/zvault-broker.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now zvault-broker"] },
+  { title: "3. Destrancar (sempre que o broker reiniciar ou passar 15 min parado)", text: "O broker tranca sozinho por ociosidade. Confira com status; para trancar na hora, use lock.", cmds: [`${RUN} unlock`, `${RUN} status`] },
+  { title: "4. Ligar o cockpit (uma vez)", text: "Gera o token de leitura e entrega ao cockpit. Não use /tmp: a pasta precisa ser do usuário zvault e fechada. Não abra o arquivo do token.", cmds: [
+    "sudo install -d -o zvault -g zcockpit -m 0700 /var/tmp/zvault-ct",
+    `${RUN} consumer-token --out /var/tmp/zvault-ct/ct`,
+    "sudo install -o zcockpit -g zcockpit -m 0400 /var/tmp/zvault-ct/ct /etc/z-cockpit/zvault.token && sudo shred -u /var/tmp/zvault-ct/ct && sudo rmdir /var/tmp/zvault-ct",
+    "echo 'COCKPIT_ZVAULT_TOKEN_FILE=/etc/z-cockpit/zvault.token' | sudo tee -a /etc/z-cockpit/cockpit.env && sudo systemctl restart z-cockpit.service"] },
+  { title: "5. Guardar segredos (dia a dia)", text: "namespace = projeto, env = dev, homol ou prod, key = nome da variável. O valor é pedido por digitação. O cockpit só lê metadados; rotação é só no terminal.", cmds: [`${RUN} set z-cockpit prod API_KEY --sensitivity secret --rotate-days 90`, `${RUN} list`, `${RUN} rotate z-cockpit prod API_KEY`] },
+  { title: "Problemas comuns", text: "\"stdin não é um terminal\": rodou fora de um terminal. \"diretório de destino precisa ser seu e fechado\": --out em /tmp. Cofre voltou a \"trancado\": auto-lock, rode unlock. \"Cofre não configurado\": falta o token ou a variável do passo 4. Trocar a senha: zvault passwd e depois refazer o passo 4. Guia completo: .docs/tutorial.md no repositório z-vault.", cmds: [] },
+];
+
+/** Collapsible step-by-step guide to create and register the vault. Static text only (no data from the API). */
+export function vaultGuidePanel() {
+  const step = (s) => h("details", { class: "app-kn-group" },
+    h("summary", { class: "app-kn-head" }, h("strong", null, s.title)),
+    h("div", { class: "z-stack z-gap-2 app-guide-body" },
+      h("p", { class: "app-sub" }, s.text),
+      s.cmds.map((c) => h("pre", { class: "app-mono app-cmd" }, c))));
+  return panel({ title: "Como criar e registrar o cofre", meta: "tutorial" }, VAULT_GUIDE.map(step));
 }

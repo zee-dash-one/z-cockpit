@@ -17,7 +17,7 @@ import { networkSummary, networkRows } from "../lib/network-summary.js";
 import { readWindow, trafficCard, trafficError, isAnimated, windowOf, DELAY_NOTE } from "../lib/traffic.js";
 import { trafficPanel, legend, windowPicker, trafficMini } from "../lib/traffic-ui.js";
 import { quotaBoard, quotaDetail } from "../lib/quota-ui.js";
-import { cofrePanel } from "../lib/secrets-view.js";
+import { cofrePanel, vaultGuidePanel } from "../lib/secrets-view.js";
 import { turboButton } from "../lib/turbo-ui.js";
 
 const store = () => { try { return sessionStorage; } catch (_) { return null; } };
@@ -64,7 +64,7 @@ export default {
     else if (tab === "bancos") body = databasesSummary(i, r);
     else if (tab === "certificados") body = i ? certsPanel(i.certs) : down("Certificados");
     else if (tab === "host") body = i ? [hostPanel(i.host, r.live), h("div", { class: "app-cols" }, servicesPanel(i.services), dockerPanel(i.docker)), deploysPanel(i.deploys)] : down("Host");
-    else if (tab === "cofre") body = i ? cofrePanel(i.cofre) : down("Cofre");
+    else if (tab === "cofre") body = [i ? cofrePanel(i.cofre) : down("Cofre"), vaultGuidePanel()];
     else body = [collectorsPanel(r), i ? unmonitoredPanel(i) : null];
     return h("div", { class: "app-screen" }, tabBar(tab), h("div", { class: "z-stack z-gap-3", "data-tab": tab || "dashboard" }, body));
   },

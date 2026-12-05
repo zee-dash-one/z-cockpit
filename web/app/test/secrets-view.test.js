@@ -154,3 +154,11 @@ test("cofreCard / cofrePanel: locked = warn, not configured = neutral, pending =
   assert.match(p.textContent, /alpha · prod\/API_KEY/);
   assert.match(p.textContent, /rotação vencida/);
 });
+
+test("vaultGuidePanel: static steps, no secrets, commands in <pre>", async () => {
+  const { vaultGuidePanel, VAULT_GUIDE } = await import("../lib/secrets-view.js");
+  assert.ok(VAULT_GUIDE.length >= 6);
+  assert.ok(VAULT_GUIDE.some((s) => s.cmds.some((c) => c.includes("zvault unlock") || c.includes("unlock"))));
+  assert.ok(!JSON.stringify(VAULT_GUIDE).match(/password|senha=/i));
+  assert.ok(vaultGuidePanel());
+});
