@@ -72,6 +72,7 @@ O cockpit **não guarda segredo**. Guarda o espelho de metadados do componente `
 | Tabela | Conteúdo |
 | --- | --- |
 | `jobs` | pedido de execução com `state`, payload fixo, aprovação e resultado; `template_id` quando criado pela UI a partir de modelo fixo |
+| `agent_run_grants` | permissão de execução por agente (tarefa 40): `auto_run`, `tiers_json`, `repos_json`, `daily_limit`, `expires_at` (NULL = sem limite), `allow_sensitive`, quem concedeu e revogou; uma ativa por agente (índice único parcial `revoked_at IS NULL`), histórico preservado. Job pré-aprovado por ela tem `approved_by = 'permissão:<agente>'` |
 | `collect_requests` | pedido de coleta sob demanda (`/api/sync`, `/api/databases/{id}/check`, `/api/network/targets/{id}/check`); executado pelo timer de coletores |
 | `events` | incidente, decisão, nota, alerta; `resolved_at` para fechar |
 
