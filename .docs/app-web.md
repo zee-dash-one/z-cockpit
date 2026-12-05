@@ -172,8 +172,9 @@ Botão **Turbo** no dashboard de Infra e na aba Rede abre um `<dialog>` nativo (
 
 ## Atribuir tarefa
 
-Só **grava o responsável** (`assigned_to`); não cria job e não executa nada (o despacho é outra fase, com aprovação do Hil). Código em `lib/assign-ui.js` e `lib/task-templates.js`.
+O menu só **grava o responsável** (`assigned_to`). O modal pode, por opção, também pedir a execução (abaixo); nunca aprova. Código em `lib/assign-ui.js` e `lib/task-templates.js`.
 
 - **Menu inline** (`agentMenu`): `<details class="app-menu">` com os agentes (executáveis + ativos de `GET /api/agents`, sem duplicar), o último escolhido primeiro (`sessionStorage` `cockpit.assign.last`), "Ninguém" no fim; Esc fecha e devolve o foco. Um clique faz `PATCH tasks/{id}` com `{ assigned_to }` (ou `null`), sem confirmação. Fica em Tarefas (coluna "Responsável" e menu "Mais") e no detalhe do agente (tarefas com `assigned_to=<agente>`).
 - **Modal curto** (`assignDialog`): no cartão e no resumo do projeto (Portfólio) e no cartão do agente (Agentes). Tarefa aberta existente (`PATCH`) ou nova a partir de modelo de texto (`POST tasks` com `assigned_to`). Os modelos são texto de tarefa (dado), nunca payload de job.
+- **Pedir execução (só no modal)**: caixa "Também pedir execução agora (vai para a fila de aprovação)", **desmarcada** por padrão; aparece só quando o agente escolhido é executável (`claude, codex, gemini, opencode, agy`). Marcada, mostra o seletor "Peso" (leve = `light`, pesado = `heavy`). Depois de gravar a tarefa, `POST tasks/{id}/dispatch` com `{ agent, tier }` e nada mais. Sucesso: aviso "Pedido enviado. Aprove em Agentes › Fila." com link `#/agentes/fila`; o job nasce `requested` ("aguarda aprovação") e só a fila aprova, com o diálogo existente. Erro: alerta com a mensagem do servidor, dizendo que a atribuição já gravada continua. Não há botão "executar" fora do modal.
 - Sem sessão, a escrita cai no login com `?next=` (comportamento da `api()`).

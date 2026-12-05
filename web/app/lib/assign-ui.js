@@ -1,9 +1,10 @@
-// Assign a task to an agent: inline menu and short dialog. This only WRITES the assignee (PATCH/POST tasks with assigned_to).
-// Nothing here runs anything; running is a separate, approved phase. Everything from the API enters the page through h().
+// Assign a task to an agent: inline menu and short dialog. The menu only WRITES the assignee (PATCH/POST tasks with assigned_to).
+// The dialog may also ASK for a run (opt-in box): that creates a job that is born "requested"; approval happens only in Agentes > Fila.
+// Everything from the API enters the page through h().
 import { h } from "./dom.js";
 import { errorMessage } from "./errors.js";
 import { button, withBusy } from "./ui.js";
-import { EXEC_AGENTS } from "./agents-view.js";
+import { EXEC_AGENTS, isExecAgent } from "./agents-view.js";
 import { taskCreateBody } from "./forms.js";
 import { TASK_TEMPLATES, templateLabel, templateById } from "./task-templates.js";
 
@@ -76,6 +77,26 @@ export function assignInline(ctx, task, agents) {
   });
 }
 
+export const DISPATCH_TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
+
+/** The "also ask for a run" box only makes sense for an executable agent. */
+export const dispatchOffered = (agent) => isExecAgent(agent);
+
+/** Body of POST tasks/{id}/dispatch: exactly { agent, tier }, nothing else. */
+export const dispatchBody = (agent, tier) => ({ agent, tier: tier === "heavy" ? "heavy" : "light" });
+
+/** After the assignment is saved: ask for the run when the box was ticked. Never starts it. Returns true when a request was sent. */
+export async function requestDispatch(ctx, api, taskId, v) {
+  if (!v || !v.dispatch || !dispatchOffered(v.agent)) return false;
+  try {
+    await api(`tasks/${encodeURIComponent(taskId)}/dispatch`, { method: "POST", body: dispatchBody(v.agent, v.tier) });
+    ctx.notify("ok", "Pedido enviado.", h("span", null, "Aprove em ", h("a", { href: "#/agentes/fila" }, "Agentes › Fila"), "."));
+  } catch (err) {
+    ctx.notify("fail", "Pedido de execução não enviado", `A atribuição já foi gravada e continua valendo. ${errorMessage(err)}`);
+  }
+  return true;
+}
+
 const taskLabel = (t) => `${t.scope === "servidor" ? t.code : `${t.project}/${t.code}`} ${t.title}`;
 
 /** Short dialog: existing open task or a new one from a template, plus the agent. Saves with PATCH or POST tasks. */
@@ -89,9 +110,10 @@ export async function assignDialog(ctx, { project = "", agent = "", tasks, proje
   const open = taskList.filter((t) => OPEN_STATUS.includes(t.status) && (!project || t.project === project));
   const slugs = orderAgents(agentSlugs(agents), readLast());
   const { formDialog } = await import("./crud.js");
+  let submitted = null;
   const result = await formDialog({
-    title: "Atribuir tarefa", intro: "Só grava o responsável. Nada é executado.", submitLabel: "Atribuir",
-    values: { mode: open.length ? "existing" : "new", task: open[0] ? String(open[0].id) : "", template: "branco", project, title: "", agent: agent || "" },
+    title: "Atribuir tarefa", intro: "Grava o responsável. Só pede execução se você marcar a caixa; nada roda sem aprovação na fila.", submitLabel: "Atribuir",
+    values: { mode: open.length ? "existing" : "new", task: open[0] ? String(open[0].id) : "", template: "branco", project, title: "", agent: agent || "", dispatch: false, tier: "light" },
     fields: [
       { name: "mode", label: "Tarefa", type: "select", options: [{ value: "existing", label: "Existente" }, { value: "new", label: "Nova a partir de modelo" }] },
       { name: "task", label: "Tarefa existente", type: "select", options: open.length ? open.map((t) => ({ value: String(t.id), label: taskLabel(t) })) : [{ value: "", label: "nenhuma tarefa aberta" }], show: (v) => v.mode === "existing" },
@@ -99,6 +121,8 @@ export async function assignDialog(ctx, { project = "", agent = "", tasks, proje
       { name: "project", label: "Projeto", type: "select", options: [{ value: "", label: "escolha..." }, ...projectList.map((s) => ({ value: s, label: s }))], show: (v) => v.mode === "new" },
       { name: "title", label: "Título", type: "text", maxlength: 200, hint: "Vazio usa o título do modelo.", show: (v) => v.mode === "new" },
       { name: "agent", label: "Agente", type: "select", options: [{ value: "", label: "escolha..." }, ...slugs.map((s) => ({ value: s, label: s }))] },
+      { name: "dispatch", label: "Também pedir execução agora (vai para a fila de aprovação)", type: "checkbox", show: (v) => dispatchOffered(v.agent) },
+      { name: "tier", label: "Peso", type: "select", options: DISPATCH_TIERS, show: (v) => dispatchOffered(v.agent) && v.dispatch },
     ],
     validate: (v) => {
       const e = {};
@@ -120,11 +144,14 @@ export async function assignDialog(ctx, { project = "", agent = "", tasks, proje
         saved = await api("tasks", { method: "POST", body: taskCreateBody({ scope: "projeto", project: v.project, title: t.title, body: t.body, status: "aberta", assigned_to: v.agent }) });
       }
       writeLast(v.agent);
+      submitted = v;
       return saved;
     },
   });
   if (result !== null) {
     ctx.notify("ok", "Tarefa atribuída", result && result.title ? result.title : "");
+    const id = result && result.id != null ? result.id : submitted && submitted.task;
+    await requestDispatch(ctx, api, id, submitted);
     ctx.reload();
   }
   return result;

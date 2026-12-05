@@ -1,7 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
-import { agentSlugs, orderAgents, assignBody, templateTask, agentMenu, assignInline, LAST_KEY } from "../lib/assign-ui.js";
+import { agentSlugs, orderAgents, assignBody, templateTask, agentMenu, assignInline, LAST_KEY, dispatchBody, dispatchOffered, requestDispatch } from "../lib/assign-ui.js";
 import { TASK_TEMPLATES } from "../lib/task-templates.js";
 import { taskCreateBody, taskPatchBody } from "../lib/forms.js";
 import { h } from "../lib/dom.js";
@@ -88,4 +88,39 @@ test("hostile title stays text in the menu label", () => {
   assert.equal(summary.textContent, `Atribuída a ${evil}`);
   assert.equal(walk(m).some((n) => n.tagName === "IMG"), false);
   assert.ok(h);
+});
+
+const mkCtx = (fail) => { const calls = []; const notes = [];
+  return { calls, notes, api: async (path, opts) => { calls.push([path, opts]); if (fail) throw Object.assign(new Error("x"), { status: 409, detail: "tarefa proposta" }); return {}; }, notify: (...a) => notes.push(a) }; };
+
+test("dispatch: body is exactly { agent, tier }, posted to tasks/{id}/dispatch", async () => {
+  const c = mkCtx();
+  assert.deepEqual(Object.keys(dispatchBody("codex", "heavy")).sort(), ["agent", "tier"]);
+  assert.equal(await requestDispatch(c, c.api, 7, { dispatch: true, agent: "codex", tier: "heavy" }), true);
+  assert.deepEqual(c.calls, [["tasks/7/dispatch", { method: "POST", body: { agent: "codex", tier: "heavy" } }]]);
+  assert.equal(c.notes[0][0], "ok");
+  assert.equal(c.notes[0][1], "Pedido enviado.");
+  const link = walk(c.notes[0][2]).find((n) => n.tagName === "A");
+  assert.equal(link.getAttribute("href"), "#/agentes/fila");
+});
+
+test("dispatch: unticked box does not call dispatch; non-executable agent neither", async () => {
+  const c = mkCtx();
+  assert.equal(await requestDispatch(c, c.api, 7, { dispatch: false, agent: "codex", tier: "light" }), false);
+  assert.equal(await requestDispatch(c, c.api, 7, { dispatch: true, agent: "zeta", tier: "light" }), false);
+  assert.equal(c.calls.length, 0);
+});
+
+test("dispatch: box offered only for executable agents", () => {
+  for (const a of ["claude", "codex", "gemini", "opencode", "agy"]) assert.equal(dispatchOffered(a), true);
+  assert.equal(dispatchOffered("zeta"), false);
+  assert.equal(dispatchOffered(""), false);
+});
+
+test("dispatch: server error becomes a fail alert that says the assignment stays", async () => {
+  const c = mkCtx(true);
+  await requestDispatch(c, c.api, 3, { dispatch: true, agent: "claude", tier: "light" });
+  assert.equal(c.notes[0][0], "fail");
+  assert.match(c.notes[0][2], /atribuição já foi gravada/);
+  assert.match(c.notes[0][2], /tarefa proposta/);
 });
