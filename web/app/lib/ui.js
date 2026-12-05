@@ -15,9 +15,6 @@ let uid = 0;
 export const nextId = (prefix = "u") => `${prefix}-${(uid += 1)}`;
 
 /** @deprecated use status-ui.js */
-export function chip(tone, label, { small = true } = {}) {
-  return h("span", { class: `z-chip z-chip--${tone}${small ? " z-chip--sm" : ""}` }, h("i", { class: "z-chip__dot", "aria-hidden": "true" }), label);
-}
 
 export function panel({ title, meta, id } = {}, ...body) {
   return h("section", { class: "z-panel", id },

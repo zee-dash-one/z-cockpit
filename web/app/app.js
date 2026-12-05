@@ -11,7 +11,8 @@ import { parseHash, sameRoute } from "./lib/router.js";
 import { fingerprint, errorMessage, mergeResults, allBlocksFailed } from "./lib/errors.js";
 import { ageText } from "./lib/format.js";
 import { h, mount } from "./lib/dom.js";
-import { alertBox, loading, button, chip } from "./lib/ui.js";
+import { alertBox, loading, button } from "./lib/ui.js";
+import { flowState } from "./lib/status-ui.js";
 import { captureTables, restoreTables } from "./lib/tablestate.js";
 import { captureFocus, restoreFocus } from "./lib/focus.js";
 import { createScheduler, browserEnv } from "./lib/refresh.js";
@@ -63,7 +64,7 @@ async function loadView(name) {
 function setStatus(key, tone, text) {
   if (state.statusKey !== key) {
     state.statusKey = key;
-    updatedEl.replaceChildren(chip(tone, text));
+    updatedEl.replaceChildren(flowState(text, tone));
   } else {
     const c = updatedEl.firstChild;
     if (c && c.lastChild) c.lastChild.data = text;
