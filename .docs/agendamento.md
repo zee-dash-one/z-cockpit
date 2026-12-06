@@ -10,6 +10,7 @@
 4. **Eventos são a espinha:** todo passo grava um evento (só se acrescenta, nunca se altera). Alertas, painel e auditoria são **consumidores** desses eventos.
 5. **Dados, não código:** rotinas, regras e destinos de aviso são linhas no banco, editáveis na tela. Mudar horário ou regra não exige deploy.
 6. **Vocabulário fechado:** a ação da rotina é um tipo da lista do servidor, nunca comando em texto livre. A regra é de um tipo conhecido, com parâmetros validados.
+7. **Fixo e scriptado:** o que dá para fazer com script determinístico **não usa agente**. Agente (que gasta cota) só entra quando a tarefa exige julgamento; a rotina declara qual dos dois é.
 
 ## Glossário (nomes oficiais)
 
@@ -75,6 +76,7 @@ Cada regra tem tipo e parâmetros validados; o Hil liga, desliga e ajusta na tel
 | `aprovacao` | `automatica_por_permissao`, `sempre_humana` | `pedir aprovação` |
 | `so_avisar` | (nenhum) | cria só o evento e o alerta, sem job |
 | `sensivel` | `bloquear`, `pedir_aprovacao` | trata segurança, deploy e cofre (mesma lista de palavras da permissão) |
+| `recursos` | limites de carga, memória livre e disco | `pular` (com o motivo) |
 | `dependencia` | outra rotina que precisa ter dado certo | `pular` |
 
 Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. Decisão do portão sempre grava o motivo em português.
@@ -103,7 +105,7 @@ Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. D
 
 **Reaviso configurável (Hil, 05/12/2026):** os intervalos acima são o padrão inicial; cada um é editável pelo Hil na tela Notificações, por severidade e por tipo de alerta. **Quais janelas de cota alertam** também é configuração por provedor (`quota_alert_windows`); padrão: semanal e mensal; exceção OpenRouter: diária.
 
-Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; `critico` sem "Ciente" em 30 min escala para e-mail; Telegram entre 22h e 07h só para `critico`; silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (08h, por e-mail e sininho) junta `info` e `aviso` abertos e os resolvidos do dia.
+Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; **sem escalada** (Hil, 05/12/2026): não há troca automática de canal; o `critico` usa os canais da sua regra e o reaviso configurável; Telegram entre 22h e 07h só para `critico`; silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (08h, por e-mail e sininho) junta `info` e `aviso` abertos e os resolvidos do dia.
 
 ### Catálogo de alertas (aprovado) com valores propostos
 
@@ -174,6 +176,23 @@ Regras fixas:
 
 O padrão de componentes das duas telas será definido pelo Hil depois; elas nascem com os componentes atuais.
 
+## Recursos e desempenho
+
+O sistema precisa ser leve e não pode esgotar o servidor nem as cotas dos agentes. Pedido do Hil: tudo o mais **fixo e scriptado** possível.
+
+- **Padrão de timeout:** **30 minutos sem batimento** (não duração total). Tarefa longa que continua reportando nunca estoura. Valor global, com ajuste por rotina.
+- **`tick` leve:** só lê e grava SQLite; não faz E/S pesada, não chama rede nem agente. Meta: terminar bem abaixo de 1 segundo; se passar de 5 s, grava evento de aviso.
+- **Concorrência global:** no máximo **1 job de agente** por vez e um número pequeno de scripts em paralelo (valores do Hil, padrão 1 e 2). O resto espera na fila; ninguém é descartado.
+- **Regra `recursos`** (regra de execução): o portão pula o disparo se a carga do servidor, a memória livre ou o disco passarem do limite do Hil, e grava o motivo.
+- **Contenção no systemd:** o `tick` e o runner rodam com `CPUQuota`, `MemoryMax` e `Nice` baixos; um job fora de controle não derruba o servidor.
+- **Agentes:** toda execução respeita a cota (a regra de aviso 60/85 e o limite diário), usa a cadeia de fallback e nunca roda em paralelo com outro do mesmo agente.
+- **Git:** o coletor só lê referências **locais** (barato, sem rede). Não há `fetch` automático nesta versão.
+- **Escalonamento:** disparos com o mesmo horário (ex.: várias rotinas às 08h) são espalhados em alguns segundos, para não criar pico.
+
+## Rotina de git (evento `git.main_changed`)
+
+Quando o coletor percebe que o último commit da `main` de um projeto mudou, ele grava `git.main_changed`. A rotina fixa (script, sem agente) então atualiza o que o cockpit sabe do projeto (último commit, sinal de commit recente, resumo) e, se a main passou do que está em prod, registra isso no resumo diário. Trazer mudanças do remoto para a cópia local **não** faz parte desta versão.
+
 ## Segurança
 
 - Escrita de rotina, regra, canal e permissão: só o `hil` com sessão local (mesma regra do cofre e da permissão por agente).
@@ -208,7 +227,5 @@ O padrão de componentes das duas telas será definido pelo Hil depois; elas nas
 
 ## Decisões em aberto (do Hil)
 
-- Confirmar os valores propostos de severidade, canais, reaviso, escalada e horário de silêncio.
-- O que significa "atualizar os repos" na rotina diária.
-- Prazo padrão de "timeout" por tipo de rotina.
-- Se rotina pausada por falha reavisa a cada N horas ou só uma vez (parte de "a refinar").
+- Confirmar o horário de silêncio do Telegram (22h às 07h) e o do resumo diário (08h).
+- Trazer as mudanças do remoto para a cópia local (`fetch` seguro): não pedido; fica fora até o Hil querer.
