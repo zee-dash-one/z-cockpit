@@ -1,7 +1,7 @@
 ---
 id: cockpit
 title: Documentação do z-cockpit
-summary: "Mapa (L1) da documentação técnica do cockpit: áreas convertidas, o que cada uma cobre e quando ler; docs ainda sem front matter listados para conversão."
+summary: "Mapa (L1) da documentação técnica do cockpit: áreas, o que cada uma cobre e quando ler. Desça um nível por vez; nunca carregue a pasta inteira."
 kind: index
 tags: [mapa, cockpit]
 status: stable
@@ -12,38 +12,23 @@ updated: 2026-12-06
 
 ## Contexto
 
-Mapa da documentação (nível L1). Cada linha diz o que há e quando ler: desça só no que a tarefa pede, um nível por vez. Antes de abrir qualquer doc, leia o [guia de consumo](conhecimento/consumo.md); para escrever ou converter, o [guia de escrita](conhecimento/escrita.md). Atalho offline: `python3 /data/git/z-one/z-cockpit/zk tree --summary`.
+Mapa da documentação (nível L1): cada linha diz o que há e **quando ler**. Desça só no que a tarefa pede, um nível por vez: área (L2) → documento (L3) → seção (L4). Antes de abrir qualquer doc, leia o [guia de consumo](conhecimento/consumo.md); para escrever ou converter, o [guia de escrita](conhecimento/escrita.md).
+
+Exemplo: tarefa "mudar a tela de Notificações" → `zk show cockpit.web --toc` (índice da área) → `zk show cockpit.web.notificacoes` (só esse nó). Para um endpoint: `zk find --q alertas` e depois `zk show cockpit.api.alertas --section <âncora>`. Comando: `python3 /data/git/z-one/z-cockpit/zk` (veja `--help`).
 
 ## Áreas
 
-| Nó | Quando ler |
+| Área (id) | Quando ler |
 | --- | --- |
-| [Conhecimento](conhecimento.md) | ao ler, escrever ou converter docs; CLI `zk`, `_index.json`, rotas `/api/knowledge` |
-| [Cofre](cofre.md) | segredos de projeto, `zvault`, reveal, coletor `vault` |
-| [Agendamento](agendamento.md) | rotinas, portão de regras, eventos, alertas, canais e entregas |
+| [Conhecimento](conhecimento.md) (`cockpit.conhecimento`) | ao ler, escrever ou converter docs; CLI `zk`, `_index.json`, rotas `/api/knowledge` |
+| [Produto](visoes.md) (`cockpit.visoes`) · [cérebro](cerebro.md) · [plano](plano.md) · [glossário](glossario.md) | o que o cockpit é, visões, tarefas e decisões dos agentes, cronograma, termos oficiais |
+| [Arquitetura](arquitetura.md) (`cockpit.arquitetura`) · [modelo de dados](modelo-dados.md) · [bancos](bancos.md) · [infra e rede](infra-rede.md) | componentes e fluxos, tabelas e retenção, bancos SQLite por projeto, rede e InfraPulse |
+| [API](api.md) (`cockpit.api`) | endpoint, payload ou código de erro (16 filhos por tema: use `--toc`) |
+| [Segurança](seguranca.md) (`cockpit.seguranca`) · [cofre](cofre.md) (`cockpit.cofre`) | autenticação, aprovação, allowlist de jobs; segredos, `zvault`, reveal |
+| [Automação](agendamento.md) (`cockpit.agendamento`) | rotinas, portão de regras, eventos, alertas, canais e entregas |
+| [Interface](design.md) (`cockpit.design`) · [app web](app-web.md) (`cockpit.web`) · [zui](zui.md) (`cockpit.zui`) | casca visual, PRD do design system, plano UI v2; telas e `lib/*`; framework e z-orbit |
+| [Cotas do OpenCode](opencode-quotas.md) (`cockpit.opencode-quotas`) | pesquisa e modelo das cotas dos agentes |
 
-## A converter (draft, sem front matter)
+## Histórico
 
-Ainda no formato antigo: leia com `zk show <arquivo> --toc` e depois `--section`. Ordem humana antiga em [README.md](README.md).
-
-| Documento | Assunto |
-| --- | --- |
-| [visoes.md](visoes.md) | produto: cinco visões, Hoje, RAG, KPIs |
-| [design.md](design.md) | casca visual, regiões, navegação |
-| [prd-design-system.md](prd-design-system.md) | PRD do design system (grande: use `--toc`) |
-| [principios-ui.md](principios-ui.md) | princípios de interface |
-| [padroes-graficos.md](padroes-graficos.md) | padrão de gráficos |
-| [app-web.md](app-web.md) | SPA: telas e componentes (grande) |
-| [plano-ui-v2.md](plano-ui-v2.md) | plano da UI v2 |
-| [zui.md](zui.md) · [zui-orbit.md](zui-orbit.md) | framework zui e painel z-orbit |
-| [componentes.md](componentes.md) | modularização e contrato de componente |
-| [glossario.md](glossario.md) | termos oficiais |
-| [cerebro.md](cerebro.md) | tarefas, concessões, memória, PRDs |
-| [arquitetura.md](arquitetura.md) | componentes, fluxos, coletores |
-| [modelo-dados.md](modelo-dados.md) | tabelas, derivação, retenção |
-| [api.md](api.md) | contrato da API (grande: use `--toc`) |
-| [seguranca.md](seguranca.md) | acesso, autenticação, aprovação |
-| [bancos.md](bancos.md) | bancos SQLite por projeto |
-| [infra-rede.md](infra-rede.md) | rede e InfraPulse |
-| [opencode-quotas.md](opencode-quotas.md) | cotas do OpenCode |
-| [plano.md](plano.md) | cronograma, fora de escopo, falhas |
+[README.md](README.md): ordem humana antiga e estado de 01/12/2026 (substituída por este mapa).

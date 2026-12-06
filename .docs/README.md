@@ -1,6 +1,21 @@
+---
+id: cockpit.leia-me
+title: ".docs: ordem humana antiga e estado de 01/12/2026"
+summary: "Histórico: ordem de leitura humana e estado da primeira semana; o índice oficial é INDEX.md. Leia só para contexto de 01/12/2026."
+kind: guide
+tags: [historico, cockpit]
+parent: cockpit
+status: deprecated
+updated: 2026-12-06
+---
+
 # .docs — z-cockpit
 
+## Contexto
+
 **O índice oficial agora é [INDEX.md](INDEX.md)** (mapa em níveis, com o que ler e quando; ver [conhecimento.md](conhecimento.md)). Para navegar gastando pouco contexto, leia o [guia de consumo](conhecimento/consumo.md). A tabela abaixo é a ordem de leitura antiga, mantida para humanos.
+
+## Ordem humana antiga
 
 | # | Documento | Para quê |
 | --- | --- | --- |
