@@ -11,6 +11,20 @@
 5. **Dados, não código:** rotinas, regras e destinos de aviso são linhas no banco, editáveis na tela. Mudar horário ou regra não exige deploy.
 6. **Vocabulário fechado:** a ação da rotina é um tipo da lista do servidor, nunca comando em texto livre. A regra é de um tipo conhecido, com parâmetros validados.
 
+## Glossário (nomes oficiais)
+
+| Nome na tela | Nome no código | O que é |
+|--------------|----------------|---------|
+| **Rotina** | `routine` | o agendamento. "Cron" é só um tipo de gatilho |
+| **Disparo** | `routine_run` | cada vez que uma rotina venceu, tendo rodado ou não |
+| **Regra de execução** | `gate_rule` | o que o portão confere antes de criar o job |
+| **Evento** | `pipeline_event` | cada passo registrado |
+| **Alerta** | `alert` | um problema aberto, que depois é resolvido |
+| **Canal** | `channel` | sininho, Telegram, e-mail |
+| **Regra de aviso** | `notify_rule` | quando um alerta vai para qual canal |
+| **Entrega** | `delivery` | o envio de um alerta por um canal |
+| **Tentativa** | `attempt` | nova execução depois de uma falha |
+
 ## Fluxo (a "pipe")
 
 ```
@@ -38,16 +52,17 @@ tick (1 min) → rotinas vencidas → PORTÃO → job → runner → resultado
 | Tabela | Papel |
 |--------|-------|
 | `routines` | a rotina: nome, dono (agente ou `servidor`), gatilho (`cron`, `intervalo`, `evento`), expressão, tipo da ação, parâmetros da ação (validados), regras (referência ao conjunto de regras), `enabled`, `paused_until`, `created_by` |
-| `routine_runs` | cada disparo: rotina, hora, decisão do portão (+ motivo), `job_id` quando criou, estado final |
+| `routine_runs` | cada disparo: rotina, hora, decisão do portão (+ motivo), `job_id` quando criou, número da tentativa, estado final |
 | `pipeline_events` | espinha: `ts`, `kind`, `routine_id`, `job_id`, `agent`, `severity`, `detail_json` (redigido). Só `INSERT`; nenhuma rota apaga ou edita |
-| `gate_rules` | regras escolhidas pelo Hil, por rotina ou globais: tipo + parâmetros (ver abaixo) |
-| `notify_rules` | quando virar alerta e para quem: severidade mínima, dedupe, silêncio, canais |
-| `notify_channels` | destinos: `sininho` (sempre), e canais externos cadastrados pelo Hil |
-| `alerts` | recriada: um alerta por **transição** (`aberto`, `resolvido`), com `fingerprint`, contagem, `first_at`, `last_at`, lido, oculto |
+| `gate_rules` | regras de execução escolhidas pelo Hil, por rotina ou globais: tipo + parâmetros (ver abaixo) |
+| `notify_rules` | regras de aviso (**a refinar**, ver Alertas) |
+| `channels` | canais cadastrados pelo Hil: `sininho` (sempre existe), Telegram, e-mail |
+| `deliveries` | um envio por alerta e canal (único por par), com estado, tentativas e erro |
+| `alerts` | recriada: um alerta por **transição**, com `fingerprint`, contagem, `first_at`, `last_at` e estado (ver Alertas) |
 
 A tabela `events` atual (incident/decision/note/alert por projeto) **continua** como diário do projeto. `pipeline_events` é outra coisa: telemetria da automação.
 
-## Regras do portão (vocabulário fechado, escolhido pelo Hil)
+## Regras de execução (vocabulário fechado, escolhido pelo Hil)
 
 Cada regra tem tipo e parâmetros validados; o Hil liga, desliga e ajusta na tela. Primeira lista:
 
@@ -66,12 +81,17 @@ Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. D
 
 ## Alertas (parte da pipe)
 
-- **Por transição, não por linha de log:** "passou a falhar" abre um alerta; "voltou ao normal" o resolve e grava `alert.resolved`.
-- **Dedupe por `fingerprint`** (rotina + tipo de problema): a mesma falha repetida só incrementa a contagem. Só reavisa depois do intervalo da regra.
-- **Severidade:** `info` (só histórico), `aviso` (sininho), `falha` (sininho + canais externos que o Hil escolher).
-- **Silêncio:** o Hil pode silenciar uma rotina por um período; o evento continua gravado.
-- **Canais externos:** cadastrados pelo Hil em `notify_channels` (por exemplo o gateway de Telegram que já roda no servidor). Segredo do canal fica no cofre; o cockpit só guarda a referência.
-- **Nada de histórico migrado:** o sininho começa vazio, como decidido em 01/12/2026.
+**Fechado:**
+
+- **Por transição, não por linha de log:** "passou a falhar" abre um alerta; "voltou ao normal" o resolve (`alert.raised`, `alert.resolved`).
+- **Estado do alerta** (um só, para todos os canais): `aberto → reconhecido → resolvido`, e `dispensado` à parte. O Hil reconhece com "Ciente" no sininho ou pelo link que vai nas mensagens externas.
+- **Estado da entrega** (um por canal): `pendente → enviada | falhou | pulada`, com tentativas e erro. Telegram e e-mail confirmam só a **entrega**, nunca a leitura. "Lido" vale só para o sininho e para o "Ciente".
+- **Sem aviso repetido:** a entrega é única por alerta e canal. Alerta reconhecido não dispara outros canais.
+- **Canais não são por tarefa:** a escolha do canal é da regra de aviso (e há um padrão global). Uma tarefa herda o que a rotina dela definir.
+- **Canais:** sininho, Telegram e e-mail. Segredo de canal fica no cofre; o cockpit guarda só a referência.
+- **Sem histórico migrado:** o sininho começa vazio.
+
+**A refinar (decisão do Hil em 05/12/2026: ainda não):** o que entra em alerta, severidade, dedupe e intervalo de reaviso, silêncio, escalada entre canais e o casamento das regras de aviso (severidade, rotina, agente, projeto). Nesta fase só existe o mínimo: falha de rotina abre alerta no sininho.
 
 ## Contrato dos agentes
 
@@ -81,6 +101,38 @@ Todo agente roda pelo wrapper (`agent_wrapper`) e segue o mesmo contrato:
 2. envia **batimento** em execuções longas;
 3. se começar e não reportar dentro do prazo da rotina, o servidor grava `run.timeout` e abre alerta;
 4. nunca decide a própria aprovação: ela vem da permissão vigente do agente ou do Hil.
+
+## Falhas e novas tentativas
+
+A falha é classificada primeiro, porque cada tipo pede uma reação:
+
+| Tipo | Exemplo | Reação |
+|------|---------|--------|
+| **Transitória** | timeout, rede, limite de uso do agente | nova tentativa com espera crescente: 1 min, 5 min, 30 min |
+| **Cota esgotada** | o agente bateu o limite | não insiste: espera o reset ou passa ao próximo agente da cadeia de fallback existente |
+| **Permanente** | erro de lógica, permissão negada, saída ≠ 0 repetida | sem nova tentativa; abre alerta |
+
+Regras fixas:
+
+- no máximo **3 tentativas** por disparo;
+- só ação marcada como **idempotente** repete sozinha; deploy e reinício de serviço **nunca** repetem sozinhos;
+- cada tentativa conta no limite do dia e grava `run.retry_scheduled`;
+- N falhas seguidas **pausam** a rotina e abrem alerta; só o Hil retoma (regra `pausa_por_falha`);
+- tentativas e esperas têm padrão global e o Hil muda por rotina.
+
+## Retenção
+
+- `pipeline_events`: **90 dias**.
+- Alertas: ficam até o Hil **dispensar**; os dispensados somem do sininho na hora e são apagados após 90 dias.
+
+## Telas (CRUD novo)
+
+| Tela | Faz |
+|------|-----|
+| **Rotinas** (gestão de crons) | criar, editar, pausar, retomar e apagar rotinas; ver próximo disparo, histórico de disparos e tentativas; editar as regras de execução de cada uma |
+| **Notificações** | alertas (reconhecer, dispensar), canais (cadastrar, testar, desligar) e regras de aviso |
+
+O padrão de componentes das duas telas será definido pelo Hil depois; elas nascem com os componentes atuais.
 
 ## Segurança
 
@@ -116,7 +168,6 @@ Todo agente roda pelo wrapper (`agent_wrapper`) e segue o mesmo contrato:
 
 ## Decisões em aberto (do Hil)
 
-- Canais externos desejados além do sininho (Telegram, e-mail, outro).
+- O que entra em alerta, severidade, silêncio, escalada e reaviso (adiado de propósito).
 - Prazo padrão de "timeout" por tipo de rotina.
-- Se uma rotina pausada por falha deve **avisar de novo** a cada N horas ou só uma vez.
-- Retenção de `pipeline_events` (sugestão: 90 dias de detalhe, resumo por dia depois).
+- Se rotina pausada por falha reavisa a cada N horas ou só uma vez (parte de "a refinar").
