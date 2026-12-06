@@ -17,6 +17,10 @@
 - [ ] [08 — Cérebro de tarefas e decisões](08-cerebro-tarefas.md)
 - [ ] [09 — Agendamento e alertas no cockpit](09-agendamento-alertas.md) (substitui cron do z-cron e sininho antigo) (dependente da 01; desenho em `.docs/cerebro.md`)
 
+## Conhecimento
+
+- [ ] [41 — Conhecimento em níveis](41-conhecimento-em-niveis.md) (base pronta em 06/12/2026; próximas: regra no AGENTS.md, converter os docs, tela, gestão, z-vault, cubu_bot)
+
 ## Interface (zui)
 
 - [x] [10 — zui, plano 1: fundação](10-zui-fundacao.md) (pronto em 02/12/2026)
