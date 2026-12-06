@@ -1,6 +1,21 @@
+---
+id: cockpit.design.modularizacao
+title: "Modularização e reuso de componentes"
+summary: "Como o cockpit reaproveita padrão, não estado: princípios, componentes do ecossistema, caso zvault, contrato mínimo e quando extrair. Leia ao criar ou extrair um componente reutilizável."
+kind: guide
+tags: [design, componentes, modularizacao, zvault]
+parent: cockpit.design
+status: stable
+updated: 2026-12-06
+---
+
 # Modularização e reuso
 
+## Contexto
+
 O cockpit é o primeiro consumidor de componentes que servem ao resto do ecossistema. A regra é **reaproveitar padrão, não estado**.
+
+Cinco princípios, a lista de componentes do ecossistema (`zvault`, `znotify`, `agentquota`, `sqlitehealth`, `httpcheck`), o caso `zvault`, o contrato mínimo e quando extrair. Leia ao criar um componente reutilizável ou decidir se ele sai do cockpit. Estado dos componentes é o da época da escrita (o `zvault` aparece como "a construir"): confira o cofre em [cofre.md](cofre.md).
 
 ## Princípios
 

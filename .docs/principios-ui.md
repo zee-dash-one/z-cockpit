@@ -1,4 +1,21 @@
+---
+id: cockpit.design.principios
+title: "Princípios de interface do cockpit (v2)"
+summary: "Norma do front: dez princípios de UI, regras complementares, contrato do componente de status e inventário de chips. Leia antes de criar ou revisar qualquer tela; vale sobre documento antigo."
+kind: decision
+tags: [design, ui, principios, status, chips]
+parent: cockpit.design
+status: stable
+updated: 2026-12-06
+---
+
 # Princípios de interface do cockpit (v2)
+
+## Contexto
+
+Norma do front (`web/app`) para **toda tela nova ou revisada**, consolidada em 04/12/2026: dez princípios (dashboard simples primeiro, abas como páginas, poucos chips, `Meter` nativo, série espelhada, busca, atualização só com a tela visível, acessibilidade, grade de cartões), regras complementares, o contrato do componente de status e o inventário de chips. Se algo aqui conflitar com documento antigo, vale este. Origem e links em [Origem e estado](#origem-e-estado); plano de aplicação em [plano-ui-v2.md](plano-ui-v2.md).
+
+## Origem e estado
 
 Norma do front (`web/app`). Extraída do que já está construído em **Infra & Quotas** (`views/infra.js`, `lib/quota-ui.js`, `lib/quota-view.js`, `lib/quota-search.js`, `lib/infra-dash.js`, `lib/refresh.js`) e das decisões registradas em [app-web.md](app-web.md) e [padroes-graficos.md](padroes-graficos.md). Vale para **toda tela nova ou revisada**. O plano de aplicação está em [plano-ui-v2.md](plano-ui-v2.md).
 

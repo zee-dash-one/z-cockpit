@@ -1,10 +1,25 @@
+---
+id: cockpit.design.graficos
+title: "Padrões de gráficos"
+summary: "Norma dos gráficos do front: o padrão espelhado vigente para séries temporais (entrada acima, saída abaixo, teto 1/2/5, lacuna, acessibilidade). Leia ao desenhar ou alterar um gráfico."
+kind: guide
+tags: [design, graficos, charts, a11y]
+parent: cockpit.design
+status: stable
+updated: 2026-12-06
+---
+
 # Padrões de gráficos
+
+## Contexto
 
 Norma do front (`web/app`). Os novos padrões entram aqui conforme o Hil os definir; até lá vale o único vigente.
 
 | Padrão | Quando usar | Estado |
 | --- | --- | --- |
 | Espelhado | todo gráfico de série temporal do cockpit (tráfego, CPU, memória, latência...) | vigente |
+
+Hoje vale um padrão só: o **espelhado**, para toda série temporal (entrada acima do zero, saída abaixo, teto 1/2/5, lacuna quebra a linha, texto acessível). Leia ao desenhar ou alterar um gráfico; as regras estão em [Espelhado](#espelhado-vigente) e a geometria compartilhada em [app-web.md](app-web.md).
 
 ## Espelhado (vigente)
 
