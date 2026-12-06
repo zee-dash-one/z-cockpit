@@ -1,0 +1,74 @@
+---
+id: cockpit.conhecimento.ferramentas
+title: "Ferramentas: CLI zk, índice, coletor, rotas e banco"
+summary: "Onde vive o código do zk, os comandos e códigos de saída da CLI, o formato do _index.json, o que o coletor knowledge grava, as rotas de leitura e as tabelas."
+kind: reference
+tags: [conhecimento, zk, cli, api, coletor]
+parent: cockpit.conhecimento
+status: stable
+updated: 2026-12-06
+---
+
+# Ferramentas: CLI zk, índice, coletor, rotas e banco
+
+## Contexto
+
+As peças que leem a organização descrita em [esquema.md](esquema.md). Uma biblioteca só (`zk/`), usada pela CLI offline e pelo coletor do cockpit, garante que a regra é a mesma nos dois lados. Como usar no dia a dia: [consumo.md](consumo.md).
+
+## Onde vive o código
+
+`zk/` na raiz do z-cockpit (`core.py`: front matter, seções, caminhada, validação, índice, busca; `cli.py`: comandos). Só biblioteca padrão, sem rede e sem importar nada de `server/`: o deploy copia o repositório para `/opt/z-cockpit/app` e o coletor importa `zk` de lá. Outros repositórios usam por caminho, sem copiar nada:
+
+```sh
+python3 /data/git/z-one/z-cockpit/zk --root /data/git/z-one/z-vault validate
+PYTHONPATH=/data/git/z-one/z-cockpit python3 -m zk tree
+```
+
+Quando z-vault e cubu_bot adotarem, o pacote pode virar repositório próprio (`z-knowledge`), com o cockpit fixando a versão. Testes: `tests/blue/test_zk_blue.py` e `tests/red/test_zk_attack.py`.
+
+## CLI
+
+| Comando | Faz | Saída |
+| --- | --- | --- |
+| `build [--check]` | grava `.docs/_index.json` (atômico; recusa destino symlink); `--check` só compara | 1 se houver erro de validação, se `--check` achar diferença ou se não puder gravar |
+| `validate [--strict] [--json] [--no-index]` | todas as regras do esquema e o índice em dia | 1 com erro (com `--strict`, também com aviso) |
+| `tree [--from ID] [--depth N] [--summary] [--legacy]` | árvore com kind, status (se não `stable`) e tokens | 1 sem raiz |
+| `find [--tag T]... [--q TEXTO] [--kind K] [--status S] [--sections] [--legacy] [--json]` | busca sem acento e sem maiúscula em id, título, caminho, summary, tags (e títulos de seção) | 1 sem resultado |
+| `show REF [--section A] [--toc] [--meta]` | nó inteiro (sem o front matter), uma seção, o mapa ou os metadados; `REF` = id, `id#âncora`, `.docs/x.md` ou `x.md` | 1 se não achar |
+
+`--root` vale antes ou depois do comando; sem ele, a raiz é a primeira pasta acima com `.docs/`. Sem `.docs/`: saída 2. `show` só consulta o que a caminhada leu: nunca abre um caminho vindo do argumento.
+
+## O índice `_index.json`
+
+Gerado do front matter dos nós válidos (docs legados ficam fora), determinístico (sem data), JSON válido com **um nó por linha**:
+
+```json
+{"format": "zk-index/1", "generator": "zk 0.1.0", "root": "cockpit", "docs_dir": ".docs", "budgets": {...}, "count": 18, "tokens_total": 27000, "tags": {"cofre": ["cockpit.cofre", ...]}, "docs": [
+{"id": "cockpit.cofre", "path": ".docs/cofre.md", "title": "...", "summary": "...", "kind": "index", "status": "stable", "tags": [...], "parent": "cockpit", "children": ["cockpit.cofre.integracao", "cockpit.cofre.desenho"], "updated": "2026-12-06", "bytes": 1900, "tokens": 543, "sections": [{"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 160, "summary": "..."}]},
+...
+]}
+```
+
+`children` segue a ordem dos links no pai. Versionado junto com os docs; `zk validate` acusa `index.stale` se ficou para trás. O coletor nunca lê este arquivo (relê o front matter).
+
+## Coletor `knowledge`
+
+A cada 1 h, por projeto com caminho: `.docs/` passou a ser **recursivo** (mesma caminhada do zk); ADRs e runbooks seguem como antes. Para cada arquivo de `.docs/`: título (do front matter ou do `# `), `doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, tokens, sha256, posição entre irmãos e os problemas do `zk validate` daquele arquivo (até 10). O mapa de seções (`##` e `###`: âncora, título, bytes, tokens) vai para `knowledge_sections`. **O corpo nunca é guardado.** Título, summary, títulos de seção e mensagens passam por `redact`; se o título muda na redação, a âncora guardada vem do título redigido. Ids que trocam de arquivo entre coletas não quebram o índice único. Projeto com erro de conhecimento ganha um aviso na execução do coletor.
+
+## Rotas de leitura
+
+Contrato completo em [api.md](../api.md); resumo:
+
+| Rota | Fonte | Devolve |
+| --- | --- | --- |
+| `GET /api/knowledge` | banco | a lista antiga, com os campos novos (`doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, `tokens`) |
+| `GET /api/knowledge/tree?project=&depth=` | banco | árvore por projeto, órfãos e legados, com tokens |
+| `GET /api/knowledge/search?q=&tag=&project=&kind=&status=&limit=` | banco | nós e seções que casam, com tokens |
+| `GET /api/knowledge/doc/{id}?project=&section=&toc=` | arquivo | nó inteiro, seção ou só o mapa |
+| `GET /api/knowledge/doc?project=&path=&section=&toc=` | arquivo | o mesmo por caminho indexado |
+
+Nas rotas `doc`, `kind` é o do front matter e `source` é a origem (`adr`, `doc`, `runbook`); na lista antiga, `kind` continua sendo a origem e o do front matter vem em `doc_kind`.
+
+## Banco
+
+`knowledge_docs` ganhou `doc_id`, `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, `tokens`, `sha256`, `issues_json`, `child_order` (migração por coluna, idempotente) e o índice único parcial `(project_id, doc_id) WHERE doc_id IS NOT NULL`. Tabela nova `knowledge_sections` (apaga em cascata com o doc). Detalhe em [modelo-dados.md](../modelo-dados.md).

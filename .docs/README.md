@@ -1,6 +1,6 @@
 # .docs — z-cockpit
 
-Índice da documentação. Leia na ordem abaixo.
+**O índice oficial agora é [INDEX.md](INDEX.md)** (mapa em níveis, com o que ler e quando; ver [conhecimento.md](conhecimento.md)). Para navegar gastando pouco contexto, leia o [guia de consumo](conhecimento/consumo.md). A tabela abaixo é a ordem de leitura antiga, mantida para humanos.
 
 | # | Documento | Para quê |
 | --- | --- | --- |

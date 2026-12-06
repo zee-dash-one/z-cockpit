@@ -16,7 +16,9 @@ Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas reg
 | **Registro de mudança** | entrada na memória do projeto, feita depois de merge na `main`, push relevante, homologação ou produção. |
 | **Resumo** | condensação dos registros mais antigos, feita pelo agente que concluiu a tarefa, quando o projeto passa de 30 registros completos. |
 | **PRD** | documento de produto vigente, guardado no cockpit. Tem versão e status. |
-| **`.docs/`** | documentação auxiliar dos repos. Pode ser descartada. Não é PRD. |
+| **`.docs/`** | documentação técnica versionada de cada repo, organizada em níveis; é a fonte da verdade do conhecimento (o cockpit só indexa). Não é PRD. Ver [conhecimento.md](conhecimento.md). |
+| **Nó** | um arquivo de `.docs/` com front matter (`id`, `summary`, `parent`...). Começa por `## Contexto`. |
+| **Níveis (L0–L4)** | `AGENTS.md` → `.docs/INDEX.md` → índice da área → nó → seção. Cada nível diz o que há abaixo e quando ler. |
 | **Decisão (ADR)** | decisão técnica registrada, com projeto e data. |
 | **Agendamento** | execução periódica, sempre pelo cockpit, executada pelo z-cron. |
 | **Alerta** | aviso de falha de agendamento, mostrado no sininho do portal. |
