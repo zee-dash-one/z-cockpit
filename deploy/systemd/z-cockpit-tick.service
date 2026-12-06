@@ -1,0 +1,35 @@
+[Unit]
+Description=z-cockpit relógio das rotinas (uma volta: portão e criação de jobs; não executa nada)
+
+[Service]
+Type=oneshot
+User=zcockpit
+Group=zcockpit
+WorkingDirectory=/opt/z-cockpit/app
+EnvironmentFile=/etc/z-cockpit/cockpit.env
+# Só lê e grava o banco (rotinas, disparos, eventos e jobs). Quem executa job é o runner, nunca este serviço.
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.routines --tick
+TimeoutStartSec=50
+# Contenção: um tick fora de controle não derruba o servidor.
+Nice=10
+CPUQuota=25%
+MemoryMax=192M
+TasksMax=16
+# Hardening no padrão do z-cockpit-runner.service, sem rede (só SQLite local) e sem acesso ao cofre.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+InaccessiblePaths=-/run/z-vault
+# Escreve só no banco; os repos (COCKPIT_REPOS_BASE) são lidos para validar a pasta de cada projeto no despacho.
+ReadWritePaths=/opt/data/z-cockpit
+ReadOnlyPaths=/opt/z-cockpit/app /data/git/z-one
