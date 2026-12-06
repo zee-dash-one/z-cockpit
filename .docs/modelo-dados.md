@@ -35,7 +35,7 @@ Não há `status` nem `milestone`/`milestone_at` em `projects`: o estado do proj
 | --- | --- |
 | `checks` | status HTTP, latência por URL e instante |
 | `certs` | host, validade, dias restantes |
-| `deploys` | ref, origem, sucesso, nota |
+| `deploys` | ref, origem (`manual`/`ci`/`hook`/`job`), sucesso, nota, `env` (`homol`/`prod`), `commit_sha`, `job_id` (o runner grava uma linha por job `deploy` concluído; índice único parcial em `job_id`) |
 | `backups` | serviço, caminho, tamanho, sucesso |
 | `quotas` | provedor, janela, usado, limite, reset |
 | `agent_runs` | agente, modelo, tarefa, status, tokens, quota antes/depois, artefato, erro |
@@ -109,9 +109,11 @@ com outro formato. A fase 2 também recria `routines` (mesmos ids e colunas) par
 | `channels` | `sininho` (id 1, semeado, não apaga nem desliga, único), `telegram`, `email`: `name`, `enabled` (externos nascem 0), `config_json` (não secreto), `secret_ref` (cofre). Segredo nunca |
 | `deliveries` | um envio por alerta e canal (`UNIQUE(alert_id, channel_id)`): `state` (`pendente`/`enviada`/`falhou`/`pulada`), `round` (reaviso rearma a mesma linha), `attempts`, `next_attempt_at`, `claimed_at`/`claim_id` (reserva do enviador), `sent_at`, `error` (categoria fixa), `reason`. Cascata ao apagar o alerta |
 | `notify_rules` | quando um alerta vai para quais canais: `severity`, `kind` (exato ou `x.*`), `routine_id`, `agent`, `project` (NULL = qualquer), `channels_json`, `enabled`; vence a mais específica |
-| `alert_settings` | configuração dos alertas (chave/valor JSON, chaves fechadas, inválido = padrão): reaviso, silêncios, janelas/faixa/contas de cota, prazos, entrega |
-| `engine_state` | estado do motor: `tick_last_at` (último tick bem-sucedido) e cursores `cursor:pipeline_events`, `cursor:deploys`, `cursor:project_changes` (nascem no fim do que já existe: o sininho começa vazio) |
+| `alert_settings` | configuração dos alertas (chave/valor JSON, chaves fechadas, inválido = padrão): reaviso, silêncios, janelas e contas de cota, prazos, entrega. A faixa de cota e a de disco são a régua do usuário (`ui_settings.signal_thresholds`); a chave antiga `quota_faixa`, se existir no banco, é ignorada |
+| `engine_state` | estado do motor: `tick_last_at` (último tick bem-sucedido) e cursores `cursor:pipeline_events`, `cursor:deploys`, `cursor:deploys_backup` (deploy sem backup recente), `cursor:project_changes` (nascem no fim do que já existe, na migração: o sininho começa vazio) |
 | `deploys.env` | `homol`/`prod` (NULL = não informado: não gera alerta de publicação) |
+| `deploys.commit_sha`, `deploys.job_id` | commit publicado (`[0-9a-f]{7,40}`, da linha `z-cockpit-deploy-commit:` do script; NULL = não informado) e o job que gravou (06/12/2026) |
+| `git_state.main_commit` | commit de `refs/heads/main` lido localmente pelo coletor git (sem fetch); NULL = sem main ou ilegível (06/12/2026) |
 
 ## Conhecimento
 

@@ -1,11 +1,13 @@
-"""Coletor git: data do último commit e quantos arquivos estão alterados, por projeto.
+"""Coletor git: data do último commit, quantos arquivos estão alterados e o commit da `main`, por projeto.
 
 Só leitura: `git --no-optional-locks`, sem hooks e sem fsmonitor (um repo hostil não executa nada).
-Uma linha por projeto e coleta em `git_state`.
+O commit da main é a referência LOCAL `refs/heads/main` (sem fetch, sem rede); sem main = NULL e o resto da
+coleta não muda. Uma linha por projeto e coleta em `git_state`.
 """
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from datetime import datetime
 from typing import Callable
@@ -14,6 +16,7 @@ from server.collectors import CollectResult, clip, iso, parse_iso
 from server.collectors._util import project_dir, projects_with_path, redact, run_cmd, safe_env
 
 TIMEOUT = 10
+SHA_RE = re.compile(r"^[0-9a-f]{40}([0-9a-f]{24})?\Z")
 
 
 def _real_git(path: str, args: list[str], timeout: float) -> tuple[int, str]:
@@ -40,6 +43,16 @@ def _collect_one(git: Callable, path: str) -> tuple[bool, str | None, int | None
         return False, None, None, f"git indisponível: {type(exc).__name__}"
 
 
+def _main_commit(git: Callable, path: str) -> str | None:
+    """Commit de refs/heads/main ou None (sem main, erro ou saída fora do formato). Nunca derruba a coleta."""
+    try:
+        rc, out = git(path, ["rev-parse", "--verify", "--quiet", "refs/heads/main^{commit}"], TIMEOUT)
+    except (TimeoutError, FileNotFoundError, PermissionError):
+        return None
+    sha = (out or "").strip()
+    return sha if rc == 0 and SHA_RE.match(sha) else None
+
+
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
     git = sources.get("git_run") or _real_git
     ts = iso(now)
@@ -53,9 +66,11 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             ok, last, dirty, err = False, None, None, "caminho inexistente ou inválido"
         else:
             ok, last, dirty, err = _collect_one(git, str(root))
+        main = _main_commit(git, str(root)) if ok else None
         conn.execute(
-            "INSERT OR IGNORE INTO git_state (project_id, ts, ok, last_commit_at, dirty, error) VALUES (?,?,?,?,?,?)",
-            (r["id"], ts, 1 if ok else 0, last, dirty, clip(redact(err), 200) if err else None),
+            "INSERT OR IGNORE INTO git_state (project_id, ts, ok, last_commit_at, dirty, error, main_commit) "
+            "VALUES (?,?,?,?,?,?,?)",
+            (r["id"], ts, 1 if ok else 0, last, dirty, clip(redact(err), 200) if err else None, main),
         )
         if ok:
             res.items += 1

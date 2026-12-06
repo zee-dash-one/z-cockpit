@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import sqlite3
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +15,51 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 NOW = datetime(2026, 12, 2, 12, 0, 0, tzinfo=timezone.utc)
+
+# ------------------------------------------------------------------ guarda do banco de produção
+# Incidente (05/12/2026): um teste desfez o COCKPIT_DB (monkeypatch.undo) e o padrão de produção voltou a valer.
+# A guarda é instalada UMA vez, no import do conftest (fora do monkeypatch, então nenhum undo() a desfaz):
+# 1) o padrão de `server.db` aponta para um caminho inexistente (abrir falha em vez de cair na produção);
+# 2) `sqlite3.connect` recusa qualquer caminho dentro da pasta de dados de produção.
+PROD_DATA_DIR = "/opt/data/z-cockpit"
+GUARD_DEFAULT_DB = "/nonexistent/z-cockpit-test-guard/GUARD-default-db.sqlite"
+
+
+class ProductionDbTouched(RuntimeError):
+    pass
+
+
+def _db_target(database) -> str:
+    raw = os.fsdecode(database) if isinstance(database, (str, bytes, os.PathLike)) else str(database)
+    if raw.startswith("file:"):
+        raw = raw[5:].split("?", 1)[0]
+        if raw.startswith("//"):
+            raw = raw[2:]
+    return os.path.realpath(raw) if raw and raw != ":memory:" else raw
+
+
+def _is_production(database) -> bool:
+    target = _db_target(database)
+    prod = os.path.realpath(PROD_DATA_DIR)
+    return target == prod or target.startswith(prod + os.sep) or target.startswith(PROD_DATA_DIR + "/")
+
+
+_real_sqlite_connect = sqlite3.connect
+
+
+def _guarded_connect(database, *args, **kwargs):
+    if _is_production(database):
+        raise ProductionDbTouched(f"teste tentou abrir o banco de produção: {database!r}")
+    return _real_sqlite_connect(database, *args, **kwargs)
+
+
+if getattr(sqlite3.connect, "__name__", "") != "_guarded_connect":
+    sqlite3.connect = _guarded_connect
+
+import server.db as _server_db  # noqa: E402
+
+assert _server_db.DEFAULT_DB.startswith(PROD_DATA_DIR + "/"), "o padrão de produção mudou: revise a guarda"
+_server_db.DEFAULT_DB = GUARD_DEFAULT_DB
 
 
 @pytest.fixture(autouse=True)

@@ -55,6 +55,8 @@ EVENT_KINDS = (
     "alert.raised", "alert.resolved", "alert.reminded", "alert.acknowledged", "alert.dismissed",
     "channel.set", "channel.test", "notify_rule.set", "notify_rule.deleted", "alert_settings.updated",
     "delivery.failed",
+    # comando de operador (python -m server.routines_cli): rotinas de exemplo criadas ou removidas
+    "seed.examples",
 )
 
 DEFAULT_SETTINGS: dict[str, Any] = {"max_agent_jobs": 1, "max_script_jobs": 2, "heartbeat_timeout_min": 30,
@@ -885,8 +887,9 @@ def _process(conn: sqlite3.Connection, run_id: int, now: datetime, settings: dic
         emit(conn, kind, f"portão: {decision.reason}", severity="info", routine_id=routine["id"], run_id=run_id,
              detail={"decisao": decision.outcome, "regras": decision.rules, "tentativa": run["attempt"]})
         if decision.outcome == "so_avisar":
-            emit(conn, "routine.notice", f"rotina {routine['name']} venceu (só avisar; nenhum job criado)",
-                 severity="aviso", routine_id=routine["id"], run_id=run_id)
+            sev = decision.notice_severity if decision.notice_severity in SEVERITIES else "aviso"
+            emit(conn, "routine.notice", f"rotina {routine['name']} venceu (só avisar, {sev}; nenhum job criado)",
+                 severity=sev, routine_id=routine["id"], run_id=run_id, detail={"severidade": sev})
         conn.commit()
     except BaseException:
         if conn.in_transaction:

@@ -72,13 +72,16 @@ CREATE TABLE IF NOT EXISTS deploys (
     project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
     ts         TEXT    NOT NULL,
     ref        TEXT,
-    source     TEXT,                                 -- manual|ci|hook
+    source     TEXT,                                 -- manual|ci|hook|job (job = runner, ao concluir um deploy)
     ok         INTEGER NOT NULL,
     note       TEXT,
     env        TEXT,                                 -- homol|prod (NULL = não informado: não gera alerta de publicação)
+    commit_sha TEXT,                                 -- commit publicado ([0-9a-f]{7,40}); NULL = o script não informou
+    job_id     INTEGER,                              -- job `deploy` que gravou a linha (source = 'job'); uma por job
     CHECK (ok IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS idx_deploys_project_ts ON deploys(project_id, ts);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_deploys_job ON deploys(job_id) WHERE job_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS backups (
     id      INTEGER PRIMARY KEY,
@@ -111,6 +114,7 @@ CREATE TABLE IF NOT EXISTS git_state (
     last_commit_at TEXT,
     dirty          INTEGER,                          -- arquivos alterados (status --porcelain)
     error          TEXT,
+    main_commit    TEXT,                             -- commit de refs/heads/main (local, sem fetch); NULL = sem main
     CHECK (ok IN (0, 1))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_git_state_project_ts ON git_state(project_id, ts);
@@ -845,7 +849,8 @@ CREATE TABLE IF NOT EXISTS alert_settings (
 );
 
 -- Estado interno do motor (chave/valor): batimento do tick (`tick_last_at`, último tick bem-sucedido) e cursores
--- de consumo dos alertas (`cursor:pipeline_events`, `cursor:deploys`, `cursor:project_changes`). Uma linha por chave.
+-- de consumo dos alertas (`cursor:pipeline_events`, `cursor:deploys`, `cursor:deploys_backup`,
+-- `cursor:project_changes`). Uma linha por chave.
 CREATE TABLE IF NOT EXISTS engine_state (
     key        TEXT PRIMARY KEY,
     value      TEXT NOT NULL,
@@ -857,6 +862,8 @@ INSERT OR IGNORE INTO engine_state (key, value, updated_at)
     SELECT 'cursor:pipeline_events', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM pipeline_events;
 INSERT OR IGNORE INTO engine_state (key, value, updated_at)
     SELECT 'cursor:deploys', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM deploys;
+INSERT OR IGNORE INTO engine_state (key, value, updated_at)
+    SELECT 'cursor:deploys_backup', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM deploys;
 INSERT OR IGNORE INTO engine_state (key, value, updated_at)
     SELECT 'cursor:project_changes', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM project_changes;
 

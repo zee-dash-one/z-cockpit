@@ -21,8 +21,12 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Callable, Optional
 
+import math
+import re
+
 from server import alerts as al
 from server import derive
+from server import thresholds as thr
 from server.collectors import iso, parse_iso
 
 DETAIL_ALLOWED_EVENT_KINDS = ("run.failed", "run.succeeded", "routine.deleted")
@@ -397,8 +401,10 @@ def detect_quota(ctx: Context) -> Optional[al.Result]:
     d = ctx.derived()
     if derive._collector_gap(d["collectors"], "quotas"):
         return None
+    band = d["thresholds"].quota                    # régua única: a mesma do painel de Quotas
+    if not band.enabled:
+        return al.Result(complete=True)
     win = ctx.settings["quota_alert_windows"]
-    band = ctx.settings["quota_faixa"]
     accounts = ctx.settings["quota_contas"]["provedores"]
     res = al.Result(complete=True)
     for r in quota_rows(ctx.conn):
@@ -418,14 +424,14 @@ def detect_quota(ctx: Context) -> Optional[al.Result]:
         if not limit or limit <= 0 or limit >= NO_CEILING or r["used"] is None:
             continue
         pct = 100.0 * r["used"] / limit
-        sev = "critico" if pct > band["critico_pct"] else "aviso" if pct >= band["aviso_pct"] else None
+        sev = _LEVEL_SEV.get(thr.level_asc(pct, band.warn_pct, band.danger_pct))
         if sev is None:
             continue
         who = f"{base} conta {account}" if account else r["provider"]
         res.findings.append(al.Finding(
             f"cota.agente:{r['provider']}:{r['window']}", "cota.agente", sev,
             f"cota {who} ({WINDOW_PT.get(r['window'], r['window'])}) em {pct:.0f}% de {limit} "
-            f"(aviso a partir de {band['aviso_pct']}%, crítico acima de {band['critico_pct']}%)",
+            f"(aviso a partir de {band.warn_pct:g}%, crítico acima de {band.danger_pct:g}%)",
             agent=base if base in ("claude", "codex", "gemini", "opencode", "agy") else None,
             detail={"provider": r["provider"], "window": r["window"], "used": r["used"], "limit": limit,
                     "conta": account}))
@@ -453,6 +459,166 @@ def detect_login_burst(ctx: Context) -> al.Result:
     return res
 
 
+# ---------------------------------------------------------------- rotina só avisar (estado)
+
+def detect_routine_notice(ctx: Context) -> al.Result:
+    """Vivo = rotina ativa (não apagada, ligada, não pausada), com `so_avisar` efetiva e cujo último disparo
+    decidido pelo portão foi `so_avisar`. Severidade = a da regra. Vem do estado (não de evento solto): um
+    `routine.notice` forjado na espinha não abre nada, e o primeiro disparo depois de uma atualização não se perde."""
+    from server import gate
+
+    res = al.Result(complete=True)
+    rows = ctx.conn.execute(
+        "SELECT r.id, r.name, r.description, (SELECT COUNT(*) FROM routine_runs x WHERE x.routine_id = r.id AND "
+        "x.decision = 'so_avisar') n, (SELECT MAX(COALESCE(x.ended_at, x.started_at)) FROM routine_runs x WHERE "
+        "x.routine_id = r.id AND x.decision = 'so_avisar') last FROM routines r WHERE r.deleted_at IS NULL AND "
+        "r.enabled = 1 AND r.paused_at IS NULL AND (SELECT y.decision FROM routine_runs y WHERE y.routine_id = r.id "
+        "AND y.decision IS NOT NULL ORDER BY y.id DESC LIMIT 1) = 'so_avisar' ORDER BY r.id LIMIT 500").fetchall()
+    for r in rows:
+        rules, problems = gate.effective_rules(ctx.conn, r["id"])
+        if problems or "so_avisar" not in rules:
+            continue
+        sev = rules["so_avisar"]["severidade"]
+        text = al.one_line(r["description"] or "", 200)
+        res.findings.append(al.Finding(
+            f"rotina.aviso:{r['id']}", "rotina.aviso", sev,
+            f"{r['name']}: {text}" if text else f"rotina {r['name']} venceu (só avisar)",
+            detail={"disparos_so_avisar": r["n"], "ultimo": r["last"]}, routine_id=r["id"]))
+    return res
+
+
+# ---------------------------------------------------------------- disco enchendo (estado; régua do usuário)
+
+MAX_DISKS = 32
+
+
+def _pct(v) -> Optional[float]:
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    v = float(v)
+    return v if math.isfinite(v) and 0 <= v <= 100 else None
+
+
+def detect_disk(ctx: Context) -> Optional[al.Result]:
+    """Uso de cada disco do último retrato do host (coletor infra: system, docker, data). Coletor sem dado = keep;
+    disco sem leitura (null) = keep só dele."""
+    d = ctx.derived()
+    band = d["thresholds"].disk
+    if not band.enabled:
+        return al.Result(complete=True)
+    if d["collectors"]["infra"]["state"] != "ok":
+        return None
+    row = ctx.conn.execute("SELECT disks_json FROM infra_samples WHERE ok = 1 ORDER BY id DESC LIMIT 1").fetchone()
+    if row is None:
+        return None
+    try:
+        disks = json.loads(row["disks_json"]) if row["disks_json"] else None
+    except (ValueError, RecursionError):
+        disks = None
+    if not isinstance(disks, dict):
+        return None
+    res = al.Result(complete=True)
+    for name, v in list(disks.items())[:MAX_DISKS]:
+        n = al.one_line(name, 40)
+        if not n:
+            continue
+        fp = f"disco.enchendo:{n}"
+        pct = _pct(v.get("percent")) if isinstance(v, dict) else None
+        if pct is None:
+            res.keep.add(fp)
+            continue
+        sev = _LEVEL_SEV.get(thr.level_asc(pct, band.warn_pct, band.danger_pct))
+        if sev is not None:
+            res.findings.append(al.Finding(fp, "disco.enchendo", sev,
+                                           f"disco {n} em {pct:.0f}% (aviso a partir de {band.warn_pct:g}%, "
+                                           f"crítico acima de {band.danger_pct:g}%)", detail={"disco": n, "pct": pct}))
+    return res
+
+
+# ---------------------------------------------------------------- main à frente de prod (estado; info)
+
+SHA_RE = re.compile(r"^[0-9a-f]{7,64}\Z")
+
+
+def _same_commit(a: str, b: str) -> bool:
+    return a.startswith(b) or b.startswith(a)          # curto x longo
+
+
+def detect_main_ahead(ctx: Context) -> Optional[al.Result]:
+    """Último commit da main (git_state, ref local) diferente do commit do último deploy OK em prod. Sem o commit
+    de prod, sem leitura do git ou commit fora do formato = sem dado (keep). Info: só histórico e resumo diário.
+    Sem `fetch` nem `git` aqui: "diferente" é tratado como "à frente" (deploy de outro ramo também aparece)."""
+    if derive._collector_gap(ctx.derived()["collectors"], "git"):
+        return None
+    res = al.Result(complete=True)
+    rows = ctx.conn.execute(
+        "SELECT p.id, p.slug, (SELECT d.commit_sha FROM deploys d WHERE d.project_id = p.id AND d.env = 'prod' AND "
+        "d.ok = 1 ORDER BY d.id DESC LIMIT 1) prod, (SELECT g.main_commit FROM git_state g WHERE g.project_id = p.id "
+        "AND g.ok = 1 ORDER BY g.id DESC LIMIT 1) main FROM projects p WHERE EXISTS (SELECT 1 FROM deploys d WHERE "
+        "d.project_id = p.id AND d.env = 'prod' AND d.ok = 1) ORDER BY p.id LIMIT 500").fetchall()
+    for r in rows:
+        fp = f"git.main_a_frente_de_prod:{al.one_line(r['slug'], 80)}"
+        prod, main = r["prod"], r["main"]
+        if not (isinstance(prod, str) and SHA_RE.match(prod) and isinstance(main, str) and SHA_RE.match(main)):
+            res.keep.add(fp)
+            continue
+        if not _same_commit(main, prod):
+            res.findings.append(al.Finding(fp, "git.main_a_frente_de_prod", "info",
+                                           f"{r['slug']}: main ({main[:12]}) diferente do publicado em prod "
+                                           f"({prod[:12]})", project=r["slug"],
+                                           detail={"main": main, "prod": prod}))
+    return res
+
+
+# ---------------------------------------------------------------- deploy sem backup recente (evento + estado)
+
+def _backup_as_of(conn, service: str, when: str):
+    return conn.execute("SELECT ts, ok FROM backups WHERE service = ? AND julianday(ts) <= julianday(?) "
+                        "ORDER BY ts DESC LIMIT 1", (service, when)).fetchone()
+
+
+def detect_deploy_backup(ctx: Context) -> Optional[al.Result]:
+    """Cada deploy NOVO em prod (cursor próprio) confere o backup do serviço de mesmo nome do projeto no momento do
+    deploy (último backup com ts <= ts do deploy): vazio ou além do aviso da régua `backup` = aviso. Projeto sem
+    nenhum backup cadastrado não alerta. Resolve quando o sinal de backup atual volta a verde."""
+    d = ctx.derived()
+    band = d["thresholds"].backup
+    res = al.Result()
+    touched = False
+    cur = _cursor(ctx, "deploys_backup", "deploys")
+    if cur is not None:
+        rows = ctx.conn.execute("SELECT d.id, d.ts, d.env, p.slug FROM deploys d JOIN projects p ON p.id = "
+                                "d.project_id WHERE d.id > ? ORDER BY d.id LIMIT ?", (cur, al.EVENT_BATCH)).fetchall()
+        for dep in rows:
+            if dep["env"] != "prod" or not band.enabled:
+                continue
+            svc = dep["slug"]
+            if ctx.conn.execute("SELECT 1 FROM backups WHERE service = ? LIMIT 1", (svc,)).fetchone() is None:
+                continue                                # sem backup cadastrado para o projeto: não alerta
+            b = _backup_as_of(ctx.conn, svc, dep["ts"])
+            when, at = parse_iso(dep["ts"]), parse_iso(b["ts"]) if b else None
+            days = None if when is None or at is None else max(0.0, (when - at).total_seconds() / 86400)
+            if b is not None and b["ok"] and days is not None and \
+                    thr.level_asc(days, band.warn_days, band.danger_days) == thr.GREEN:
+                continue
+            why = ("nenhum backup antes do deploy" if b is None else "último backup vazio" if not b["ok"]
+                   else f"último backup com {days:.0f} dia(s) (aviso a partir de {band.warn_days:g})")
+            res.findings.append(al.Finding(f"deploy.sem_backup:{al.one_line(svc, 80)}", "deploy.sem_backup", "aviso",
+                                           f"deploy de {svc} em prod sem backup recente: {why}", project=svc,
+                                           detail={"deploy": dep["id"]}, bump=True))
+        if rows:
+            al.state_set(ctx.conn, "cursor:deploys_backup", str(rows[-1]["id"]), ctx.now)
+            touched = True
+    fps = {f.fingerprint for f in res.findings} | {r["fingerprint"] for r in ctx.conn.execute(
+        "SELECT fingerprint FROM alerts WHERE kind = 'deploy.sem_backup' AND state IN ('aberto', 'reconhecido')")}
+    for fp in sorted(fps):
+        sig = derive.backup_signal(ctx.conn, fp.split(":", 1)[1], ctx.now, d["collectors"], d["thresholds"])
+        if sig is not None and sig["level"] == derive.GREEN:
+            res.resolve.append((fp, "backup ok"))
+            touched = True
+    return res if touched or res.findings else None
+
+
 REGISTRY: list[Detector] = [
     Detector("rotina.falhou", ("rotina.falhou",), "evento", "run.failed final abre; run.succeeded resolve",
              detect_routine_failed),
@@ -474,7 +640,15 @@ REGISTRY: list[Detector] = [
     Detector("servico", ("servico.fora",), "estado", "serviços do último infra_sample e contêineres do docker",
              detect_services),
     Detector("cota", ("cota.agente",), "estado", "janelas por provedor (quota_alert_windows), contas cadastradas "
-             "(quota_contas), faixa quota_faixa", detect_quota),
+             "(quota_contas), faixa da régua do usuário (thresholds.quota)", detect_quota),
+    Detector("rotina.aviso", ("rotina.aviso",), "estado", "rotina ativa com so_avisar efetiva cujo último disparo "
+             "foi só avisar; severidade da regra", detect_routine_notice),
+    Detector("disco", ("disco.enchendo",), "estado", "discos do último retrato do host (infra), régua thresholds.disk",
+             detect_disk),
+    Detector("git.main", ("git.main_a_frente_de_prod",), "estado", "main local (git_state.main_commit) diferente do "
+             "último deploy ok em prod (deploys.commit_sha)", detect_main_ahead),
+    Detector("deploy.backup", ("deploy.sem_backup",), "evento", "deploy novo em prod sem backup ok na faixa "
+             "thresholds.backup no momento do deploy; resolve com o sinal de backup verde", detect_deploy_backup),
     Detector("seguranca.login", ("seguranca.login_serie",), "estado", "login_attempts na janela (prazos)",
              detect_login_burst),
 ]

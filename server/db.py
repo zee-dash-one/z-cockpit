@@ -53,6 +53,9 @@ COLUMN_MIGRATIONS = [
     ("jobs", "routine_run_id", "INTEGER"),
     ("jobs", "heartbeat_at", "TEXT"),
     ("deploys", "env", "TEXT"),
+    ("deploys", "commit_sha", "TEXT"),
+    ("deploys", "job_id", "INTEGER"),
+    ("git_state", "main_commit", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

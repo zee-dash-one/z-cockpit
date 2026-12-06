@@ -11,6 +11,10 @@
   `approved`, esperando a vez.
 - Batimento: enquanto o job roda, uma thread com conexão própria grava `jobs.heartbeat_at` a cada minuto
   (o tick usa isso para o timeout sem batimento das rotinas).
+- Publicação (plano 09): ao concluir um `deploy` (done, failed ou abandonado), grava uma linha em `deploys` com
+  projeto e ambiente do ALVO (forma objeto da allowlist; nunca do payload), o commit que o script imprimiu na linha
+  `z-cockpit-deploy-commit: <sha>` (a última vale; formato estrito) e o resultado. Alvo antigo (só o script) não
+  grava e deixa um evento dizendo por quê. Nada novo é executado.
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sqlite3
 import sys
 import threading
@@ -33,6 +38,7 @@ from server.db import connect, migrate
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 ABANDON_AFTER = timedelta(hours=2)     # `running` além disso: o runner morreu no meio
+COMMIT_MARKER = re.compile(rb"^z-cockpit-deploy-commit: ([0-9a-f]{7,40})[ \t]*\r?$", re.M)
 ERROR_MAX = 500
 HEARTBEAT_EVERY_S = 60.0
 
@@ -86,9 +92,38 @@ def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Option
     return conn.execute("SELECT * FROM jobs WHERE id = ?", (row["id"],)).fetchone()
 
 
+def deploy_commit(output: bytes) -> Optional[str]:
+    """Commit da última linha `z-cockpit-deploy-commit: <sha>` (hex minúsculo, 7 a 40). Nada mais é aceito."""
+    found = COMMIT_MARKER.findall(output or b"")
+    return found[-1].decode("ascii") if found else None
+
+
+def record_deploy(conn: sqlite3.Connection, row: sqlite3.Row, ok: bool, output: bytes = b"") -> bool:
+    """Grava a publicação em `deploys` (dentro da transação de quem chama). Projeto e ambiente vêm do alvo no
+    arquivo do servidor. Uma linha por job (índice único). Devolve True se gravou."""
+    if row["kind"] != "deploy":
+        return False
+    try:
+        target = json.loads(row["payload_json"]).get("target")
+    except (ValueError, TypeError, AttributeError):
+        target = None
+    meta = jc.deploy_target_meta(target) if isinstance(target, str) else None
+    project = conn.execute("SELECT id FROM projects WHERE slug = ?", (meta["project"],)).fetchone() if meta else None
+    if project is None:
+        why = "alvo sem projeto/ambiente na allowlist" if meta is None else "projeto do alvo não existe"
+        jc.add_event(conn, row["project_id"], f"job #{row['id']} deploy não registrado em deploys ({why})", "warning")
+        return False
+    sha = deploy_commit(output)
+    n = conn.execute("INSERT OR IGNORE INTO deploys (project_id, ts, ref, source, ok, note, env, commit_sha, job_id) "
+                     "VALUES (?, ?, ?, 'job', ?, ?, ?, ?, ?)",
+                     (project["id"], iso(jc.utcnow()), sha[:12] if sha else None, int(ok), f"job #{row['id']}",
+                      meta["env"], sha, row["id"])).rowcount
+    return n == 1
+
+
 def reap_abandoned(conn: sqlite3.Connection) -> int:
     cutoff = iso(jc.utcnow() - ABANDON_AFTER)
-    rows = conn.execute("SELECT id, project_id FROM jobs WHERE state = 'running' AND julianday(started_at) <= julianday(?)",
+    rows = conn.execute("SELECT * FROM jobs WHERE state = 'running' AND julianday(started_at) <= julianday(?)",
                         (cutoff,)).fetchall()
     n = 0
     for r in rows:
@@ -98,6 +133,7 @@ def reap_abandoned(conn: sqlite3.Connection) -> int:
         if cur.rowcount == 1:
             jc.add_event(conn, r["project_id"], f"job #{r['id']} abandonado (runner interrompido); não será reexecutado",
                          "warning")
+            record_deploy(conn, r, ok=False)          # publicação interrompida conta como falha
             n += 1
     if rows:
         conn.commit()
@@ -128,10 +164,15 @@ def _build(kind: str, payload: dict) -> list[str]:
     raise LookupError("kind sem comando")
 
 
-def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[str], error: str) -> None:
-    conn.execute(
+def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[str], error: str,
+            output: bytes = b"") -> None:
+    cur = conn.execute(
         "UPDATE jobs SET state = ?, ended_at = ?, exit_code = ?, log_path = ?, error = ? WHERE id = ? AND state = 'running'",
         (state, iso(jc.utcnow()), exit_code, log_path, error[:ERROR_MAX] or None, row["id"]))
+    if cur.rowcount != 1:
+        conn.commit()                 # outro processo já fechou o job: não registra de novo
+        return
+    record_deploy(conn, row, ok=state == "done", output=output)
     undo = {"deploy": "reverter o deploy manualmente (ver o log)", "restart_service": "iniciar a unidade de novo se parou",
             "backup": "nada a desfazer", "run_agent": "descartar o artefato do agente"}[row["kind"]]
     summary = redact(row["summary"])[:120]
@@ -240,7 +281,7 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
                               f"# exit={result.rc}" + (f" erro={redact(error)[:200]}" if error else ""))
     except OSError as exc:
         log_path, error = None, (error + f" | log não gravado ({type(exc).__name__})").strip(" |")
-    _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error)
+    _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error, output=result.output)
     return {"id": row["id"], "state": "done" if ok else "failed", "exit_code": result.rc}
 
 

@@ -45,24 +45,33 @@ def _valid_script(value: Any) -> bool:
             and ".." not in value.split("/") and len(value) < 4096)
 
 
+DEPLOY_ENVS = ("homol", "prod")
+_DEPLOY_META_KEYS = {"script", "project", "env"}
+
+
+def _read_targets_file() -> dict:
+    try:
+        path = job_targets_file()
+        if os.path.getsize(path) > 65536:
+            return {}
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
 def load_targets() -> dict[str, dict[str, str]]:
     """Alvos permitidos por kind, lidos do arquivo do servidor a cada chamada.
 
     Formato: {"deploy": {"nome": "/caminho/absoluto/script"}, "backup": {...},
               "restart_service": {"nome": "unidade.service"}}.
-    Entrada inválida é descartada. Sem arquivo, nenhum alvo (deploy/backup/restart recusados).
+    Deploy aceita também a forma objeto {"script": "/caminho", "project": "<slug>", "env": "homol|prod"}: o
+    projeto e o ambiente servem só para gravar a publicação em `deploys` (ver `deploy_target_meta`); aqui só o
+    script conta. Entrada inválida é descartada. Sem arquivo, nenhum alvo (deploy/backup/restart recusados).
     """
     out: dict[str, dict[str, str]] = {"deploy": {}, "restart_service": {}, "backup": {}}
-    try:
-        path = job_targets_file()
-        if os.path.getsize(path) > 65536:
-            return out
-        with open(path, "r", encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return out
-    if not isinstance(data, dict):
-        return out
+    data = _read_targets_file()
     for kind in out:
         section = data.get(kind)
         if not isinstance(section, dict):
@@ -70,11 +79,28 @@ def load_targets() -> dict[str, dict[str, str]]:
         for name, value in section.items():
             if not isinstance(name, str) or not TARGET_RE.match(name):
                 continue
+            if kind == "deploy" and isinstance(value, dict):
+                value = value.get("script")
             ok = bool(UNIT_RE.match(value)) if kind == "restart_service" and isinstance(value, str) \
                 else _valid_script(value)
             if ok:
                 out[kind][name] = value
     return out
+
+
+def deploy_target_meta(name: str) -> Optional[dict]:
+    """{"project", "env"} do alvo de deploy na forma objeto, lido do arquivo do servidor (nunca do payload).
+    None = alvo antigo (só o script), alvo inválido, chave a mais, ambiente fora de homol/prod ou slug inválido."""
+    if not isinstance(name, str) or not TARGET_RE.match(name):
+        return None
+    section = _read_targets_file().get("deploy")
+    entry = section.get(name) if isinstance(section, dict) else None
+    if not isinstance(entry, dict) or set(entry) != _DEPLOY_META_KEYS or not _valid_script(entry.get("script")):
+        return None
+    project, env = entry.get("project"), entry.get("env")
+    if env not in DEPLOY_ENVS or not valid_slug(project):
+        return None
+    return {"project": project, "env": env}
 
 
 # ---------------------------------------------------------------- payloads por kind

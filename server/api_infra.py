@@ -119,7 +119,8 @@ def _docker(conn, states) -> dict:
 
 
 def _deploys(conn) -> list[dict]:
-    rows = conn.execute("SELECT d.id, p.slug project, d.ts, d.ref, d.source, d.ok, d.note FROM deploys d "
+    rows = conn.execute("SELECT d.id, p.slug project, d.ts, d.ref, d.source, d.ok, d.note, d.env, d.commit_sha, "
+                        "d.job_id FROM deploys d "
                         "JOIN projects p ON p.id = d.project_id ORDER BY d.id DESC LIMIT 10").fetchall()
     return [{**dict(r), "ok": bool(r["ok"])} for r in rows]
 

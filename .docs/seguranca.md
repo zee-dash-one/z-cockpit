@@ -243,6 +243,34 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
 - Falha de um envio vira `falhou` (até `max_tentativas`, esperas 1/5/30 min) e nunca derruba a volta; detector com
   defeito é isolado (savepoint) e não derruba o tick.
 
+#### Lacunas fechadas em 06/12/2026 (so_avisar, exemplos, cota, disco, deploys)
+
+- **`rotina.aviso` vem do estado, não de evento solto:** rotina ativa + regra `so_avisar` efetiva + último disparo
+  decidido `so_avisar`. Um `routine.notice` gravado à mão na espinha não abre alerta. `severidade` é lista fechada
+  (`info|aviso|critico`); valor adulterado no banco fecha o portão (pulou) e não alerta. A descrição da rotina entra
+  no resumo só depois de `redact` e `one_line` (sem quebra de linha, sem bidi, até 300). `so_avisar` nunca cria job.
+- **Comando de operador `python -m server.routines_cli seed-examples|remove-examples`** roda no servidor com o banco
+  de `COCKPIT_DB`; não é rota e não muda a regra das rotas (escrita de rotina continua só do hil com sessão local;
+  o autor `seed:exemplos` nem cabe num `X-Actor`). Usa o mesmo caminho de validação (`create_routine`,
+  `upsert_rule`, `update_routine`), grava `created_by = seed:exemplos` e o evento `seed.examples`. Os exemplos nascem
+  desligados, recebem a regra e só então ligam (falha no meio = rotina desligada, nunca dispara sem a regra). Nome
+  ocupado por rotina de outra pessoa nunca é tocado; `remove-examples` só apaga `created_by = seed:exemplos`.
+- **Régua única de cota e disco:** os alertas leem `thresholds` (a mesma régua do painel, só o dono humano edita);
+  não há segunda faixa a manter em sincronia. Valor corrompido na régua cai no padrão de fábrica (nunca cala alerta
+  por erro de leitura).
+- **Deploy gravado só com dados do servidor:** projeto e ambiente vêm do alvo na allowlist (`/etc/z-cockpit/
+  job-targets.json`, forma objeto), nunca do payload do job (que segue estrito: `{"target"}`). Ambiente fora de
+  `homol|prod`, slug inválido, chave a mais ou projeto inexistente = não grava (evento explica). O commit só é aceito
+  na linha exata `z-cockpit-deploy-commit: <hex minúsculo 7..40>` da saída do script (a última vale); qualquer outra
+  coisa vira NULL. Uma linha por job (índice único); fechamento repetido do job não grava de novo. Nada novo é
+  executado e as regras de aprovação do deploy (confirmação dupla, nunca repete sozinho) não mudaram.
+- **Commit da main:** o coletor git lê só a ref local `refs/heads/main` (`rev-parse --verify`, mesmas proteções:
+  sem hooks, sem fsmonitor, sem lock); saída fora do formato vira NULL. O detector não roda git.
+- **Testes nunca tocam o banco de produção:** o `conftest` troca o padrão de `server.db` por um caminho inexistente e
+  envolve `sqlite3.connect` para recusar qualquer caminho em `/opt/data/z-cockpit`, no import (nenhum
+  `monkeypatch.undo()` desfaz). Teste red repete o incidente (sem `COCKPIT_DB`: tick e CLI falham em vez de abrir a
+  produção).
+
 ## Token de produtor
 
 - Arquivo `/opt/data/z-cockpit/producer.token`, dono `zcockpit`. Como os produtores (scripts e agentes que rodam como `melchior`) leem o token é pendência de implementação.

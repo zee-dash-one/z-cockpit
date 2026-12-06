@@ -369,11 +369,19 @@ def test_quota_daily_and_rate_windows_ignored_unless_configured(conn, clock):
     assert [a["fingerprint"] for a in all_alerts(conn, "cota.agente")] == ["cota.agente:codex:tokens:daily"]
 
 
-@pytest.mark.parametrize("bad", [{"aviso_pct": 90, "critico_pct": 85}, {"aviso_pct": 0, "critico_pct": 85},
-                                 {"aviso_pct": "60", "critico_pct": 85}])
-def test_quota_band_validated(conn, bad):
-    with pytest.raises(alerts.AlertError):
-        set_settings(conn, quota_faixa=bad)
+def test_quota_band_lives_only_in_thresholds(conn, clock):
+    """Régua única: a faixa própria dos alertas (quota_faixa) saiu. Gravar recusa; linha antiga no banco é ignorada."""
+    with pytest.raises(alerts.AlertError) as exc:
+        set_settings(conn, quota_faixa={"aviso_pct": 10, "critico_pct": 20})
+    assert exc.value.errors == [{"field": "quota_faixa", "message": "campo desconhecido"}]
+    conn.execute("INSERT INTO alert_settings (key, value_json, updated_by, updated_at) VALUES "
+                 "('quota_faixa', '{\"aviso_pct\": 1, \"critico_pct\": 2}', 'hil', ?)", (iso(clock()),))
+    collector_ok(conn, "quotas")
+    conn.execute("INSERT INTO quotas (provider, window, ts, used, lim) VALUES ('codex:tokens', 'monthly', ?, 30, 100)",
+                 (iso(clock()),))
+    conn.commit()
+    routines.tick()
+    assert all_alerts(conn, "cota.agente") == []                        # 30% < 70 (padrão da régua do usuário)
 
 
 # ------------------------------------------------------------------ texto hostil
@@ -442,7 +450,7 @@ def _writes(aid, cid, rid):
         ("post", "/api/notify-rules", {"channels": [1]}),
         ("patch", f"/api/notify-rules/{rid}", {"enabled": False}),
         ("delete", f"/api/notify-rules/{rid}", None),
-        ("put", "/api/alerts/settings", {"quota_faixa": {"aviso_pct": 10, "critico_pct": 20}}),
+        ("put", "/api/alerts/settings", {"prazos": {"aprovacao_horas": 1, "relogio_parado_min": 5, "login_falhas": 10, "login_janela_min": 15}}),
     ]
 
 

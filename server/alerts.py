@@ -89,7 +89,17 @@ KINDS: dict[str, Kind] = {
     "certificado.vencendo": Kind("Certificado perto de vencer", "faixa do usuário; resolve ao renovar"),
     "servico.fora": Kind("Serviço ou contêiner fora do ar", "resolve quando volta"),
     "cota.agente": Kind("Cota de agente", "janelas configuradas por provedor (padrão semanal e mensal; OpenRouter "
-                                          "diária por conta); faixa dos alertas"),
+                                          "diária por conta); faixa da régua do usuário (thresholds.quota)"),
+    "rotina.aviso": Kind("Rotina: só avisar", "rotina com a regra so_avisar disparou (severidade da regra); resolve "
+                                              "quando a rotina para de só avisar, é pausada, desligada ou apagada"),
+    "disco.enchendo": Kind("Disco enchendo", "uso do disco na faixa da régua do usuário (thresholds.disk); resolve "
+                                             "quando volta abaixo do aviso"),
+    "git.main_a_frente_de_prod": Kind("Main à frente de prod", "a main local tem commit diferente do último deploy "
+                                                                "ok em prod (info: só histórico e resumo diário); "
+                                                                "resolve quando publicado"),
+    "deploy.sem_backup": Kind("Deploy sem backup recente", "deploy em prod sem backup ok dentro da faixa do usuário "
+                                                           "(thresholds.backup) no momento do deploy; resolve com "
+                                                           "backup ok"),
     "seguranca.login_serie": Kind("Segurança: login falhando em série", "resolve quando o Hil dá Ciente",
                                   resolve_on_ack=True),
     "resumo.diario": Kind("Resumo diário", "rotina das 7h (script fixo)", oneshot=True),
@@ -97,11 +107,11 @@ KINDS: dict[str, Kind] = {
 }
 
 NOT_IMPLEMENTED = {
-    "cofre.acesso_incomum": "acesso incomum ao cofre: não há definição de 'incomum' nem fonte de auditoria do broker",
-    "main_a_frente_de_prod": "main à frente de prod (info): não há registro do commit publicado em prod",
-    "deploy_sem_backup": "deploy sem backup recente: nenhum produtor grava deploys ainda",
-    "disco.enchendo": "disco enchendo: não há faixa de disco na régua do usuário (limite fixo é proibido)",
-    "publicacao.homol.falhou (fonte)": "detector pronto, mas nada grava deploys com env ainda (ver deploys.env)",
+    "cofre.acesso_incomum": "acesso incomum ao cofre: não há definição de 'incomum' nem fonte de auditoria do broker "
+                            "(pendente de definição do Hil)",
+    "cota.agente (openrouter, coletor)": "cota OpenRouter por conta: o detector está pronto, mas nenhum coletor grava "
+                                         "openrouter-<conta>:requests e o cadastro de contas começa vazio (faltam os "
+                                         "dados do Hil)",
 }
 
 
@@ -226,17 +236,6 @@ class QuotaWindows(_Strict):
         return v
 
 
-class QuotaFaixa(_Strict):
-    aviso_pct: int = Field(default=60, ge=1, le=100)
-    critico_pct: int = Field(default=85, ge=1, le=100)
-
-    @model_validator(mode="after")
-    def _ordem(self):
-        if self.aviso_pct >= self.critico_pct:
-            raise ValueError("aviso_pct precisa ser menor que critico_pct")
-        return self
-
-
 class Conta(_Strict):
     nome: str = Field(max_length=24)
     limite: int = Field(ge=1, le=10_000_000)
@@ -316,7 +315,7 @@ class Entrega(_Strict):
 
 SETTINGS_MODELS: dict[str, type[_Strict]] = {
     "reaviso": Reaviso, "silencio_noturno": SilencioNoturno, "silencios": Silencios,
-    "resumo_diario": ResumoDiario, "quota_alert_windows": QuotaWindows, "quota_faixa": QuotaFaixa,
+    "resumo_diario": ResumoDiario, "quota_alert_windows": QuotaWindows,
     "quota_contas": QuotaContas, "tarefas": Tarefas, "prazos": Prazos, "entrega": Entrega,
 }
 

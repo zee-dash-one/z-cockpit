@@ -2,7 +2,8 @@
 
 **Status:** fase 1 (núcleo) implementada em 05/12/2026, com a ação `despachar_tarefas` (fase 4) já pronta; fase 2
 (alertas, canais, entregas, servidor) implementada em 05/12/2026, incluindo os adaptadores Telegram e e-mail da fase
-6 (canais nascem desligados). Nada instalado nem ligado (timers `z-cockpit-tick` e `z-cockpit-notify` versionados,
+6 (canais nascem desligados); lacunas das fases 1 e 2 fechadas em 06/12/2026 (ver
+[Lacunas fechadas](#lacunas-fechadas-06122026)). Nada instalado nem ligado (timers `z-cockpit-tick` e `z-cockpit-notify` versionados,
 exigem o "sim" do Hil). Decisões nas seções [Implementação da fase 1](#implementação-da-fase-1-05122026) e
 [Implementação da fase 2](#implementação-da-fase-2-05122026). **Substitui** o desenho de 01/12/2026 (agendamento só para o z-cron). Pedido do Hil (05/12/2026): um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe; liberdade para reescrever e descartar o que já existe, desde que a arquitetura nova seja limpa e funcional.
 
@@ -78,7 +79,7 @@ Cada regra tem tipo e parâmetros validados; o Hil liga, desliga e ajusta na tel
 | `limite_dia` | inteiro ou sem limite | `pular` |
 | `pausa_por_falha` | N falhas seguidas | `pular` até o Hil retomar (gera alerta) |
 | `aprovacao` | `automatica_por_permissao`, `sempre_humana` | `pedir aprovação` |
-| `so_avisar` | (nenhum) | cria só o evento e o alerta, sem job |
+| `so_avisar` | `severidade` (`info`, `aviso` padrão, `critico`) | cria só o evento e o alerta `rotina.aviso`, sem job |
 | `sensivel` | `bloquear`, `pedir_aprovacao` | trata segurança, deploy e cofre (mesma lista de palavras da permissão) |
 | `recursos` | limites de carga, memória livre e disco | `pular` (com o motivo) |
 | `dependencia` | outra rotina que precisa ter dado certo | `pular` |
@@ -123,12 +124,14 @@ Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outr
 | Cofre: trancado enquanto uma rotina precisa dele (trancar após 15 min é normal e **não** alerta) | aviso | destrancado |
 | Backup atrasado (faixa aviso / perigo) | aviso / critico | backup ok |
 | Certificado perto de vencer (faixa aviso / perigo) | aviso / critico | renovado |
-| Cota de agente nas janelas **longas** (semanal e mensal; faixa 60 / 85). Janela diária e rate limit (1 min, 30 min) **não** alertam, salvo exceção por provedor (abaixo) | aviso / critico | abaixo da faixa ou reset |
-| Cota **OpenRouter** (exceção): limite de 2000 requisições por dia, 1000 por conta; só existe janela diária, então ela alerta (faixa 60 / 85) **por conta**, não pelo total; o número de contas e o limite de cada uma são cadastro do Hil (hoje 2 contas de 1000; uma terceira pode entrar neste mês) | aviso / critico | abaixo da faixa ou reset do dia |
+| Cota de agente nas janelas **longas** (semanal e mensal; faixa da régua do usuário, `thresholds.quota`). Janela diária e rate limit (1 min, 30 min) **não** alertam, salvo exceção por provedor (abaixo) | aviso / critico | abaixo da faixa ou reset |
+| Cota **OpenRouter** (exceção): limite de 2000 requisições por dia, 1000 por conta; só existe janela diária, então ela alerta (faixa da régua do usuário) **por conta**, não pelo total; o número de contas e o limite de cada uma são cadastro do Hil (hoje 2 contas de 1000; uma terceira pode entrar neste mês) | aviso / critico | abaixo da faixa ou reset do dia |
 | Job esperando aprovação há mais de 4 h | aviso | aprovado ou rejeitado |
 | Rotina pausada por falhas | aviso | Hil retoma |
 | Relógio (`tick`) parado há mais de 5 min | critico | `tick` volta |
-| Serviço ou contêiner fora do ar, disco enchendo (faixa do coletor) | critico | volta ao normal |
+| Serviço ou contêiner fora do ar | critico | volta ao normal |
+| Disco enchendo (faixa `thresholds.disk`, padrão 80 / 90) | aviso / critico | abaixo do aviso |
+| Rotina com a regra `so_avisar` disparou | a da regra (info / aviso / critico) | rotina para de só avisar, pausada, desligada ou apagada |
 | Segurança: login falhando em série; acesso incomum ao cofre | critico | Hil reconhece |
 | Main à frente de prod | info (só no resumo diário) | publicado |
 | Deploy sem backup recente | aviso | backup ok |
@@ -189,7 +192,7 @@ O sistema precisa ser leve e não pode esgotar o servidor nem as cotas dos agent
 - **Concorrência global:** no máximo **1 job de agente** por vez e um número pequeno de scripts em paralelo (valores do Hil, padrão 1 e 2). O resto espera na fila; ninguém é descartado.
 - **Regra `recursos`** (regra de execução): o portão pula o disparo se a carga do servidor, a memória livre ou o disco passarem do limite do Hil, e grava o motivo.
 - **Contenção no systemd:** o `tick` e o runner rodam com `CPUQuota`, `MemoryMax` e `Nice` baixos; um job fora de controle não derruba o servidor.
-- **Agentes:** toda execução respeita a cota (a regra de aviso 60/85 e o limite diário), usa a cadeia de fallback e nunca roda em paralelo com outro do mesmo agente.
+- **Agentes:** toda execução respeita a cota (a faixa da régua do usuário e o limite diário), usa a cadeia de fallback e nunca roda em paralelo com outro do mesmo agente.
 - **Git:** o coletor só lê referências **locais** (barato, sem rede). Não há `fetch` automático nesta versão.
 - **Escalonamento:** disparos com o mesmo horário (ex.: várias rotinas às 07h) são espalhados em alguns segundos, para não criar pico.
 
@@ -305,10 +308,8 @@ dele (flag `uses_vault` da ação; nenhuma ação usa hoje, então nunca dispara
 (`derive.py` e faixas do usuário), serviço e contêiner fora (último `infra_samples` e detalhe do coletor `docker`),
 cota de agente e login falhando em série (`login_attempts`).
 
-**Não implementados** (motivo também no catálogo): acesso incomum ao cofre (sem definição nem fonte), main à frente
-de prod (sem registro do commit em prod), deploy sem backup recente e falha de publicação de fato (nenhum produtor
-grava `deploys` ainda; a coluna `env` está pronta), disco enchendo (não há faixa de disco na régua do usuário e limite
-fixo é proibido).
+**Não implementados** (motivo também no catálogo): acesso incomum ao cofre (sem definição nem fonte). Os outros
+quatro desta lista original foram implementados em 06/12/2026 (ver [Lacunas fechadas](#lacunas-fechadas-06122026)).
 
 Decisões (o Hil pode mudar qualquer uma):
 
@@ -327,8 +328,9 @@ Decisões (o Hil pode mudar qualquer uma):
 6. **Resolvido antes do envio:** entrega pendente de alerta resolvido é pulada (exceto evento único).
 7. **Relógio parado:** o tick grava o último tick bem-sucedido; quem checa é o passo de entrega (outro processo e
    timer) e também o próprio tick (que só pode resolver). Tick que nunca rodou não alerta (timer não instalado).
-8. **Cota:** faixa própria dos alertas (`quota_faixa`, 60/85), separada da régua do RAG (70/90): **são duas faixas**,
-   o Hil decide se unifica. Janelas por provedor em `quota_alert_windows`.
+8. **Cota:** ~~faixa própria dos alertas (`quota_faixa`, 60/85)~~ **corrigido em 06/12/2026:** havia duas faixas
+   (a dos alertas e a da régua do usuário, override do Hil 50/85); agora só a régua (`thresholds.quota`). Janelas por
+   provedor continuam em `quota_alert_windows`.
 9. **OpenRouter por conta (proposta de cadastro mínimo):** `quota_contas = {"openrouter": {"unidade": "requests",
    "contas": [{"nome": "a", "limite": 1000}, {"nome": "b", "limite": 1000}]}}` e uma linha de `quotas` por conta com
    provider `openrouter-<conta>:requests` (cabe na regex do coletor), janela `daily`. O limite é o do cadastro (nunca o
@@ -343,9 +345,71 @@ Decisões (o Hil pode mudar qualquer uma):
     nos canais de `resumo_diario.canais`. Um por dia local; o horário (7h) é o cron da rotina, que o Hil cria.
 13. **Tick ok** = a volta das rotinas não ficou presa em banco ocupado; só então o batimento é gravado.
 
+## Lacunas fechadas (06/12/2026)
+
+Código: `server/gate.py` (`so_avisar` com severidade), `server/alert_detectors.py` (4 detectores novos, cota pela
+régua), `server/thresholds.py` (sinal `disk`), `server/runner.py` e `server/jobs_core.py` (gravação de `deploys`),
+`server/collectors/git.py` (commit da main), `server/routines_cli.py` (exemplos). Testes:
+`tests/blue|red/test_alerts_gaps_*`, `tests/blue|red/test_routines_examples_*`, `tests/red/test_db_guard_attack.py`
+(todos escritos antes do código).
+
+1. **`so_avisar` gera alerta visível (`rotina.aviso`).** A regra aceita `severidade` (`info|aviso|critico`, padrão
+   `aviso`; a regra antiga `{}` vale `aviso`). O evento `routine.notice` leva a severidade. O detector é de
+   **estado**: vivo = rotina ativa (não apagada, ligada, não pausada) com `so_avisar` efetiva e cujo **último
+   disparo decidido pelo portão** foi `so_avisar`; severidade = a da regra; fingerprint `rotina.aviso:<id>`; resumo
+   = `<nome>: <descrição>` (redigida, uma linha). **Resolve** quando a rotina é pausada, desligada ou apagada, a
+   regra sai ou é desligada, ou o último disparo decidido não foi `so_avisar` (ex.: pulou pela janela); voltar a só
+   avisar abre linha nova. Mudar a severidade da regra é transição (resolve e abre outro). Reaviso, canais e dedupe
+   são os do motor: `info` fica só no histórico e no resumo diário, `aviso` no sininho (reaviso 24 h), `critico` no
+   sininho + Telegram (reaviso 4 h). Por que estado e não evento: um cursor novo nasceria no fim da espinha e o
+   primeiro aviso depois da atualização se perderia; e evento forjado na espinha não abre alerta.
+   **Ciente (decisão, o Hil pode mudar):** como nos demais alertas, o "Ciente" para o reaviso e o alerta fica
+   `reconhecido` enquanto a rotina continuar só avisando; disparos seguintes **não** reabrem nem renotificam. Se o
+   Hil quiser "lembrete diário" (cada disparo depois do Ciente reabre), é uma mudança pequena no motor.
+2. **Exemplos:** `python -m server.routines_cli seed-examples` cria `exemplo-info`, `exemplo-aviso` e
+   `exemplo-critico` (`so_avisar` com a severidade do nome; descrição começando por "Exemplo:"), `created_by =
+   seed:exemplos`, evento `seed.examples`. **Desvio:** o nome não pode começar por "Exemplo:" porque a regra de nome
+   das rotinas (`[a-z0-9][a-z0-9_-]{1,59}`) não aceita maiúscula, espaço nem `:`, e afrouxá-la mudaria a API; o
+   "Exemplo:" está na descrição, que aparece no alerta. Gatilho: cron diário no horário de agora + 5 min (fuso de São
+   Paulo): o primeiro disparo vem em minutos ou, se o relógio ainda não estiver ligado, logo no primeiro tick (decisão
+   7 da fase 1: dispara uma vez e salta), e depois a cada 24 h. Ação `resumo_diario` (script fixo, sem agente,
+   idempotente), que a regra impede de rodar: se o Hil tirar a regra, o pior caso é um resumo diário a mais (nunca
+   job de agente, por isso não `despachar_tarefas`). Nascem desligados, recebem a regra e só então ligam.
+   Idempotente; nome ocupado por rotina alheia nunca é tocado; exemplo que o Hil desligou não é religado.
+   `remove-examples` apaga (soft delete) só os `created_by = seed:exemplos`. **Não foi rodado em produção.**
+3. **Régua única de cota:** o detector `cota` lê `thresholds.quota` (`warn_pct`, `danger_pct`, `enabled`; mesmas
+   bordas do painel: amarelo = aviso, vermelho = critico). `quota_faixa` saiu de `alert_settings` (gravar dá 422;
+   linha antiga ignorada). Janelas por provedor (`quota_alert_windows`) e a exceção OpenRouter por conta
+   (`quota_contas`) continuam. Efeito em produção: os alertas de cota passam a usar o override atual do Hil (50/85).
+4. **Disco:** sinal `disk` na régua do usuário (`warn_pct` 80, `danger_pct` 90, `enabled`; 0 a 100). A coleta já
+   existia: o coletor `infra` grava `disks_json` com o uso de `system` (/), `docker` (/var/lib/docker) e `data`
+   (/data) do retrato do zlab-dashboard; nenhum coletor novo. Detector `disco.enchendo` (aviso no amarelo, critico no
+   vermelho), um por disco, até 32; coletor `infra` fora de `ok` ou disco `null` = mantém.
+5. **Deploys com ambiente e commit:** o runner grava `deploys` (projeto, `env`, `commit_sha`, `ok`, `ts`, `job_id`,
+   `source = job`) ao concluir um job `deploy` (done, failed ou abandonado). Projeto e ambiente vêm do **alvo** da
+   allowlist na forma objeto `{"script": "/caminho", "project": "<slug>", "env": "homol|prod"}` (a forma antiga, só o
+   script, continua valendo para executar, mas não grava e deixa um evento). O commit vem da linha
+   `z-cockpit-deploy-commit: <sha>` impressa pelo script (a última vale; formato estrito). O coletor git passou a
+   gravar `git_state.main_commit` (ref local `refs/heads/main`, sem fetch). Detectores: **main à frente de prod**
+   (`git.main_a_frente_de_prod`, info, só no resumo diário; "diferente" conta como "à frente", porque sem git no tick
+   não dá para saber se é ancestral) e **deploy sem backup recente** (`deploy.sem_backup`, aviso; só deploys em
+   **prod**; o backup considerado é o último com `ts` até a hora do deploy, serviço de mesmo nome do projeto, contra
+   o aviso de `thresholds.backup`; projeto sem nenhum backup cadastrado não alerta; resolve quando o sinal de backup
+   atual volta a verde). Com isso a publicação homol/prod (concluída/falhou) passa a ter produtor.
+6. **Pendentes (não implementados de propósito):** acesso incomum ao cofre (sem definição de "incomum" nem fonte de
+   auditoria) e o coletor OpenRouter por conta (faltam os nomes das contas e a fonte; o detector está pronto).
+7. **Guarda do banco de produção nos testes** (incidente de 05/12/2026): ver [seguranca.md](seguranca.md).
+
+**O que falta fora do código (exige o Hil):** não existe script de deploy nem alvo `deploy` em
+`/etc/z-cockpit/job-targets.json`; o timer do runner instalado pega só `backup,restart_service`. Para a publicação
+gravar de fato: escrever o script (que imprima `z-cockpit-deploy-commit: <sha>`), cadastrar o alvo na forma objeto e
+incluir `deploy` no runner, cada passo com o "sim".
+
 ## Decisões em aberto (do Hil)
 
-- Unificar a faixa de cota dos alertas (60/85) com a do RAG (70/90)?
+- ~~Unificar a faixa de cota dos alertas com a do RAG?~~ Unificada em 06/12/2026 (régua do usuário).
 - Nomes das contas do OpenRouter e o coletor que grava `openrouter-<conta>:requests`.
+- Acesso incomum ao cofre: o que é "incomum" e de onde vem a auditoria do broker.
+- `so_avisar` depois do Ciente: fica calado (atual) ou cada disparo reabre (lembrete)?
 
 - Trazer as mudanças do remoto para a cópia local (`fetch` seguro): não pedido; fica fora até o Hil querer.

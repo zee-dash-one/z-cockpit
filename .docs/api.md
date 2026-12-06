@@ -423,7 +423,7 @@ substitui. A regra da rotina vence a global do mesmo tipo; regra desligada é ig
 | `recursos` | `carga_max` (por CPU), `memoria_livre_min_mb`, `disco_livre_min_pct` (cada um ou `null`; ao menos um) | `pulou` com o valor lido; leitura falhou = `pulou` |
 | `pausa_por_falha` | `falhas` (1..100 ou `null` = nunca) | N falhas finais seguidas pausam a rotina; sem regra = 3 |
 | `sensivel` | `modo`: `bloquear` ou `pedir_aprovacao` | vale para a rotina (nome/descrição) e, no despacho, para cada tarefa |
-| `so_avisar` | nenhum | grava `gate.skipped` e `routine.notice`; nunca cria job |
+| `so_avisar` | `severidade` opcional: `info`, `aviso` (padrão) ou `critico` (`{}` antigo vale `aviso`) | nunca cria job: grava `gate.skipped` e `routine.notice` (com a severidade) e abre o alerta `rotina.aviso` |
 
 ### `PUT /api/routines/settings`
 
@@ -437,7 +437,8 @@ Só leitura pela API; não há rota de escrita, edição ou remoção. Tipos: `r
 deleted|due|notice`, `rule.set|deleted`, `settings.updated`, `gate.passed|queued|skipped`, `job.created`,
 `run.started|succeeded|failed|timeout|retry_scheduled|cancelled`, `dispatch.agent_paused`, `tick.slow` e, da fase 2,
 `alert.raised|resolved|reminded|acknowledged|dismissed`, `channel.set|test`, `notify_rule.set|deleted`,
-`alert_settings.updated`, `delivery.failed` (o motor de alertas grava estes e nunca os consome). `run.failed` traz
+`alert_settings.updated`, `delivery.failed` (o motor de alertas grava estes e nunca os consome) e `seed.examples`
+(comando de operador `python -m server.routines_cli`, ver [agendamento.md](agendamento.md)). `run.failed` traz
 `detail.nova_tentativa` (true = ainda vai repetir; o alerta só abre na falha final). Retenção: 90 dias.
 
 ## Alertas, canais, entregas e regras de aviso (plano 09, fase 2)
@@ -488,12 +489,20 @@ entregas (sem escalada para outro canal).
 | `silencio_noturno` | `{"ligado": true, "inicio": "22:00", "fim": "06:00", "fuso": "America/Sao_Paulo", "canais": ["telegram"]}` | nesses canais, só `critico` sai; o resto é adiado para o fim do silêncio |
 | `silencios` | `{"itens": []}` | `[{"tipo" OU "rotina_id", "ate"}]`: canais externos pulados até `ate`, **no máximo 24 h** a partir de agora (segurança; o banco adulterado com mais que isso é ignorado) |
 | `resumo_diario` | `{"canais": ["sininho", "email"]}` | tipos de canal do resumo |
-| `quota_alert_windows` | `{"padrao": ["weekly", "monthly"], "por_provedor": {"openrouter": ["daily"]}}` | janelas de cota que alertam, por provedor (1m e 30m nunca) |
-| `quota_faixa` | `{"aviso_pct": 60, "critico_pct": 85}` | faixa dos alertas de cota (separada da faixa do RAG, 70/90) |
+| `quota_alert_windows` | `{"padrao": ["weekly", "monthly"], "por_provedor": {"openrouter": ["daily"]}}` | janelas de cota que alertam, por provedor (1m e 30m nunca). A **faixa** é a régua do usuário (`/api/settings/thresholds`, sinal `quota`): não há faixa própria dos alertas (a chave `quota_faixa` saiu em 06/12/2026: enviar dá 422 "campo desconhecido"; linha antiga no banco é ignorada) |
 | `quota_contas` | `{"provedores": {}}` | contas por provedor: `{"openrouter": {"unidade": "requests", "contas": [{"nome": "a", "limite": 1000}]}}`; a linha de `quotas` da conta é `openrouter-a:requests` |
 | `tarefas` | `{"alta_sem_responsavel_dias": 3, "em_andamento_parada_dias": 7, "bloqueada_parada_dias": 7}` | prazos de "tarefa em danger" |
 | `prazos` | `{"aprovacao_horas": 4, "relogio_parado_min": 5, "login_falhas": 10, "login_janela_min": 15}` | job esperando aprovação, relógio parado, login em série |
 | `entrega` | `{"max_tentativas": 3, "esperas_min": [1, 5, 30], "timeout_s": 10, "lote": 20, "link_base": null}` | envio; `link_base` (https, sem consulta) monta o link "abrir no cockpit" das mensagens |
+
+Detectores e tipos acrescentados em 06/12/2026 (fechando as lacunas das fases 1 e 2):
+
+| Tipo | Severidade | Abre quando | Resolve quando |
+| --- | --- | --- | --- |
+| `rotina.aviso` | a da regra `so_avisar` | rotina ativa com `so_avisar` efetiva cujo último disparo decidido foi `so_avisar` | a rotina é pausada, desligada ou apagada, a regra sai ou é desligada, ou o último disparo decidido não foi `so_avisar` (ex.: pulou pela janela) |
+| `disco.enchendo` | aviso (amarelo) / critico (vermelho) | disco do último retrato do host (`infra_samples.disks_json`) na faixa `thresholds.disk` | volta abaixo do aviso (coletor `infra` sem dado ou disco `null`: mantém) |
+| `git.main_a_frente_de_prod` | info (só histórico e resumo) | `git_state.main_commit` diferente do `deploys.commit_sha` do último deploy ok em prod | publicado (mesmo commit; curto x longo por prefixo). Sem commit de prod ou git parado: mantém |
+| `deploy.sem_backup` | aviso | deploy novo em prod e o último backup do serviço de mesmo nome **até a hora do deploy** está vazio ou além do aviso de `thresholds.backup` | sinal de backup atual verde. Projeto sem backup cadastrado não alerta |
 
 O link das mensagens externas é `<link_base>#/notificacoes?alerta=<id>`: **só abre a tela**. Não há token na URL,
 nenhum GET muda estado e o "Ciente" exige entrar no cockpit (sessão local do hil).
@@ -567,7 +576,7 @@ Corpo: `{ "layout": "cards" | "list" | "stage" }`. Qualquer outro valor gera **4
 
 ### `GET|PUT|DELETE /api/settings/thresholds`
 
-Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `network` (`latency_warn_ms` 300, `latency_danger_ms` 2500, `warn_failures` 1, `danger_failures` 3, `stale_after_s` 300; ver [infra-rede.md](infra-rede.md)), `traffic` (`out_warn_mbps`, `out_danger_mbps`: opcionais, ausentes por padrão = sem faixa; Mbps), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) e `secrets_rotation` (80 e 100). Todo sinal tem `enabled` (padrão `true`).
+Faixas de aviso e perigo dos sinais (régua única do RAG e da tela Infra). Sinais: `quota` (`warn_pct` 70, `danger_pct` 90), `commit` (`warn_days` 7, `danger_days` 14), `backup` (3 e 7 dias), `cert` (`warn_days_left` 14, `danger_days_left` 7; invertido), `uptime` (`warn_failures` 1, `danger_failures` 3), `deploy` (`warn_days_without` 7), `network` (`latency_warn_ms` 300, `latency_danger_ms` 2500, `warn_failures` 1, `danger_failures` 3, `stale_after_s` 300; ver [infra-rede.md](infra-rede.md)), `traffic` (`out_warn_mbps`, `out_danger_mbps`: opcionais, ausentes por padrão = sem faixa; Mbps), `database` (`warn_budget_pct` 80, `danger_budget_pct` 100, `wal_warn_mb` 64, `freelist_warn_pct` 25, `quick_check_small_days` 7, `quick_check_large_days` 30, `quick_check_large_mb` 200, `skip_check_above_mb` 2048; o grande precisa ser menor que o limite de pulo) `secrets_rotation` (80 e 100) e `disk` (`warn_pct` 80, `danger_pct` 90; uso do disco em %, 0 a 100, crescente). Todo sinal tem `enabled` (padrão `true`). A mesma régua vale para os alertas: `quota` (alerta `cota.agente`), `disk` (`disco.enchendo`) e `backup` (`backup.atrasado` e `deploy.sem_backup`).
 
 - `GET` (aberto como as leituras): `{effective, defaults, overrides, units}`. Só o que difere do padrão é guardado.
 - `PUT` (só o dono humano; agente e outro humano recebem 403, sem sessão 401): corpo parcial com merge sobre os overrides atuais, tudo ou nada. Corpo acima de 16 KB gera 413. Erro de validação gera **422** com `detail: [{field, message}]` em português: número não finito, fora da faixa plausível (pct 0 a 1000, dias 0 a 3650, falhas inteiras de 1 a 100), tipo errado, campo ou sinal desconhecido, unidade trocada (`unit` aceito só se igual à unidade fixa), aviso não antes do perigo (no cert, aviso não maior que o perigo; na rede, `latency_danger_ms` acima de 3000 e `stale_after_s` abaixo de 120).
@@ -710,7 +719,7 @@ Sempre seis itens, nesta ordem (o sexto, `cofre`, entrou com a fase 3 do zvault:
 
 ### `GET /api/infra`
 
-Só leitura. Blocos: `host` (último sample do `zlab-dashboard`: `state` ok|stale|indisponível|sem dado, `cpu_percent`, `mem_percent`, `disks`, `uptime_s`, `ts`, `age_s`, `stale`; stale = idade acima de 3x o intervalo de 1 min ou coletor fora de `ok`), `services` (`items`, `down`), `backups` (por serviço: `level`, `value.age_days`, `reason`), `certs` (por host: `days_left` recalculado de `not_after` com a hora atual, `level`), `quotas` (último valor por provider e window: `used`, `limit`, `pct`, `level`), `docker` (último estado do coletor: `total`, `running`, `down`), `deploys` (10 mais recentes) e `cofre`. `free_tiers`, `dns` e `terminal_web` vêm como `{"state":"não monitorado"}`; `cofre` como `{"state":"não monitorado","note":"zvault ainda não existe (projeto /data/git/z-one/z-vault)"}`.
+Só leitura. Blocos: `host` (último sample do `zlab-dashboard`: `state` ok|stale|indisponível|sem dado, `cpu_percent`, `mem_percent`, `disks`, `uptime_s`, `ts`, `age_s`, `stale`; stale = idade acima de 3x o intervalo de 1 min ou coletor fora de `ok`), `services` (`items`, `down`), `backups` (por serviço: `level`, `value.age_days`, `reason`), `certs` (por host: `days_left` recalculado de `not_after` com a hora atual, `level`), `quotas` (último valor por provider e window: `used`, `limit`, `pct`, `level`), `docker` (último estado do coletor: `total`, `running`, `down`), `deploys` (10 mais recentes: `project`, `ts`, `ref`, `source`, `ok`, `note`, `env` homol|prod, `commit_sha`, `job_id`) e `cofre`. `free_tiers`, `dns` e `terminal_web` vêm como `{"state":"não monitorado"}`; `cofre` como `{"state":"não monitorado","note":"zvault ainda não existe (projeto /data/git/z-one/z-vault)"}`.
 
 Faixas: **configuráveis** (`/api/settings/thresholds`), a mesma régua do RAG dos projetos. Padrões de fábrica: backup <3 dias verde, 3 a 7 amarelo, >7 vermelho (mtime mais de 1 h no futuro: amarelo); cert >14 verde, 7 a 14 amarelo, <7 vermelho (vencido = dias negativos = vermelho); quota <70% verde, 70 a 90% amarelo, >90% vermelho (antes a tela Infra usava 80/90; agora segue [visoes.md](visoes.md)). Sinal desligado vem como `unknown` com motivo "desligado". Dado de coletor `stale`, `failed` ou nunca executado vira `unknown`, nunca verde.
 

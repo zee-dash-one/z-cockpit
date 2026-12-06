@@ -1,5 +1,5 @@
 {
-  "deploy": {"z-cockpit": "/opt/z-cockpit/bin/deploy.sh"},
+  "deploy": {"z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod"}},
   "backup": {"z-cockpit": "/opt/z-cockpit/bin/backup-db.sh"},
   "restart_service": {"z-cockpit": "z-cockpit.service"}
 }

@@ -16,7 +16,7 @@ Permissões e arquivos:
 - `zcockpit` no grupo `zdev` (leitura de `/data/git/z-one`; as unidades são `ProtectSystem=strict`, então não escrevem nos repos).
 - `melchior` no grupo `zcockpit`. `/opt/data/z-cockpit` é `2775`, `cockpit.db` é `660` (o runner de agentes escreve no banco).
 - `producer.token`: `640 zcockpit:zcockpit`, gerado no host, nunca impresso.
-- `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): backup e restart só do `z-cockpit`. Deploy fica fora até existir um script de deploy.
+- `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): backup e restart só do `z-cockpit`. Deploy fica fora até existir um script de deploy (forma objeto com projeto e ambiente: ver "Publicação registrada em `deploys`").
 - `/etc/polkit-1/rules.d/50-z-cockpit.rules` (cópia de `deploy/polkit/`): `zcockpit` só pode dar `restart` em `z-cockpit.service`. Mantenha igual à allowlist.
 - Verificado: 11 coletores `ok`; job de backup, de restart (confirmação dupla + polkit) e de agente (codex, cota antes/depois) concluídos.
 
@@ -179,3 +179,32 @@ Hil (nasce desligado; testar com `POST /api/alert-channels/{id}/test` e ligar co
 3. Habilitar: `sudo systemctl enable --now z-cockpit-notify.timer`
 
 Reverter: `sudo systemctl disable --now z-cockpit-notify.timer`. Alertas e entregas ficam no banco (pendentes).
+
+## Publicação registrada em `deploys` (06/12/2026; nada instalado)
+
+O runner grava uma linha em `deploys` (projeto, ambiente, commit, resultado) ao concluir um job `deploy`. Para isso
+o alvo precisa estar na **forma objeto** em `/etc/z-cockpit/job-targets.json` (a forma antiga, só o caminho, continua
+executando, mas não registra):
+
+```json
+{"deploy": {"z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod"}}}
+```
+
+- `project` é o slug cadastrado no cockpit; `env` é `homol` ou `prod`. Nunca vêm do payload do job.
+- O script imprime, em linha própria, `z-cockpit-deploy-commit: <sha>` (hex minúsculo, 7 a 40; a última linha vale).
+  Sem a linha, o deploy é gravado com commit vazio e o alerta "main à frente de prod" não tem como comparar.
+- Hoje não existe script de deploy, o arquivo de alvos instalado não tem `deploy` e o timer do runner usa
+  `--kinds backup,restart_service`: ligar a publicação são três passos, cada um com o "sim" do Hil.
+- `migrate()` acrescenta `deploys.commit_sha`, `deploys.job_id`, `git_state.main_commit` e o cursor
+  `cursor:deploys_backup` (idempotente).
+
+## Rotinas de exemplo (comando de operador; não rodado em produção)
+
+`python -m server.routines_cli seed-examples` cria três rotinas `so_avisar` (`exemplo-info`, `exemplo-aviso`,
+`exemplo-critico`), ligadas, com o primeiro disparo minutos depois de o relógio rodar e depois a cada 24 h;
+`remove-examples` apaga só as criadas pelo seed. Roda no servidor com o banco de `COCKPIT_DB` (como `zcockpit`):
+
+```
+cd /opt/z-cockpit/app && sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/cockpit.db \
+    /opt/z-cockpit/venv/bin/python -m server.routines_cli seed-examples
+```

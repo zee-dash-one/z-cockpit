@@ -376,7 +376,7 @@ def test_quota_long_windows_only_by_default(conn, clock):
     t = iso(clock())
     conn.executemany("INSERT INTO quotas (provider, window, ts, used, lim) VALUES (?, ?, ?, ?, ?)",
                      [("claude:tokens", "weekly", t, 70, 100), ("claude:tokens", "daily", t, 99, 100),
-                      ("codex:tokens", "monthly", t, 90, 100), ("gemini:requests", "1m", t, 100, 100)])
+                      ("codex:tokens", "monthly", t, 91, 100), ("gemini:requests", "1m", t, 100, 100)])
     conn.commit()
     routines.tick()
     got = {(a["fingerprint"], a["severity"]) for a in all_alerts(conn, "cota.agente")}
@@ -389,7 +389,7 @@ def test_openrouter_per_account_daily(conn, clock):
         {"nome": "a", "limite": 1000}, {"nome": "b", "limite": 1000}]}}})
     t = iso(clock())
     conn.executemany("INSERT INTO quotas (provider, window, ts, used, lim) VALUES (?, ?, ?, ?, ?)",
-                     [("openrouter-a:requests", "daily", t, 900, 999999999),
+                     [("openrouter-a:requests", "daily", t, 950, 999999999),
                       ("openrouter-b:requests", "daily", t, 100, 999999999),
                       ("openrouter:requests", "daily", t, 1900, 2000)])
     conn.commit()
@@ -645,8 +645,9 @@ def test_api_rules_and_settings(client, conn, clock, hil):
     assert client.patch(f"/api/notify-rules/{rid}", json={"enabled": False}, headers=hil).json()["enabled"] is False
     assert client.get("/api/notify-rules").json()["rules"][0]["kind"] == "cota.*"
     assert client.delete(f"/api/notify-rules/{rid}", headers=hil).status_code == 200
-    r = client.put("/api/alerts/settings", json={"quota_faixa": {"aviso_pct": 50, "critico_pct": 80}}, headers=hil)
-    assert r.status_code == 200 and r.json()["effective"]["quota_faixa"]["aviso_pct"] == 50
+    r = client.put("/api/alerts/settings", json={"quota_alert_windows": {"padrao": ["monthly"], "por_provedor": {}}},
+                   headers=hil)
+    assert r.status_code == 200 and r.json()["effective"]["quota_alert_windows"]["padrao"] == ["monthly"]
     s = client.get("/api/alerts/settings").json()
     assert s["defaults"]["reaviso"] == {"aviso": 24, "critico": 4, "por_tipo": {}}
     assert s["defaults"]["quota_alert_windows"]["por_provedor"] == {"openrouter": ["daily"]}

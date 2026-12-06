@@ -156,9 +156,15 @@ class Sensivel(_Strict):
     modo: Literal["bloquear", "pedir_aprovacao"]
 
 
+class SoAvisar(_Strict):
+    """Severidade do alerta `rotina.aviso` (info = só histórico e resumo diário). `{}` antigo vale `aviso`."""
+
+    severidade: Literal["info", "aviso", "critico"] = "aviso"
+
+
 MODELS: dict[str, type[_Strict]] = {
     "janela": Janela, "uma_por_vez": Vazio, "limite_dia": LimiteDia, "aprovacao": Aprovacao,
-    "recursos": Recursos, "pausa_por_falha": PausaPorFalha, "sensivel": Sensivel, "so_avisar": Vazio,
+    "recursos": Recursos, "pausa_por_falha": PausaPorFalha, "sensivel": Sensivel, "so_avisar": SoAvisar,
 }
 
 DESCRIPTIONS = {
@@ -169,7 +175,8 @@ DESCRIPTIONS = {
     "recursos": "pula se a carga por CPU, a memória livre ou o disco livre passarem do limite",
     "pausa_por_falha": "N falhas finais seguidas pausam a rotina; só o hil retoma (null = nunca; sem regra = 3)",
     "sensivel": "segurança, deploy, cofre e segredos: bloquear ou pedir_aprovacao",
-    "so_avisar": "grava só o evento (e, na fase 2, o alerta); nunca cria job",
+    "so_avisar": "nunca cria job: grava o evento e abre o alerta rotina.aviso com a severidade escolhida "
+                 "(info = só histórico e resumo diário; aviso = sininho; critico = sininho + Telegram)",
 }
 
 
@@ -320,6 +327,7 @@ class Decision:
     reason: str
     approval: str = "automatica_por_permissao"
     sensitive: Optional[str] = None                # modo da regra sensivel (para a ação, por tarefa)
+    notice_severity: Optional[str] = None          # so_avisar: severidade do evento e do alerta
     rules: list[str] = field(default_factory=list)
 
 
@@ -410,7 +418,9 @@ def evaluate(conn: sqlite3.Connection, routine: sqlite3.Row, run: sqlite3.Row, n
         if used >= lim:
             return Decision("pulou", f"limite do dia atingido ({used}/{lim})", rules=names)
     if "so_avisar" in rules:
-        return Decision("so_avisar", "regra só avisar: grava o evento, sem job", rules=names)
+        sev = rules["so_avisar"]["severidade"]
+        return Decision("so_avisar", f"regra só avisar ({sev}): grava o evento e o alerta, sem job", rules=names,
+                        notice_severity=sev)
     approval = rules.get("aprovacao", {}).get("modo", "automatica_por_permissao")
     sensitive = rules.get("sensivel", {}).get("modo")
     if sensitive and is_sensitive(routine["name"], routine["description"]):

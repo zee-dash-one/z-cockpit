@@ -14,7 +14,11 @@ Regra das bordas (documentada em .docs/visoes.md):
 - rede: latência da última medição boa pela régua crescente (ms); falhas seguidas como o uptime;
   `stale_after_s` é a idade a partir da qual a medição vira "desatualizada" (nunca verde);
 - uptime (falhas seguidas): falhas >= aviso é amarelo; falhas >= perigo é vermelho;
-- deploy: mais de `warn_days_without` dias sem deploy é amarelo (o vermelho é "último deploy falhou").
+- deploy: mais de `warn_days_without` dias sem deploy é amarelo (o vermelho é "último deploy falhou");
+- disco (uso em %, crescente): base do alerta "disco enchendo" (aviso no amarelo, crítico no vermelho).
+
+A cota (`quota`) e o disco (`disk`) também são a régua dos alertas (server/alert_detectors.py): não há faixa
+duplicada em outro lugar.
 """
 
 from __future__ import annotations
@@ -174,6 +178,18 @@ class Traffic(_Base):
         return self
 
 
+class Disk(_Base):
+    """Uso de cada disco do retrato do host (coletor infra), em % ocupado."""
+
+    warn_pct: FreePct = 80
+    danger_pct: FreePct = 90
+
+    @model_validator(mode="after")
+    def _v(self):
+        _asc(self, "warn_pct", "danger_pct", "%")
+        return self
+
+
 class SecretsRotation(_Base):
     warn_pct: Pct = 80
     danger_pct: Pct = 100
@@ -197,6 +213,7 @@ class Thresholds(BaseModel):
     network: Network = Field(default_factory=Network)
     traffic: Traffic = Field(default_factory=Traffic)
     secrets_rotation: SecretsRotation = Field(default_factory=SecretsRotation)
+    disk: Disk = Field(default_factory=Disk)
 
 
 # Unidade de cada campo (fixa). `enabled` não tem unidade.
@@ -214,6 +231,7 @@ UNITS: dict[str, dict[str, str]] = {
                 "danger_failures": "falhas", "stale_after_s": "s"},
     "traffic": {"out_warn_mbps": "Mbps", "out_danger_mbps": "Mbps"},
     "secrets_rotation": {"warn_pct": "%", "danger_pct": "%"},
+    "disk": {"warn_pct": "%", "danger_pct": "%"},
 }
 
 
