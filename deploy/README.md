@@ -127,15 +127,33 @@ Unidades em `deploy/systemd/`: `z-cockpit-runner.service` (oneshot, usuário `zc
 
 ---
 
-# Cron de tarefas (exige o "sim" do Hil)
+# Relógio das rotinas `z-cockpit-tick` (exige o "sim" do Hil)
 
-Unidades em `deploy/systemd/`: `z-cockpit-task-cron.service` (oneshot, usuário `zcockpit`, `python -m server.task_cron
---once --max-jobs 5`) e `z-cockpit-task-cron.timer` (a cada 10 min). Só grava jobs no banco; quem executa é o
-`z-cockpit-agent-runner`. **Nada foi instalado nem habilitado.** Sem permissão de execução vigente em nenhum
-agente, o cron não cria nada.
+Substitui o antigo `z-cockpit-task-cron` (unidades removidas do repo; nunca foram instaladas). Unidades em
+`deploy/systemd/`: `z-cockpit-tick.service` (oneshot, usuário `zcockpit`, `python -m server.routines --tick`) e
+`z-cockpit-tick.timer` (no segundo 0 de cada minuto). Uma volta só lê e grava o banco: rotinas vencidas, portão
+(regras do Hil) e criação de jobs pelo caminho da permissão de cada agente. Quem executa continua sendo o runner.
+**Nada foi instalado nem habilitado.** Sem rotina cadastrada, o tick não faz nada.
 
-1. `sudo cp deploy/systemd/z-cockpit-task-cron.{service,timer} /etc/systemd/system/` e `sudo systemctl daemon-reload`
-2. Teste sem timer: `sudo systemctl start z-cockpit-task-cron.service` e `journalctl -u z-cockpit-task-cron.service -n 30`
-3. Habilitar: `sudo systemctl enable --now z-cockpit-task-cron.timer`
+Contenção: `Nice=10`, `CPUQuota=25%`, `MemoryMax=192M`, `TasksMax=16`, `PrivateNetwork=yes` (sem rede),
+`/run/z-vault` inacessível, escrita só em `/opt/data/z-cockpit`, leitura de `/data/git/z-one` (validação da pasta
+do projeto no despacho). Medido: uma volta vazia leva ~1 ms dentro do processo e ~36 MB de memória.
 
-Reverter: `sudo systemctl disable --now z-cockpit-task-cron.timer` e remover as unidades. Jobs já criados ficam na fila.
+Pré-requisito: código novo em `/opt/z-cockpit/app` e `migrate()` aplicado (a API faz isso ao subir; reiniciar
+`z-cockpit.service` exige o "sim"). O `migrate()` cria `routines`, `routine_runs`, `gate_rules`, `routine_settings`,
+`pipeline_events`, as colunas `jobs.routine_run_id` e `jobs.heartbeat_at`, e apaga `schedules` e `alerts`
+antigas **só se estiverem vazias** (em 05/12/2026 tinham 0 linhas).
+
+1. `sudo cp deploy/systemd/z-cockpit-tick.{service,timer} /etc/systemd/system/` e `sudo systemctl daemon-reload`
+2. Teste sem timer: `sudo systemctl start z-cockpit-tick.service` e `journalctl -u z-cockpit-tick.service -n 5`
+   (a saída é um JSON de uma linha com `fired`, `skipped`, `busy` e `elapsed_ms`)
+3. Habilitar: `sudo systemctl enable --now z-cockpit-tick.timer`
+4. Criar a primeira rotina (só o Hil, sessão local), por exemplo `despachar_tarefas` a cada 10 minutos:
+   `POST /api/routines` com `{"name": "despachar-tarefas", "trigger": {"kind": "cron", "expr": "*/10 * * * *",
+   "timezone": "America/Sao_Paulo"}, "action": {"kind": "despachar_tarefas", "params": {"max_jobs": 5}}}`
+
+O runner também passou a respeitar a concorrência global (padrão: 1 job de agente e 2 scripts ao mesmo tempo) e
+a gravar `jobs.heartbeat_at`; isso vale assim que o código novo estiver em `/opt/z-cockpit/app`.
+
+Reverter: `sudo systemctl disable --now z-cockpit-tick.timer` e remover as unidades. Rotinas, disparos e eventos
+ficam no banco; jobs já criados ficam na fila.

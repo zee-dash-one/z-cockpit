@@ -31,6 +31,7 @@ from server.api_jobs import router as jobs_router
 from server.api_memory import router as memory_router
 from server.api_network import router as network_router
 from server.api_run_grants import router as run_grants_router
+from server.api_routines import router as routines_router
 from server.api_secrets import router as secrets_router
 from server.api_traffic import router as traffic_router
 from server.api_tasks import router as tasks_router
@@ -79,6 +80,7 @@ app.include_router(context_router)
 # agent_runs antes de agents: /api/agents/runs e /overview não podem cair em /api/agents/{slug}.
 app.include_router(agent_runs_router)
 app.include_router(run_grants_router)
+app.include_router(routines_router)
 app.include_router(agents_router)
 app.include_router(jobs_router)
 app.include_router(collect_router)

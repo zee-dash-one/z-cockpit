@@ -80,6 +80,26 @@ Estados de `jobs`: `requested` → `approved` ou `rejected` → `running` → `d
 
 Estados de `collect_requests`: `requested` → `running` → `done` ou `failed`.
 
+## Rotinas, portão e eventos (plano 09, fase 1)
+
+Desenho em [agendamento.md](agendamento.md); regras em `server/routines.py` e `server/gate.py`.
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `routines` | a rotina: `name` (único entre as não apagadas), `owner` (`servidor` ou agente), gatilho (`trigger_kind` `cron`/`intervalo`/`evento`, `trigger_expr`, `timezone`), ação (`action_kind` da lista fechada, `action_params_json` validado), `enabled`, pausa (`paused_at`, `paused_by` = hil ou `portão`, `paused_reason`), `fail_streak`, `next_due_at` (UTC, já com `spread_s`), `last_due_at`, `spread_s` (0–44 s, fixo pelo nome), `max_retries`, `retry_delays_json`, `heartbeat_timeout_min` (NULL = padrão global), `deleted_at` (soft delete) |
+| `routine_runs` | cada disparo ou nova tentativa: `scheduled_for`, `attempt` (1 = disparo, 2–4 = tentativas), `state`, `decision` do portão + `reason`, `failure_kind`, `job_id` (ação de job único), `not_before` (tentativa agendada), `local_day` e `counted` (limite do dia), `result_json`. `UNIQUE(routine_id, scheduled_for, attempt)` |
+| `gate_rules` | regras de execução: `routine_id` (NULL = global), `kind`, `params_json`, `enabled`; uma por tipo e escopo (`UNIQUE(COALESCE(routine_id, 0), kind)`) |
+| `routine_settings` | padrões globais (chave/valor JSON, chaves fechadas): concorrência, timeout sem batimento, tentativas e esperas, disparos por volta |
+| `pipeline_events` | espinha da automação: `ts`, `kind` (lista fechada), `severity` (`info`/`aviso`/`critico`), `message`, `routine_id`, `run_id`, `job_id`, `agent`, `detail_json` (redigido). Sem FK; triggers recusam `UPDATE` e `DELETE` de evento com menos de 90 dias |
+| `jobs.routine_run_id` | disparo que criou o job (NULL = manual) |
+| `jobs.heartbeat_at` | último batimento do runner enquanto o job roda |
+
+Estados do disparo: `processando` → `pulado` | `so_aviso` | `concluido` | `falhou` | `aguardando` (job único) →
+`concluido` | `falhou` | `cancelado`; nova tentativa nasce `pendente` e vira `processando` quando vence.
+
+As tabelas antigas `schedules` e `alerts` (desenho de 01/12/2026, vazias e sem uso) são apagadas pelo `migrate()`
+**só se vazias**; com dado, ficam. `alerts` volta na fase 2 com outro formato.
+
 ## Conhecimento
 
 | Tabela | Conteúdo |
@@ -119,6 +139,8 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | `deploys`, `backups`, `quotas` | 1 ano |
 | `secret_access` | 1 ano (prod); 180 dias (homol); 90 dias (dev) |
 | `jobs` | 90 dias |
+| `pipeline_events` | 90 dias (o banco recusa apagar antes; limpeza vira rotina depois) |
+| `routine_runs` | acompanha a rotina (sem limpeza nesta fase) |
 | `collect_requests` (`done`/`failed`), `git_state`, `collector_runs` | 30 dias |
 
 Limpeza pelo `server.collect`, uma vez por dia, só com `DELETE ... WHERE ts < corte` (nunca amplo). Hoje aplicada a `checks`, `git_state`, `collector_runs` e `collect_requests`; `deploys`, `backups` e `quotas` (1 ano) ficam para depois.

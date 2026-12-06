@@ -1,6 +1,8 @@
 # Rotinas, regras e alertas (arquitetura v2, proposta)
 
-**Status:** proposta de desenho, nada implementado. **Substitui** o desenho de 01/12/2026 (agendamento só para o z-cron). Pedido do Hil (05/12/2026): um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe; liberdade para reescrever e descartar o que já existe, desde que a arquitetura nova seja limpa e funcional.
+**Status:** fase 1 (núcleo) implementada em 05/12/2026, com a ação `despachar_tarefas` (fase 4) já pronta; nada
+instalado nem ligado (timer `z-cockpit-tick` versionado, exige o "sim" do Hil). Decisões de implementação na seção
+[Implementação da fase 1](#implementação-da-fase-1-05122026). **Substitui** o desenho de 01/12/2026 (agendamento só para o z-cron). Pedido do Hil (05/12/2026): um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe; liberdade para reescrever e descartar o que já existe, desde que a arquitetura nova seja limpa e funcional.
 
 ## Princípios
 
@@ -46,7 +48,7 @@ tick (1 min) → rotinas vencidas → PORTÃO → job → runner → resultado
 | Execução | o runner executa; o wrapper do agente reporta início, fim e resultado | `run.started`, `run.succeeded`, `run.failed`, `run.timeout` |
 | Aviso | as regras de aviso olham os eventos novos | `alert.raised`, `alert.resolved` |
 
-**Relógio único:** um timer de 1 minuto (`z-cockpit-tick`) lê as rotinas do banco. Os timers atuais do cockpit (`task-cron`, `runner`, `agent-runner`) deixam de ser relógios e viram apenas executores chamados pelo `tick` ou pelo runner.
+**Relógio único:** um timer de 1 minuto (`z-cockpit-tick`) lê as rotinas do banco. O `task-cron` saiu (virou a ação `despachar_tarefas`). Os timers `runner` e `agent-runner` continuam por enquanto: são executores de jobs `approved`, não relógios de assunto (ver a implementação).
 
 ## Modelo de dados (novo)
 
@@ -224,6 +226,56 @@ Quando o coletor percebe que o último commit da `main` de um projeto mudou, ele
 5. **Migração:** reset de cotas e os timers do cockpit, um a um, com o "sim" do Hil antes de remover qualquer agendamento antigo.
 6. **Canais externos:** Telegram e outros que o Hil escolher.
 7. **Fora do cockpit:** `cubu-*`, `price-monitor-*`, `zlab-*`, somente se o Hil quiser.
+
+## Implementação da fase 1 (05/12/2026)
+
+Código: `server/routines.py` (tick, disparos, tentativas, eventos, padrões), `server/gate.py` (portão),
+`server/cronexpr.py` (cron de 5 campos), `server/routine_dispatch.py` (ação `despachar_tarefas`),
+`server/api_routines.py` (rotas). Testes: `tests/blue|red/test_routines_*`, `test_despachar_tarefas_*`.
+Contrato em [api.md](api.md), garantias em [seguranca.md](seguranca.md), tabelas em [modelo-dados.md](modelo-dados.md).
+
+Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
+
+1. **"Até 3 tentativas" = até 3 novas execuções depois da falha** (glossário: tentativa = nova execução depois de
+   uma falha), com esperas 1, 5 e 30 min: no máximo 4 execuções por disparo. Padrão global `max_retries` e
+   `retry_delays_min`; por rotina, `max_retries` de 0 a 3 (0 = nunca repete).
+2. **Idempotência é do tipo de ação** (catálogo do servidor), não um campo que o Hil marca: `despachar_tarefas` e
+   `coletor` sim; `rodar_agente` e `script_zcron` não. Job `deploy` ou `restart_service` nunca repete, qualquer
+   que seja a ação ou a configuração.
+3. **Classificação da falha:** exceção de banco ocupado, timeout ou conexão = transitória; texto com quota/cota/
+   "usage limit" = cota esgotada; saída 124, "timeout", "rate limit", 429 = transitória; o resto = permanente
+   (falha fechada: na dúvida, não repete).
+4. **Timeout sem batimento:** o batimento hoje é do **runner** (thread que grava `jobs.heartbeat_at` a cada
+   minuto enquanto o processo roda), não do agente. Serve para pegar runner morto ou travado. O tick marca o
+   disparo `falhou`/`timeout` e grava `run.timeout`, mas **não mata o processo** (não há canal para isso) e não
+   repete (o processo pode estar vivo). O teto de duração total por tipo de job do runner continua (agente 900 s,
+   backup 3600 s): o padrão de 30 min sem batimento só pesa para jobs mais longos que isso. Batimento vindo do
+   próprio agente (contrato do wrapper) fica para depois.
+5. **Concorrência global** no `claim` do runner (dentro da transação): padrão 1 `run_agent` e 2 scripts `running`.
+   Os timers `runner` e `agent-runner` continuam como executores; tirá-los é a fase 5 (migração), com o "sim".
+6. **Espalhar disparos:** deslocamento fixo de 0 a 44 s por rotina (`spread_s`, pelo nome) somado ao horário do
+   gatilho, mais um teto de disparos por volta (`max_fires_per_tick`, padrão 10; o resto fica para o minuto
+   seguinte, sem descarte). O tick nunca dorme.
+7. **Depois de parado**, a rotina dispara uma vez e salta para o próximo horário (sem repor os perdidos); o evento
+   `routine.due` diz que houve atraso.
+8. **Fuso:** cada rotina tem o seu (padrão `America/Sao_Paulo`); o cron e o limite do dia usam esse fuso. A regra
+   `janela` tem o próprio `fuso`.
+9. **Regra da rotina substitui a global** do mesmo tipo; regra desligada não conta (a global volta a valer).
+   Sem regra `aprovacao` = `automatica_por_permissao`; sem regra `pausa_por_falha` = pausa após 3 falhas finais.
+10. **`sensivel`** vale para a rotina (nome e descrição) e, no despacho, para cada tarefa: `bloquear` pula mesmo
+    com `allow_sensitive` na permissão; `pedir_aprovacao` cria `requested`. Sem a regra, vale a permissão do agente
+    (como antes). A lista de palavras é a de `run_grants`.
+11. **Agente sem permissão vigente nunca recebe job da rotina**, nem com `sempre_humana`/`pedir_aprovacao`.
+12. **`uma_por_vez`** olha disparos abertos e jobs criados pela rotina (`jobs.routine_run_id`).
+13. **Apagar rotina é soft delete:** disparos e eventos ficam; o nome fica livre.
+14. **`pipeline_events`:** sem FK, `UPDATE` sempre recusado e `DELETE` recusado antes de 90 dias (a retenção
+    poderá apagar); detalhe redigido por chave e por valor, até 4000 caracteres.
+15. **Gatilho `evento`** e as ações `rodar_agente`, `script_zcron`, `coletor`: modelados (CHECK do banco e schema
+    de parâmetros no catálogo), recusados pela API; se aparecerem no banco, o portão pula.
+16. **`requested_by` do despacho:** `rotina:<nome>` (era `cron`); `task_events.actor` igual, `source = "rotina"`.
+    A pausa por 3 falhas do agente virou o evento `dispatch.agent_paused` (antes ia para `events`).
+17. **Tabelas antigas:** `migrate()` apaga `alerts` (formato antigo, com `schedule_id`) e `schedules` só se
+    estiverem vazias (produção: 0 linhas). As rotas planejadas `GET /api/schedules` saíram do plano.
 
 ## Decisões em aberto (do Hil)
 

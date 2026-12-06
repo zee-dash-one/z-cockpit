@@ -303,10 +303,13 @@ CREATE TABLE IF NOT EXISTS jobs (
     error        TEXT,                               -- motivo da falha, redigido e truncado
     confirm_hash TEXT,                               -- sha256 do confirm_token (deploy/restart_service); uso único
     confirm_expires_at TEXT,
+    routine_run_id INTEGER,                          -- disparo de rotina que criou o job (NULL = manual)
+    heartbeat_at TEXT,                               -- último batimento do runner enquanto `running`
     CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
+CREATE INDEX IF NOT EXISTS idx_jobs_routine_run ON jobs(routine_run_id) WHERE routine_run_id IS NOT NULL;
 -- estados finais não voltam atrás (a API só transita por UPDATE ... WHERE state='...').
 CREATE TRIGGER IF NOT EXISTS trg_jobs_terminal_state
 BEFORE UPDATE OF state ON jobs
@@ -582,41 +585,130 @@ CREATE TABLE IF NOT EXISTS project_docs (
 );
 CREATE INDEX IF NOT EXISTS idx_project_docs_vigente ON project_docs(project_id, kind, status);
 
--- ---------------------------------------------------------------- agendamento e alertas (substitui z-cron notify)
+-- ---------------------------------------------------------------- rotinas, portão e eventos (plano 09, fase 1)
 
--- Agendamentos. O cockpit é o agendador; a execução usa o z-cron (scripts).
-CREATE TABLE IF NOT EXISTS schedules (
-    id           INTEGER PRIMARY KEY,
-    name         TEXT    NOT NULL UNIQUE,           -- ex.: agent-cron-reset-daily
-    kind         TEXT    NOT NULL,                  -- reset_cota|agente|monitor|outro
-    cron_expr    TEXT    NOT NULL,                  -- expressão cron (min hora dia mês dia-semana)
-    command_ref  TEXT    NOT NULL,                  -- caminho de script ou tipo de tarefa do z-cron; nunca texto livre
-    owner        TEXT    NOT NULL,                  -- server|malice|six
-    enabled      INTEGER NOT NULL DEFAULT 1,
-    last_run_at  TEXT,
-    last_state   TEXT,                              -- ok|falha|timeout
-    source       TEXT    NOT NULL,                  -- crontab|systemd|z-cron (de onde veio)
-    created_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+-- As tabelas antigas `schedules` e `alerts` (vazias, sem uso) são descartadas por server/db.py (só se vazias e no
+-- formato antigo). `alerts` volta, com outro formato, na fase 2.
+
+-- Rotina: tudo que roda sem o Hil clicar. Nunca executa nada: o tick cria jobs pelo caminho de sempre.
+-- Escrita só pelo humano hil com sessão local. Apagar = soft delete (o histórico de disparos fica).
+CREATE TABLE IF NOT EXISTS routines (
+    id                    INTEGER PRIMARY KEY,
+    name                  TEXT    NOT NULL,          -- [a-z0-9][a-z0-9_-]{1,59}; único entre as não apagadas
+    description           TEXT    NOT NULL DEFAULT '',
+    owner                 TEXT    NOT NULL DEFAULT 'servidor', -- servidor | agente de jobs_core.AGENTS
+    trigger_kind          TEXT    NOT NULL,          -- cron|intervalo|evento (evento: só modelado)
+    trigger_expr          TEXT    NOT NULL,          -- cron: 5 campos; intervalo: minutos; evento: tipo do evento
+    timezone              TEXT    NOT NULL DEFAULT 'America/Sao_Paulo', -- fuso do cron e do limite do dia
+    action_kind           TEXT    NOT NULL,          -- vocabulário fechado (server/routines.py:ACTIONS)
+    action_params_json    TEXT    NOT NULL DEFAULT '{}',
+    enabled               INTEGER NOT NULL DEFAULT 1,
+    paused_at             TEXT,                      -- pausada (pelo hil ou pelo portão); só o hil retoma
+    paused_by             TEXT,
+    paused_reason         TEXT,
+    fail_streak           INTEGER NOT NULL DEFAULT 0, -- falhas finais seguidas (regra pausa_por_falha)
+    next_due_at           TEXT,                      -- próximo disparo (UTC, já com spread_s); NULL = evento
+    last_due_at           TEXT,
+    spread_s              INTEGER NOT NULL DEFAULT 0, -- deslocamento fixo para espalhar disparos simultâneos
+    max_retries           INTEGER,                   -- NULL = padrão global (routine_settings)
+    retry_delays_json     TEXT,                      -- NULL = padrão global
+    heartbeat_timeout_min INTEGER,                   -- NULL = padrão global
+    created_by            TEXT    NOT NULL,
+    created_at            TEXT    NOT NULL,
+    updated_at            TEXT    NOT NULL,
+    deleted_at            TEXT,
+    CHECK (trigger_kind IN ('cron', 'intervalo', 'evento')),
+    CHECK (action_kind IN ('despachar_tarefas', 'rodar_agente', 'script_zcron', 'coletor')),
     CHECK (enabled IN (0, 1)),
-    CHECK (kind IN ('reset_cota', 'agente', 'monitor', 'outro')),
-    CHECK (owner IN ('server', 'malice', 'six')),
-    CHECK (source IN ('crontab', 'systemd', 'z-cron'))
+    CHECK (max_retries IS NULL OR max_retries BETWEEN 0 AND 3),
+    CHECK (heartbeat_timeout_min IS NULL OR heartbeat_timeout_min BETWEEN 1 AND 1440)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_routines_name ON routines(name) WHERE deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_routines_due ON routines(next_due_at) WHERE deleted_at IS NULL;
+
+-- Disparo: cada vez que uma rotina venceu (ou uma nova tentativa), tendo rodado ou não.
+-- UNIQUE(routine_id, scheduled_for, attempt): dois ticks ao mesmo tempo não criam o mesmo disparo.
+CREATE TABLE IF NOT EXISTS routine_runs (
+    id            INTEGER PRIMARY KEY,
+    routine_id    INTEGER NOT NULL REFERENCES routines(id),
+    scheduled_for TEXT    NOT NULL,                  -- horário do gatilho (UTC)
+    attempt       INTEGER NOT NULL DEFAULT 1,        -- 1 = disparo; 2..4 = novas tentativas
+    state         TEXT    NOT NULL,                  -- processando|pendente|aguardando|concluido|falhou|pulado|so_aviso|cancelado
+    decision      TEXT,                              -- passou|fila|pulou|so_avisar
+    reason        TEXT,                              -- motivo em português (redigido)
+    failure_kind  TEXT,                              -- transitoria|cota|permanente|timeout
+    job_id        INTEGER,                           -- ação de job único (aguardando o resultado)
+    not_before    TEXT,                              -- nova tentativa agendada
+    local_day     TEXT,                              -- dia no fuso da rotina em que o portão decidiu
+    counted       INTEGER NOT NULL DEFAULT 0,        -- 1 = conta no limite do dia (passou ou fila)
+    result_json   TEXT,
+    created_at    TEXT    NOT NULL,
+    started_at    TEXT,
+    ended_at      TEXT,
+    UNIQUE (routine_id, scheduled_for, attempt),
+    CHECK (state IN ('processando', 'pendente', 'aguardando', 'concluido', 'falhou', 'pulado', 'so_aviso', 'cancelado')),
+    CHECK (decision IS NULL OR decision IN ('passou', 'fila', 'pulou', 'so_avisar')),
+    CHECK (failure_kind IS NULL OR failure_kind IN ('transitoria', 'cota', 'permanente', 'timeout')),
+    CHECK (attempt BETWEEN 1 AND 4),
+    CHECK (counted IN (0, 1))
+);
+CREATE INDEX IF NOT EXISTS idx_routine_runs_state ON routine_runs(state, not_before);
+CREATE INDEX IF NOT EXISTS idx_routine_runs_day ON routine_runs(routine_id, local_day, counted);
+
+-- Regras de execução (portão). routine_id NULL = global; a regra da rotina substitui a global do mesmo tipo.
+-- Tipo e parâmetros validados em server/gate.py; lixo no banco = o portão pula (falha fechada).
+CREATE TABLE IF NOT EXISTS gate_rules (
+    id          INTEGER PRIMARY KEY,
+    routine_id  INTEGER REFERENCES routines(id),
+    kind        TEXT    NOT NULL,                    -- janela|uma_por_vez|limite_dia|aprovacao|recursos|pausa_por_falha|sensivel|so_avisar
+    params_json TEXT    NOT NULL DEFAULT '{}',
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    created_by  TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL,
+    updated_by  TEXT,
+    updated_at  TEXT    NOT NULL,
+    CHECK (enabled IN (0, 1))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_gate_rules_scope ON gate_rules(COALESCE(routine_id, 0), kind);
+
+-- Padrões globais das rotinas (concorrência, timeout sem batimento, tentativas). Chaves fechadas; valor
+-- inválido no banco = padrão do código (server/routines.py:DEFAULT_SETTINGS).
+CREATE TABLE IF NOT EXISTS routine_settings (
+    key        TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
 );
 
--- Alertas do sininho. Migração: sem histórico; só alertas novos após a troca.
-CREATE TABLE IF NOT EXISTS alerts (
+-- Espinha da automação: cada passo grava um evento. Só INSERT: sem FK (nada de SET NULL/CASCADE), UPDATE
+-- recusado sempre e DELETE só depois da retenção (90 dias). detail_json já vem redigido de segredos.
+CREATE TABLE IF NOT EXISTS pipeline_events (
     id          INTEGER PRIMARY KEY,
-    created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
-    schedule_id INTEGER REFERENCES schedules(id) ON DELETE SET NULL,
-    task_name   TEXT    NOT NULL,
-    state       TEXT    NOT NULL,                   -- falha|timeout|aviso
-    summary     TEXT    NOT NULL,
-    log_path    TEXT,                               -- caminho do log, nunca conteúdo
-    read_at     TEXT,
-    hidden_at   TEXT,
-    CHECK (state IN ('falha', 'timeout', 'aviso'))
+    ts          TEXT    NOT NULL,
+    kind        TEXT    NOT NULL,                    -- lista fechada em server/routines.py:EVENT_KINDS
+    severity    TEXT    NOT NULL DEFAULT 'info',     -- info|aviso|critico
+    message     TEXT    NOT NULL,                    -- português, redigido, até 500 caracteres
+    routine_id  INTEGER,
+    run_id      INTEGER,
+    job_id      INTEGER,
+    agent       TEXT,
+    detail_json TEXT,
+    CHECK (severity IN ('info', 'aviso', 'critico'))
 );
-CREATE INDEX IF NOT EXISTS idx_alerts_visible ON alerts(hidden_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_pipeline_events_routine ON pipeline_events(routine_id, id);
+CREATE INDEX IF NOT EXISTS idx_pipeline_events_kind ON pipeline_events(kind, id);
+CREATE INDEX IF NOT EXISTS idx_pipeline_events_ts ON pipeline_events(ts);
+CREATE TRIGGER IF NOT EXISTS trg_pipeline_events_no_update
+BEFORE UPDATE ON pipeline_events
+BEGIN
+    SELECT RAISE(ABORT, 'pipeline_events é só de acréscimo');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_pipeline_events_retention_only
+BEFORE DELETE ON pipeline_events
+WHEN julianday(OLD.ts) IS NULL OR julianday(OLD.ts) > julianday('now', '-90 days')
+BEGIN
+    SELECT RAISE(ABORT, 'pipeline_events: só a retenção (mais de 90 dias) apaga');
+END;
 
 -- ---------------------------------------------------------------- autenticação (provedor local)
 

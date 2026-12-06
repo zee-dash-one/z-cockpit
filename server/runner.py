@@ -6,6 +6,10 @@
 - Comandos por kind vêm da configuração do servidor (allowlist), nunca do payload:
   run_agent -> wrapper; restart_service -> systemctl restart <unidade>; deploy/backup -> script fixo.
 - Grava done|failed, exit_code, log_path (0600, sem segredo) e um event.
+- Concorrência global (plano 09): no máximo N jobs `run_agent` e M scripts (deploy, backup, restart_service)
+  `running` ao mesmo tempo (padrão 1 e 2, `routine_settings`). O resto continua `approved`, esperando a vez.
+- Batimento: enquanto o job roda, uma thread com conexão própria grava `jobs.heartbeat_at` a cada minuto
+  (o tick usa isso para o timeout sem batimento das rotinas).
 """
 
 from __future__ import annotations
@@ -15,6 +19,7 @@ import json
 import os
 import sqlite3
 import sys
+import threading
 from datetime import timedelta
 from typing import Optional
 
@@ -28,6 +33,23 @@ from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 ABANDON_AFTER = timedelta(hours=2)     # `running` além disso: o runner morreu no meio
 ERROR_MAX = 500
+HEARTBEAT_EVERY_S = 60.0
+
+
+def _allowed_kinds(conn: sqlite3.Connection, kinds: Optional[list[str]]) -> list[str]:
+    """Tipos que ainda têm vaga na concorrência global (lido dentro da transação do claim)."""
+    from server.routines import concurrency_limits
+
+    max_agent, max_script = concurrency_limits(conn)
+    running = {r["kind"]: r["n"] for r in conn.execute(
+        "SELECT kind, COUNT(*) AS n FROM jobs WHERE state = 'running' GROUP BY kind")}
+    agents = running.get("run_agent", 0)
+    scripts = sum(n for k, n in running.items() if k != "run_agent")
+    out = []
+    for k in (kinds or list(jc.KINDS)):
+        if (k == "run_agent" and agents < max_agent) or (k != "run_agent" and scripts < max_script):
+            out.append(k)
+    return out
 
 
 def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Optional[sqlite3.Row]:
@@ -37,16 +59,18 @@ def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Option
     """
     conn.execute("BEGIN IMMEDIATE")
     try:
-        sql, args = "SELECT id FROM jobs WHERE state = 'approved'", []
-        if kinds:
-            sql += " AND kind IN (" + ",".join("?" * len(kinds)) + ")"
-            args = list(kinds)
-        row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", args).fetchone()
+        allowed = _allowed_kinds(conn, kinds)
+        if not allowed:
+            conn.rollback()
+            return None
+        sql = "SELECT id FROM jobs WHERE state = 'approved' AND kind IN (" + ",".join("?" * len(allowed)) + ")"
+        row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", allowed).fetchone()
         if row is None:
             conn.rollback()
             return None
-        cur = conn.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE id = ? AND state = 'approved'",
-                           (iso(jc.utcnow()), row["id"]))
+        now = iso(jc.utcnow())
+        cur = conn.execute("UPDATE jobs SET state = 'running', started_at = ?, heartbeat_at = ? WHERE id = ? "
+                           "AND state = 'approved'", (now, now, row["id"]))
         if cur.rowcount != 1:
             conn.rollback()
             return None
@@ -124,7 +148,37 @@ def _task_ref(conn: sqlite3.Connection, task_id) -> Optional[str]:
     return f"{t['slug']}#{t['code']}" if t["scope"] == "projeto" else f"servidor#{t['code']}"
 
 
+def _beat(job_id: int, stop: threading.Event) -> None:
+    """Grava o batimento do job em conexão própria até `stop`. Erro de banco só perde aquele batimento."""
+    try:
+        c = connect()
+    except sqlite3.Error:
+        return
+    try:
+        while not stop.wait(HEARTBEAT_EVERY_S):
+            try:
+                c.execute("UPDATE jobs SET heartbeat_at = ? WHERE id = ? AND state = 'running'",
+                          (iso(jc.utcnow()), job_id))
+                c.commit()
+            except sqlite3.Error:
+                if c.in_transaction:
+                    c.rollback()
+    finally:
+        c.close()
+
+
 def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    stop = threading.Event()
+    beater = threading.Thread(target=_beat, args=(row["id"], stop), daemon=True)
+    beater.start()
+    try:
+        return _execute(conn, row)
+    finally:
+        stop.set()
+        beater.join(timeout=5)
+
+
+def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     kind = row["kind"]
     try:
         payload = json.loads(row["payload_json"])

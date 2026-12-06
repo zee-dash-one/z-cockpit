@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from server import jobs_core as jc
 from server import run_grants as rg
-from server.api_secrets import _is_loaned_session
+from server import api_secrets
 from server.auth import Principal, require_principal
 from server.auth import settings as auth_settings
 from server.collectors import iso
@@ -102,18 +102,25 @@ class RunGrantIn(BaseModel):
         return iso(dt)
 
 
-def require_local_owner(request: Request, principal: Principal = Depends(require_principal),
-                        conn: sqlite3.Connection = Depends(get_conn)) -> Principal:
-    """Só o humano `hil` com sessão `local` própria (mesma regra do reveal de segredo)."""
-    if principal.kind != "human" or not principal.is_owner:
-        raise HTTPException(status_code=403, detail="permissão de execução: só o humano hil altera "
-                                                    "(agentes e outros usuários não podem)")
-    if auth_settings.mode() != "local" or principal.via != "local":
-        raise HTTPException(status_code=403, detail="permissão de execução exige autenticação local "
-                                                    "(o modo stub não é autenticação)")
-    if _is_loaned_session(request, conn):
-        raise HTTPException(status_code=403, detail="sessão emprestada não altera permissão de execução")
-    return principal
+def local_owner_dependency(what: str):
+    """Dependência: só o humano `hil` com sessão `local` própria (mesma regra do reveal de segredo).
+
+    Usada pela permissão de execução e pelas rotinas (escrita de rotina, regra e padrões)."""
+    def dependency(request: Request, principal: Principal = Depends(require_principal),
+                   conn: sqlite3.Connection = Depends(get_conn)) -> Principal:
+        if principal.kind != "human" or not principal.is_owner:
+            raise HTTPException(status_code=403, detail=f"{what}: só o humano hil altera "
+                                                        "(agentes e outros usuários não podem)")
+        if auth_settings.mode() != "local" or principal.via != "local":
+            raise HTTPException(status_code=403, detail=f"{what} exige autenticação local "
+                                                        "(o modo stub não é autenticação)")
+        if api_secrets._is_loaned_session(request, conn):
+            raise HTTPException(status_code=403, detail=f"sessão emprestada não altera {what}")
+        return principal
+    return dependency
+
+
+require_local_owner = local_owner_dependency("permissão de execução")
 
 
 def _agent(agent: str) -> str:

@@ -151,12 +151,15 @@ def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: O
 
 def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: Optional[int], task: Any,
                         summary: str, requested_by: str, require_grant: bool = False,
+                        force_requested: bool = False, routine_run_id: Optional[int] = None,
                         guard: Optional[Callable[[sqlite3.Connection], None]] = None) -> tuple[int, dict]:
     """Cria o job `run_agent` do despacho, avaliando a permissão na mesma transação. (job_id, aprovação).
 
-    `require_grant` (cron): sem permissão vigente nada é criado (levanta NoGrant, transação desfeita);
-    com permissão vigente mas fora do escopo (tier, repositório) o job nasce `requested`. `guard(conn)` roda
-    na mesma transação antes de decidir e pode levantar Skipped."""
+    `require_grant` (rotina): sem permissão vigente nada é criado (levanta NoGrant, transação desfeita);
+    com permissão vigente mas fora do escopo (tier, repositório) o job nasce `requested`. `force_requested`
+    (regra `aprovacao: sempre_humana` ou `sensivel: pedir_aprovacao`): o job nasce `requested` mesmo dentro
+    da permissão, mas a exigência de permissão vigente continua. `guard(conn)` roda na mesma transação antes
+    de decidir e pode levantar Skipped."""
     from server.api_jobs import _insert_job
 
     info: dict = {"approved": False, "approved_by": None, "grant_id": None, "reason": ""}
@@ -171,12 +174,16 @@ def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: 
             if require_grant and vigente(c, payload["agent"], now)[0] is None:
                 raise NoGrant(reason)      # revogada/vencida entre a seleção e a criação: não cria nada
             return None
+        if force_requested:
+            info["reason"] = "regra da rotina: aprovação humana"
+            return None
         info.update(approved=True, approved_by=approver(g["agent"]), grant_id=g["id"])
         usage = "" if g["daily_limit"] is None else f" (uso do dia: {used_today(c, g['agent'], now) + 1}/{g['daily_limit']})"
         return {"approved_by": approver(g["agent"]), "event": "aprovado pela " + describe(g) + usage}
 
     job_id = _insert_job(conn, kind="run_agent", payload=payload, project_id=project_id, summary=summary,
-                         requested_by=requested_by, template_id=None, decide=decide)
+                         requested_by=requested_by, template_id=None, decide=decide,
+                         routine_run_id=routine_run_id)
     return job_id, info
 
 

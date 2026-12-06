@@ -350,9 +350,97 @@ tier na lista (ou `null`); projeto na lista (ou `null`; tarefa de servidor só c
 deploy, cofre, vault, segredo, secret, senha, password, token, credencial), salvo `allow_sensitive`; uso do dia
 abaixo de `daily_limit`. Qualquer falha: `requested`, esperando o Hil. O runner revalida o `cwd` ao executar.
 
+## Rotinas, regras de execução e eventos (plano 09, fase 1)
+
+Desenho em [agendamento.md](agendamento.md). Rotina = tudo que roda sem o Hil clicar. Ela **nunca executa**: o
+relógio (`python -m server.routines --tick`, timer `z-cockpit-tick` de 1 min) avalia o portão e cria jobs pelo
+caminho de sempre (permissão do agente, aprovação, runner). Nenhuma rota executa nada.
+
+**Leitura** (segue `COCKPIT_AUTH_READS`, como as outras leituras; agentes leem as rotinas e os eventos):
+
+| Rota | Devolve |
+| --- | --- |
+| `GET /api/routines?owner=` | `{"routines": [...]}`: `id`, `name`, `description`, `owner`, `trigger {kind, expr, timezone}`, `action {kind, params, implemented}`, `enabled`, `paused_at`, `paused_by`, `paused_reason`, `fail_streak`, `next_due_at`, `last_due_at`, `spread_s`, `max_retries`, `retry_delays_min`, `heartbeat_timeout_min`, `rules` (regras próprias) |
+| `GET /api/routines/{id}` | uma rotina (apagada: 404) |
+| `GET /api/routines/{id}/runs?limit=50` · `GET /api/routines/runs?routine_id=&state=&limit=` | disparos: `scheduled_for`, `attempt`, `state` (`processando`, `pendente`, `aguardando`, `concluido`, `falhou`, `pulado`, `so_aviso`, `cancelado`), `decision` (`passou`, `fila`, `pulou`, `so_avisar`), `reason`, `failure_kind`, `job_id`, `not_before`, `result` |
+| `GET /api/routines/catalog` | vocabulário fechado: ações (com `implemented`, `idempotent` e o schema dos parâmetros), gatilhos, tipos de regra, tipos de evento |
+| `GET /api/routines/settings` | padrões globais: `max_agent_jobs` (1), `max_script_jobs` (2), `heartbeat_timeout_min` (30), `max_retries` (3), `retry_delays_min` ([1, 5, 30]), `max_fires_per_tick` (10) |
+| `GET /api/gate-rules?routine_id=&scope=global` | regras: `id`, `routine_id` (null = global), `kind`, `params`, `enabled`, `description` |
+| `GET /api/pipeline-events?routine_id=&kind=&agent=&job_id=&since_id=&limit=100` | eventos, o mais novo primeiro: `ts`, `kind`, `severity` (`info`, `aviso`, `critico`), `message` (português), `routine_id`, `run_id`, `job_id`, `agent`, `detail` (redigido) |
+
+**Escrita**: só o humano `hil` com sessão `local` própria (mesma regra de `run-grant`). **401** sem sessão; **403**
+token de agente, outro usuário, modo `stub`, sessão emprestada ou `Origin` de outro host. Corpo estrito (campo
+extra, tipo errado ou faltando: **422** com `detail = [{"field", "message"}]` em português), até 16 KB (**413**).
+
+### `POST /api/routines` (201)
+
+```json
+{ "name": "despachar-tarefas", "description": "pega tarefas prontas", "owner": "servidor",
+  "trigger": {"kind": "cron", "expr": "*/10 * * * *", "timezone": "America/Sao_Paulo"},
+  "action": {"kind": "despachar_tarefas", "params": {"max_jobs": 5}},
+  "enabled": true, "max_retries": null, "retry_delays_min": null, "heartbeat_timeout_min": null }
+```
+
+- `name`: `[a-z0-9][a-z0-9_-]{1,59}`, único entre as rotinas não apagadas (**409** se repetido). `owner`: `servidor`
+  ou agente da lista de execução.
+- `trigger.kind`: `cron` (5 campos, só dígitos e `* , - /`, até 100 caracteres, sem nomes nem `@daily`; expressão
+  que nunca dispara é recusada) ou `intervalo` (minutos, 1 a 10080, só dígitos). `evento` é modelado e ainda
+  recusado. `timezone`: nome IANA (padrão `America/Sao_Paulo`); o cron e o limite do dia usam esse fuso.
+- `action.kind`: vocabulário fechado. Só `despachar_tarefas` está implementada (`params: {"max_jobs": 1..50}`,
+  padrão 5). `rodar_agente`, `script_zcron` e `coletor` são modeladas (parâmetros validados) e recusadas com
+  "ainda não implementada". Nunca há comando em texto livre.
+- `max_retries` (0 a 3), `retry_delays_min` (1 a 3 esperas de 1 a 1440 min), `heartbeat_timeout_min` (1 a 1440):
+  `null` = padrão global.
+
+### `PATCH /api/routines/{id}`
+
+Campos aceitos: `description`, `trigger`, `action_params` (da mesma ação), `enabled`, `max_retries`,
+`retry_delays_min`, `heartbeat_timeout_min`. `name`, `owner`, o tipo da ação e os campos de estado (`paused_at`,
+`fail_streak`, `next_due_at`) não são editáveis (**422**). Trocar o gatilho recalcula o próximo disparo.
+
+### `POST /api/routines/{id}/pause` · `POST /api/routines/{id}/resume` · `DELETE /api/routines/{id}`
+
+Pausar não cancela jobs já criados. Retomar (inclusive a rotina pausada pelo portão por falhas seguidas) zera
+`fail_streak`, cancela tentativas pendentes e recalcula o próximo disparo; só o hil retoma. Apagar é soft delete:
+o nome fica livre, as regras da rotina saem, os disparos e os eventos ficam.
+
+### `PUT /api/gate-rules` · `DELETE /api/gate-rules/{id}`
+
+```json
+{ "routine_id": 12, "kind": "limite_dia", "params": {"max": 3}, "enabled": true }
+```
+
+`routine_id` obrigatório e explícito (`null` = regra global). Uma regra por tipo e escopo: o `PUT` cria ou
+substitui. A regra da rotina vence a global do mesmo tipo; regra desligada é ignorada. Tipos e parâmetros:
+
+| Tipo | Parâmetros (todos obrigatórios; `null` onde indicado) | Efeito |
+| --- | --- | --- |
+| `janela` | `inicio`, `fim` (`HH:MM`), `dias` (lista de `dom seg ter qua qui sex sab` ou `null` = todos), `fuso` (IANA) | fora: `pulou`. `fim < inicio` atravessa a meia-noite (a parte da madrugada pertence ao dia de início) |
+| `uma_por_vez` | nenhum | `pulou` se a rotina tem disparo aberto ou job `requested/approved/running` criado por ela |
+| `limite_dia` | `max` (inteiro 1..10000 ou `null` = sem limite) | `pulou` ao atingir; conta disparos e tentativas que passaram no dia do fuso da rotina |
+| `aprovacao` | `modo`: `automatica_por_permissao` (padrão) ou `sempre_humana` | `sempre_humana`: decisão `fila`, o job nasce `requested` |
+| `recursos` | `carga_max` (por CPU), `memoria_livre_min_mb`, `disco_livre_min_pct` (cada um ou `null`; ao menos um) | `pulou` com o valor lido; leitura falhou = `pulou` |
+| `pausa_por_falha` | `falhas` (1..100 ou `null` = nunca) | N falhas finais seguidas pausam a rotina; sem regra = 3 |
+| `sensivel` | `modo`: `bloquear` ou `pedir_aprovacao` | vale para a rotina (nome/descrição) e, no despacho, para cada tarefa |
+| `so_avisar` | nenhum | grava `gate.skipped` e `routine.notice`; nunca cria job |
+
+### `PUT /api/routines/settings`
+
+Corpo com as seis chaves de `GET /api/routines/settings`, todas obrigatórias. `max_agent_jobs` 1..8,
+`max_script_jobs` 1..16, `heartbeat_timeout_min` 1..1440, `max_retries` 0..3, `retry_delays_min` com uma espera
+por nova tentativa, `max_fires_per_tick` 1..100.
+
+### Eventos (`pipeline_events`)
+
+Só leitura pela API; não há rota de escrita, edição ou remoção. Tipos: `routine.created|updated|paused|resumed|
+deleted|due|notice`, `rule.set|deleted`, `settings.updated`, `gate.passed|queued|skipped`, `job.created`,
+`run.started|succeeded|failed|timeout|retry_scheduled|cancelled`, `dispatch.agent_paused`, `tick.slow`.
+
 ## Jobs e aprovações (tarefa 03; no ar depois do deploy)
 
-Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`.
+Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`,
+respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo; o resto
+espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.
 `kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`. Estados: `requested → approved → running → done|failed`,
 mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no runner).
 
@@ -594,18 +682,15 @@ Estas rotas são decisões tomadas, mas não estão implementadas. Não dependem
 | Rota | Para que | Tarefa |
 | --- | --- | --- |
 | `GET /api/projects/{slug}/decisions` | decisões (ADR) do projeto | 08 |
-| `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho, com lido e ocultado | 09 |
-| `GET /api/schedules` | agendamentos do cockpit | 09 |
+| `GET /api/alerts`, `PATCH /api/alerts/{id}` | alertas do sininho (fase 2 do plano 09: reconhecer, dispensar) | 09 |
 
 Ver [arquitetura.md](arquitetura.md) para os componentes e [modelo-dados.md](modelo-dados.md) para as tabelas.
 
-### Cron de tarefas (linha de comando, sem rota HTTP)
+### Relógio das rotinas (linha de comando, sem rota HTTP)
 
-`python -m server.task_cron --once [--max-jobs 5]` (1 a 50). Imprime JSON
-`{"created": [{task_id, ref, agent, tier, job_id, state, reason}], "skipped": [{task_id, ref, reason}],
-"paused_agents": [...], "stopped": null | "limite de jobs por execução" | "fila de aprovação cheia"}`.
-Seleciona tarefas `aberta` com `assigned_to`, dependências `feita` e sem job de despacho aberto ou das últimas
-24 h; cria o job como o despacho manual (`requested_by = "cron"`; `approved` por `permissão:<agente>` se estiver
-dentro da permissão, `requested` se o repositório ou o tier ficar fora). Agente sem permissão vigente: nada é
-criado. Tier `light`; `heavy` só para prioridade `alta` com permissão que cubra heavy. Regras e auditoria em
-`.docs/seguranca.md` (Cron de tarefas).
+`python -m server.routines --tick` (substitui `python -m server.task_cron`). Uma volta; imprime JSON
+`{"fired": [ids de disparo], "skipped": n, "failed": n, "reconciled": n, "busy": bool, "elapsed_ms": n}`.
+A ação `despachar_tarefas` mantém as regras do antigo cron de tarefas (seleção, permissão, tier, 24 h, 3 falhas do
+agente), agora com `requested_by = "rotina:<nome da rotina>"`, `task_events.actor` igual e `source = "rotina"`;
+o resultado (`created`, `skipped`, `paused_agents`, `stopped`) fica em `routine_runs.result_json`. Regras e
+auditoria em `.docs/seguranca.md` (Rotinas e portão).

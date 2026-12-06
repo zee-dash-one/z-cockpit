@@ -1,6 +1,6 @@
 # 40 — Permissão por agente e cron que pega tarefas (plano)
 
-**Status:** fases 1, 2 e 3 feitas (fase 3: `server/task_cron.py`, unidades em `deploy/systemd/z-cockpit-task-cron.*` ainda NÃO instaladas) (05/12/2026; tabela `agent_run_grants`, porque `agent_grants` já é a concessão de escrita de tarefas; rotas `GET|PUT|DELETE /api/agents/{agent}/run-grant`; campo extra `allow_sensitive`). Fases 4–5 pendentes. **Pedido do Hil (05/12/2026):** o fluxo é "com agente decidimos as tarefas e registramos no cockpit; depois, por pedido ou por cron, os agentes pegam as tarefas e começam a resolver". A aprovação **depende da autorização do agente**: com permissão vigente, o aceite já está dado; sem ela, o job espera na fila. Modelo: **opus** para o desenho e a segurança, **sonnet/haiku** para o resto. Cada fase termina com testes (blue e red) e commit.
+**Status:** fases 1, 2 e 3 feitas (fase 3 reescrita em 05/12/2026 como a ação de rotina `despachar_tarefas`, `server/routine_dispatch.py`; o `task_cron` e as unidades `z-cockpit-task-cron.*` saíram, ver plano 09) (05/12/2026; tabela `agent_run_grants`, porque `agent_grants` já é a concessão de escrita de tarefas; rotas `GET|PUT|DELETE /api/agents/{agent}/run-grant`; campo extra `allow_sensitive`). Fases 4–5 pendentes. **Pedido do Hil (05/12/2026):** o fluxo é "com agente decidimos as tarefas e registramos no cockpit; depois, por pedido ou por cron, os agentes pegam as tarefas e começam a resolver". A aprovação **depende da autorização do agente**: com permissão vigente, o aceite já está dado; sem ela, o job espera na fila. Modelo: **opus** para o desenho e a segurança, **sonnet/haiku** para o resto. Cada fase termina com testes (blue e red) e commit.
 
 ## Decisões do Hil
 
@@ -48,4 +48,4 @@ Hoje o `AGENTS.md` diz "Todo job criado pela UI passa por aprovação humana (`h
 
 ## Atualização (05/12/2026)
 
-O cron da fase 3 (`server/task_cron.py`) será **reescrito como a rotina `despachar_tarefas`** do sistema central de rotinas (ver [09](09-agendamento-alertas.md) e [.docs/agendamento.md](../.docs/agendamento.md)). O timer `z-cockpit-task-cron` **não deve ser instalado** antes disso. A permissão por agente e a avaliação do despacho permanecem e viram a regra `aprovacao` do portão.
+Feito: o cron da fase 3 foi **reescrito como a rotina `despachar_tarefas`** do sistema central de rotinas (ver [09](09-agendamento-alertas.md) e [.docs/agendamento.md](../.docs/agendamento.md)). O timer `z-cockpit-task-cron` saiu do repo; o relógio é o `z-cockpit-tick`. A permissão por agente e a avaliação do despacho permanecem e viram a regra `aprovacao` do portão.

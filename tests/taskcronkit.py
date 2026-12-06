@@ -1,4 +1,4 @@
-"""Apoio dos testes do cron de tarefas (tarefa 40, fase 3): permissão, tarefa pronta e jobs de despacho."""
+"""Apoio dos testes da ação `despachar_tarefas` (era o cron da tarefa 40): permissão, tarefa pronta e jobs."""
 
 from __future__ import annotations
 
@@ -60,3 +60,15 @@ def add_job(conn, task_id, state, *, agent="codex", ended_ago_hours=0.0, request
          iso(now - timedelta(hours=ended_ago_hours)) if state in ("done", "failed", "rejected", "expired") else None))
     conn.commit()
     return cur.lastrowid
+
+
+def dispatch(max_jobs=5, **kw):
+    """Roda a ação `despachar_tarefas` uma vez, com conexão própria (como o tick)."""
+    from server import routine_dispatch
+    from server.db import connect
+
+    c = connect()
+    try:
+        return routine_dispatch.run(c, max_jobs=max_jobs, **kw)
+    finally:
+        c.close()

@@ -49,12 +49,32 @@ COLUMN_MIGRATIONS = [
     ("tasks", "assigned_to", "TEXT"),
     ("collect_requests", "net_target_id", "INTEGER REFERENCES net_targets(id) ON DELETE CASCADE"),
     ("secrets", "last_used_at", "TEXT"),
+    ("jobs", "routine_run_id", "INTEGER"),
+    ("jobs", "heartbeat_at", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 
 
 def _columns(conn: sqlite3.Connection, table: str) -> set[str]:
     return {r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+# Tabelas descartadas (plano 09, fase 1): o desenho antigo de agendamento (`schedules`, `alerts` com `schedule_id`).
+# Só saem se VAZIAS; com dado, ficam para o Hil decidir. `alerts` volta na fase 2 com outro formato (sem
+# `schedule_id`), e esta rotina não toca nela.
+
+
+def _empty(conn: sqlite3.Connection, table: str) -> bool:
+    return conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0
+
+
+def _drop_old_tables(conn: sqlite3.Connection) -> None:
+    alerts = _columns(conn, "alerts")
+    if "schedule_id" in alerts and _empty(conn, "alerts"):
+        conn.execute("DROP TABLE alerts")
+        alerts = set()
+    if _columns(conn, "schedules") and "schedule_id" not in alerts and _empty(conn, "schedules"):
+        conn.execute("DROP TABLE schedules")
 
 
 def migrate(path: str | None = None) -> None:
@@ -67,6 +87,7 @@ def migrate(path: str | None = None) -> None:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
         for index in DROPPED_INDEXES:
             conn.execute(f"DROP INDEX IF EXISTS {index}")
+        _drop_old_tables(conn)
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         conn.commit()
     finally:

@@ -116,7 +116,8 @@ async def _json_body(request: Request, limit: int = MAX_BODY) -> Any:
 
 def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_id: Optional[int],
                 summary: str, requested_by: str, template_id: Optional[str],
-                decide: Optional[Callable[[sqlite3.Connection, Any], Optional[dict]]] = None) -> int:
+                decide: Optional[Callable[[sqlite3.Connection, Any], Optional[dict]]] = None,
+                routine_run_id: Optional[int] = None) -> int:
     """Grava o job `requested` numa transação BEGIN IMMEDIATE.
 
     `decide(conn, now)` roda DENTRO da mesma transação (permissão de execução, tarefa 40): devolve None
@@ -136,15 +137,15 @@ def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_i
         if approval is None:
             cur = conn.execute(
                 "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, "
-                "requested_at) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?)",
-                (project_id, kind, template_id, summary, payload_json, requested_by, iso(now)))
+                "requested_at, routine_run_id) VALUES (?, ?, ?, ?, ?, 'requested', ?, ?, ?)",
+                (project_id, kind, template_id, summary, payload_json, requested_by, iso(now), routine_run_id))
             jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by} (aguarda aprovação)")
         else:
             cur = conn.execute(
                 "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, "
-                "requested_at, approved_by, approved_at) VALUES (?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?)",
+                "requested_at, approved_by, approved_at, routine_run_id) VALUES (?, ?, ?, ?, ?, 'approved', ?, ?, ?, ?, ?)",
                 (project_id, kind, template_id, summary, payload_json, requested_by, iso(now),
-                 approval["approved_by"], iso(now)))
+                 approval["approved_by"], iso(now), routine_run_id))
             jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by}; "
                          + approval["event"])
         conn.commit()

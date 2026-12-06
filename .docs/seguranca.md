@@ -83,6 +83,7 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/tasks/{id}/approve` | só humano `hil` |
 | `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação do Hil), ou `approved` se o agente tem permissão de execução vigente (`approved_by = "permissão:<agente>"`) |
 | `PUT` e `DELETE /api/agents/{agent}/run-grant` | só humano `hil` com sessão do provedor `local` própria (não stub, não sessão emprestada); agente e outro usuário 403, sem sessão 401 |
+| `POST/PATCH/DELETE /api/routines*`, `POST /api/routines/{id}/pause|resume`, `PUT/DELETE /api/gate-rules*`, `PUT /api/routines/settings` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria |
 | `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
 | `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |
 | `PUT /api/settings/today_layout` | só humano `hil` |
@@ -169,25 +170,38 @@ permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil`
 - Auditoria: `approved_by = "permissão:<agente>"`; evento com o resumo da permissão usada (id, limites, uso do dia);
   evento ao definir e ao revogar; histórico das permissões fica na tabela.
 
-#### Cron de tarefas (fase 3)
+#### Rotinas e portão (plano 09, fase 1; substitui o cron de tarefas)
 
-`python -m server.task_cron --once` (timer de 10 min versionado em `deploy/systemd/z-cockpit-task-cron.*`, não
-instalado) cria jobs para tarefas prontas **pelo mesmo caminho do despacho manual** (`build_dispatch` +
-`create_dispatch_job`); nada é executado ali, quem executa continua sendo o runner de agentes. Garantias:
+O antigo `server/task_cron.py` virou a ação `despachar_tarefas` (`server/routine_dispatch.py`), disparada por uma
+rotina no relógio único `python -m server.routines --tick` (timer `z-cockpit-tick`, versionado e não instalado; as
+unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
 
-- Só age para agente com permissão **vigente**; sem ela não cria job (nem `requested`): a fila só enche por pedido
-  manual. A permissão é relida a cada tarefa; se cair entre a seleção e o INSERT, a transação é desfeita.
-- Tarefa sensível sem `allow_sensitive` e agente com limite diário esgotado são puladas (não vão para a fila).
-  Repositório ou tier fora da permissão vigente: job `requested`, para o Hil decidir.
-- `heavy` só com prioridade `alta` **e** permissão que aceite heavy; senão `light`.
-- Pronta = `aberta`, com dono na lista de execução, dependências `feita` no mesmo escopo (código desconhecido ou
-  lixo espera), sem job de despacho da tarefa aberto nem terminado nas últimas 24 h (evita laço de repetição e
-  pedido repetido depois de rejeição). A guarda roda dentro da transação do INSERT: dois crons ao mesmo tempo
-  não duplicam.
-- No máximo 5 jobs por execução (`--max-jobs`, teto 50), por prioridade e id; fila cheia (200 `requested`) para o cron.
-- 3 últimos jobs concluídos do agente falharam: o agente é pulado e um evento de aviso é gravado (1 a cada 6 h).
-- Auditoria: job com `requested_by = "cron"`; evento do job (resumo da permissão); `task_events` com
-  `actor = "cron"` e `source = "cron"`.
+- **A rotina nunca executa.** O tick só lê e grava SQLite (sem rede, sem agente, sem subprocesso; a unidade tem
+  `PrivateNetwork=yes`, `/run/z-vault` inacessível e roda como `zcockpit`). Jobs saem pelo mesmo caminho do
+  despacho manual (`build_dispatch` + `create_dispatch_job`); quem executa é o runner.
+- **Vocabulário fechado.** Ação é um tipo da lista do servidor (`despachar_tarefas`; `rodar_agente`, `script_zcron`
+  e `coletor` só modeladas e recusadas), com parâmetros estritos; nunca comando em texto livre. A CHECK do banco
+  também barra ação ou gatilho fora da lista. Ação, parâmetro ou regra adulterados no banco fecham o portão
+  (disparo `pulou`, com o motivo); gatilho inválido no banco pausa a rotina.
+- **Permissão não é reavaliada em outro lugar.** Agente sem permissão vigente nunca recebe job, nem `requested`,
+  nem com `aprovacao: sempre_humana` ou `sensivel: pedir_aprovacao` (`create_dispatch_job(require_grant=True,
+  force_requested=...)`). Tier, repositório, sensíveis e limite diário continuam os da permissão.
+- **Escrita** de rotina, regra e padrões: só o `hil` com sessão `local` própria (mesma dependência de `run-grant`,
+  `local_owner_dependency`). Agente lê rotinas e eventos, nunca cria nem altera; não há rota que escreva eventos.
+- **Dois ticks ao mesmo tempo** não duplicam: reivindicação numa transação `BEGIN IMMEDIATE` curta, compare-and-set
+  em `next_due_at` e `UNIQUE(routine_id, scheduled_for, attempt)`. Banco ocupado: o tick sai limpo (`busy`) e tenta
+  no minuto seguinte. Disparo largado em `processando` por mais de 10 min é fechado como falho (sem repetir).
+- **Depois de parado**, cada rotina dispara uma vez só e salta para o próximo horário (sem rajada).
+- **`pipeline_events` é só de acréscimo:** sem FK; trigger recusa todo `UPDATE` e todo `DELETE` de evento com menos
+  de 90 dias (só a retenção apaga). `message` e `detail_json` passam por `redact()` e por máscara de chave
+  (token, password, senha, secret, api_key, authorization, cookie, credential...), com limite de tamanho e
+  profundidade.
+- **Novas tentativas:** só falha transitória, só ação idempotente, até 3 (esperas 1, 5 e 30 min, configuráveis),
+  cada uma passando de novo pelo portão e contando no limite do dia. Job `deploy` ou `restart_service` **nunca**
+  repete sozinho, qualquer que seja a configuração. Cota esgotada, falha permanente e timeout sem batimento não
+  repetem. N falhas finais seguidas (padrão 3) pausam a rotina; só o hil retoma.
+- **Concorrência global** no runner (`claim`, dentro da transação): padrão 1 job de agente e 2 scripts; o resto
+  espera `approved`. Valor inválido em `routine_settings` cai no padrão do código.
 
 ## Token de produtor
 
