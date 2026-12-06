@@ -36,7 +36,7 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 
 ## Rotas
 
-`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>[/<aba>]` (abas `tarefas`, `saude`, `bancos`, `memoria`, `prds`), `#/agentes[/<aba>]` (`fila`, `execucoes`, `propostas`, `acessos`; `#/agentes/agente/<agente>` é o detalhe), `#/infra[/<aba>]`, `#/conhecimento[/<aba>]` (`incidentes`, `eventos`), `#/config` e, no grupo "Gerir", `#/tarefas`, `#/memoria[/<slug>]`, `#/prds[/<slug>]`, `#/bancos`, `#/acessos`. Cada aba é uma página própria que busca só o que desenha; aba inválida volta ao dashboard da tela; slug inválido é descartado; tela desconhecida volta para Hoje. A norma de interface está em [principios-ui.md](principios-ui.md) (plano em [plano-ui-v2.md](plano-ui-v2.md)).
+`#/hoje` (padrão), `#/portfolio`, `#/portfolio/<slug>[/<aba>]` (abas `tarefas`, `saude`, `bancos`, `memoria`, `prds`), `#/agentes[/<aba>]` (`fila`, `execucoes`, `propostas`, `acessos`; `#/agentes/agente/<agente>` é o detalhe), `#/infra[/<aba>]`, `#/conhecimento[/<aba>]` (`incidentes`, `eventos`), `#/config` e, no grupo "Gerir", `#/tarefas`, `#/memoria[/<slug>]`, `#/prds[/<slug>]`, `#/bancos`, `#/acessos`, `#/rotinas` (lista), `#/rotinas/pipe` (visão geral da pipe) e `#/rotinas/<id>` (a rotina). Cada aba é uma página própria que busca só o que desenha; aba inválida volta ao dashboard da tela; slug inválido é descartado; tela desconhecida volta para Hoje. A norma de interface está em [principios-ui.md](principios-ui.md) (plano em [plano-ui-v2.md](plano-ui-v2.md)).
 
 ## Tela -> endpoints
 
@@ -53,6 +53,7 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | PRDs (`#/prds/<slug>`) | `projects`, `projects/{slug}/docs`, `.../docs/{id}` (ler como texto) | `POST projects/{slug}/docs`, `PATCH .../docs/{id}` (vigente, substituído; este com confirmação) |
 | Bancos (`#/bancos`) | `databases`, `projects` | `POST databases` (com `monitor` full/metadata), `POST databases/{id}/check`, `DELETE databases/{id}` (digitar o nome; não toca no arquivo) |
 | Acessos (`#/acessos`) | `agents`, `grants`, `projects` | `POST agents`, `PATCH agents/{slug}`, `DELETE agents/{slug}` (digitar o slug), `POST agents/{slug}/token`, `POST/PATCH/DELETE grants` |
+| Rotinas (`#/rotinas`) | lista: `routines`, `routines/runs?limit=500`, `gate-rules?scope=global`, `routines/catalog`, `routines/settings`, `auth/me`; pipe: `pipeline-events?limit=500`, `routines`, `routines/catalog`; rotina: `routines/{id}`, `routines/{id}/runs`, `pipeline-events?routine_id=`, `routines/runs?limit=200`, mais catálogo, padrões, regras globais e `auth/me` | `POST routines`, `PATCH routines/{id}`, `POST routines/{id}/pause` e `resume`, `DELETE routines/{id}`, `PUT gate-rules`, `DELETE gate-rules/{id}` (só o hil com sessão local) |
 | Eventos (em Conhecimento) | `events` | `POST events`, `POST events/{id}/resolve` |
 | Portfólio (detalhe) | (já listado) | `PATCH projects/{slug}`: `next_action` (ao sair do campo), `is_active`, `stage` |
 
@@ -192,3 +193,24 @@ Painel "Permissões" na página do agente (`#/agentes/agente/<agente>`), em `lib
 - **Guia "Como funciona"**: recolhível, texto estático (`GUIDE`).
 - Testes: `test/run-grant-view.test.js` (corpo do `PUT`, validação, avisos, 401/403/422, revogação, painel desabilitado, texto hostil).
 
+## Rotinas (plano 09, fase 3, primeira parte)
+
+Código: `lib/routines-view.js` (lógica pura: estados, textos, validação local, corpos, erros, chamadas), `lib/routines-ui.js` (formulários e painéis), `views/rotinas.js` (as três páginas). Contrato: `server/api_routines.py`. Testes: `test/routines-view.test.js` e `test/router.test.js`. A tela **Notificações** (alertas e canais) não existe ainda: falta a API.
+
+- **Lista** (`#/rotinas`): por rotina, nome (link), dono, estado (ativa, pausada, pausada por falhas, desligada), gatilho, ação, próximo disparo, último disparo e resultado (ícone+cor+tempo, `status-ui.js`, sem chips), decisão e motivo do portão e uso de hoje ("2 de 5 hoje" com o limite da regra `limite_dia` da rotina ou da global). Abaixo: "Nova rotina" (recolhível), regras globais, padrões de concorrência (leitura) e o guia "Como funciona".
+- **Rotina** (`#/rotinas/<id>`): resumo, Pausar/Retomar (a pausa por falhas pede atenção) e Apagar (confirma digitando o nome); editar; regras de execução (listar, adicionar, editar, remover); concorrência e recursos; **disparos** (estado, decisão do portão e motivo, tentativa, tipo de falha, job ligado, resultado) e **linha do tempo da pipe** agrupada por disparo (vencida, portão, job, execução, resultado).
+- **Pipe** (`#/rotinas/pipe`): últimos 500 eventos de todas as rotinas, filtros por rotina, tipo e severidade (a severidade é filtrada no cliente, a API não filtra) e paginação de 25 (Anterior/Próxima), sem refetch ao filtrar.
+- **Vocabulário fechado**: ações e tipos de regra vêm de `GET routines/catalog`, e o formulário dos parâmetros é gerado do JSON Schema do servidor (inteiro com mínimo e máximo, lista, texto, escolha, anulável). Ação "ainda não implementada" aparece desabilitada com a explicação; gatilho `evento` também. Sem catálogo vale uma cópia mínima (`CATALOG_FALLBACK`, só `despachar_tarefas`) com aviso. "Sem limite / livre / padrão global" é escolha explícita e vai como `null` (nunca omissão); campo anulável nasce em "Definir", não em "Livre".
+- **Corpos**: `POST routines` leva todos os campos; `PATCH` só o que mudou (voltar ao padrão global manda `null`; sem mudança não envia); `PUT gate-rules` leva sempre `routine_id` (`null` = global), `kind`, `params` completo e `enabled`.
+- **Validação local** espelha o servidor (nome, dono, ação, cron de 5 campos com só dígitos e `* , - /`, intervalo 1..10080, fuso, tentativas 0..3, esperas 1..1440, timeout 1..1440, parâmetros por tipo, janela HH:MM e início diferente do fim, `recursos` com pelo menos um limite). O servidor valida de novo e o **422** (`[{field, message}]`) aparece embaixo do campo (`trigger.expr`, `action.params.max_jobs`, `params.inicio`...); campo que a tela não conhece vai para o alerta geral.
+- **Escrita**: só `hil` com sessão **local**. Lê `auth/me`; sem sessão, modo stub ou conta que não é o dono, os formulários e botões ficam desabilitados e o alerta manda reativar a senha (`mcmds cockpit-senha`); o GET continua visível. 401/403 tardios mostram o mesmo alerta e desligam o formulário. Escritas usam `redirectOn401: false`. Texto da API é sempre texto (`h()`).
+- **Estado vazio**: explica o que é uma rotina, que o relógio (`tick`) liga as rotinas e, se houver rotina com horário vencido há mais de 2 min, avisa que o relógio parece parado.
+
+### Lacunas da API (a tela contorna, não inventei rota)
+
+- **Último tick**: não há rota nem evento de "tick ok" (só `tick.slow`). O aviso de relógio parado é inferido do `next_due_at` vencido; com zero rotinas não dá para distinguir relógio desligado de relógio sem o que fazer.
+- **Concorrência ao vivo**: `routines/settings` só traz os limites; não há quantos jobs rodam agora. A tela mostra os disparos em aberto (`routines/runs`, últimos 200) e os limites.
+- **Uso de hoje**: calculado no cliente a partir de `routines/runs` (`counted` e `local_day`, até 500 disparos); a rotina não devolve o contador nem o limite vigente.
+- **Último resultado e próximo disparo**: o `next_due_at` vem da rotina; o último disparo vem de `routines/runs` (limite 500, pode faltar para rotina antiga e quieta).
+- **Pipe**: `pipeline-events` não filtra por severidade nem tem cursor de página (só `since_id` e `limit` até 500); filtro e página são do cliente.
+- **Padrões globais** (`PUT routines/settings`): a tela só lê; a edição ficou fora desta parte.

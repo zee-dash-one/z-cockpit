@@ -6,6 +6,7 @@ export const SECTIONS = {
   portfolio: ["tarefas", "saude", "bancos", "segredos", "memoria", "prds"],
   agentes: ["fila", "execucoes", "propostas", "acessos"],
   conhecimento: ["incidentes", "eventos"],
+  rotinas: ["pipe"],
 };
 /** Old anchors that now live inside another tab. */
 export const SECTION_ALIASES = INFRA_SECTION_ALIASES;

@@ -21,7 +21,7 @@ import { installFetchSignal, setReadSignal, clearReadSignal } from "./lib/net.js
 
 installFetchSignal();
 
-const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config", tarefas: "tarefas", memoria: "memoria", prds: "prds", bancos: "bancos", acessos: "acessos" };
+const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config", tarefas: "tarefas", memoria: "memoria", prds: "prds", bancos: "bancos", acessos: "acessos", rotinas: "rotinas" };
 
 const main = document.getElementById("view");
 const toasts = document.getElementById("toasts");

@@ -9,7 +9,7 @@ test("empty hash and bare # go to Hoje", () => {
 });
 
 test("each screen parses", () => {
-  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos"]) {
+  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas"]) {
     assert.equal(parseHash(`#/${n}`).name, n);
     assert.equal(parseHash(`#/${n}`).notFound, false);
   }
@@ -152,4 +152,15 @@ test("sections do not leak across screens", () => {
 test("Infra aliases still work through sectionFor", () => {
   assert.equal(parseHash("#/infra/Docker").section, "host");
   assert.equal(parseHash("#/infra-quotas/servicos").section, "host");
+});
+
+test("rotinas: lista, pipe e rotina por id (id inválido é descartado)", () => {
+  assert.deepEqual(parseHash("#/rotinas"), { name: "rotinas", slug: null, section: null, notFound: false });
+  assert.deepEqual(parseHash("#/rotinas/pipe"), { name: "rotinas", slug: null, section: "pipe", notFound: false });
+  assert.equal(parseHash("#/rotinas/PIPE").section, "pipe");
+  assert.equal(parseHash("#/rotinas/12").slug, "12");
+  assert.equal(parseHash("#/rotinas/12").section, null);
+  assert.equal(parseHash("#/rotinas/abc").slug, null);
+  assert.equal(parseHash("#/rotinas/1%2F2").slug, null);
+  assert.equal(parseHash("#/rotinas/1234567890").slug, null);
 });
