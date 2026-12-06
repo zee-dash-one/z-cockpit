@@ -7,7 +7,7 @@
 ## Fases (cada uma termina com testes blue e red e commit; opus no núcleo e nos alertas, sonnet na tela)
 
 - [ ] 1. Núcleo: `routines`, `routine_runs`, `pipeline_events`, `tick` de 1 min, portão (`janela`, `uma_por_vez`, `limite_dia`, `aprovacao`).
-- [ ] 2. Alertas (mínimo): `alerts` novo, `channels`, `deliveries`, transição aberto/resolvido, sininho; falha de rotina abre alerta. Regras de aviso ficam para depois (Hil: ainda não refinar).
+- [ ] 2. Alertas (mínimo): `alerts` novo, `channels`, `deliveries`, transição aberto/resolvido, sininho; falha de rotina abre alerta. Catálogo e valores propostos em `.docs/agendamento.md` (Hil decidiu refinar em 05/12/2026).
 - [ ] 3. Telas: **Rotinas** (gestão de crons) e **Notificações** (alertas, canais, regras de aviso), com CRUD.
 - [ ] 4. Primeira rotina `despachar_tarefas` (substitui o `task_cron` do plano 40; o timer dele **não** deve ser ligado).
 - [ ] 5. Migração: reset de cotas e timers do cockpit, um a um, com o "sim" do Hil antes de remover qualquer agendamento antigo.
@@ -18,4 +18,5 @@
 
 - Dadas em 01/12/2026 e ainda valem para o dia da troca: mudar a origem de `/api/opencode/` no nginx para o cockpit e desativar `opencode-notify-api` com a remoção do crontab.
 - Decidido em 05/12/2026: canais sininho, Telegram e e-mail; retenção de 90 dias (alertas até dispensar); canais por regra de aviso, não por tarefa; falhas e tentativas conforme o desenho.
-- Pendentes: prazo padrão de timeout; o que entra em alerta (adiado de propósito).
+- Catálogo de alertas e rotinas aprovado (05/12/2026); valores de severidade, reaviso, escalada e silêncio estão como proposta.
+- Pendentes: confirmar esses valores; prazo padrão de timeout; o que é "atualizar os repos".

@@ -91,7 +91,44 @@ Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. D
 - **Canais:** sininho, Telegram e e-mail. Segredo de canal fica no cofre; o cockpit guarda só a referência.
 - **Sem histórico migrado:** o sininho começa vazio.
 
-**A refinar (decisão do Hil em 05/12/2026: ainda não):** o que entra em alerta, severidade, dedupe e intervalo de reaviso, silêncio, escalada entre canais e o casamento das regras de aviso (severidade, rotina, agente, projeto). Nesta fase só existe o mínimo: falha de rotina abre alerta no sininho.
+**Refinamento (Hil, 05/12/2026: "quero refinar sim"):** catálogo aprovado; valores abaixo são **proposta inicial**, todos editáveis pelo Hil (limiares são do usuário, nunca fixos no código).
+
+### Severidade e canais
+
+| Severidade | Canais | Reaviso enquanto aberto |
+|------------|--------|-------------------------|
+| `info` | só histórico e resumo diário | nunca |
+| `aviso` | sininho | a cada 24 h |
+| `critico` | sininho + Telegram | a cada 4 h, até o Hil reconhecer |
+
+Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; `critico` sem "Ciente" em 30 min escala para e-mail; Telegram entre 22h e 07h só para `critico`; silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (08h, por e-mail e sininho) junta `info` e `aviso` abertos e os resolvidos do dia.
+
+### Catálogo de alertas (aprovado) com valores propostos
+
+| Alerta | Severidade | Resolve quando |
+|--------|-----------|----------------|
+| Publicação em **prod** concluída | aviso (+ Telegram) | imediato (evento único) |
+| Publicação em **prod** falhou | critico | próxima publicação ok |
+| Publicação em **homol** concluída / falhou | aviso / aviso (+ Telegram) | idem |
+| Tarefa em **danger** (alta sem responsável há N dias; em andamento parada há N dias; bloqueada por dependência parada) | aviso | tarefa muda de estado |
+| Cofre: broker fora do ar | critico | broker responde |
+| Cofre: trancado enquanto uma rotina precisa dele (trancar após 15 min é normal e **não** alerta) | aviso | destrancado |
+| Backup atrasado (faixa aviso / perigo) | aviso / critico | backup ok |
+| Certificado perto de vencer (faixa aviso / perigo) | aviso / critico | renovado |
+| Cota de agente (faixa 60 / 85) | aviso / critico | abaixo da faixa ou reset |
+| Job esperando aprovação há mais de 4 h | aviso | aprovado ou rejeitado |
+| Rotina pausada por falhas | aviso | Hil retoma |
+| Relógio (`tick`) parado há mais de 5 min | critico | `tick` volta |
+| Serviço ou contêiner fora do ar, disco enchendo (faixa do coletor) | critico | volta ao normal |
+| Segurança: login falhando em série; acesso incomum ao cofre | critico | Hil reconhece |
+| Main à frente de prod | info (só no resumo diário) | publicado |
+| Deploy sem backup recente | aviso | backup ok |
+
+### Rotinas aprovadas
+
+- **Resumo diário** (08h): jobs que rodaram, tarefas abertas, cota, alertas abertos, o que mudou. Primeira a ligar.
+- **Teste de restauração do backup** (mensal), **revisão semanal** de projetos parados ou sem próxima ação, **lembrete de rotação de segredos**, **limpeza** de eventos com mais de 90 dias.
+- **Atualização diária dos repos com commit na main:** **em aberto** (o Hil ainda não decidiu o que "atualizar" significa; se for trazer mudanças às cópias locais, só atualização segura: nunca repo com alteração não commitada, nunca merge nem push).
 
 ## Contrato dos agentes
 
@@ -168,6 +205,7 @@ O padrão de componentes das duas telas será definido pelo Hil depois; elas nas
 
 ## Decisões em aberto (do Hil)
 
-- O que entra em alerta, severidade, silêncio, escalada e reaviso (adiado de propósito).
+- Confirmar os valores propostos de severidade, canais, reaviso, escalada e horário de silêncio.
+- O que significa "atualizar os repos" na rotina diária.
 - Prazo padrão de "timeout" por tipo de rotina.
 - Se rotina pausada por falha reavisa a cada N horas ou só uma vez (parte de "a refinar").
