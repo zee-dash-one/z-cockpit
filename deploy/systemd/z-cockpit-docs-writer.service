@@ -1,0 +1,54 @@
+[Unit]
+Description=z-cockpit executor de docs_write (gestão dos docs: grava só em .docs/ e faz commit; um job por vez)
+
+[Service]
+Type=oneshot
+# Menor privilégio: zcockpit (grupo suplementar zdev, que dá escrita nos repositórios). Nunca root, nunca melchior.
+User=zcockpit
+Group=zcockpit
+# Arquivo e pasta criados ficam com escrita de grupo (o setgid das pastas dá o grupo zdev). PRÉ-REQUISITO: o dono
+# dos repositórios (melchior) precisa estar no grupo zdev; sem isso o executor recusa (falha fechada) para não
+# deixar objetos do git e docs sem escrita para ele. Ver deploy/README.md.
+UMask=0002
+WorkingDirectory=/opt/z-cockpit/app
+EnvironmentFile=/etc/z-cockpit/cockpit.env
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.docs_writer --once --max-jobs 5
+TimeoutStartSec=300
+Nice=10
+CPUQuota=50%
+MemoryMax=256M
+TasksMax=32
+# Sem rede (nunca faz push), sem cofre, sem home.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+IPAddressDeny=any
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+InaccessiblePaths=-/run/z-vault -/etc/z-cockpit/agent-tokens
+# Escrita: banco e logs do cockpit e, POR REPOSITÓRIO DA LISTA (COCKPIT_DOCS_WRITE_REPOS), só .docs e .git.
+# Lista fixa, mudada só pelo Hil, igual à variável no cockpit.env. Hoje: z-cockpit.
+ReadWritePaths=/opt/data/z-cockpit
+ReadWritePaths=/data/git/z-one/z-cockpit/.docs /data/git/z-one/z-cockpit/.git
+# Dentro do .git, o que executa código ou muda o comportamento do git para o dono continua só leitura: hooks,
+# config e info (atributos). O executor também anula hooks, filtros e fsmonitor na linha de comando do git.
+ReadOnlyPaths=/opt/z-cockpit/app /data/git/z-one
+ReadOnlyPaths=-/data/git/z-one/z-cockpit/.git/hooks -/data/git/z-one/z-cockpit/.git/config -/data/git/z-one/z-cockpit/.git/info
