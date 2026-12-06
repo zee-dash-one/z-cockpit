@@ -154,21 +154,26 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             continue
         seen: dict[str, set[str]] = {}        # kind -> paths vistos; só kinds cuja listagem funcionou
         skipped = 0
+        # .docs/ só é tocado se a leitura do zk E a listagem deram certo: falha passageira não esvazia o índice
+        # (nem os ids, nem o mapa de seções da coleta anterior).
         corpus: Optional[zk.Corpus] = None
         try:
             corpus = zk.scan(root)
-        except Exception as exc:              # o índice antigo (título, tamanho) continua valendo
-            res.warnings.append(f"{r['slug']}: zk falhou ({type(exc).__name__}); só metadados básicos")
-        issues = _issues_by_path(corpus)
-        # ids mudam de arquivo entre coletas: solta todos antes, o índice único volta no upsert
-        conn.execute("UPDATE knowledge_docs SET doc_id = NULL WHERE project_id = ? AND kind = 'doc'", (r["id"],))
+        except Exception as exc:
+            res.warnings.append(f"{r['slug']}: zk falhou ({type(exc).__name__}); .docs mantido da coleta anterior")
+        entries, sk = _doc_entries(root)
+        if entries is None:
+            res.warnings.append(f"{r['slug']}: .docs ilegível; mantido da coleta anterior")
+        docs_ok = corpus is not None and entries is not None
+        issues = _issues_by_path(corpus) if docs_ok else {}
+        if docs_ok:
+            skipped += sk
+            # ids mudam de arquivo entre coletas: solta todos antes, o índice único volta no upsert
+            conn.execute("UPDATE knowledge_docs SET doc_id = NULL WHERE project_id = ? AND kind = 'doc'", (r["id"],))
         for kind, rel_dir, accept in SOURCES:
             if kind == "doc":
-                entries, sk = _doc_entries(root)
-                skipped += sk
-                if entries is None:
-                    res.warnings.append(f"{r['slug']}: .docs ilegível")
-                    continue
+                if not docs_ok:
+                    continue                    # sem entrada em `seen`: nada deste kind é apagado
                 listing = [(rel, p) for rel, p in entries if accept(rel)]
             else:
                 d = root / rel_dir if rel_dir else root

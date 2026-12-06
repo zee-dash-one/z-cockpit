@@ -40,6 +40,7 @@ muda o servidor e só roda com o "sim" explícito do Hil.
 ## Pré-requisitos
 
 1. Código atualizado em `/opt/z-cockpit/app` e venv em `/opt/z-cockpit/venv` (como o `z-cockpit.service` já usa).
+   **Desde 06/12/2026 a cópia precisa incluir a pasta `zk/`** (biblioteca do conhecimento em níveis): `server/app.py` e o coletor `knowledge` a importam; sem ela a API não sobe. Conferir: `cd /opt/z-cockpit/app && /opt/z-cockpit/venv/bin/python -c 'import zk, server.app'`.
 2. Acrescentar ao `/etc/z-cockpit/cockpit.env` (valores de exemplo, ajuste os caminhos reais):
 
    ```

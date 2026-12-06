@@ -174,3 +174,33 @@ def test_tags_json_tampered_does_not_crash(client, conn, repo):
     assert client.get("/api/knowledge/tree").status_code == 200
     assert client.get("/api/knowledge").status_code == 200
     assert json.loads(client.get("/api/knowledge/search", params={"q": "autenticacao"}).text)["results"][0]["tags"] == []
+
+
+def _snapshot(conn):
+    docs = {r["path"]: r["doc_id"] for r in conn.execute("SELECT path, doc_id FROM knowledge_docs WHERE kind = 'doc'")}
+    secs = conn.execute("SELECT COUNT(*) FROM knowledge_sections").fetchone()[0]
+    return docs, secs
+
+
+def test_zk_crash_keeps_previous_doc_index(conn, repo, monkeypatch):
+    before = _snapshot(conn)
+    assert before[0][".docs/seguranca/auth.md"] == "demo.seguranca.auth" and before[1] > 0
+
+    def boom(root):
+        raise RuntimeError("zk quebrou")
+    monkeypatch.setattr("server.collectors.knowledge.zk.scan", boom)
+    res = knowledge.run(conn, now=_now(), sources={})
+    assert res.ok and any("zk falhou" in w for w in res.warnings)
+    assert _snapshot(conn) == before
+
+
+def test_unreadable_docs_subdir_keeps_previous_doc_index(conn, repo):
+    before = _snapshot(conn)
+    d = repo / ".docs" / "seguranca"
+    os.chmod(d, 0)
+    try:
+        res = knowledge.run(conn, now=_now(), sources={})
+    finally:
+        os.chmod(d, 0o755)
+    assert res.ok and any("ilegível" in w for w in res.warnings)
+    assert _snapshot(conn) == before

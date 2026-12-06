@@ -17,7 +17,7 @@ As peças que leem a organização descrita em [esquema.md](esquema.md). Uma bib
 
 ## Onde vive o código
 
-`zk/` na raiz do z-cockpit (`core.py`: front matter, seções, caminhada, validação, índice, busca; `cli.py`: comandos). Só biblioteca padrão, sem rede e sem importar nada de `server/`: o deploy copia o repositório para `/opt/z-cockpit/app` e o coletor importa `zk` de lá. Outros repositórios usam por caminho, sem copiar nada:
+`zk/` na raiz do z-cockpit (`core.py`: front matter, seções, caminhada, validação, índice, busca; `cli.py`: comandos). Só biblioteca padrão, sem rede e sem importar nada de `server/`. A API e o coletor importam `zk`: a cópia do código para `/opt/z-cockpit/app` (hoje manual, por pasta) **precisa incluir `zk/`** (ver `deploy/README.md`). Outros repositórios usam por caminho, sem copiar nada:
 
 ```sh
 python3 /data/git/z-one/z-cockpit/zk --root /data/git/z-one/z-vault validate
@@ -53,7 +53,7 @@ Gerado do front matter dos nós válidos (docs legados ficam fora), determiníst
 
 ## Coletor `knowledge`
 
-A cada 1 h, por projeto com caminho: `.docs/` passou a ser **recursivo** (mesma caminhada do zk); ADRs e runbooks seguem como antes. Para cada arquivo de `.docs/`: título (do front matter ou do `# `), `doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, tokens, sha256, posição entre irmãos e os problemas do `zk validate` daquele arquivo (até 10). O mapa de seções (`##` e `###`: âncora, título, bytes, tokens) vai para `knowledge_sections`. **O corpo nunca é guardado.** Título, summary, títulos de seção e mensagens passam por `redact`; se o título muda na redação, a âncora guardada vem do título redigido. Ids que trocam de arquivo entre coletas não quebram o índice único. Projeto com erro de conhecimento ganha um aviso na execução do coletor.
+A cada 1 h, por projeto com caminho: `.docs/` passou a ser **recursivo** (mesma caminhada do zk); ADRs e runbooks seguem como antes. Para cada arquivo de `.docs/`: título (do front matter ou do `# `), `doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, tokens, sha256, posição entre irmãos e os problemas do `zk validate` daquele arquivo (até 10). O mapa de seções (`##` e `###`: âncora, título, bytes, tokens) vai para `knowledge_sections`. **O corpo nunca é guardado.** Título, summary, títulos de seção e mensagens passam por `redact`; se o título muda na redação, a âncora guardada vem do título redigido. Ids que trocam de arquivo entre coletas não quebram o índice único. Projeto com erro de conhecimento ganha um aviso na execução do coletor. Se a leitura do zk ou a listagem de `.docs/` falhar, o índice de `.docs/` da coleta anterior fica intacto (ids e seções).
 
 ## Rotas de leitura
 
