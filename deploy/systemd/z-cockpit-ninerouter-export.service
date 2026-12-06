@@ -1,0 +1,44 @@
+[Unit]
+Description=z-cockpit exportador de uso do 9router (OpenRouter por conta; só leitura, sem rede)
+
+[Service]
+Type=oneshot
+# root SÓ para ler o volume do Docker (só root lê). O exportador consulta apenas nomes de conta, isActive e contagens
+# (nunca data/email/chaves) e grava o JSON com dono zcockpit, modo 0640, na pasta de retratos do host.
+User=root
+ExecStart=/usr/bin/python3 -I /opt/z-cockpit/bin/ninerouter-usage-export.py --db /var/lib/docker/volumes/9router-data/_data/db/data.sqlite --allowed-dir /opt/data/z-cockpit/host --owner zcockpit
+TimeoutStartSec=60
+# Endurecimento
+ProtectSystem=strict
+ReadWritePaths=/opt/data/z-cockpit/host
+ReadOnlyPaths=/var/lib/docker/volumes/9router-data/_data
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+# CHOWN: entregar o arquivo ao zcockpit. DAC_READ_SEARCH: atravessar /var/lib/docker (700 root) mesmo se o dono mudar.
+CapabilityBoundingSet=CAP_CHOWN CAP_DAC_READ_SEARCH
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+SystemCallArchitectures=native
+# @chown explícito: o exportador entrega o arquivo ao zcockpit (fchown). @privileged e @resources ficam fora.
+SystemCallFilter=@system-service @chown
+SystemCallFilter=~@resources
+UMask=0027
+MemoryMax=128M
+CPUQuota=20%
+TasksMax=16
+Nice=10
+IOSchedulingClass=idle
