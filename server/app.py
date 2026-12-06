@@ -26,6 +26,7 @@ from server.api_collect import router as collect_router
 from server.api_databases import router as databases_router
 from server.api_context import router as context_router
 from server.api_docs import router as docs_router
+from server.api_knowledge import router as knowledge_router
 from server.api_events import router as events_router
 from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
@@ -87,6 +88,7 @@ app.include_router(agents_router)
 app.include_router(jobs_router)
 app.include_router(collect_router)
 app.include_router(infra_router)
+app.include_router(knowledge_router)
 app.include_router(traffic_router)
 app.include_router(databases_router)
 app.include_router(network_router)

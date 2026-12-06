@@ -56,6 +56,17 @@ COLUMN_MIGRATIONS = [
     ("deploys", "commit_sha", "TEXT"),
     ("deploys", "job_id", "INTEGER"),
     ("git_state", "main_commit", "TEXT"),
+    ("knowledge_docs", "doc_id", "TEXT"),
+    ("knowledge_docs", "doc_kind", "TEXT"),
+    ("knowledge_docs", "summary", "TEXT"),
+    ("knowledge_docs", "tags_json", "TEXT"),
+    ("knowledge_docs", "parent_id", "TEXT"),
+    ("knowledge_docs", "status", "TEXT"),
+    ("knowledge_docs", "updated", "TEXT"),
+    ("knowledge_docs", "tokens", "INTEGER"),
+    ("knowledge_docs", "sha256", "TEXT"),
+    ("knowledge_docs", "issues_json", "TEXT"),
+    ("knowledge_docs", "child_order", "INTEGER"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

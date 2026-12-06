@@ -160,19 +160,48 @@ CREATE TABLE IF NOT EXISTS infra_samples (
 CREATE INDEX IF NOT EXISTS idx_infra_samples_ts ON infra_samples(ts);
 
 -- Índice de conhecimento (coletor knowledge): só metadados, nunca o conteúdo do arquivo.
+-- O arquivo Markdown versionado é a fonte; esta tabela é cache derivável (ver .docs/conhecimento.md).
+-- Colunas doc_id..child_order vêm do front matter do zk (só em kind='doc' com front matter válido; NULL = legado).
 CREATE TABLE IF NOT EXISTS knowledge_docs (
-    id         INTEGER PRIMARY KEY,
-    project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    kind       TEXT    NOT NULL,                     -- adr|doc|runbook
-    path       TEXT    NOT NULL,                     -- relativo à raiz do projeto, sem '..'
-    title      TEXT    NOT NULL,
-    mtime      TEXT,
-    size       INTEGER,
-    seen_at    TEXT    NOT NULL,
+    id          INTEGER PRIMARY KEY,
+    project_id  INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    kind        TEXT    NOT NULL,                    -- adr|doc|runbook (origem)
+    path        TEXT    NOT NULL,                    -- relativo à raiz do projeto, sem '..'
+    title       TEXT    NOT NULL,
+    mtime       TEXT,
+    size        INTEGER,
+    seen_at     TEXT    NOT NULL,
+    doc_id      TEXT,                                -- id estável do front matter (cockpit.cofre)
+    doc_kind    TEXT,                                -- index|guide|reference|decision|runbook|plan
+    summary     TEXT,                                -- até 200 caracteres, redigido
+    tags_json   TEXT,                                -- lista JSON
+    parent_id   TEXT,                                -- doc_id do pai
+    status      TEXT,                                -- draft|stable|deprecated
+    updated     TEXT,                                -- AAAA-MM-DD
+    tokens      INTEGER,                             -- estimativa (bytes / 3,5)
+    sha256      TEXT,                                -- hash do arquivo na coleta (conflito na fase 2)
+    issues_json TEXT,                                -- problemas do zk validate deste arquivo (até 10)
+    child_order INTEGER,                             -- posição entre os irmãos (ordem dos links no pai)
     CHECK (kind IN ('adr', 'doc', 'runbook'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_knowledge_project_path ON knowledge_docs(project_id, path);
 CREATE INDEX IF NOT EXISTS idx_knowledge_kind ON knowledge_docs(kind);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_knowledge_project_docid
+    ON knowledge_docs(project_id, doc_id) WHERE doc_id IS NOT NULL;
+
+-- Mapa de seções (## e ###) de cada doc de .docs/: só título, âncora e tamanho; o texto fica no arquivo.
+CREATE TABLE IF NOT EXISTS knowledge_sections (
+    id         INTEGER PRIMARY KEY,
+    doc_row_id INTEGER NOT NULL REFERENCES knowledge_docs(id) ON DELETE CASCADE,
+    ord        INTEGER NOT NULL,
+    anchor     TEXT    NOT NULL,
+    title      TEXT    NOT NULL,
+    level      INTEGER NOT NULL,
+    bytes      INTEGER NOT NULL,
+    tokens     INTEGER NOT NULL,
+    CHECK (level BETWEEN 1 AND 6)
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_sections_doc ON knowledge_sections(doc_row_id, ord);
 
 -- ---------------------------------------------------------- bancos de dados
 

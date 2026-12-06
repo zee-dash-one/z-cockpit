@@ -25,6 +25,8 @@ Os três serviços rodam como o usuário de sistema `zcockpit`. Ele é dono de `
 
 MALICE e SIX são pessoas/agentes, **não usuários Linux**: acessam pela aplicação e não recebem permissão de arquivo nenhuma.
 
+**Leitura de docs no pedido (06/12/2026):** as rotas `GET /api/knowledge/doc` são as únicas da API que leem arquivo durante a requisição (só leitura; nenhuma escreve). O caminho vem só do índice gravado pelo coletor, nunca do cliente; é recusado se absoluto, com `..` ou fora do projeto depois de resolvido; arquivo regular, UTF-8, até 256 KB. O banco guarda só metadados e títulos de seção redigidos, nunca o corpo. A escrita de docs pela tela é fase 2 e não passa pelo processo HTTP ([conhecimento/gestao.md](conhecimento/gestao.md)).
+
 Pendências de implementação (não decididas):
 
 - coletor `docker`: `docker ps` exige o grupo `docker`, que equivale a root. Não dar esse grupo ao `zcockpit` sem decisão do Hil.

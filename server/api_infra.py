@@ -1,8 +1,8 @@
-"""Visões Infra e Conhecimento (leitura). Nenhum handler executa comando, abre rede ou lê arquivo.
+"""Visão Infra (leitura). Nenhum handler executa comando, abre rede ou lê arquivo.
 
 - GET /api/infra: último sample do zlab-dashboard, serviços, backups, certs, quotas, docker, deploys, bancos e rede.
 - GET /api/infra/summary: o InfraPulse, cinco itens (rede, backup, bancos, certificados, quotas) com estado e nível.
-- GET /api/knowledge: índice de metadados de ADRs, `.docs/` e runbooks (sem conteúdo, sem editor).
+- GET /api/knowledge (e /tree, /search, /doc): mudou para server/api_knowledge.py.
 
 Faixas: nenhuma é fixa aqui. Backup, cert e cota usam a régua do usuário (server/thresholds.py), a mesma do RAG
 dos projetos; os padrões de fábrica estão em .docs/visoes.md.
@@ -12,21 +12,18 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from typing import Literal, Optional
+from typing import Optional
 
-import re
-
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends
 
 from server import derive, thresholds
 from server.collectors import STALE_FACTOR, INTERVALS, iso, parse_iso
-from server.deps import get_conn, project_row
+from server.deps import get_conn
 
 router = APIRouter(prefix="/api", tags=["infra"])
 
 NOT_MONITORED = {"state": "não monitorado"}
 MAX_ROWS = 200
-CTRL_RE = re.compile(r"[\x00-\x1f\x7f]")
 
 
 def _json(text: Optional[str]):
@@ -177,35 +174,6 @@ def infra(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "terminal_web": dict(NOT_MONITORED),
         "cofre": derive.vault_overview(conn, now, states, th),
     }
-
-
-def _like_escape(q: str) -> str:
-    return q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-@router.get("/knowledge", summary="Índice de ADRs, .docs e runbooks (só metadados)")
-def knowledge(project: Optional[str] = Query(default=None, pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$"),
-              kind: Optional[Literal["adr", "doc", "runbook"]] = None,
-              q: Optional[str] = Query(default=None, max_length=100),
-              limit: int = Query(default=200, ge=1, le=500),
-              conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    where, args = [], []
-    if project:
-        where.append("k.project_id = ?")
-        args.append(project_row(conn, project)["id"])
-    if kind:
-        where.append("k.kind = ?")
-        args.append(kind)
-    if q and CTRL_RE.search(q):
-        raise HTTPException(status_code=422, detail="busca com caracteres de controle")
-    if q and q.strip():
-        where.append("k.title LIKE ? ESCAPE '\\'")
-        args.append(f"%{_like_escape(q.strip())}%")
-    sql = ("SELECT p.slug project, k.kind, k.path, k.title, k.mtime, k.size, k.seen_at FROM knowledge_docs k "
-           "JOIN projects p ON p.id = k.project_id" + (" WHERE " + " AND ".join(where) if where else "") +
-           " ORDER BY p.slug, k.kind, k.path LIMIT ?")
-    rows = conn.execute(sql, (*args, limit)).fetchall()
-    return {"sampled_at": iso(derive._utcnow()), "count": len(rows), "docs": [dict(r) for r in rows]}
 
 
 # ---------------------------------------------------------------- InfraPulse

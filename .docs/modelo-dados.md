@@ -120,8 +120,10 @@ com outro formato. A fase 2 também recria `routines` (mesmos ids e colunas) par
 | Tabela | Conteúdo |
 | --- | --- |
 | `decisions` | índice de ADR: caminho do markdown, título, data |
+| `knowledge_docs` | índice do coletor `knowledge` (ADRs, `.docs/` recursivo, runbooks): `kind` (origem), `path`, `title`, `mtime`, `size`, `seen_at` e, nos nós de `.docs/`, o front matter do zk: `doc_id` (único por projeto, índice parcial), `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, mais `tokens`, `sha256`, `issues_json` (até 10 problemas do `zk validate`) e `child_order` (06/12/2026) |
+| `knowledge_sections` | mapa de seções (`##`, `###`) de cada doc de `.docs/`: `ord`, `anchor`, `title` (redigido), `level`, `bytes`, `tokens`; apaga em cascata com o doc |
 
-Não guarda o texto. O arquivo versionado no repositório é a fonte.
+Não guarda o texto. O arquivo versionado no repositório é a fonte; a rota `GET /api/knowledge/doc` lê o arquivo no pedido. Ver [conhecimento.md](conhecimento.md).
 
 ## Derivação (calculado na API, não gravado)
 
