@@ -60,6 +60,8 @@ Exemplo, criar um nó e linkar no pai (o pai precisa linkar o filho para a árvo
 
 Desfazer depois: `git revert <commit>` (o evento e a nota do job dizem qual).
 
+Job encerrado fora do executor (runner genérico marcou abandonado após 2 h, unidade morta no timeout): a mudança `approved` vira `failed`/`interno` na próxima leitura ou volta do executor, com o conteúdo apagado. Se ele morreu entre gravar e mover a ref, `.docs/` fica suja e os próximos jobs falham `sujo` até o Hil conferir (falha fechada).
+
 ## Fatos do host
 
 Verificado em 06/12/2026, sem mudar nada:

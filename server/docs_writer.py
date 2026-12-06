@@ -676,6 +676,8 @@ def run_once(max_jobs: int = 1) -> list[dict]:
     conn = connect()
     out: list[dict] = []
     try:
+        if ko.sync_orphaned(conn):                      # mudança aprovada cujo job terminou fora daqui
+            conn.commit()
         for _ in range(max(1, max_jobs)):
             job = _claim(conn)
             if job is None:

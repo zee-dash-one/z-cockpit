@@ -298,6 +298,9 @@ faz um commit só com esses caminhos (sem push). Desenho em `.docs/conhecimento/
 4. Conferir uma mudança pequena pela API (sessão local do Hil): `POST /api/knowledge/changes`, `.../approve`, esperar
    1 min e `GET /api/knowledge/changes/{id}` (`applied`, `commit`); `git -C /data/git/z-one/z-cockpit log -1`.
 
+Se a unidade morrer no meio (timeout, kill) entre gravar e mover a ref, `.docs/` fica com alteração não commitada e
+os próximos jobs falham `sujo` até o Hil conferir (`git -C <repo> status -- .docs`); a mudança vira `failed`/`interno`.
+
 ## Reverter
 
 `sudo systemctl disable --now z-cockpit-docs-writer.timer` e remover as unidades. Mudanças aprovadas ficam paradas

@@ -116,7 +116,9 @@ def _change_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
 def _refresh(conn: sqlite3.Connection) -> None:
     """Expira jobs vencidos e leva a expiração para as mudanças (com commit)."""
     jc.expire_stale(conn)
-    if ko.sync_expired(conn, now=jc.utcnow()):
+    n = ko.sync_expired(conn, now=jc.utcnow())
+    n += ko.sync_orphaned(conn, now=jc.utcnow())
+    if n:
         conn.commit()
 
 

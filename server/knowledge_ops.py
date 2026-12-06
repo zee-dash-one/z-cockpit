@@ -551,3 +551,25 @@ def sync_expired(conn: sqlite3.Connection, now: Optional[datetime] = None) -> in
             emit(conn, "knowledge.change.expired", f"mudança de docs #{r['id']} ({r['project_slug']}) expirou sem aprovação",
                  severity="aviso", job_id=r["job_id"], detail={"mudanca": r["id"], "projeto": r["project_slug"]}, now=now)
     return len(rows)
+
+
+ORPHAN_ERROR = ("executor interrompido fora do fluxo normal (job encerrado sem gravar o resultado): confira "
+                "`git log` e `.docs/` do repositório antes de propor de novo")
+
+
+def sync_orphaned(conn: sqlite3.Connection, now: Optional[datetime] = None) -> int:
+    """Mudança `approved` cujo job terminou sem o executor fechar a mudança (runner genérico marcou abandonado,
+    unidade morta no timeout, falha depois do commit) vira `failed`/`interno` e perde o conteúdo. Sem commit.
+    Se o executor morreu entre gravar e mover a ref, `.docs/` fica suja e os próximos jobs falham `sujo` até o Hil
+    conferir (falha fechada)."""
+    rows = conn.execute("SELECT c.id, c.job_id, c.project_slug, j.state AS job_state FROM knowledge_changes c "
+                        "JOIN jobs j ON j.id = c.job_id WHERE c.state = 'approved' "
+                        "AND j.state IN ('done', 'failed', 'rejected', 'expired')").fetchall()
+    for r in rows:
+        n = conn.execute("UPDATE knowledge_changes SET state = 'failed', result_code = 'interno', error = ?, "
+                         "content_json = NULL WHERE id = ? AND state = 'approved'", (ORPHAN_ERROR, r["id"])).rowcount
+        if n:
+            emit(conn, "knowledge.change.failed", f"mudança de docs #{r['id']} ({r['project_slug']}) ficou sem "
+                 f"resultado: job {r['job_state']} fora do executor", severity="aviso", job_id=r["job_id"],
+                 detail={"mudanca": r["id"], "projeto": r["project_slug"], "codigo": "interno"}, now=now)
+    return len(rows)

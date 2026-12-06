@@ -564,3 +564,46 @@ def test_reason_is_redacted_everywhere(client, conn, docs_env, hil):
     for table in ("pipeline_events", "events", "jobs", "knowledge_changes"):
         dump = json.dumps([dict(r) for r in conn.execute(f"SELECT * FROM {table}")], ensure_ascii=False)
         assert "abc123segredo456" not in dump, table
+
+
+# ------------------------------------------------------------------ job interrompido fora do executor
+
+@pytest.mark.parametrize("how", ["reaped", "killed_failed", "done_without_change"])
+def test_approved_change_never_gets_stuck_when_job_ends_elsewhere(client, conn, docs_env, hil, how):
+    from datetime import timedelta
+
+    from server import runner
+
+    cid = proposed_and_approved(client, conn, hil, good_ops(docs_env["repo"]))
+    job_id = change(conn, cid)["job_id"]
+    if how == "reaped":
+        old = iso(jc.utcnow() - timedelta(hours=3))
+        conn.execute("UPDATE jobs SET state = 'running', started_at = ? WHERE id = ?", (old, job_id))
+        conn.commit()
+        runner.reap_abandoned(conn)
+    elif how == "killed_failed":
+        conn.execute("UPDATE jobs SET state = 'running' WHERE id = ?", (job_id,))
+        conn.execute("UPDATE jobs SET state = 'failed' WHERE id = ?", (job_id,))
+        conn.commit()
+    else:
+        conn.execute("UPDATE jobs SET state = 'running' WHERE id = ?", (job_id,))
+        conn.execute("UPDATE jobs SET state = 'done' WHERE id = ?", (job_id,))
+        conn.commit()
+    got = client.get(f"/api/knowledge/changes/{cid}").json()
+    assert got["state"] == "failed" and got["result_code"] == "interno" and got["has_content"] is False
+    assert "git log" in got["error"]
+    kinds = [r[0] for r in conn.execute("SELECT kind FROM pipeline_events WHERE kind = 'knowledge.change.failed'")]
+    assert kinds == ["knowledge.change.failed"]
+    # não conta mais como aberta
+    assert conn.execute("SELECT COUNT(*) FROM knowledge_changes WHERE state IN ('proposed', 'approved')").fetchone()[0] == 0
+
+
+def test_writer_start_also_closes_orphaned_changes(client, conn, docs_env, hil):
+    cid = proposed_and_approved(client, conn, hil, good_ops(docs_env["repo"]))
+    job_id = change(conn, cid)["job_id"]
+    conn.execute("UPDATE jobs SET state = 'running' WHERE id = ?", (job_id,))
+    conn.execute("UPDATE jobs SET state = 'failed' WHERE id = ?", (job_id,))
+    conn.commit()
+    assert run_writer() == []
+    row = change(conn, cid)
+    assert row["state"] == "failed" and row["content_json"] is None
