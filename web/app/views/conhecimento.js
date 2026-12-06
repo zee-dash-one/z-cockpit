@@ -1,37 +1,52 @@
-// Conhecimento: #/conhecimento (busca inteligente no índice), #/conhecimento/incidentes (resolver) e #/conhecimento/eventos.
-// Each tab loads only what it draws. The tab is route.section (see lib/sections.js).
-import { api } from "/cockpit/lib/cockpit-api.js";
-import { h, icon } from "../lib/dom.js";
+// Conhecimento: #/conhecimento (a documentação em níveis: árvore, busca e leitor de nós), #/conhecimento/<id> (um nó),
+// #/conhecimento/incidentes e #/conhecimento/eventos. Só leitura nas docs (a gestão depende do servidor).
+// Each tab loads only what it draws. The tab is route.section (see lib/sections.js); a node id travels in route.slug.
+// api is imported lazily so the pure parts can be imported by the node tests.
+const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
+import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { panel, empty, button, withBusy, blockError, nextId } from "../lib/ui.js";
+import { panel, empty, button, withBusy, blockError } from "../lib/ui.js";
 import { status, countBadge } from "../lib/status-ui.js";
-import { searchBox, highlightParts, makeViewStore, installSlashShortcut } from "../lib/smart-search.js";
+import { installSlashShortcut } from "../lib/smart-search.js";
 import { runForm } from "../lib/crud.js";
 import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
-import { agoText, dateTimeText, sizeText } from "../lib/format.js";
-import { searchGroups, pageDocs, indexStats, loadOpen, saveOpen, KIND_WORD } from "../lib/knowledge-view.js";
+import { agoText, dateTimeText } from "../lib/format.js";
+import { projectOptions, pickProject, requestOf, loadDoc, treePath, searchPath, collectTags, indexTree, initialOpen, docHash, tokensText } from "../lib/kn-data.js";
+import { treeView, searchPanel, reader, consumePanel } from "../lib/kn-ui.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const TABS = [{ id: null, label: "Índice" }, { id: "incidentes", label: "Incidentes" }, { id: "eventos", label: "Eventos" }];
+const TABS = [{ id: null, label: "Documentos" }, { id: "incidentes", label: "Incidentes" }, { id: "eventos", label: "Eventos" }];
 const TAB_LABEL = Object.fromEntries(TABS.filter((t) => t.id).map((t) => [t.id, t.label]));
-const SEARCH_ID = "conhecimento-busca";
+const SEARCH_ID = "kn-q";
 const SEV_KIND = { critical: "fail", high: "fail", medium: "warn", warning: "warn", warn: "warn" };
 const SEV_WORD = { critical: "crítico", high: "alto", medium: "médio", warning: "aviso", warn: "aviso", info: "info" };
 const WORD = { incident: "incidente", decision: "decisão", note: "nota", alert: "alerta", info: "info", warning: "aviso", critical: "crítico" };
 
-const viewStore = makeViewStore("cockpit.conhecimento.view", { project: "", kind: "" }); // filters survive reloads and visits
-const localStore = () => { try { return localStorage; } catch (_) { return null; } };
-let query = ""; // search text survives refreshes (module state, like the old filters)
+// UI state that survives redraws and visits (module state + sessionStorage), never sent anywhere.
+const searchState = { text: "", tags: new Set() };
+const sort = { mode: "ordem" };
+const sessionStore = () => { try { return sessionStorage; } catch (_) { return null; } };
+const OPEN_KEY = (project) => `cockpit.conhecimento.tree.${project}`;
+const CONSUME_KEY = "cockpit.conhecimento.consume";
+function readSet(key) { try { const v = JSON.parse(sessionStore().getItem(key)); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []); } catch (_) { return new Set(); } }
+function writeSet(key, set) { try { sessionStore().setItem(key, JSON.stringify([...set].slice(0, 500))); } catch (_) { /* ignore */ } }
 
 const sectionOf = (route) => (route && route.section) || null;
 
-function knowledgeUrl(view) {
-  const p = new URLSearchParams({ limit: "500" });
-  if (view.project) p.set("project", view.project);
-  if (view.kind) p.set("kind", view.kind);
-  return `knowledge?${p}`;
+/** Loads the docs tab: project list (cheap), the project's tree and, when a node is asked for, its map and chosen section. */
+export async function loadDocs(route, get = api) {
+  const req = requestOf(route);
+  const read = (path) => get(path, { redirectOn401: false });
+  const first = await loadAll({ projects: () => read(treePath(null, 0)) });
+  const options = first.projects.ok ? projectOptions(first.projects.data) : [];
+  const project = route.params && route.params.projeto ? req.project : pickProject(options, null);
+  const r = { ...req, project };
+  const loaders = { tree: () => read(treePath(project)) };
+  if (r.id || r.path) loaders.doc = () => loadDoc(read, r);
+  const rest = await loadAll(loaders);
+  return { ...first, ...rest, view: { ok: true, data: { project, req: r }, error: null } };
 }
 
 export default {
@@ -40,19 +55,18 @@ export default {
 
   load(route) {
     const tab = sectionOf(route);
-    const base = { projects: () => api("projects"), events: () => api("events?limit=60") }; // events: incidents count and the tabs
-    const view = viewStore.load(localStore());
-    return loadAll(tab ? base : { ...base, knowledge: () => api(knowledgeUrl(view)) });
+    if (!tab) return loadDocs(route);
+    return loadAll({ projects: () => api("projects"), events: () => api("events?limit=60") });
   },
 
   render(r, route, ctx) {
     const tab = sectionOf(route);
     installSlashShortcut(tab ? null : () => document.getElementById(SEARCH_ID));
-    const body = !tab ? indexTab(r, ctx) : tab === "incidentes" ? incidentsTab(r, ctx) : eventsTab(r);
+    const body = !tab ? docsTab(r) : tab === "incidentes" ? incidentsTab(r, ctx) : eventsTab(r);
     return h("div", { class: "app-screen" },
       h("nav", { class: "app-tabs", "aria-label": "Abas de Conhecimento" },
         TABS.map((t) => h("a", { class: "app-tab", href: t.id ? `#/conhecimento/${t.id}` : "#/conhecimento", "aria-current": (t.id || null) === (tab || null) ? "page" : null }, t.label))),
-      h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), button("Registrar evento", { kind: "primary", small: false, onclick: () => registerEvent(ctx, r) })),
+      tab ? h("div", { class: "app-toolbar" }, h("span", { class: "app-grow" }), button("Registrar evento", { kind: "primary", small: false, onclick: () => registerEvent(ctx, r) })) : null,
       body);
   },
 };
@@ -62,78 +76,58 @@ function openIncidents(r) {
   return (r.events.data.events || []).filter((e) => (e.kind === "incident" || e.kind === "alert") && !e.resolved_at);
 }
 
-/** Index: 4 numbers, search + filters, then collapsed project groups (newest activity first). */
-function indexTab(r, ctx) {
-  const view = viewStore.load(localStore());
-  const save = (patch) => { viewStore.save(localStore(), { ...view, ...patch }); ctx.reload(); };
-  const open = openIncidents(r);
-  if (!r.knowledge.ok) return h("div", { class: "z-stack z-gap-3" }, panel({ title: "Índice" }, blockError("Índice indisponível", r.knowledge.error)));
+/** Documentos: "Como consumir", project + order controls, search with tags, the levels tree and (with an id) the reader. */
+export function docsTab(r) {
+  const { project, req } = r.view.data;
+  const options = r.projects.ok ? projectOptions(r.projects.data) : [];
+  if (!r.tree.ok) return h("div", { class: "z-stack z-gap-3" }, consumePanel(), panel({ title: "Documentação" }, blockError("Árvore indisponível", r.tree.error, errorMessage(r.tree.error))));
 
-  const docs = r.knowledge.data.docs || [];
-  const st = indexStats(docs, open.length);
-  const stat = (label, value, href) => h(href ? "a" : "div", { class: "app-stat", href: href || null, "data-tone": "neutral" },
-    h("span", { class: "app-stat__label" }, label), h("strong", { class: "app-stat__value" }, String(value)));
-  const stats = h("div", { class: "app-stats" }, stat("Documentos", st.docs), stat("Projetos com docs", st.projects), stat("Atualizados em 7 dias", st.recent),
-    stat("Incidentes abertos", st.incidents, "#/conhecimento/incidentes"));
+  const proj = (r.tree.data.projects || []).find((p) => p.project === project) || (r.tree.data.projects || [])[0] || null;
+  const index = indexTree(proj);
+  const openIds = initialOpen(index, req.id, readSet(OPEN_KEY(project)));
+  const remembered = readSet(OPEN_KEY(project));
+  const onToggle = (id, isOpen) => { if (isOpen) remembered.add(id); else remembered.delete(id); writeSet(OPEN_KEY(project), remembered); };
 
-  const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [];
-  const ids = [nextId("kp"), nextId("kk")];
-  const count = h("span", { class: "app-sub", role: "status", "aria-live": "polite" });
-  const list = h("div", null);
-  const openSet = loadOpen(sessionStore());
-  const pages = new Map(); // project -> pages shown
-  const paint = () => {
-    const searching = query.trim() !== "";
-    const { groups, shown, total } = searchGroups(docs, query);
-    count.textContent = searching ? `${shown} de ${total}` : "";
-    list.replaceChildren(groups.length ? h("div", { class: "z-stack z-gap-2" }, groups.map((g) => groupNode(g, searching, openSet, pages, paint))) : empty("Nenhum documento com esses filtros."));
-  };
-  const input = searchBox({ id: SEARCH_ID, value: query, placeholder: "título, projeto ou tipo (/)", onInput: (v) => { query = v; paint(); } });
-  const project = h("select", { id: ids[0] }, h("option", { value: "" }, "todos"), slugs.map((s) => h("option", { value: s, selected: s === view.project }, s)));
-  const kind = h("select", { id: ids[1] }, [["", "todos"], ["adr", "ADR"], ["doc", "doc (.docs)"], ["runbook", "runbook"]].map(([v, l]) => h("option", { value: v, selected: v === view.kind }, l)));
-  project.addEventListener("change", () => save({ project: project.value }));
-  kind.addEventListener("change", () => save({ kind: kind.value }));
-  paint();
+  const treeBox = h("div", null);
+  const paintTree = () => treeBox.replaceChildren(treeView(proj, { currentId: req.id, open: openIds, onToggle, mode: sort.mode }));
+  paintTree();
 
-  const form = h("div", { class: "app-filters", role: "search", "aria-label": "Busca no índice" },
-    field("Buscar", SEARCH_ID, input, true), field("Projeto", ids[0], project), field("Tipo", ids[1], kind), count);
-  return h("div", { class: "z-stack z-gap-3" }, stats, form, list);
-}
+  const projectSel = h("select", { id: "kn-project", "aria-label": "Projeto" },
+    (options.some((o) => o.project === project) ? options : [{ project, count: 0, tokens: 0 }, ...options]).map((o) => h("option", { value: o.project, selected: o.project === project }, `${o.project} · ${o.count} nós`)));
+  projectSel.addEventListener("change", () => { location.hash = docHash({ project: projectSel.value }); });
+  const sortSel = h("select", { id: "kn-sort", "aria-label": "Ordem da árvore" }, [["ordem", "ordem do pai"], ["peso", "mais pesado primeiro"]].map(([v, l]) => h("option", { value: v, selected: v === sort.mode }, l)));
+  sortSel.addEventListener("change", () => { sort.mode = sortSel.value; paintTree(); });
 
-const sessionStore = () => { try { return sessionStorage; } catch (_) { return null; } };
-
-function hl(text, q) { return highlightParts(text, q).map((p) => (p.hit ? h("mark", null, p.text) : p.text)); }
-
-function groupNode(g, searching, openSet, pages, repaint) {
-  const isOpen = searching || openSet.has(g.project); // a search opens every group with a hit
-  const det = h("details", { class: "app-kn-group", open: isOpen },
-    h("summary", { class: "app-kn-head" }, icon("M9 6l6 6-6 6"), h("strong", { class: "app-kn-name app-break" }, searching ? hl(g.project, query) : g.project),
-      h("span", { class: "app-sub" }, `${g.docs.length} ${g.docs.length === 1 ? "documento" : "documentos"}`), h("span", { class: "app-sub app-kn-age" }, agoText(g.latestAt))));
-  det.addEventListener("toggle", () => {
-    if (searching) return; // searching forces open: do not overwrite the remembered state
-    if (det.open) openSet.add(g.project); else openSet.delete(g.project);
-    saveOpen(sessionStore(), openSet);
+  const search = searchPanel({
+    state: searchState, tags: collectTags(proj), project, id: SEARCH_ID,
+    search: ({ text, tags }) => api(searchPath({ text, tags, project }), { redirectOn401: false }),
   });
-  if (isOpen) {
-    const { items, remaining } = pageDocs(g.docs, pages.get(g.project) || 1);
-    det.append(h("ul", { class: "app-items" }, items.map((d) => docItem(d, searching))),
-      remaining ? button(`Mostrar mais (${remaining})`, { small: true, onclick: () => { pages.set(g.project, (pages.get(g.project) || 1) + 1); openSet.add(g.project); repaint(); } }) : null);
-  } else {
-    // lazy: draw documents only when first opened
-    det.addEventListener("toggle", () => { if (det.open && !det.querySelector("ul")) repaint(); }, { once: false });
+  if (searchState.text.trim() || searchState.tags.size) search.run();
+
+  const controls = h("div", { class: "app-kn-controls" },
+    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-project" }, "Projeto"), h("span", { class: "z-input z-select" }, projectSel)),
+    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-sort" }, "Ordem"), h("span", { class: "z-input z-select" }, sortSel)),
+    proj ? h("span", { class: "app-sub" }, `${proj.count} nós · ~${tokensText(proj.tokens_total)} no total`) : null);
+
+  const consume = consumePanel({ open: readSet(CONSUME_KEY).has("open"), onToggle: (o) => writeSet(CONSUME_KEY, o ? new Set(["open"]) : new Set()) });
+  const side = h("div", { class: "z-stack z-gap-3" }, controls, search.node, treeBox);
+
+  if (!(req.id || req.path)) return h("div", { class: "z-stack z-gap-3" }, consume, side);
+  return h("div", { class: "z-stack z-gap-3" }, consume,
+    h("div", { class: "app-kn-split" },
+      h("aside", { class: "app-kn-side", "aria-label": "Árvore da documentação" }, side),
+      h("div", { class: "app-kn-main" }, readerBlock(r, index, req))));
+}
+
+function readerBlock(r, index, req) {
+  if (!r.doc || !r.doc.ok) {
+    const err = r.doc && r.doc.error;
+    const notFound = err && err.status === 404;
+    return h("div", { class: "z-stack z-gap-2" }, blockError(notFound ? "Nó não encontrado" : "Documento indisponível", err, errorMessage(err)),
+      h("p", { class: "app-sub" }, notFound ? "O id ou o caminho não está no índice (o coletor roda a cada hora). Escolha outro nó na árvore." : "Tente de novo em instantes."),
+      h("a", { class: "z-btn z-btn--sm", href: "#/conhecimento" }, "Voltar à árvore"));
   }
-  return det;
-}
-
-function field(label, id, control, plain) {
-  return h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: id }, label), h("span", { class: plain ? "z-input" : "z-input z-select" }, control));
-}
-
-function docItem(d, searching) {
-  const title = d.title || "(sem título)";
-  return h("li", { title: d.path || null },
-    h("div", { class: "app-row" }, h("span", { class: "app-break" }, searching ? hl(title, query) : title), h("span", { class: "app-sub" }, KIND_WORD[d.kind] || d.kind || "?"),
-      h("span", { class: "app-grow" }), h("span", { class: "app-sub" }, `${sizeText(d.size)} · ${agoText(d.mtime)}`)));
+  return reader({ doc: r.doc.data, index, req });
 }
 
 function incidentsTab(r, ctx) {

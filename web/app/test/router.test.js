@@ -173,3 +173,25 @@ test("notificacoes: abas e query do link das mensagens", () => {
   assert.equal(parseHash("#/notificacoes/xyz").section, null);
   assert.deepEqual(parseHash("#/notificacoes?alerta=12"), { name: "notificacoes", slug: null, section: null, notFound: false });
 });
+
+test("conhecimento: a node id and the query travel in the route (deep link)", () => {
+  const r = parseHash("#/conhecimento/cockpit.api.alertas?secao=n%C3%ADveis&projeto=z-vault&inteiro=1");
+  assert.equal(r.slug, "cockpit.api.alertas");
+  assert.equal(r.section, null);
+  assert.deepEqual(r.params, { projeto: "z-vault", secao: "níveis", caminho: null, inteiro: "1" });
+  assert.equal(parseHash("#/conhecimento/Cockpit.Api").slug, "cockpit.api");
+  assert.equal(parseHash("#/conhecimento/incidentes").slug, null); // a tab, not a node
+  assert.equal(parseHash("#/conhecimento?caminho=.docs/api.md").params.caminho, ".docs/api.md");
+  for (const bad of ["..%2Fx", "a..b", "a.", "-a", "a b", "%E0%A4%A", "<x>", "a".repeat(81)]) assert.equal(parseHash(`#/conhecimento/${bad}`).slug, null, bad);
+  for (const bad of ["../x.md", "/etc/x.md", ".docs/../x.md", ".docs//x.md", "x.txt", ".docs/a%5Cb.md"]) assert.equal(parseHash(`#/conhecimento?caminho=${bad}`).params.caminho, null, bad);
+  assert.equal(parseHash("#/conhecimento?secao=%3Cscript%3E").params.secao, null);
+  assert.equal(parseHash("#/hoje?secao=x").params, undefined);
+});
+
+test("conhecimento: another node, section or project is another page", () => {
+  const a = parseHash("#/conhecimento/a.b?secao=x");
+  assert.equal(sameRoute(a, parseHash("#/conhecimento/a.b?secao=x")), true);
+  assert.equal(sameRoute(a, parseHash("#/conhecimento/a.b?secao=y")), false);
+  assert.equal(sameRoute(a, parseHash("#/conhecimento/a.c?secao=x")), false);
+  assert.equal(sameRoute(parseHash("#/conhecimento"), parseHash("#/conhecimento?projeto=z-vault")), false);
+});
