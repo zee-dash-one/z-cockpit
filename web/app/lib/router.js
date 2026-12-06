@@ -1,7 +1,7 @@
 // Hash router (pure). "#/hoje" -> { name: "hoje" }, "#/portfolio/z-cockpit" -> { name: "portfolio", slug: "z-cockpit" }.
 import { sectionFor } from "./sections.js";
 
-export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas"];
+export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "notificacoes"];
 /** Screens that take a project slug after the name (#/portfolio/z-cockpit, #/prds/z-cockpit). */
 export const SLUG_ROUTES = ["portfolio", "memoria", "prds"];
 export const DEFAULT_ROUTE = "hoje";
@@ -27,7 +27,7 @@ export function parseHash(hash) {
     const s = decode(rest[0]);
     if (s !== null && SLUG.test(s)) slug = s;
   }
-  if (name === "infra" || name === "conhecimento") {
+  if (name === "infra" || name === "conhecimento" || name === "notificacoes") {
     section = sectionFor(name, decode(rest[0]));
   }
   // #/portfolio/<slug>/<aba>: the tab needs a valid project slug.

@@ -9,7 +9,7 @@ test("empty hash and bare # go to Hoje", () => {
 });
 
 test("each screen parses", () => {
-  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas"]) {
+  for (const n of ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "notificacoes"]) {
     assert.equal(parseHash(`#/${n}`).name, n);
     assert.equal(parseHash(`#/${n}`).notFound, false);
   }
@@ -163,4 +163,13 @@ test("rotinas: lista, pipe e rotina por id (id inválido é descartado)", () => 
   assert.equal(parseHash("#/rotinas/abc").slug, null);
   assert.equal(parseHash("#/rotinas/1%2F2").slug, null);
   assert.equal(parseHash("#/rotinas/1234567890").slug, null);
+});
+
+test("notificacoes: abas e query do link das mensagens", () => {
+  assert.deepEqual(parseHash("#/notificacoes"), { name: "notificacoes", slug: null, section: null, notFound: false });
+  assert.equal(parseHash("#/notificacoes/canais").section, "canais");
+  assert.equal(parseHash("#/notificacoes/REGRAS").section, "regras");
+  assert.equal(parseHash("#/notificacoes/catalogo").section, "catalogo");
+  assert.equal(parseHash("#/notificacoes/xyz").section, null);
+  assert.deepEqual(parseHash("#/notificacoes?alerta=12"), { name: "notificacoes", slug: null, section: null, notFound: false });
 });

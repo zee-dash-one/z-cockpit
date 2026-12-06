@@ -7,6 +7,7 @@ export const SECTIONS = {
   agentes: ["fila", "execucoes", "propostas", "acessos"],
   conhecimento: ["incidentes", "eventos"],
   rotinas: ["pipe"],
+  notificacoes: ["canais", "regras", "catalogo"],
 };
 /** Old anchors that now live inside another tab. */
 export const SECTION_ALIASES = INFRA_SECTION_ALIASES;
