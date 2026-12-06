@@ -538,6 +538,18 @@ export function openWorkbench(opts) {
     cardSlot.replaceChildren(...kids);
     freezeEditor();
   }
+  /** After a rejected proposal or a conflict at approval: the editor is editable again and a new proposal can be made. */
+  function unfreeze() {
+    if (disposed) return;
+    st.change = null;
+    if (tracker) tracker.stop();
+    if (!locked) {
+      for (const f of st.files) if (f.ta) f.ta.removeAttribute("disabled");
+      reasonIn.removeAttribute("disabled");
+    }
+    scheduleValidate();
+    paintActions();
+  }
   function freezeEditor() {
     for (const f of st.files) if (f.ta) lockAttr(f.ta);
     for (const el of [reasonIn, proposeBtn]) lockAttr(el);
@@ -567,14 +579,14 @@ export function openWorkbench(opts) {
     }
     const m = r.mapped;
     if (m.kind === "auth" || m.kind === "forbidden") { await handle(m); return; }
-    if (m.kind === "conflict") { showChange(change, { note: "O arquivo mudou antes de aprovar. Rejeite esta proposta e proponha de novo com a versão nova." }); await handle(m); return; }
+    if (m.kind === "conflict") { showChange(change, { note: "O arquivo mudou antes de aprovar. Rejeite esta proposta (para ela não ficar aberta) e proponha de novo com a versão nova: o editor está liberado." }); await handle(m); unfreeze(); return; }
     showError(m);
   }
   async function reject(change) {
     const ok = await confirm({ title: `Rejeitar a mudança #${change.id}`, body: "O pedido é rejeitado e o conteúdo é apagado. Nada é gravado.", confirmLabel: "Rejeitar", danger: true });
     if (!ok || disposed) return;
     const r = await rejectChange(api, change.id);
-    if (r.ok) { notify("ok", "Mudança rejeitada", `#${change.id}`); showChange(r.change && r.change.state ? r.change : { ...change, state: "rejected" }); } else await handle(r.mapped);
+    if (r.ok) { notify("ok", "Mudança rejeitada", `#${change.id}`); showChange(r.change && r.change.state ? r.change : { ...change, state: "rejected" }); unfreeze(); } else await handle(r.mapped);
   }
 
   function close() {

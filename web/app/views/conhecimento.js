@@ -38,9 +38,10 @@ function writeSet(key, set) { try { sessionStore().setItem(key, JSON.stringify([
 
 // editor open now: { key, node, dispose } (never persisted: the text may hold anything)
 let active = null;
+let repaintCurrent = null; // paint of the latest docsTab: closing the editor must repaint what is on screen, not an old draw
 let changesCache = null;
 /** For tests: drop the open editor and the cached list. */
-export function resetEditor() { if (active) active.dispose(); active = null; changesCache = null; }
+export function resetEditor() { if (active) active.dispose(); active = null; repaintCurrent = null; changesCache = null; }
 
 const sectionOf = (route) => (route && route.section) || null;
 
@@ -138,7 +139,7 @@ export function docsTab(r, deps = {}) {
   };
   const start = (mode, extra = {}) => {
     if (active) active.dispose();
-    const wb = openWorkbench({ mode, project, proj, index, ...io, ...extra, onClose: () => { active = null; paint(); } });
+    const wb = openWorkbench({ mode, project, proj, index, ...io, ...extra, onClose: () => { active = null; if (repaintCurrent) repaintCurrent(); } });
     active = { key, node: wb.node, dispose: wb.dispose };
     paint();
   };
@@ -149,6 +150,7 @@ export function docsTab(r, deps = {}) {
     onDelete: () => start("delete", { target: { id: meta && meta.id } }),
     onNew: () => start("create", { parentId: meta && meta.id }),
   } };
+  repaintCurrent = paint;
   controls.appendChild(newDocButton({ access, onNew: () => start("create", { parentId: meta && meta.id ? meta.id : null }) }));
   paint();
 

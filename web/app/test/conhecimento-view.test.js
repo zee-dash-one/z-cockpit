@@ -142,3 +142,15 @@ test("the open editor survives a redraw of the same node and is dropped when the
   assert.equal(byClass(other, "app-kn-edit").length, 0);
   assert.equal(byClass(docsTab(r), "app-kn-edit").length, 0);
 });
+
+test("closing the editor after a redraw repaints the screen that is showing, not the old one", async () => {
+  const { get } = fakeApi();
+  const r = await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), get);
+  const first = docsTab(r);
+  btnOf(first, "Novo filho deste documento").dispatch("click");
+  const second = docsTab(r); // soft redraw while the editor is open
+  assert.equal(byClass(second, "app-kn-edit").length, 1);
+  btnOf(second, "Fechar o editor").dispatch("click");
+  assert.equal(byClass(second, "app-kn-edit").length, 0);
+  assert.ok(second.textContent.includes("Seção “Contexto”"));
+});

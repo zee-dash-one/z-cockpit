@@ -654,3 +654,39 @@ test("recent changes: approving or rejecting an old proposal needs the confirmat
   bad.node.open = true; bad.node.dispatch("toggle"); await settle();
   assert.ok(bad.node.textContent.includes("Lista indisponível"));
 });
+
+test("after a 409 at approval, rejecting the old proposal frees the editor: the user's text goes on top of the new version and a second proposal carries the new hash", async () => {
+  const docs = DOCS();
+  let first = true;
+  const t = make({ docs, approve: () => { if (first) { first = false; docs["cockpit.api.alertas"] = { ...docs["cockpit.api.alertas"], sha256: "sha-2", content: "# Alertas\n\n## Contexto\n\nOUTRA pessoa.\n" }; } throw E(409, [{ field: "ops[0].base_sha256", message: "mudou", code: "conflict.base", path: ".docs/api/alertas.md", level: "error" }]); } });
+  const wb = await open(t, "update");
+  await edited(t, wb);
+  const mine = wb.state.files[0].text;
+  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Aprovar e gravar").dispatch("click"); await settle();
+  assert.equal(wb.state.change, null);
+  assert.ok(!off(reasonOf(wb)) && !off(byTag(slot(wb.node, "files"), "textarea")[0]));
+  btn(wb.node, "Rejeitar").dispatch("click"); await settle();
+  assert.equal(t.posts().filter((c) => c.path.endsWith("/reject")).length, 1);
+  btn(slot(wb.node, "conflict"), "Usar o meu texto sobre a versão nova").dispatch("click");
+  await t.timers.flush();
+  assert.equal(wb.state.files[0].text, mine);
+  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  const proposals = t.posts().filter((c) => c.path === "knowledge/changes");
+  assert.equal(proposals.length, 2);
+  assert.equal(proposals[1].body.ops[0].base_sha256, "sha-2");
+  wb.dispose();
+});
+
+test("rejecting a proposal also frees the editor", async () => {
+  const t = make();
+  const wb = await open(t, "update");
+  await edited(t, wb);
+  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  assert.ok(off(byTag(wb.node, "textarea")[0]));
+  btn(wb.node, "Rejeitar").dispatch("click"); await settle();
+  await t.timers.flush();
+  assert.ok(!off(byTag(wb.node, "textarea")[0]) && !off(btn(wb.node, "Propor mudança")));
+  wb.dispose();
+});
