@@ -61,6 +61,8 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação do Hil), ou `approved` se o agente tem permissão de execução vigente (`approved_by = "permissão:<agente>"`) |
 | `PUT` e `DELETE /api/agents/{agent}/run-grant` | só humano `hil` com sessão do provedor `local` própria (não stub, não sessão emprestada); agente e outro usuário 403, sem sessão 401 |
 | `POST/PATCH/DELETE /api/routines*`, `POST /api/routines/{id}/pause|resume`, `PUT/DELETE /api/gate-rules*`, `PUT /api/routines/settings` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria |
+| `POST /api/knowledge/changes`, `POST /api/knowledge/changes/{id}/approve|reject`, `GET /api/knowledge/changes/{id}/content` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria (gestão dos docs) |
+| `POST /api/knowledge/validate` | qualquer principal autenticado (não grava nada) |
 | `POST /api/alerts/{id}/ack|dismiss`, `POST/PATCH /api/alert-channels*`, `POST /api/alert-channels/{id}/test`, `POST/PATCH/DELETE /api/notify-rules*`, `PUT /api/alerts/settings` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria, **inclusive o "Ciente" e o dispensar** (ver Alertas) |
 | `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
 | `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |

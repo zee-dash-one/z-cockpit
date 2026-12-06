@@ -19,7 +19,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-from typing import Iterable, Optional
+from typing import Callable, Iterable, Optional
 from urllib.parse import unquote
 
 VERSION = "0.1.0"
@@ -475,10 +475,14 @@ def parse_doc(rel: str, data: bytes) -> Doc:
 # ------------------------------------------------------------------ corpus
 
 class Corpus:
-    def __init__(self, root: Path, docs: list[Doc], walk_issues: list[Issue]):
+    def __init__(self, root: Path, docs: list[Doc], walk_issues: list[Issue],
+                 exists: Optional[Callable[[str], Optional[bool]]] = None):
         self.root = Path(os.path.realpath(root))
         self.docs = docs
         self.walk_issues = walk_issues
+        # Existência de um caminho (relativo à raiz) para a checagem de links; None = olha o disco. Usado por
+        # `overlay` para validar um corpus proposto (criar, mover, excluir) sem gravar nada.
+        self._exists = exists
         self.by_path: dict[str, Doc] = {d.path: d for d in docs}
         self.by_id: dict[str, Doc] = {}
         self.dup_paths: set[str] = set()
@@ -635,7 +639,8 @@ class Corpus:
             if not _inside(self.root, dest):
                 out.append(Issue(level, "link.outside", d.path, "link resolve para fora do repositório", line))
                 continue
-            if not os.path.lexists(dest):
+            present = self._exists(norm) if self._exists is not None else None
+            if not (os.path.lexists(dest) if present is None else present):
                 out.append(Issue(level, "link.broken", d.path, f"alvo não existe: {_safe(norm)[:200]}", line))
                 continue
             if anchor:
@@ -681,6 +686,27 @@ def scan(root: Path) -> Corpus:
         except UnicodeDecodeError:
             issues.append(Issue("error", "file.encoding", rel, "não é UTF-8"))
     return Corpus(root, docs, issues)
+
+
+def overlay(base: Corpus, changes: dict[str, Optional[bytes]]) -> Corpus:
+    """Corpus de `base` com as mudanças aplicadas só na memória: caminho -> bytes novos, ou None (excluído).
+
+    Nada é lido nem gravado no disco além do que `base` já leu; os links passam a enxergar os caminhos criados e
+    a não enxergar os excluídos. Levanta UnicodeDecodeError se algum conteúdo novo não for UTF-8.
+    """
+    docs = [d for d in base.docs if d.path not in changes]
+    docs.extend(parse_doc(p, data) for p, data in changes.items() if data is not None)
+    docs.sort(key=lambda d: d.path)
+    created = {p for p, data in changes.items() if data is not None}
+
+    def exists(norm: str) -> Optional[bool]:
+        if norm in changes:
+            return changes[norm] is not None
+        if any(p.startswith(norm.rstrip("/") + "/") for p in created):
+            return True                     # pasta que passa a existir com um arquivo novo
+        return base._exists(norm) if base._exists is not None else None
+
+    return Corpus(base.root, docs, list(base.walk_issues), exists=exists)
 
 
 # ------------------------------------------------------------------ índice

@@ -57,6 +57,9 @@ EVENT_KINDS = (
     "delivery.failed",
     # comando de operador (python -m server.routines_cli): rotinas de exemplo criadas ou removidas
     "seed.examples",
+    # gestão dos docs (fase 2): server.knowledge_ops.EVENT_KINDS (gravados por lá, sem conteúdo)
+    "knowledge.change.proposed", "knowledge.change.approved", "knowledge.change.rejected", "knowledge.change.expired",
+    "knowledge.change.applied", "knowledge.change.failed",
 )
 
 DEFAULT_SETTINGS: dict[str, Any] = {"max_agent_jobs": 1, "max_script_jobs": 2, "heartbeat_timeout_min": 30,

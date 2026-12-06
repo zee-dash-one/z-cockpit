@@ -262,3 +262,44 @@ O `nginx.conf` do contêiner `nginx` (`/opt/zlab/nginx/nginx.conf`) foi trocado 
 Não é regeneração por modelo: em 06/12 o arquivo foi gravado às 15:01 idêntico à cópia "antes do cockpit". Quem grava ainda não foi identificado.
 Reaplicar (idempotente, com cópia, `nginx -t` e restauração se falhar): `bash deploy/nginx-cockpit.sh`. Blocos corretos em
 `deploy/nginx/cockpit-locations.conf` (repassam `Cookie`, `Authorization` e `Origin`; a cópia antiga de 03/12 os removia e quebraria o login).
+
+---
+
+# Gestão dos docs: executor `z-cockpit-docs-writer` (06/12/2026; NADA instalado; exige o "sim" do Hil)
+
+Grava as mudanças de `.docs/` aprovadas na tela (job `docs_write`): valida com o zk, grava, refaz o `_index.json` e
+faz um commit só com esses caminhos (sem push). Desenho em `.docs/conhecimento/gestao.md`. Unidades em
+`deploy/systemd/`: `z-cockpit-docs-writer.service` (oneshot, `zcockpit`, `UMask=0002`, sem rede, sem capacidades) e
+`z-cockpit-docs-writer.timer` (a cada 1 min; sem mudança aprovada, não faz nada).
+
+## Pré-requisitos (cada um muda o servidor)
+
+1. **`melchior` no grupo `zdev`** (verificado em 06/12/2026: não está). O que o `zcockpit` cria nos repositórios
+   (pasta de objeto em `.git/objects/xx`, pasta nova em `.docs/`, arquivo regravado) fica `zcockpit:zdev`, modo de
+   grupo gravável; sem o grupo, o `melchior` perderia a escrita e o próximo commit dele falharia. O executor confere e
+   **recusa** (job `failed`, `repositorio`) enquanto isso não estiver resolvido: `sudo usermod -aG zdev melchior`
+   (vale no próximo login do melchior).
+2. **Lista de repositórios graváveis**, igual nos dois lugares: `COCKPIT_DOCS_WRITE_REPOS=z-cockpit` em
+   `/etc/z-cockpit/cockpit.env` (a API e o executor leem; sem a variável, nada é gravável e `POST /api/knowledge/changes`
+   dá 422) e os `ReadWritePaths`/`ReadOnlyPaths` por repositório na unidade (hoje só `z-cockpit`). A pasta de cada
+   projeto precisa estar direto em `COCKPIT_REPOS_BASE` (`/data/git/z-one`).
+3. Código novo em `/opt/z-cockpit/app` (com `zk/`) e `migrate()` aplicado ao subir a API (reiniciar exige o "sim"):
+   cria `knowledge_changes` e recria `jobs` com a CHECK que aceita `docs_write` (mesmos ids, índices e triggers).
+4. nginx: textos acima de ~16 KB de JSON são cortados (`client_max_body_size 16k`). Para a tela gravar nós grandes,
+   subir para `64k` só em `/cockpit/api/knowledge/` (decisão do Hil; `deploy/nginx/cockpit-locations.conf`).
+
+## Passos
+
+1. `sudo cp deploy/systemd/z-cockpit-docs-writer.{service,timer} /etc/systemd/system/` e `sudo systemctl daemon-reload`
+2. Teste sem timer: `sudo systemctl start z-cockpit-docs-writer.service` e
+   `journalctl -u z-cockpit-docs-writer.service -n 20` (saída: um JSON de uma linha, `{"ran": [...]}`). Se o
+   `SystemCallFilter` barrar algo do git, o journal mostra; afrouxe só o necessário.
+3. Habilitar: `sudo systemctl enable --now z-cockpit-docs-writer.timer`
+4. Conferir uma mudança pequena pela API (sessão local do Hil): `POST /api/knowledge/changes`, `.../approve`, esperar
+   1 min e `GET /api/knowledge/changes/{id}` (`applied`, `commit`); `git -C /data/git/z-one/z-cockpit log -1`.
+
+## Reverter
+
+`sudo systemctl disable --now z-cockpit-docs-writer.timer` e remover as unidades. Mudanças aprovadas ficam paradas
+(o job continua `approved`); um commit gravado se desfaz com `git revert <commit>` (o evento `knowledge.change.applied`
+e a nota do job dizem qual).

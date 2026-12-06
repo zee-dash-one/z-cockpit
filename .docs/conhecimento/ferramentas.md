@@ -67,8 +67,10 @@ Contrato completo em [api.md](../api.md); resumo:
 | `GET /api/knowledge/doc/{id}?project=&section=&toc=` | arquivo | nó inteiro, seção ou só o mapa |
 | `GET /api/knowledge/doc?project=&path=&section=&toc=` | arquivo | o mesmo por caminho indexado |
 
+Gestão (fase 2): `POST /api/knowledge/validate`, `POST|GET /api/knowledge/changes` e `approve|reject`, gravação pelo executor `docs_write` ([gestao.md](gestao.md)); `zk.overlay` valida o corpus proposto sem gravar.
+
 Nas rotas `doc`, `kind` é o do front matter e `source` é a origem (`adr`, `doc`, `runbook`); na lista antiga, `kind` continua sendo a origem e o do front matter vem em `doc_kind`.
 
 ## Banco
 
-`knowledge_docs` ganhou `doc_id`, `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, `tokens`, `sha256`, `issues_json`, `child_order` (migração por coluna, idempotente) e o índice único parcial `(project_id, doc_id) WHERE doc_id IS NOT NULL`. Tabela nova `knowledge_sections` (apaga em cascata com o doc). Detalhe em [modelo-dados.md](../modelo-dados.md).
+`knowledge_docs` ganhou `doc_id`, `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, `tokens`, `sha256`, `issues_json`, `child_order` (migração por coluna, idempotente) e o índice único parcial `(project_id, doc_id) WHERE doc_id IS NOT NULL`. Tabela nova `knowledge_sections` (apaga em cascata com o doc) e, na gestão, `knowledge_changes`. Detalhe em [modelo-dados.md](../modelo-dados.md).

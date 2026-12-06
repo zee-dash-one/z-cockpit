@@ -38,7 +38,7 @@ Os três serviços rodam como o usuário de sistema `zcockpit`. Ele é dono de `
 
 MALICE e SIX são pessoas/agentes, **não usuários Linux**: acessam pela aplicação e não recebem permissão de arquivo nenhuma.
 
-**Leitura de docs no pedido (06/12/2026):** as rotas `GET /api/knowledge/doc` são as únicas da API que leem arquivo durante a requisição (só leitura; nenhuma escreve). O caminho vem só do índice gravado pelo coletor, nunca do cliente; é recusado se absoluto, com `..` ou fora do projeto depois de resolvido; arquivo regular, UTF-8, até 256 KB. O banco guarda só metadados e títulos de seção redigidos, nunca o corpo. A escrita de docs pela tela é fase 2 e não passa pelo processo HTTP ([conhecimento/gestao.md](../conhecimento/gestao.md)).
+**Leitura de docs no pedido (06/12/2026):** as rotas `GET /api/knowledge/doc` são as únicas da API que leem arquivo durante a requisição (só leitura; nenhuma escreve). O caminho vem só do índice gravado pelo coletor, nunca do cliente; é recusado se absoluto, com `..` ou fora do projeto depois de resolvido; arquivo regular, UTF-8, até 256 KB. O banco guarda só metadados e títulos de seção redigidos, nunca o corpo. A escrita de docs pela tela (gestão, fase 2) não passa pelo processo HTTP: o handler só guarda o pedido e o executor `docs_write` grava ([conhecimento/gestao.md](../conhecimento/gestao.md)). As rotas da gestão também leem os arquivos de `.docs/` no pedido, para validar.
 
 Pendências de implementação (não decididas):
 

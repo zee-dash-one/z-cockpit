@@ -22,8 +22,9 @@ Tabelas do conhecimento (índice dos `.docs/`) e a lista do que é calculado na 
 | `decisions` | índice de ADR: caminho do markdown, título, data |
 | `knowledge_docs` | índice do coletor `knowledge` (ADRs, `.docs/` recursivo, runbooks): `kind` (origem), `path`, `title`, `mtime`, `size`, `seen_at` e, nos nós de `.docs/`, o front matter do zk: `doc_id` (único por projeto, índice parcial), `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, mais `tokens`, `sha256`, `issues_json` (até 10 problemas do `zk validate`) e `child_order` (06/12/2026) |
 | `knowledge_sections` | mapa de seções (`##`, `###`) de cada doc de `.docs/`: `ord`, `anchor`, `title` (redigido), `level`, `bytes`, `tokens`; apaga em cascata com o doc |
+| `knowledge_changes` | gestão dos docs (fase 2): uma mudança proposta pelo `hil`. `project_id`/`project_slug`, `repo_path` (pasta real validada), `reason` (redigido), `ops_json` (metadados: op, caminhos, sha256 antes/depois, bytes, tokens, id, `auto`), `content_json` (conteúdos, **só enquanto aberta**; vira NULL no estado final), `plan_sha256` (vai no payload do job), `warnings_json`, `state` (proposed, approved, rejected, expired, applied, failed), quem pediu e decidiu, `job_id`, `commit_sha`, `result_code`, `error`. Sem FK (histórico sobrevive). Triggers: plano, alvo e autoria imutáveis; conteúdo só pode ser apagado; job fixado uma vez; estado final não muda |
 
-Não guarda o texto. O arquivo versionado no repositório é a fonte; a rota `GET /api/knowledge/doc` lê o arquivo no pedido. Ver [conhecimento.md](../conhecimento.md).
+Não guarda o texto (exceção: o conteúdo proposto de uma mudança aberta, apagado ao terminar). O arquivo versionado no repositório é a fonte; a rota `GET /api/knowledge/doc` lê o arquivo no pedido. `jobs.kind` ganhou `docs_write`: a migração recria `jobs` com a CHECK nova (mesmos ids, colunas, índices e triggers), como já fazia com `routines`. Ver [conhecimento.md](../conhecimento.md).
 
 ## Derivação (calculado na API, não gravado)
 

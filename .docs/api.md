@@ -32,7 +32,7 @@ API HTTP do cockpit (`uvicorn server.app:app` em `127.0.0.1:9090`, atrás do ngi
 | [bancos](api/bancos.md) | bancos SQLite monitorados | ao mexer em `/api/databases` |
 | [rede](api/rede.md) | rede, alvos, tráfego, Turbo Watcher | ao mexer em `/api/network` |
 | [infra](api/infra.md) | infra, CPU ao vivo, resumo, incidentes | ao consumir `/api/infra*`, `/api/events` |
-| [conhecimento](api/conhecimento.md) | árvore, busca e docs por seção | ao ler a base pela API |
+| [conhecimento](api/conhecimento.md) | árvore, busca, docs por seção e gestão (validar, propor, aprovar) | ao ler a base pela API ou montar a tela de edição |
 | [cofre](api/cofre.md) | metadados de segredos e reveal | ao mexer em segredos |
 | [erros](api/erros.md) | códigos de erro, rotas planejadas | ao interpretar um erro |
 

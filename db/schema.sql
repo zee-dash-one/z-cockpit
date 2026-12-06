@@ -321,7 +321,7 @@ CREATE INDEX IF NOT EXISTS idx_agent_runs_status     ON agent_runs(status);
 CREATE TABLE IF NOT EXISTS jobs (
     id           INTEGER PRIMARY KEY,
     project_id   INTEGER REFERENCES projects(id) ON DELETE SET NULL,
-    kind         TEXT    NOT NULL,                   -- run_agent|deploy|restart_service|backup
+    kind         TEXT    NOT NULL,                   -- run_agent|deploy|restart_service|backup|docs_write
     template_id  TEXT,                               -- modelo fixo do servidor, quando criado pela UI
     summary      TEXT    NOT NULL,
     payload_json TEXT    NOT NULL,                   -- fixado na criação, imutável
@@ -339,7 +339,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     confirm_expires_at TEXT,
     routine_run_id INTEGER,                          -- disparo de rotina que criou o job (NULL = manual)
     heartbeat_at TEXT,                               -- último batimento do runner enquanto `running`
-    CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup')),
+    CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup', 'docs_write')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);
@@ -356,6 +356,60 @@ CREATE TRIGGER IF NOT EXISTS trg_jobs_payload_immutable
 BEFORE UPDATE OF payload_json, kind ON jobs
 BEGIN
     SELECT RAISE(ABORT, 'payload e kind do job são imutáveis');
+END;
+
+-- Gestão dos docs (fase 2): mudança proposta pelo hil (sessão local) em `.docs/` de um repositório gravável.
+-- Cada mudança gera um job `docs_write` (payload {change_id, plan_sha256}); o executor z-cockpit-docs-writer grava,
+-- refaz o _index.json e faz o commit. `ops_json` guarda só metadados (op, caminhos, sha256 antes/depois, bytes, id);
+-- `content_json` guarda o conteúdo proposto SÓ enquanto a mudança está aberta e é apagado no estado final. Sem FK
+-- para projeto e job: o histórico sobrevive (como alerts). Plano e alvo são imutáveis (triggers abaixo).
+CREATE TABLE IF NOT EXISTS knowledge_changes (
+    id            INTEGER PRIMARY KEY,
+    project_id    INTEGER NOT NULL,
+    project_slug  TEXT    NOT NULL,
+    repo_path     TEXT    NOT NULL,                  -- pasta real validada no pedido; o executor exige a mesma
+    reason        TEXT    NOT NULL,                  -- motivo curto, redigido
+    ops_json      TEXT    NOT NULL,                  -- metadados das operações (sem conteúdo)
+    content_json  TEXT,                              -- conteúdos (lista alinhada a ops_json); NULL no estado final
+    plan_sha256   TEXT    NOT NULL,                  -- sha256 de ops + conteúdos; vai no payload do job
+    warnings_json TEXT,                              -- avisos do zk no pedido (sem conteúdo)
+    state         TEXT    NOT NULL DEFAULT 'proposed',
+    requested_by  TEXT    NOT NULL,
+    requested_at  TEXT    NOT NULL,
+    decided_by    TEXT,
+    decided_at    TEXT,
+    job_id        INTEGER,
+    applied_at    TEXT,
+    commit_sha    TEXT,
+    result_code   TEXT,                              -- conflito|validacao|sujo|repositorio|git|interno (falha)
+    error         TEXT,                              -- redigido, até 500
+    CHECK (state IN ('proposed', 'approved', 'rejected', 'expired', 'applied', 'failed'))
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_changes_state ON knowledge_changes(state, project_id);
+CREATE INDEX IF NOT EXISTS idx_knowledge_changes_job ON knowledge_changes(job_id);
+CREATE TRIGGER IF NOT EXISTS trg_knowledge_changes_immutable
+BEFORE UPDATE OF project_id, project_slug, repo_path, reason, ops_json, plan_sha256, requested_by, requested_at
+ON knowledge_changes
+BEGIN
+    SELECT RAISE(ABORT, 'plano, alvo e autoria da mudança de docs são imutáveis');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_knowledge_changes_content_purge_only
+BEFORE UPDATE OF content_json ON knowledge_changes
+WHEN NEW.content_json IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'conteúdo da mudança de docs só pode ser apagado');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_knowledge_changes_job_once
+BEFORE UPDATE OF job_id ON knowledge_changes
+WHEN OLD.job_id IS NOT NULL
+BEGIN
+    SELECT RAISE(ABORT, 'job da mudança de docs é fixado uma vez');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_knowledge_changes_terminal
+BEFORE UPDATE OF state ON knowledge_changes
+WHEN OLD.state IN ('rejected', 'expired', 'applied', 'failed') AND NEW.state != OLD.state
+BEGIN
+    SELECT RAISE(ABORT, 'mudança de docs em estado final não muda de estado');
 END;
 
 -- Pedido de coleta sob demanda (/api/sync, /api/databases/{id}/check).

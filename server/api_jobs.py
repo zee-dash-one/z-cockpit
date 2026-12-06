@@ -6,6 +6,7 @@ Nenhum handler aqui executa comando, abre rede ou lê arquivo de projeto. O runn
 - POST /api/jobs: produtor com `Authorization: Bearer <token>` (arquivo COCKPIT_PRODUCER_TOKEN_FILE).
 - POST /api/jobs também aceita token de agente (zc_) com a ação `criar` no escopo servidor.
 - approve/reject: só o humano `hil` autenticado (sessão), nunca agente nem produtor.
+- docs_write (gestão dos docs) não é criado nem decidido aqui: só em /api/knowledge/changes (409 nestas rotas).
 - deploy e restart_service exigem confirmação dupla: 1º approve devolve 428 com confirm_token
   (uso único, 5 min, guardado só como sha256); o 2º approve manda o token.
 """
@@ -274,6 +275,9 @@ def _load_requested(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row:
     row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="job não encontrado")
+    if row["kind"] in jc.KNOWLEDGE_ONLY_KINDS:
+        raise HTTPException(status_code=409, detail="docs_write é decidido só pela gestão de docs: "
+                                                    "POST /api/knowledge/changes/{id}/approve|reject (sessão local)")
     if row["state"] != "requested":
         raise HTTPException(status_code=409, detail=f"job está '{row['state']}', não 'requested'")
     return row

@@ -1,0 +1,11 @@
+[Unit]
+Description=z-cockpit executor de docs_write a cada 1 minuto (só age se houver mudança aprovada pelo Hil)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=z-cockpit-docs-writer.service
+
+[Install]
+WantedBy=timers.target

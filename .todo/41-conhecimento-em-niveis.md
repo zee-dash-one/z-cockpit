@@ -22,7 +22,11 @@
    - `seguranca` (31 KB): índice com auth, aprovação e execução, superfície, rede
    - Ao final: `.docs/README.md` vira só um ponteiro; `zk validate --strict` sem aviso
 3. [ ] **Tela de conhecimento (leitura)** em `web/` (outro agente): árvore, busca, mapa de seções e seção, com tokens; problemas do `zk validate` por doc.
-4. [ ] **Gestão (fase 2)**, só com o "sim" do Hil: `POST /api/knowledge/validate` primeiro; depois `knowledge_changes`, job `docs_write`, unidade `z-cockpit-docs-writer` e a mudança na allowlist do `AGENTS.md` (texto em `.docs/conhecimento/gestao.md`). Testes red antes.
+4. [ ] **Gestão (fase 2)**, pedido do Hil em 06/12/2026 ("tela que permita alterar, criar e excluir"):
+   - [x] Servidor (06/12/2026): `POST /api/knowledge/validate`, `POST|GET /api/knowledge/changes`, `GET .../{id}/content`, `approve|reject`; tabela `knowledge_changes`; job `docs_write` (quinto tipo, fora do runner genérico); executor `server/docs_writer.py`; unidades `z-cockpit-docs-writer.{service,timer}` (não instaladas); `zk.overlay`; testes `tests/blue|red/test_docs_write_*`. Desenho e desvios em `.docs/conhecimento/gestao.md`, contrato em `.docs/api/conhecimento.md`.
+   - [ ] Tela em `web/` (outro agente), consumindo o contrato.
+   - [ ] Regra de jobs no `AGENTS.md` (orquestrador; texto em `gestao.md#impacto-no-agentsmd`).
+   - [ ] Instalação (Hil): `melchior` no `zdev`, `COCKPIT_DOCS_WRITE_REPOS`, unidade e timer, nginx 64k em `/cockpit/api/knowledge/` (passos em `deploy/README.md`).
 5. [ ] **z-vault:** `.docs/INDEX.md` com raiz `vault`, converter `cofre.md` e `tutorial.md`, regra no `AGENTS.md` de lá, `zk validate` no CI/local.
 6. [ ] **cubu_bot** (hoje `z-bots`, será renomeado): raiz `cubu`; esperar o rename para não trocar caminhos duas vezes.
 7. [ ] **Extrair `zk/`** para repositório próprio quando o segundo projeto adotar (o cockpit fixa a versão).

@@ -17,7 +17,12 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from server.collectors import iso
 from server.config import job_targets_file
 
-KINDS = ("run_agent", "deploy", "restart_service", "backup")
+KINDS = ("run_agent", "deploy", "restart_service", "backup", "docs_write")
+# `docs_write` (gestão dos docs, fase 2) só nasce de `POST /api/knowledge/changes` (hil, sessão local), só é aprovado
+# por `POST /api/knowledge/changes/{id}/approve` e só roda no executor próprio (`python -m server.docs_writer`, unidade
+# z-cockpit-docs-writer). Nenhum outro caminho (produtor, modelo, rotina, despacho, runner genérico) o aceita.
+KNOWLEDGE_ONLY_KINDS = ("docs_write",)
+RUNNER_KINDS = tuple(k for k in KINDS if k not in KNOWLEDGE_ONLY_KINDS)
 STATES = ("requested", "approved", "rejected", "running", "done", "failed", "expired")
 DOUBLE_CONFIRM_KINDS = ("deploy", "restart_service")
 AGENTS = ("claude", "codex", "gemini", "opencode", "agy")
@@ -166,6 +171,9 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
     """Valida o payload do kind. Devolve (payload normalizado, project_id). Levanta PayloadError."""
     if kind not in KINDS:
         raise PayloadError([{"loc": ["kind"], "msg": "kind fora da allowlist", "type": "literal_error"}])
+    if kind in KNOWLEDGE_ONLY_KINDS:
+        raise PayloadError([{"loc": ["kind"], "msg": "docs_write só nasce de um pedido do hil na gestão de docs "
+                             "(POST /api/knowledge/changes)", "type": "value_error"}])
     if not isinstance(raw, dict):
         raise PayloadError([{"loc": ["payload"], "msg": "payload deve ser um objeto", "type": "dict_type"}])
     model = RunAgentPayload if kind == "run_agent" else TargetPayload
@@ -196,6 +204,15 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
             raise PayloadError([{"loc": ["payload", "target"], "msg": "target fora da allowlist do servidor",
                                  "type": "value_error"}])
     return data, project_id
+
+
+def docs_write_payload(change_id: Any, plan_sha256: Any) -> dict:
+    """Payload do `docs_write`: só a referência à mudança e o hash do plano (o conteúdo fica em knowledge_changes)."""
+    if not isinstance(change_id, int) or isinstance(change_id, bool) or change_id < 1:
+        raise PayloadError([{"loc": ["payload", "change_id"], "msg": "id de mudança inválido", "type": "value_error"}])
+    if not isinstance(plan_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", plan_sha256):
+        raise PayloadError([{"loc": ["payload", "plan_sha256"], "msg": "hash do plano inválido", "type": "value_error"}])
+    return {"change_id": change_id, "plan_sha256": plan_sha256}
 
 
 # ---------------------------------------------------------------- expiração e eventos

@@ -107,7 +107,7 @@ Regras:
 
 - A UI aprova jobs e só cria job a partir de **modelo fixo definido no servidor** (envia o id do modelo, nunca conteúdo). Ela nunca compõe comando. Todo job passa por aprovação, e só o `melchior` aprova.
 - `POST /api/jobs` exige token de produtor (`/opt/data/z-cockpit/producer.token`).
-- `kind` é fechado: `run_agent`, `deploy`, `restart_service`, `backup`.
+- `kind` é fechado: `run_agent`, `deploy`, `restart_service`, `backup`, `docs_write` (gestão dos docs, executor próprio: [conhecimento/gestao.md](conhecimento/gestao.md)).
 - Job não aprovado expira em 24h.
 - Toda execução grava `exit_code`, `log_path` e um `event`.
 

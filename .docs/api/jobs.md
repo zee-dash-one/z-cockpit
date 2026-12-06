@@ -22,7 +22,7 @@ Nenhuma rota executa comando: o runner executa só jobs `approved`. Aprovar e re
 Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`,
 respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo, e nunca
 dois jobs do mesmo agente; o resto espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.
-`kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`. Estados: `requested → approved → running → done|failed`,
+`kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`, `docs_write` (este só nasce e só é decidido pela gestão de docs, [conhecimento.md](conhecimento.md#gestão-dos-docs-fase-2); aqui `POST /api/jobs` com ele dá 422 e approve/reject dão 409; o runner genérico não o executa). Estados: `requested → approved → running → done|failed`,
 mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no runner).
 
 ### `POST /api/jobs` (produtor)

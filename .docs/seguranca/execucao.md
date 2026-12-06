@@ -1,7 +1,7 @@
 ---
 id: cockpit.seguranca.execucao
 title: "Segurança: aprovação, execução e jobs"
-summary: "Separação UI, aprovador e runner; permissão de execução por agente (tarefa 40); token de produtor; jobs e runner (tarefa 03). Leia ao mexer em jobs, aprovação ou despacho."
+summary: "Separação UI, aprovador e runner; permissão de execução por agente; token de produtor; jobs e runner; o executor docs_write da gestão de docs. Leia ao mexer em jobs, aprovação ou despacho."
 kind: reference
 tags: [seguranca, jobs, runner, aprovacao]
 parent: cockpit.seguranca
@@ -29,7 +29,7 @@ Separação rígida:
 Regras:
 
 1. **Nenhum handler HTTP executa comando.** Execução de job só no `runner.py`; coleta sob demanda só no timer de coletores. O handler apenas grava o pedido.
-2. `kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`.
+2. `kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`, `docs_write` (este só pela gestão de docs: [Gestão dos docs](#gestão-dos-docs-docs_write)).
 3. `payload` é validado por schema na criação e **imutável** depois. A UI não envia comando nem conteúdo: escolhe o id de um modelo fixo definido no servidor, e `kind`, projeto e `payload` vêm do modelo. Todo job criado assim passa por aprovação.
 4. `timeout` obrigatório por `kind` (ex.: agente 900s, deploy 300s, backup 3600s).
 5. Log em `/opt/data/z-cockpit/logs/{job_id}.log`, `0600`.
@@ -91,3 +91,14 @@ permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil`
   é do agente pedido, mesmo que o `agent-fallback.sh` troque de agente.
 - Despacho: nenhum texto do cliente entra no prompt. O corpo aceita só `agent` e `tier` (listas fechadas); o prompt é um
   texto fixo do servidor com ref, título redigido (até 200), slug e pasta. O corpo da tarefa não entra.
+
+## Gestão dos docs (`docs_write`)
+
+Quinto tipo de job (06/12/2026), com regras próprias. Desenho em [gestao.md](../conhecimento/gestao.md).
+
+- **Nasce só** de `POST /api/knowledge/changes` (o `hil` com sessão local própria; agente, outro humano, stub e sessão emprestada: 403) e **só é aprovado** em `POST /api/knowledge/changes/{id}/approve` (mesma regra). Produtor (`POST /api/jobs`), modelo fixo, rotina, despacho e permissão de execução não aceitam `docs_write` (`validate_payload` recusa); `POST /api/jobs/{id}/approve|reject` dá 409.
+- Nasce `requested`; payload imutável `{change_id, plan_sha256}`; o conteúdo fica em `knowledge_changes` (plano e alvo imutáveis por trigger; conteúdo só pode ser apagado, e é apagado no estado final). As leituras públicas nunca devolvem conteúdo.
+- O runner genérico nunca pega `docs_write` (nem sem `--kinds`; `--kinds docs_write` sai com 2). Quem executa é `python -m server.docs_writer --once`, na unidade `z-cockpit-docs-writer`: `zcockpit`, `UMask=0002`, sem rede, sem capacidades, escrita só no banco e em `.docs` e `.git` dos repositórios da lista (`hooks`, `config` e `info` do `.git` continuam só leitura). A lista vive em dois lugares, mudados só pelo Hil: `COCKPIT_DOCS_WRITE_REPOS` e `ReadWritePaths` da unidade.
+- O executor revalida tudo na hora de gravar (job e plano, repositório, `.docs/` limpa, caminho, symlink, hash, zk), grava por descritor de pasta, faz o commit por comandos de baixo nível com hooks, filtros e fsmonitor anulados, nunca faz push e desfaz tudo em qualquer falha. Erro, log e eventos (`knowledge.change.*`) redigidos e sem conteúdo.
+- Falha fechada se o dono do repositório não tiver escrita no que o executor cria (grupo dos arquivos novos).
+

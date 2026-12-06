@@ -152,7 +152,10 @@ def test_job_kinds_unchanged():
     from server.job_templates import TEMPLATES  # noqa: F401  (só garante que nada novo foi registrado)
     from server.jobs_core import KINDS
 
-    assert set(KINDS) == {"run_agent", "deploy", "restart_service", "backup"}
+    # docs_write (gestão dos docs, 06/12/2026) é o quinto tipo: grava só em `.docs/`, nunca abre o cofre e não tem
+    # modelo fixo (nasce só de POST /api/knowledge/changes).
+    assert set(KINDS) == {"run_agent", "deploy", "restart_service", "backup", "docs_write"}
+    assert all(t.kind != "docs_write" for t in TEMPLATES)
 
 
 def test_ui_has_no_rotation_control():

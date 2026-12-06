@@ -25,7 +25,7 @@ Desenho em [agendamento.md](../agendamento.md); regras em `server/routines.py` e
 | `routine_runs` | cada disparo ou nova tentativa: `scheduled_for`, `attempt` (1 = disparo, 2–4 = tentativas), `state`, `decision` do portão + `reason`, `failure_kind`, `job_id` (ação de job único), `not_before` (tentativa agendada), `local_day` e `counted` (limite do dia), `result_json`. `UNIQUE(routine_id, scheduled_for, attempt)` |
 | `gate_rules` | regras de execução: `routine_id` (NULL = global), `kind`, `params_json`, `enabled`; uma por tipo e escopo (`UNIQUE(COALESCE(routine_id, 0), kind)`) |
 | `routine_settings` | padrões globais (chave/valor JSON, chaves fechadas): concorrência, timeout sem batimento, tentativas e esperas, disparos por volta |
-| `pipeline_events` | espinha da automação: `ts`, `kind` (lista fechada), `severity` (`info`/`aviso`/`critico`), `message`, `routine_id`, `run_id`, `job_id`, `agent`, `detail_json` (redigido). Sem FK; triggers recusam `UPDATE` e `DELETE` de evento com menos de 90 dias |
+| `pipeline_events` | espinha da automação: `ts`, `kind` (lista fechada; a gestão dos docs grava `knowledge.change.proposed|approved|rejected|expired|applied|failed`, sem conteúdo), `severity` (`info`/`aviso`/`critico`), `message`, `routine_id`, `run_id`, `job_id`, `agent`, `detail_json` (redigido). Sem FK; triggers recusam `UPDATE` e `DELETE` de evento com menos de 90 dias |
 | `jobs.routine_run_id` | disparo que criou o job (NULL = manual) |
 | `jobs.heartbeat_at` | último batimento do runner enquanto o job roda |
 

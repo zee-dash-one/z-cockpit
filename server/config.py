@@ -85,7 +85,7 @@ AGENT_FALLBACK_DEFAULT = "/opt/data/MALICE/scripts/agent-fallback.sh"
 SYSTEMCTL_DEFAULT = "/usr/bin/systemctl"
 
 # Timeout (segundos) por kind. Sobrescreve com COCKPIT_JOB_TIMEOUT_<KIND>.
-JOB_TIMEOUTS = {"run_agent": 900, "deploy": 300, "restart_service": 60, "backup": 3600}
+JOB_TIMEOUTS = {"run_agent": 900, "deploy": 300, "restart_service": 60, "backup": 3600, "docs_write": 120}
 
 
 def producer_token_file() -> str:

@@ -33,5 +33,5 @@ Pedido do Hil (06/12/2026): documentação que ramifica como um índice que afun
 | [Escrita](conhecimento/escrita.md) | ao criar, editar ou converter um doc |
 | [Esquema](conhecimento/esquema.md) | front matter, ids, tags, orçamentos, códigos do `zk validate` |
 | [Ferramentas](conhecimento/ferramentas.md) | CLI `zk`, `_index.json`, coletor, rotas de leitura, banco |
-| [Gestão](conhecimento/gestao.md) | tela de criar, alterar e excluir (fase 2, desenho) |
+| [Gestão](conhecimento/gestao.md) | criar, alterar, excluir e mover pela tela: pedido, aprovação, executor `docs_write` (fase 2, servidor pronto) |
 | [Decisões](conhecimento/decisoes.md) | por que assim e onde o desenho desviou do pedido |

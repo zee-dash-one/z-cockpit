@@ -41,4 +41,4 @@ Decisões tomadas ao desenhar e implementar a base (o Hil pode mudar qualquer um
 
 - Converter os 20 docs legados (lista no [INDEX](../INDEX.md)); vários passam do orçamento e precisam virar área.
 - Regra no `AGENTS.md` (o orquestrador acrescenta) e a mesma regra no z-vault e no cubu_bot.
-- Fase 2 de gestão: [gestao.md](gestao.md).
+- Fase 2 de gestão: servidor pronto em 06/12/2026 ([gestao.md](gestao.md)); faltam a tela, a instalação da unidade e a regra no `AGENTS.md`.

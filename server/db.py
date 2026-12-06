@@ -107,29 +107,33 @@ def _table_sql(conn: sqlite3.Connection, table: str) -> str:
     return row[0] if row and row[0] else ""
 
 
-def _rebuild_routines_check(conn: sqlite3.Connection) -> None:
-    """A CHECK de `routines.action_kind` não muda com CREATE TABLE IF NOT EXISTS: recria a tabela (mesmos ids e
-    colunas) quando a lista do schema tem ação que o banco não conhece (fase 2: `resumo_diario`)."""
-    old = _table_sql(conn, "routines")
-    if not old or "'resumo_diario'" in old:
+def _rebuild_check(conn: sqlite3.Connection, table: str, marker: str) -> None:
+    """Uma CHECK não muda com CREATE TABLE IF NOT EXISTS: recria a tabela (mesmos ids e colunas) com a definição do
+    schema quando o banco ainda não conhece o valor `marker`. Os índices e triggers da tabela somem com ela e voltam
+    no `executescript` do schema, que roda logo depois.
+
+    Usada em `routines.action_kind` (fase 2: `resumo_diario`) e `jobs.kind` (gestão dos docs: `docs_write`).
+    """
+    old = _table_sql(conn, table)
+    if not old or marker in old:
         return
     schema = SCHEMA_PATH.read_text(encoding="utf-8")
-    m = re.search(r"CREATE TABLE IF NOT EXISTS routines \((.*?)\n\);", schema, re.S)
+    m = re.search(rf"CREATE TABLE IF NOT EXISTS {table} \((.*?)\n\);", schema, re.S)
     if m is None:
-        raise RuntimeError("schema.sql sem a tabela routines")
-    cols = [r[1] for r in conn.execute("PRAGMA table_info(routines)").fetchall()]
+        raise RuntimeError(f"schema.sql sem a tabela {table}")
+    cols = [r[1] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
     collist = ", ".join(cols)
     conn.commit()
     conn.execute("PRAGMA foreign_keys = OFF")
     try:
         conn.execute("BEGIN IMMEDIATE")
-        conn.execute(f"CREATE TABLE routines_rebuild ({m.group(1)}\n)")
-        conn.execute(f"INSERT INTO routines_rebuild ({collist}) SELECT {collist} FROM routines")
-        conn.execute("DROP TABLE routines")
-        conn.execute("ALTER TABLE routines_rebuild RENAME TO routines")
+        conn.execute(f"CREATE TABLE {table}_rebuild ({m.group(1)}\n)")
+        conn.execute(f"INSERT INTO {table}_rebuild ({collist}) SELECT {collist} FROM {table}")
+        conn.execute(f"DROP TABLE {table}")
+        conn.execute(f"ALTER TABLE {table}_rebuild RENAME TO {table}")
         bad = conn.execute("PRAGMA foreign_key_check").fetchall()
         if bad:
-            raise RuntimeError("chave estrangeira quebrada ao recriar routines")
+            raise RuntimeError(f"chave estrangeira quebrada ao recriar {table}")
         conn.commit()
     except BaseException:
         if conn.in_transaction:
@@ -137,6 +141,14 @@ def _rebuild_routines_check(conn: sqlite3.Connection) -> None:
         raise
     finally:
         conn.execute("PRAGMA foreign_keys = ON")
+
+
+def _rebuild_routines_check(conn: sqlite3.Connection) -> None:
+    _rebuild_check(conn, "routines", "'resumo_diario'")
+
+
+def _rebuild_jobs_check(conn: sqlite3.Connection) -> None:
+    _rebuild_check(conn, "jobs", "'docs_write'")
 
 
 def migrate(path: str | None = None) -> None:
@@ -151,6 +163,7 @@ def migrate(path: str | None = None) -> None:
             conn.execute(f"DROP INDEX IF EXISTS {index}")
         _drop_old_tables(conn)
         _rebuild_routines_check(conn)
+        _rebuild_jobs_check(conn)
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         conn.commit()
     finally:

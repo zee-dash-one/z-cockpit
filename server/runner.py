@@ -53,7 +53,7 @@ def _allowed_kinds(conn: sqlite3.Connection, kinds: Optional[list[str]]) -> list
     agents = running.get("run_agent", 0)
     scripts = sum(n for k, n in running.items() if k != "run_agent")
     out = []
-    for k in (kinds or list(jc.KINDS)):
+    for k in (kinds or list(jc.RUNNER_KINDS)):
         if (k == "run_agent" and agents < max_agent) or (k != "run_agent" and scripts < max_script):
             out.append(k)
     return out
@@ -62,8 +62,11 @@ def _allowed_kinds(conn: sqlite3.Connection, kinds: Optional[list[str]]) -> list
 def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Optional[sqlite3.Row]:
     """Reivindicação atômica: o primeiro runner a trocar approved -> running leva o job.
 
-    kinds limita os tipos que este runner pega (ex.: o runner de agentes só pega run_agent).
+    kinds limita os tipos que este runner pega (ex.: o runner de agentes só pega run_agent). `docs_write` nunca é
+    pego aqui (só pelo executor próprio, server.docs_writer), mesmo sem kinds.
     """
+    if kinds is not None and any(k in jc.KNOWLEDGE_ONLY_KINDS for k in kinds):
+        raise ValueError("docs_write só é executado por server.docs_writer")
     conn.execute("BEGIN IMMEDIATE")
     try:
         allowed = _allowed_kinds(conn, kinds)
@@ -174,7 +177,8 @@ def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[
         return
     record_deploy(conn, row, ok=state == "done", output=output)
     undo = {"deploy": "reverter o deploy manualmente (ver o log)", "restart_service": "iniciar a unidade de novo se parou",
-            "backup": "nada a desfazer", "run_agent": "descartar o artefato do agente"}[row["kind"]]
+            "backup": "nada a desfazer", "run_agent": "descartar o artefato do agente",
+            "docs_write": "git revert do commit gravado"}.get(row["kind"], "ver o log")
     summary = redact(row["summary"])[:120]
     jc.add_event(conn, row["project_id"],
                  f"job #{row['id']} {row['kind']} {state} exit={exit_code} ({summary}); como voltar: {undo}"
@@ -228,7 +232,7 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     kind = row["kind"]
     try:
         payload = json.loads(row["payload_json"])
-        if kind not in jc.KINDS or not isinstance(payload, dict):
+        if kind not in jc.RUNNER_KINDS or not isinstance(payload, dict):
             raise ValueError("job inválido")
     except ValueError:
         _finish(conn, row, "failed", None, None, "payload ilegível")
@@ -309,9 +313,10 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--kinds", default="", help="tipos que este runner pega, separados por vírgula (padrão: todos)")
     args = ap.parse_args(argv)
     kinds = [k.strip() for k in args.kinds.split(",") if k.strip()]
-    bad = [k for k in kinds if k not in jc.KINDS]
+    bad = [k for k in kinds if k not in jc.RUNNER_KINDS]
     if bad:
-        print(f"kind desconhecido: {', '.join(bad)}", file=sys.stderr)
+        print(f"kind desconhecido ou fora deste runner: {', '.join(bad)} (docs_write: python -m server.docs_writer)",
+              file=sys.stderr)
         return 2
     results = run_once(args.max_jobs, kinds or None)
     print(json.dumps({"ran": results}, ensure_ascii=False))
