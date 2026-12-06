@@ -1,4 +1,28 @@
+---
+id: cockpit.glossario
+title: "Glossário do cockpit"
+summary: "Termos oficiais usados nas regras dos agentes e na tela: concessão, proposta, ajuste pequeno, registro de mudança, PRD, nó, níveis. Leia quando um termo das regras for ambíguo."
+kind: reference
+tags: [glossario, termos, agentes]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Glossário do cockpit
+
+## Contexto
+
+Termos usados nas regras dos agentes e na tela; quando um termo aparecer nas regras, o sentido é o deste arquivo. Doc pequeno: leia a tabela inteira ou só a linha que precisa. Para localizar um termo: `python3 zk find --q "concessão"`.
+
+## Como ler só uma parte
+
+```sh
+python3 zk show cockpit.glossario --toc
+python3 zk show cockpit.glossario#termos
+```
+
+## Termos
 
 Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas regras, o sentido é o deste arquivo.
 

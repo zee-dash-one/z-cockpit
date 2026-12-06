@@ -1,4 +1,26 @@
+---
+id: cockpit.arquitetura
+title: "Arquitetura do cockpit"
+summary: "Desenho, unidades systemd, stack, componentes, fluxos de leitura e escrita com aprovação, coletores, portal e degradação. Leia antes de mexer em serviços, coletores ou no fluxo de jobs."
+kind: reference
+tags: [arquitetura, coletores, systemd, jobs]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Arquitetura
+
+## Contexto
+
+Arquitetura do cockpit: um processo HTTP (FastAPI), um banco SQLite, três unidades systemd e coletores em pull. Estado: no ar. Leia ao mexer em serviços, coletores, no fluxo de aprovação de jobs ou na degradação. Tabelas em [modelo-dados.md](modelo-dados.md); regras de acesso em [seguranca.md](seguranca.md).
+
+## Como ler só uma parte
+
+```sh
+python3 zk show cockpit.arquitetura --toc
+python3 zk show cockpit.arquitetura#coletores
+```
 
 ## Desenho
 
