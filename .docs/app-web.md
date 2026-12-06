@@ -21,6 +21,7 @@ O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app 
 | `lib/errors.js` | `errorMessage`, `loadAll` (falha de um bloco não derruba a tela), `fingerprint` |
 | `lib/orbit-map.js` | API para o JSON do z-orbit (puro, nunca inventa dado) |
 | `lib/ui.js` | construtores de marcação do zui (painel, alerta, medidor, tabela, diálogo); `chip` só sobrevive no selo "atualizado" do topo (`app.js`) |
+| `lib/bell.js` | sininho de alertas do topo (`createBell`, `summarize`): só leitura, testado em `test/bell.test.js` |
 | `lib/status-ui.js` | único construtor de estado: ícone + cor (`data-kind`) + tempo (`status`), contador de bloco (`countBadge`), estado de fluxo (`flowState`); testado em `test/status-ui.test.js` |
 | `lib/smart-search.js` | busca inteligente genérica: normalização sem acento, aliases, 1 erro de digitação, realce, atalho `/`, `searchBox`, `makeViewStore` (filtros lembrados) |
 | `lib/sections.js` | abas por tela (`SECTIONS`, `sectionFor`): segundo segmento do hash |
@@ -243,3 +244,11 @@ Código: `lib/routines-view.js` (lógica pura: estados, textos, validação loca
 - **Rotinas, regra `so_avisar`**: o parâmetro `severidade` (`info|aviso|critico`, padrão `aviso`) sai do JSON Schema do catálogo como lista (mesmo mecanismo das demais regras; rótulo "Severidade do aviso" e efeito de cada opção em `enumLabel`). A regra antiga `{}` aparece sem parâmetros e, ao salvar, grava `{"severidade": "aviso"}`.
 - **Notificações, catálogo**: `kindLabel` usa o título da API, depois `KIND_LABEL` (inclui `rotina.aviso`, `disco.enchendo`, `git.main_a_frente_de_prod`, `deploy.sem_backup`) e, para tipo desconhecido, `humanizeId` (texto curto, nunca o id cru comprido). Detectores têm `detectorLabel`. O texto de "ainda não implementados" sem a API ficou só com o que o servidor ainda lista.
 - **Infra, deploys**: cada deploy mostra `env`, `commit_sha` (7 caracteres) e `job_id` quando existirem (`deployMeta`); deploy antigo sem esses campos aparece como antes.
+
+## Sininho de alertas no topo
+
+- **Onde:** `#bell` no header, antes do usuário/sair (`lib/bell.js`, montado em `app.js`). Só leitura: faz um único `GET alerts?state=vivos&limit=100` (aberto + reconhecido; dispensados não vêm). Nenhuma rota de escrita; reconhecer e dispensar continuam em `#/notificacoes` (sessão local do hil), e o painel diz isso numa linha quando há alerta aberto.
+- **Contagem e cor:** conta só alerta `aberto`, não dispensado, de severidade `critico` ou `aviso` (`info` e `reconhecido` não contam). Cor pela pior severidade aberta (crítico = falha, aviso = atenção); sem alertas, sino neutro sem número; acima de 9 mostra "9+". Calculado no cliente a partir da lista (a API só traz `live_counts` agregado por estado e severidade, sem separar dispensados).
+- **Painel (popover):** contagem por severidade e até 8 alertas (críticos primeiro, depois o `last_at` mais recente; inclui reconhecidos), cada um com ícone/cor de severidade (`status-ui.js`), título, resumo curto, "há X min" e estado. Cada item leva a `#/notificacoes?alerta=<id>` (a tela abre aquele alerta); "Ver todas" leva a `#/notificacoes`. Ambos fecham o painel. Vazio: "Nenhum alerta aberto".
+- **Atualização:** o agendador das telas é por tela e não serve a um item global; o sininho tem o seu: `REFRESH.bellMs` (60 s), mais uma leitura ao abrir o painel e ao voltar a aba a ficar visível; pausa com a aba oculta; uma requisição por vez. Falha de rede não apaga o último estado bom: o painel mostra "Desatualizado há X" e o sino ganha "(desatualizado)" no rótulo. Sem nenhum estado bom: sino neutro com `title` "indisponível" e nunca um número.
+- **Acessibilidade:** `button` com `aria-label` ("Notificações: 2 alertas abertos, crítico"), `aria-expanded`, `aria-controls`; ao abrir o foco vai ao painel; Esc fecha e devolve o foco ao botão; clique fora fecha; Tab percorre os links; a animação só roda sem `prefers-reduced-motion`. Texto da API entra só por `h()` (texto).

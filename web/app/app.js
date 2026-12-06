@@ -6,7 +6,8 @@
 //             ctx.reload() refetches now, ctx.notify(tone, title, text) shows a toast.
 // Refresh rules live in lib/refresh.js (scheduler) and lib/config.js (numbers); docs: .docs/app-web.md "Atualização ao vivo".
 import { init as zuiInit, destroy as zuiDestroy } from "/cockpit/zui/zui.js";
-import { mountSession } from "/cockpit/lib/cockpit-api.js";
+import { api, mountSession } from "/cockpit/lib/cockpit-api.js";
+import { createBell, BELL_ENDPOINT } from "./lib/bell.js";
 import { parseHash, sameRoute } from "./lib/router.js";
 import { fingerprint, errorMessage, mergeResults, allBlocksFailed } from "./lib/errors.js";
 import { ageText } from "./lib/format.js";
@@ -273,6 +274,15 @@ window.addEventListener("offline", onEnvChange);
 window.addEventListener("pageshow", onEnvChange);
 
 mountSession(document.getElementById("session"));
+{
+  // read-only alert bell: its own 60 s poll (paused while the tab is hidden), independent of the view scheduler
+  const slot = document.getElementById("bell");
+  if (slot) {
+    const bell = createBell({ fetchAlerts: () => api(BELL_ENDPOINT, { redirectOn401: false }), intervalMs: REFRESH.bellMs });
+    slot.replaceChildren(bell.el);
+    bell.refresh();
+  }
+}
 startTicker();
 {
   const route = parseHash(location.hash);

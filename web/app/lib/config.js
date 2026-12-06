@@ -5,5 +5,6 @@ export const REFRESH = Object.freeze({
   slowMs: 30000,                                  // Portfólio, Conhecimento, Configuração and the CRUD screens
   backoffMs: Object.freeze([5000, 10000, 20000, 40000, 60000]), // after consecutive failures; the last one is the cap
   jitter: 0.1,                                    // ±10% on the backoff delay
+  bellMs: 60000,                                  // header bell: GET alerts (paused while the tab is hidden)
   tickMs: 1000,                                   // how often the header and age badges are redrawn (no network)
 });

@@ -360,3 +360,32 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-facts { margin: 0; display: grid; gap: var(--z-space-1); }
 .app-facts dd { margin: 0; }
 .app-facts dt { min-width: 9rem; }
+
+/* ---- header bell (lib/bell.js): read-only alert summary; icon + colour + number, no chip background on the list ---- */
+.app-top__bell { display: inline-flex; }
+.bell { position: relative; display: inline-flex; }
+.bell__btn { position: relative; display: inline-flex; align-items: center; gap: var(--z-space-1); padding: var(--z-space-2); background: transparent; border: 1px solid transparent; border-radius: var(--z-radius, 6px); color: var(--z-text-2); cursor: pointer; font: inherit; }
+.bell__btn:hover { color: var(--z-text); background: var(--z-surface-hover); }
+.bell__btn:focus-visible, .bell__panel a:focus-visible, .bell__panel:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.bell__btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.bell__btn[data-tone="warn"] { color: var(--z-warn); }
+.bell__btn[data-tone="fail"] { color: var(--z-fail-text, var(--z-fail)); }
+.bell__btn[data-stale="true"] svg { opacity: .6; }
+.bell__count { font-size: var(--z-fs-caption); font-weight: 600; font-variant-numeric: tabular-nums; color: currentColor; }
+.bell__count[hidden] { display: none; }
+.bell__panel { position: absolute; right: 0; top: calc(100% + var(--z-space-2)); z-index: 20; box-sizing: border-box; width: min(380px, calc(100vw - 2 * var(--z-space-4))); max-height: min(70vh, 560px); overflow: auto; padding: var(--z-space-4); display: flex; flex-direction: column; gap: var(--z-space-3); background: var(--z-elevated, var(--z-surface)); border: 1px solid var(--z-border-subtle); border-radius: var(--z-radius, 6px); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
+.bell__panel[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .bell__panel { animation: bell-in .12s ease-out; } }
+@keyframes bell-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.bell__head { display: flex; align-items: center; justify-content: space-between; }
+.bell__sum, .bell__note, .bell__meta { margin: 0; font-size: var(--z-fs-caption); color: var(--z-text-2); }
+.bell__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bell__list > li { border-bottom: 1px solid var(--z-divider); }
+.bell__list > li:last-child { border-bottom: 0; }
+.bell__item { display: flex; flex-direction: column; gap: var(--z-space-1); padding: var(--z-space-2) 0; color: var(--z-text); text-decoration: none; min-width: 0; }
+.bell__item:hover .bell__title { text-decoration: underline; }
+.bell__row { display: flex; align-items: center; gap: var(--z-space-2); min-width: 0; }
+.bell__title, .bell__summary { overflow-wrap: anywhere; }
+.bell__summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--z-text-2); font-size: var(--z-fs-caption); }
+.bell__all { color: var(--z-accent); text-decoration: none; }
+.bell__all:hover { text-decoration: underline; }
