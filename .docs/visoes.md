@@ -1,6 +1,23 @@
+---
+id: cockpit.visoes
+title: "Visões: o produto"
+summary: "As cinco visões do cockpit (Hoje, Portfólio, Agentes, Infra e Quotas, Conhecimento), regras de saúde RAG e KPIs. Leia ao mexer em telas, sinais de saúde ou no que cada visão mostra."
+kind: reference
+tags: [visoes, produto, rag, kpis, ui]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Visões — o produto
 
+## Contexto
+
 Um cockpit, não um painel único. Cinco visões sobre a mesma base, cada uma com um público e um momento de uso.
+
+**TL;DR:** [Hoje](#1-hoje) é a tela principal (máx. 3 projetos ativos); [regras de saúde](#regras-de-saúde-rag-calculado) usam faixas do usuário; [Portfólio](#2-portfólio), [Agentes](#3-agentes-de-ia), [Infra](#4-infra--quotas), [Conhecimento](#5-conhecimento--decisões) e [KPIs](#kpis-máximo-estes) vêm a seguir.
+
+## As cinco visões
 
 | Visão | Quando você usa | Objetivo |
 | --- | --- | --- |

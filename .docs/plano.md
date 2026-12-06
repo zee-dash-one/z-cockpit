@@ -1,4 +1,19 @@
+---
+id: cockpit.plano
+title: "Plano: MVP, fase 2, riscos e definition of done"
+summary: "Plano de entrega do MVP (9 dias) e da fase 2 (cofre): ordem de implementação, fora do escopo, modos de falha, riscos e definition of done. Leia ao planejar ou conferir o que falta."
+kind: plan
+tags: [plano, mvp, riscos, cofre]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Plano
+
+## Contexto
+
+**TL;DR:** MVP em 9 dias úteis, depois a fase 2 (cofre). Ver [ordem](#ordem-de-implementação), [fora do escopo](#fora-do-escopo), [modos de falha](#modos-de-falha), [riscos](#riscos) e as [definitions of done](#definition-of-done-do-mvp).
 
 ## MVP: dias 1–8 + publicação (9 dias úteis)
 

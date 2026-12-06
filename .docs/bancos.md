@@ -1,6 +1,21 @@
+---
+id: cockpit.bancos
+title: "Bancos de dados por projeto"
+summary: "Como o cockpit mede a saúde dos bancos dos projetos (SQLite): sinais, faixas, abertura segura, registro curado, inventário, modos de monitoramento e armadilhas. Leia ao mexer em bancos."
+kind: reference
+tags: [bancos, sqlite, saude, coletor]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Bancos de dados por projeto
 
+## Contexto
+
 O cockpit acompanha os bancos que cada projeto usa: saúde, tamanho e o que importa para não ser surpreendido.
+
+**TL;DR:** mede-se o banco real, não a cópia de dev (`scope`). Ver [o que é medido](#o-que-é-medido-sqlite), [saúde](#saúde), [implementação](#o-que-está-implementado-tarefa-06), [abertura segura](#como-abre-seguro), [registro](#registro-curado-não-varredura-cega) e [modo de monitoramento](#modo-de-monitoramento-por-banco-03122026).
 
 ## Princípio
 

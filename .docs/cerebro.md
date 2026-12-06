@@ -1,8 +1,23 @@
+---
+id: cockpit.cerebro
+title: "Cérebro de tarefas e decisões"
+summary: "Registro central de tarefas, decisões, permissões de agentes, memória de mudanças e acesso aos projetos. Leia antes de mexer em tarefas, concessões de agente ou na regra do AGENTS.md dos projetos."
+kind: decision
+tags: [cerebro, tarefas, agentes, permissoes, decisoes]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # Cérebro de tarefas e decisões
+
+## Contexto
 
 O z-cockpit vira o registro central de tarefas dos projetos e o cérebro compartilhado dos agentes. Antes de implementar algo diretamente numa pasta de projeto, o agente consulta o cockpit.
 
 Decisões tomadas pelo Hil em 01/12/2026. Itens marcados **pendente** ainda não têm desenho fechado.
+
+**TL;DR:** o cockpit é a fonte única de tarefas; agentes consultam antes de editar e só escrevem com concessão do Hil. Detalhe: [princípios](#princípios), [permissões](#permissões-de-escrita), [fluxo](#fluxo-de-escrita), [migração dos `.todo/`](#migração-dos-todo-existentes), [memória de mudanças](#memória-de-mudanças-por-projeto), [acesso](#acesso-dos-agentes-aos-projetos), [regra dos projetos](#regra-que-vai-no-agentsmd-de-cada-projeto).
 
 ## Princípios
 

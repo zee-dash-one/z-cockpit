@@ -1,6 +1,21 @@
+---
+id: cockpit.opencode-quotas
+title: "OpenCode: quotas dos modelos grátis e do plano Go"
+summary: "Pesquisa de 04/12/2026 sobre limites do OpenCode Zen e do plano Go: o verificado, o não confirmado, como o cockpit mede e decisões abertas. Leia ao mexer no coletor ou em faixas de quota do OpenCode."
+kind: reference
+tags: [opencode, quotas, pesquisa, agentes]
+parent: cockpit
+status: stable
+updated: 2026-12-06
+---
+
 # OpenCode: quotas dos modelos grátis (Zen) e do plano Go
 
+## Contexto
+
 Pesquisa feita em 04/12/2026 (tarefa 34, `.todo/34-pesquisa-quotas-opencode.md`). Todas as datas de acesso são 04/12/2026, salvo indicação. Fontes de terceiros estão marcadas como tais.
+
+**TL;DR:** o Zen não publica limite para os grátis; o Go tem janelas de 5 h (20%), semanal (50%) e mensal. O cockpit só mede o uso pelo banco local. Ver [verificado](#verificado), [não confirmado](#não-confirmado), [como mede](#como-o-cockpit-mede) e [decisões abertas](#decisões-abertas-para-o-hil).
 
 ## Verificado
 
