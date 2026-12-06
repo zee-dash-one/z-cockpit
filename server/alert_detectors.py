@@ -612,6 +612,10 @@ def detect_deploy_backup(ctx: Context) -> Optional[al.Result]:
     fps = {f.fingerprint for f in res.findings} | {r["fingerprint"] for r in ctx.conn.execute(
         "SELECT fingerprint FROM alerts WHERE kind = 'deploy.sem_backup' AND state IN ('aberto', 'reconhecido')")}
     for fp in sorted(fps):
+        if not band.enabled:                            # régua de backup desligada: como cota, disco e cert
+            res.resolve.append((fp, "faixa de backup desligada"))
+            touched = True
+            continue
         sig = derive.backup_signal(ctx.conn, fp.split(":", 1)[1], ctx.now, d["collectors"], d["thresholds"])
         if sig is not None and sig["level"] == derive.GREEN:
             res.resolve.append((fp, "backup ok"))

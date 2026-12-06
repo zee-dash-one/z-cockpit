@@ -477,3 +477,16 @@ def test_infra_deploys_expose_env_commit_and_job(client, conn, clock, pid):
     _deploy_row(conn, pid["alpha"], "prod", 1, SHA, clock())
     d = client.get("/api/infra").json()["deploys"][0]
     assert (d["project"], d["env"], d["commit_sha"], d["ok"]) == ("alpha", "prod", SHA, True) and "job_id" in d
+
+
+def test_deploy_without_backup_resolves_when_backup_band_disabled(conn, clock, pid):
+    collector_ok(conn, "backups")
+    _tick()
+    conn.execute("INSERT INTO backups (service, ts, ok) VALUES ('alpha', ?, 1)", (iso(clock() - timedelta(days=9)),))
+    conn.commit()
+    _deploy_row(conn, pid["alpha"], "prod", 1, SHA, clock())
+    _tick()
+    assert all_alerts(conn, "deploy.sem_backup")[0]["state"] == "aberto"
+    _set_thresholds(conn, {"backup": {"enabled": False}})
+    _tick()
+    assert all_alerts(conn, "deploy.sem_backup")[0]["state"] == "resolvido"

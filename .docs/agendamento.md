@@ -395,7 +395,7 @@ régua), `server/thresholds.py` (sinal `disk`), `server/runner.py` e `server/job
    não dá para saber se é ancestral) e **deploy sem backup recente** (`deploy.sem_backup`, aviso; só deploys em
    **prod**; o backup considerado é o último com `ts` até a hora do deploy, serviço de mesmo nome do projeto, contra
    o aviso de `thresholds.backup`; projeto sem nenhum backup cadastrado não alerta; resolve quando o sinal de backup
-   atual volta a verde). Com isso a publicação homol/prod (concluída/falhou) passa a ter produtor.
+   atual volta a verde ou a régua de backup é desligada). Com isso a publicação homol/prod (concluída/falhou) passa a ter produtor.
 6. **Pendentes (não implementados de propósito):** acesso incomum ao cofre (sem definição de "incomum" nem fonte de
    auditoria) e o coletor OpenRouter por conta (faltam os nomes das contas e a fonte; o detector está pronto).
 7. **Guarda do banco de produção nos testes** (incidente de 05/12/2026): ver [seguranca.md](seguranca.md).

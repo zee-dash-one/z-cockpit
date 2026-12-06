@@ -193,6 +193,8 @@ executando, mas não registra):
 - `project` é o slug cadastrado no cockpit; `env` é `homol` ou `prod`. Nunca vêm do payload do job.
 - O script imprime, em linha própria, `z-cockpit-deploy-commit: <sha>` (hex minúsculo, 7 a 40; a última linha vale).
   Sem a linha, o deploy é gravado com commit vazio e o alerta "main à frente de prod" não tem como comparar.
+  O runner guarda só o **primeiro 1 MB** da saída (o resto é descartado): imprima a linha **no começo** do script
+  (o commit é conhecido antes de publicar), não depois de um build verboso.
 - Hoje não existe script de deploy, o arquivo de alvos instalado não tem `deploy` e o timer do runner usa
   `--kinds backup,restart_service`: ligar a publicação são três passos, cada um com o "sim" do Hil.
 - `migrate()` acrescenta `deploys.commit_sha`, `deploys.job_id`, `git_state.main_commit` e o cursor

@@ -502,7 +502,7 @@ Detectores e tipos acrescentados em 06/12/2026 (fechando as lacunas das fases 1 
 | `rotina.aviso` | a da regra `so_avisar` | rotina ativa com `so_avisar` efetiva cujo último disparo decidido foi `so_avisar` | a rotina é pausada, desligada ou apagada, a regra sai ou é desligada, ou o último disparo decidido não foi `so_avisar` (ex.: pulou pela janela) |
 | `disco.enchendo` | aviso (amarelo) / critico (vermelho) | disco do último retrato do host (`infra_samples.disks_json`) na faixa `thresholds.disk` | volta abaixo do aviso (coletor `infra` sem dado ou disco `null`: mantém) |
 | `git.main_a_frente_de_prod` | info (só histórico e resumo) | `git_state.main_commit` diferente do `deploys.commit_sha` do último deploy ok em prod | publicado (mesmo commit; curto x longo por prefixo). Sem commit de prod ou git parado: mantém |
-| `deploy.sem_backup` | aviso | deploy novo em prod e o último backup do serviço de mesmo nome **até a hora do deploy** está vazio ou além do aviso de `thresholds.backup` | sinal de backup atual verde. Projeto sem backup cadastrado não alerta |
+| `deploy.sem_backup` | aviso | deploy novo em prod e o último backup do serviço de mesmo nome **até a hora do deploy** está vazio ou além do aviso de `thresholds.backup` | sinal de backup atual verde ou régua `backup` desligada. Projeto sem backup cadastrado não alerta |
 
 O link das mensagens externas é `<link_base>#/notificacoes?alerta=<id>`: **só abre a tela**. Não há token na URL,
 nenhum GET muda estado e o "Ciente" exige entrar no cockpit (sessão local do hil).
