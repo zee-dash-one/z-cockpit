@@ -51,6 +51,10 @@ EVENT_KINDS = (
     "gate.passed", "gate.queued", "gate.skipped",
     "job.created", "run.started", "run.succeeded", "run.failed", "run.timeout", "run.retry_scheduled",
     "run.cancelled", "dispatch.agent_paused", "tick.slow",
+    # fase 2 (alertas): o motor de alertas grava estes e nunca os consome (não se realimenta)
+    "alert.raised", "alert.resolved", "alert.reminded", "alert.acknowledged", "alert.dismissed",
+    "channel.set", "channel.test", "notify_rule.set", "notify_rule.deleted", "alert_settings.updated",
+    "delivery.failed",
 )
 
 DEFAULT_SETTINGS: dict[str, Any] = {"max_agent_jobs": 1, "max_script_jobs": 2, "heartbeat_timeout_min": 30,
@@ -248,14 +252,15 @@ class ActionSpec:
 
     def __init__(self, name: str, params: type[BaseModel], *, implemented: bool, idempotent: bool,
                  single_job: bool, uses_agent: bool, description: str,
-                 run: Optional[Callable[..., dict]] = None):
+                 run: Optional[Callable[..., dict]] = None, uses_vault: bool = False):
         self.name, self.params, self.implemented = name, params, implemented
         self.idempotent, self.single_job, self.uses_agent = idempotent, single_job, uses_agent
         self.description, self.run = description, run
+        self.uses_vault = uses_vault          # precisa do cofre destrancado (alerta "cofre trancado em uso")
 
     def public(self) -> dict:
         return {"implemented": self.implemented, "idempotent": self.idempotent, "single_job": self.single_job,
-                "uses_agent": self.uses_agent, "description": self.description,
+                "uses_agent": self.uses_agent, "uses_vault": self.uses_vault, "description": self.description,
                 "params_schema": self.params.model_json_schema()}
 
 
@@ -269,11 +274,27 @@ def _run_despachar(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlit
                                 routine_id=routine["id"], run_id=run["id"])
 
 
+class ResumoParams(_Strict):
+    pass
+
+
+def _run_resumo(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlite3.Row, decision: gate.Decision,
+                now: datetime) -> dict:
+    from server import alerts
+
+    return alerts.daily_summary_action(conn, now=now, timezone=routine["timezone"], routine_id=routine["id"])
+
+
 ACTIONS: dict[str, ActionSpec] = {
     "despachar_tarefas": ActionSpec(
         "despachar_tarefas", DespacharParams, implemented=True, idempotent=True, single_job=False, uses_agent=False,
         description="pega tarefas prontas e cria jobs de despacho pela permissão de cada agente (era o task_cron)",
         run=_run_despachar),
+    "resumo_diario": ActionSpec(
+        "resumo_diario", ResumoParams, implemented=True, idempotent=True, single_job=False, uses_agent=False,
+        description="script fixo, sem agente: junta alertas info/aviso abertos e resolvidos do dia, jobs, tarefas, "
+                    "cota e mudanças, e entrega pelos canais do resumo (sininho e e-mail)",
+        run=_run_resumo),
     "rodar_agente": ActionSpec(
         "rodar_agente", RodarAgenteParams, implemented=False, idempotent=False, single_job=True, uses_agent=True,
         description="roda um agente numa tarefa existente (modelada; vem depois)"),
@@ -653,7 +674,8 @@ def _fail(conn: sqlite3.Connection, routine: sqlite3.Row, run: sqlite3.Row, *, f
                                     job_kind=job_kind, attempt=run["attempt"], max_retries=max_retries, delays=delays)
     emit(conn, "run.failed", f"rotina {routine['name']} falhou (tentativa {run['attempt']}, {failure_kind}): {error}",
          severity="aviso", routine_id=routine["id"], run_id=run["id"], job_id=run["job_id"],
-         detail={"tipo": failure_kind, "tentativa": run["attempt"], "erro": error, "decisao": why})
+         detail={"tipo": failure_kind, "tentativa": run["attempt"], "erro": error, "decisao": why,
+                 "nova_tentativa": retry})
     if retry:
         nb = now + timedelta(minutes=wait)
         new_id = conn.execute(
@@ -945,6 +967,15 @@ def tick(now: Optional[datetime] = None) -> dict:
             if not _is_busy(exc):
                 raise
             res["busy"] = True               # outro tick ou escritor segura o banco: tenta no próximo minuto
+        # Alertas (fase 2): batimento do tick + detectores + reavisos, só SQLite. Nunca derruba o tick.
+        try:
+            from server import alerts
+
+            res["alerts"] = alerts.tick_step(conn, now, tick_ok=not res["busy"])
+        except Exception as exc:  # noqa: BLE001 - alerta com defeito não pode parar o relógio
+            if conn.in_transaction:
+                conn.rollback()
+            res["alerts"] = {"error": type(exc).__name__}
         elapsed = _monotonic() - t0
         res["elapsed_ms"] = int(elapsed * 1000)
         if elapsed > SLOW_TICK_S:

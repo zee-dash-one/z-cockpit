@@ -157,3 +157,25 @@ nunca dois do mesmo agente) e a gravar `jobs.heartbeat_at`; isso vale assim que 
 
 Reverter: `sudo systemctl disable --now z-cockpit-tick.timer` e remover as unidades. Rotinas, disparos e eventos
 ficam no banco; jobs já criados ficam na fila.
+
+---
+
+# Entrega de alertas `z-cockpit-notify` (plano 09, fase 2; exige o "sim" do Hil)
+
+Unidades em `deploy/systemd/`: `z-cockpit-notify.service` (oneshot, `python -m server.notify --deliver`) e
+`z-cockpit-notify.timer` (no segundo 30 de cada minuto). É o **único** passo com rede de saída (Telegram, SMTP) e
+acesso ao socket do cofre; o tick continua sem rede. Uma volta: checa o relógio (alerta `relogio.parado` se o
+último tick gravado passou do prazo; não depende do tick), reserva até 20 entregas, busca o segredo de cada canal
+no cofre **pela referência** e envia com timeout de 10 s (orçamento total 40 s). **Nada foi instalado.** Sem canal
+externo ligado, a volta só checa o relógio.
+
+Pré-requisitos: código novo e `migrate()` aplicado (cria `alerts`, `channels` com o sininho, `deliveries`,
+`notify_rules`, `alert_settings`, `engine_state`, a coluna `deploys.env` e recria `routines` para aceitar a ação
+`resumo_diario`, preservando ids); o segredo do canal gravado no cofre (`zvault set ...`) e o canal cadastrado pelo
+Hil (nasce desligado; testar com `POST /api/alert-channels/{id}/test` e ligar com `PATCH`).
+
+1. `sudo cp deploy/systemd/z-cockpit-notify.{service,timer} /etc/systemd/system/` e `sudo systemctl daemon-reload`
+2. Teste: `sudo systemctl start z-cockpit-notify.service` e `journalctl -u z-cockpit-notify.service -n 5`
+3. Habilitar: `sudo systemctl enable --now z-cockpit-notify.timer`
+
+Reverter: `sudo systemctl disable --now z-cockpit-notify.timer`. Alertas e entregas ficam no banco (pendentes).

@@ -54,9 +54,16 @@ def _http(exc: Exception) -> HTTPException:
 
 
 def _routine_out(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
+    from server import jobs_core as jc
+
     out = routines.routine_dict(row)
     out["rules"] = [gate.rule_dict(r) for r in conn.execute(
         "SELECT * FROM gate_rules WHERE routine_id = ? ORDER BY kind", (row["id"],))]
+    last = conn.execute("SELECT state, COALESCE(ended_at, started_at, created_at) at FROM routine_runs "
+                        "WHERE routine_id = ? ORDER BY id DESC LIMIT 1", (row["id"],)).fetchone()
+    out["last_run_at"] = last["at"] if last else None
+    out["last_state"] = last["state"] if last else None
+    out["used_today"] = gate.used_today(conn, row["id"], gate.local_day(jc.utcnow(), row["timezone"]))
     return out
 
 
@@ -116,7 +123,31 @@ def list_all_runs(routine_id: Optional[int] = None, state: Optional[str] = None,
     return {"runs": [_run_dict(r) for r in rows]}
 
 
-@router.get("/routines", summary="Listar rotinas (com regras próprias, próximo disparo e estado)")
+@router.get("/routines/status", summary="Relógio e concorrência: último tick, idade, jobs rodando e limites")
+def routines_status(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    from server import alerts
+
+    st = alerts.tick_status(conn)
+    agent_max, script_max = routines.concurrency_limits(conn)
+    running = {r["k"]: r["n"] for r in conn.execute(
+        "SELECT CASE WHEN kind = 'run_agent' THEN 'agent' ELSE 'script' END k, COUNT(*) n FROM jobs "
+        "WHERE state = 'running' GROUP BY k")}
+    return {"last_tick_at": st["last_tick_at"], "tick_age_s": st["tick_age_s"], "stalled": st["stalled"],
+            "stall_after_min": st["stall_after_min"],
+            "running_agent_jobs": running.get("agent", 0), "running_script_jobs": running.get("script", 0),
+            "limits": {"max_agent_jobs": agent_max, "max_script_jobs": script_max}}
+
+
+@router.get("/routines/pipeline-events", summary="Eventos da automação (mesmo que /api/pipeline-events)")
+def list_routine_events(routine_id: Optional[int] = None, kind: Optional[str] = None, agent: Optional[str] = None,
+                        job_id: Optional[int] = None, severity: Optional[str] = None, since_id: Optional[int] = None,
+                        before_id: Optional[int] = None, limit: int = 100,
+                        conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    return list_events(routine_id=routine_id, kind=kind, agent=agent, job_id=job_id, severity=severity,
+                       since_id=since_id, before_id=before_id, limit=limit, conn=conn)
+
+
+@router.get("/routines", summary="Listar rotinas (com regras próprias, próximo disparo, último disparo e uso do dia)")
 def list_routines(owner: Optional[str] = None, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     sql, args = "SELECT * FROM routines WHERE deleted_at IS NULL", []
     if owner:
@@ -153,7 +184,8 @@ def list_rules(routine_id: Optional[int] = None, scope: Optional[str] = None,
 
 @router.get("/pipeline-events", summary="Eventos da automação (só leitura; o mais novo primeiro)")
 def list_events(routine_id: Optional[int] = None, kind: Optional[str] = None, agent: Optional[str] = None,
-                job_id: Optional[int] = None, since_id: Optional[int] = None, limit: int = 100,
+                job_id: Optional[int] = None, severity: Optional[str] = None, since_id: Optional[int] = None,
+                before_id: Optional[int] = None, limit: int = 100,
                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     sql, args = "SELECT * FROM pipeline_events WHERE 1=1", []
     for col, val in (("routine_id", routine_id), ("job_id", job_id)):
@@ -166,9 +198,15 @@ def list_events(routine_id: Optional[int] = None, kind: Optional[str] = None, ag
     if agent:
         sql += " AND agent = ?"
         args.append(agent[:40])
+    if severity:
+        sql += " AND severity = ?"
+        args.append(severity[:20])
     if since_id is not None:
         sql += " AND id > ?"
         args.append(since_id)
+    if before_id is not None:
+        sql += " AND id < ?"
+        args.append(before_id)
     rows = conn.execute(sql + " ORDER BY id DESC LIMIT ?", (*args, _limit(limit))).fetchall()
     out = []
     for r in rows:
@@ -179,7 +217,7 @@ def list_events(routine_id: Optional[int] = None, kind: Optional[str] = None, ag
         out.append({"id": r["id"], "ts": r["ts"], "kind": r["kind"], "severity": r["severity"],
                     "message": r["message"], "routine_id": r["routine_id"], "run_id": r["run_id"],
                     "job_id": r["job_id"], "agent": r["agent"], "detail": det})
-    return {"events": out}
+    return {"events": out, "next_before_id": out[-1]["id"] if len(out) == _limit(limit) else None}
 
 
 # ---------------------------------------------------------------- escrita (só o hil, sessão local)

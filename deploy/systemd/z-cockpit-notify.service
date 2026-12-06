@@ -1,0 +1,31 @@
+[Unit]
+Description=z-cockpit entrega de alertas (Telegram/e-mail) e checagem do relógio; passo separado do tick
+
+[Service]
+Type=oneshot
+User=zcockpit
+Group=zcockpit
+WorkingDirectory=/opt/z-cockpit/app
+EnvironmentFile=/etc/z-cockpit/cockpit.env
+# Uma volta: checa o relógio (último tick gravado), reserva um lote de entregas, busca o segredo de cada canal no
+# cofre pela referência (na hora, nunca gravado) e envia com timeout. Orçamento total de 40 s por volta.
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.notify --deliver
+TimeoutStartSec=55
+Nice=10
+CPUQuota=15%
+MemoryMax=128M
+TasksMax=16
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# Rede só de saída (api.telegram.org, SMTP) e o socket do cofre (/run/z-vault).
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/opt/data/z-cockpit
+ReadOnlyPaths=/opt/z-cockpit/app

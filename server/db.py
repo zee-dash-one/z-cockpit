@@ -6,6 +6,7 @@ O caminho do banco vem de COCKPIT_DB. Padrão de produção: /opt/data/z-cockpit
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
 from pathlib import Path
 
@@ -51,6 +52,7 @@ COLUMN_MIGRATIONS = [
     ("secrets", "last_used_at", "TEXT"),
     ("jobs", "routine_run_id", "INTEGER"),
     ("jobs", "heartbeat_at", "TEXT"),
+    ("deploys", "env", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 
@@ -73,8 +75,54 @@ def _drop_old_tables(conn: sqlite3.Connection) -> None:
     if "schedule_id" in alerts and _empty(conn, "alerts"):
         conn.execute("DROP TABLE alerts")
         alerts = set()
-    if _columns(conn, "schedules") and "schedule_id" not in alerts and _empty(conn, "schedules"):
+    elif "schedule_id" in alerts:
+        # alerts antiga com dado: guarda com outro nome (o Hil decide) e libera o nome para a tabela da fase 2.
+        # Os índices antigos vão junto com a tabela renomeada; o nome deles fica livre se colidir.
+        for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'alerts' "
+                                    "AND sql IS NOT NULL").fetchall():
+            conn.execute(f'DROP INDEX IF EXISTS "{name}"')
+        conn.execute("ALTER TABLE alerts RENAME TO alerts_legacy_v1")
+        return
+    if _columns(conn, "schedules") and "schedule_id" not in alerts and _empty(conn, "schedules") \
+            and not _columns(conn, "alerts_legacy_v1"):
         conn.execute("DROP TABLE schedules")
+
+
+def _table_sql(conn: sqlite3.Connection, table: str) -> str:
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
+    return row[0] if row and row[0] else ""
+
+
+def _rebuild_routines_check(conn: sqlite3.Connection) -> None:
+    """A CHECK de `routines.action_kind` não muda com CREATE TABLE IF NOT EXISTS: recria a tabela (mesmos ids e
+    colunas) quando a lista do schema tem ação que o banco não conhece (fase 2: `resumo_diario`)."""
+    old = _table_sql(conn, "routines")
+    if not old or "'resumo_diario'" in old:
+        return
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    m = re.search(r"CREATE TABLE IF NOT EXISTS routines \((.*?)\n\);", schema, re.S)
+    if m is None:
+        raise RuntimeError("schema.sql sem a tabela routines")
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(routines)").fetchall()]
+    collist = ", ".join(cols)
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = OFF")
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute(f"CREATE TABLE routines_rebuild ({m.group(1)}\n)")
+        conn.execute(f"INSERT INTO routines_rebuild ({collist}) SELECT {collist} FROM routines")
+        conn.execute("DROP TABLE routines")
+        conn.execute("ALTER TABLE routines_rebuild RENAME TO routines")
+        bad = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if bad:
+            raise RuntimeError("chave estrangeira quebrada ao recriar routines")
+        conn.commit()
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def migrate(path: str | None = None) -> None:
@@ -88,6 +136,7 @@ def migrate(path: str | None = None) -> None:
         for index in DROPPED_INDEXES:
             conn.execute(f"DROP INDEX IF EXISTS {index}")
         _drop_old_tables(conn)
+        _rebuild_routines_check(conn)
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         conn.commit()
     finally:

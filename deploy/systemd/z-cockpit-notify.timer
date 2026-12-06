@@ -1,0 +1,11 @@
+[Unit]
+Description=z-cockpit entrega de alertas a cada 1 minuto (no segundo 30, longe do tick)
+
+[Timer]
+OnCalendar=*-*-* *:*:30
+AccuracySec=1s
+Persistent=false
+Unit=z-cockpit-notify.service
+
+[Install]
+WantedBy=timers.target

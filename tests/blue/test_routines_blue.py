@@ -567,8 +567,12 @@ def test_old_empty_tables_are_dropped(tmp_path):
     c = connect(path)
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     c.close()
-    assert "schedules" not in names and "alerts" not in names
+    assert "schedules" not in names
     assert {"routines", "routine_runs", "pipeline_events", "gate_rules", "routine_settings"} <= names
+    c = connect(path)
+    cols = {r[1] for r in c.execute("PRAGMA table_info(alerts)")}
+    c.close()
+    assert "schedule_id" not in cols and "fingerprint" in cols      # a antiga saiu; a da fase 2 entrou
 
 
 def test_old_tables_with_rows_are_kept(tmp_path):

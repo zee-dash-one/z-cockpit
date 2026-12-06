@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS deploys (
     source     TEXT,                                 -- manual|ci|hook
     ok         INTEGER NOT NULL,
     note       TEXT,
+    env        TEXT,                                 -- homol|prod (NULL = não informado: não gera alerta de publicação)
     CHECK (ok IN (0, 1))
 );
 CREATE INDEX IF NOT EXISTS idx_deploys_project_ts ON deploys(project_id, ts);
@@ -588,7 +589,7 @@ CREATE INDEX IF NOT EXISTS idx_project_docs_vigente ON project_docs(project_id, 
 -- ---------------------------------------------------------------- rotinas, portão e eventos (plano 09, fase 1)
 
 -- As tabelas antigas `schedules` e `alerts` (vazias, sem uso) são descartadas por server/db.py (só se vazias e no
--- formato antigo). `alerts` volta, com outro formato, na fase 2.
+-- formato antigo; `alerts` antiga com dado vira `alerts_legacy_v1`). `alerts` volta, com outro formato, na fase 2.
 
 -- Rotina: tudo que roda sem o Hil clicar. Nunca executa nada: o tick cria jobs pelo caminho de sempre.
 -- Escrita só pelo humano hil com sessão local. Apagar = soft delete (o histórico de disparos fica).
@@ -617,7 +618,7 @@ CREATE TABLE IF NOT EXISTS routines (
     updated_at            TEXT    NOT NULL,
     deleted_at            TEXT,
     CHECK (trigger_kind IN ('cron', 'intervalo', 'evento')),
-    CHECK (action_kind IN ('despachar_tarefas', 'rodar_agente', 'script_zcron', 'coletor')),
+    CHECK (action_kind IN ('despachar_tarefas', 'resumo_diario', 'rodar_agente', 'script_zcron', 'coletor')),
     CHECK (enabled IN (0, 1)),
     CHECK (max_retries IS NULL OR max_retries BETWEEN 0 AND 3),
     CHECK (heartbeat_timeout_min IS NULL OR heartbeat_timeout_min BETWEEN 1 AND 1440)
@@ -708,6 +709,156 @@ WHEN julianday(OLD.ts) IS NULL OR julianday(OLD.ts) > julianday('now', '-90 days
 BEGIN
     SELECT RAISE(ABORT, 'pipeline_events: só a retenção (mais de 90 dias) apaga');
 END;
+
+-- ---------------------------------------------------------------- alertas, canais e entregas (plano 09, fase 2)
+
+-- Alerta: um por TRANSIÇÃO ("passou a falhar" abre; "voltou ao normal" resolve). Dedupe por `fingerprint`: no
+-- máximo um alerta vivo (aberto ou reconhecido) por fingerprint; voltar depois de resolvido = linha nova.
+-- `summary` é texto curto de modelo fixo, redigido: nunca segredo nem texto livre de atacante (ex.: usuário de
+-- login). `oneshot` = evento único (publicação concluída, resumo diário): nasce resolvido, mas é entregue.
+-- Dispensado: some do sininho; apagado 90 dias depois (server.collect, retenção). Sem FK para rotina/job/projeto:
+-- o histórico sobrevive a apagar a origem.
+CREATE TABLE IF NOT EXISTS alerts (
+    id               INTEGER PRIMARY KEY,
+    fingerprint      TEXT    NOT NULL,                -- <detector>:<chave>, estável
+    source           TEXT    NOT NULL,                -- detector que abriu (server/alert_detectors.py)
+    kind             TEXT    NOT NULL,                -- tipo do catálogo (ex.: rotina.falhou)
+    severity         TEXT    NOT NULL,                -- info|aviso|critico
+    state            TEXT    NOT NULL DEFAULT 'aberto', -- aberto|reconhecido|resolvido
+    summary          TEXT    NOT NULL,                -- português, redigido, até 300
+    detail_json      TEXT,                            -- redigido, até 4000
+    count            INTEGER NOT NULL DEFAULT 1,      -- ocorrências enquanto vivo
+    oneshot          INTEGER NOT NULL DEFAULT 0,
+    resolve_on_ack   INTEGER NOT NULL DEFAULT 0,      -- "Ciente" resolve (ex.: segurança)
+    first_at         TEXT    NOT NULL,
+    last_at          TEXT    NOT NULL,
+    resolved_at      TEXT,
+    resolved_reason  TEXT,
+    acked_at         TEXT,
+    acked_by         TEXT,
+    dismissed_at     TEXT,
+    dismissed_by     TEXT,
+    last_notified_at TEXT,                            -- base do reaviso
+    reminders        INTEGER NOT NULL DEFAULT 0,      -- reavisos já feitos
+    routine_id       INTEGER,
+    job_id           INTEGER,
+    project          TEXT,                            -- slug
+    agent            TEXT,
+    CHECK (severity IN ('info', 'aviso', 'critico')),
+    CHECK (state IN ('aberto', 'reconhecido', 'resolvido')),
+    CHECK (oneshot IN (0, 1)),
+    CHECK (resolve_on_ack IN (0, 1)),
+    CHECK (count >= 1)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_alerts_live ON alerts(fingerprint) WHERE state IN ('aberto', 'reconhecido');
+CREATE INDEX IF NOT EXISTS idx_alerts_state ON alerts(state, severity);
+CREATE INDEX IF NOT EXISTS idx_alerts_source ON alerts(source, state);
+CREATE INDEX IF NOT EXISTS idx_alerts_dismissed ON alerts(dismissed_at) WHERE dismissed_at IS NOT NULL;
+
+-- Canal: sininho (sempre existe, não apaga, não desliga), telegram e email (cadastrados pelo hil, nascem desligados).
+-- `secret_ref` = referência no cofre (z-vault://<ns>/<env>/<CHAVE>); o segredo NUNCA entra no banco. `config_json`
+-- só tem campos não secretos validados por tipo (chat_id, endereços, host SMTP).
+CREATE TABLE IF NOT EXISTS channels (
+    id          INTEGER PRIMARY KEY,
+    kind        TEXT    NOT NULL,                     -- sininho|telegram|email
+    name        TEXT    NOT NULL UNIQUE,
+    enabled     INTEGER NOT NULL DEFAULT 0,
+    config_json TEXT    NOT NULL DEFAULT '{}',
+    secret_ref  TEXT,
+    created_by  TEXT    NOT NULL,
+    created_at  TEXT    NOT NULL,
+    updated_by  TEXT,
+    updated_at  TEXT    NOT NULL,
+    CHECK (kind IN ('sininho', 'telegram', 'email')),
+    CHECK (enabled IN (0, 1)),
+    CHECK (kind = 'sininho' OR secret_ref IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_channels_sininho ON channels(kind) WHERE kind = 'sininho';
+INSERT OR IGNORE INTO channels (id, kind, name, enabled, config_json, created_by, created_at, updated_at)
+    VALUES (1, 'sininho', 'sininho', 1, '{}', 'sistema', strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+            strftime('%Y-%m-%dT%H:%M:%SZ', 'now'));
+CREATE TRIGGER IF NOT EXISTS trg_channels_sininho_no_delete
+BEFORE DELETE ON channels WHEN OLD.kind = 'sininho'
+BEGIN
+    SELECT RAISE(ABORT, 'o sininho não pode ser apagado');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_channels_sininho_always_on
+BEFORE UPDATE ON channels WHEN OLD.kind = 'sininho' AND (NEW.enabled != 1 OR NEW.kind != 'sininho')
+BEGIN
+    SELECT RAISE(ABORT, 'o sininho não pode ser desligado');
+END;
+
+-- Entrega: um envio de um alerta por um canal. ÚNICO por par (alerta, canal): nunca dois envios do mesmo aviso.
+-- O reaviso rearma a MESMA linha (`round` + 1); nunca cria entrega para outro canal (sem escalada).
+-- `claimed_at`/`claim_id`: reserva do enviador (dois enviadores não mandam a mesma rodada); reserva vencida após
+-- 5 min volta a valer. `error` é categoria fixa e redigida, nunca texto de exceção com URL ou token.
+CREATE TABLE IF NOT EXISTS deliveries (
+    id              INTEGER PRIMARY KEY,
+    alert_id        INTEGER NOT NULL REFERENCES alerts(id) ON DELETE CASCADE,
+    channel_id      INTEGER NOT NULL REFERENCES channels(id),
+    state           TEXT    NOT NULL DEFAULT 'pendente', -- pendente|enviada|falhou|pulada
+    round           INTEGER NOT NULL DEFAULT 1,          -- 1 = aviso; 2.. = reavisos
+    attempts        INTEGER NOT NULL DEFAULT 0,          -- tentativas na rodada
+    next_attempt_at TEXT,                                -- não antes de (silêncio noturno, nova tentativa)
+    claimed_at      TEXT,
+    claim_id        TEXT,
+    sent_at         TEXT,
+    error           TEXT,
+    reason          TEXT,                                -- motivo de pulada (português)
+    created_at      TEXT    NOT NULL,
+    updated_at      TEXT    NOT NULL,
+    UNIQUE (alert_id, channel_id),
+    CHECK (state IN ('pendente', 'enviada', 'falhou', 'pulada')),
+    CHECK (round >= 1),
+    CHECK (attempts >= 0)
+);
+CREATE INDEX IF NOT EXISTS idx_deliveries_state ON deliveries(state, next_attempt_at);
+
+-- Regra de aviso: quando um alerta vai para quais canais. Casa por severidade, tipo (exato ou prefixo `x.*`),
+-- rotina, agente e projeto (NULL = qualquer). Vence a mais específica (mais campos preenchidos; empate: menor id).
+-- Sem regra que case: padrão global do código por severidade/tipo (ver server/alerts.py:default_channel_kinds).
+CREATE TABLE IF NOT EXISTS notify_rules (
+    id            INTEGER PRIMARY KEY,
+    name          TEXT    NOT NULL DEFAULT '',
+    severity      TEXT,
+    kind          TEXT,
+    routine_id    INTEGER,
+    agent         TEXT,
+    project       TEXT,
+    channels_json TEXT    NOT NULL DEFAULT '[]',          -- ids de canal; [] = só histórico
+    enabled       INTEGER NOT NULL DEFAULT 1,
+    created_by    TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL,
+    updated_by    TEXT,
+    updated_at    TEXT    NOT NULL,
+    CHECK (severity IS NULL OR severity IN ('info', 'aviso', 'critico')),
+    CHECK (enabled IN (0, 1))
+);
+
+-- Configuração dos alertas (chaves fechadas, valor JSON validado; inválido no banco = padrão do código):
+-- reaviso, silêncio noturno, silêncios temporários, janelas e faixa de cota, contas por provedor, prazos.
+CREATE TABLE IF NOT EXISTS alert_settings (
+    key        TEXT PRIMARY KEY,
+    value_json TEXT NOT NULL,
+    updated_by TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+
+-- Estado interno do motor (chave/valor): batimento do tick (`tick_last_at`, último tick bem-sucedido) e cursores
+-- de consumo dos alertas (`cursor:pipeline_events`, `cursor:deploys`, `cursor:project_changes`). Uma linha por chave.
+CREATE TABLE IF NOT EXISTS engine_state (
+    key        TEXT PRIMARY KEY,
+    value      TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+-- Cursores nascem no fim do que já existe quando a tabela aparece (o sininho começa vazio: nada de histórico).
+-- INSERT OR IGNORE: rodar a migração de novo não mexe num cursor que já anda.
+INSERT OR IGNORE INTO engine_state (key, value, updated_at)
+    SELECT 'cursor:pipeline_events', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM pipeline_events;
+INSERT OR IGNORE INTO engine_state (key, value, updated_at)
+    SELECT 'cursor:deploys', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM deploys;
+INSERT OR IGNORE INTO engine_state (key, value, updated_at)
+    SELECT 'cursor:project_changes', COALESCE(MAX(id), 0), strftime('%Y-%m-%dT%H:%M:%SZ', 'now') FROM project_changes;
 
 -- ---------------------------------------------------------------- autenticação (provedor local)
 

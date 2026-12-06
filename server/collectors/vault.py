@@ -141,6 +141,19 @@ def mirror(conn: sqlite3.Connection, entries: list[dict], now: datetime) -> dict
     return counts
 
 
+def _motivo(exc: Exception) -> str:
+    """Código fixo do erro (para o alerta "broker fora do ar"; nunca o texto da exceção)."""
+    if isinstance(exc, vault_client.VaultUnavailable):
+        return "broker_fora"
+    if isinstance(exc, vault_client.VaultUnsafe):
+        return "socket_inseguro"
+    if isinstance(exc, vault_client.VaultTokenError):
+        return "token"
+    if isinstance(exc, vault_client.VaultForbidden):
+        return "recusado"
+    return "outro"
+
+
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
     token_path = sources["vault_token_file"] if "vault_token_file" in sources else zvault_token_file()
     sock = sources["vault_socket"] if "vault_socket" in sources else zvault_socket()
@@ -149,14 +162,14 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
     try:
         token = vault_client.read_token(token_path)
     except vault_client.VaultClientError as exc:
-        return CollectResult(status="failed", error=str(exc), detail={"vault": "error"})
+        return CollectResult(status="failed", error=str(exc), detail={"vault": "error", "motivo": _motivo(exc)})
     try:
         raw = vault_client.meta(sock, token)
     except vault_client.VaultLocked:
         n = conn.execute("SELECT COUNT(*) FROM secrets WHERE provider = 'zvault'").fetchone()[0]
         return CollectResult(items=0, detail={"vault": "locked", "mirrored": n})
     except vault_client.VaultClientError as exc:
-        return CollectResult(status="failed", error=str(exc), detail={"vault": "error"})
+        return CollectResult(status="failed", error=str(exc), detail={"vault": "error", "motivo": _motivo(exc)})
     finally:
         del token
     entries, bad = [], 0

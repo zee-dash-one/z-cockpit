@@ -154,6 +154,9 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> bool:
     n += thin_db_stats(conn, now)
     n += thin_net_samples(conn, now)
     n += conn.execute("DELETE FROM net_traffic WHERE ts < ?", (cutoff_iso,)).rowcount
+    from server import alerts           # pipeline_events e alertas dispensados: 90 dias (plano 09, fase 2)
+
+    n += alerts.apply_retention(conn, now)
     conn.execute(
         "INSERT INTO collector_runs (collector, started_at, ended_at, ok, items) VALUES (?,?,?,1,?)",
         (RETENTION_NAME, iso(now), iso(now), n),
