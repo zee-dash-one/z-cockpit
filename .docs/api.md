@@ -360,7 +360,7 @@ caminho de sempre (permissão do agente, aprovação, runner). Nenhuma rota exec
 
 | Rota | Devolve |
 | --- | --- |
-| `GET /api/routines?owner=` | `{"routines": [...]}`: `id`, `name`, `description`, `owner`, `trigger {kind, expr, timezone}`, `action {kind, params, implemented}`, `enabled`, `paused_at`, `paused_by`, `paused_reason`, `fail_streak`, `next_due_at`, `last_due_at`, `spread_s`, `max_retries`, `retry_delays_min`, `heartbeat_timeout_min`, `rules` (regras próprias) |
+| `GET /api/routines?owner=` | `{"routines": [...]}`: `id`, `name`, `description`, `owner`, `trigger {kind, expr, timezone}`, `action {kind, params, implemented}`, `enabled`, `paused_at`, `paused_by`, `paused_reason`, `fail_streak`, `next_due_at`, `last_due_at`, `max_retries`, `retry_delays_min`, `heartbeat_timeout_min`, `rules` (regras próprias) |
 | `GET /api/routines/{id}` | uma rotina (apagada: 404) |
 | `GET /api/routines/{id}/runs?limit=50` · `GET /api/routines/runs?routine_id=&state=&limit=` | disparos: `scheduled_for`, `attempt`, `state` (`processando`, `pendente`, `aguardando`, `concluido`, `falhou`, `pulado`, `so_aviso`, `cancelado`), `decision` (`passou`, `fila`, `pulou`, `so_avisar`), `reason`, `failure_kind`, `job_id`, `not_before`, `result` |
 | `GET /api/routines/catalog` | vocabulário fechado: ações (com `implemented`, `idempotent` e o schema dos parâmetros), gatilhos, tipos de regra, tipos de evento |
@@ -439,8 +439,8 @@ deleted|due|notice`, `rule.set|deleted`, `settings.updated`, `gate.passed|queued
 ## Jobs e aprovações (tarefa 03; no ar depois do deploy)
 
 Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`,
-respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo; o resto
-espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.
+respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo, e nunca
+dois jobs do mesmo agente; o resto espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.
 `kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`. Estados: `requested → approved → running → done|failed`,
 mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no runner).
 
@@ -692,5 +692,5 @@ Ver [arquitetura.md](arquitetura.md) para os componentes e [modelo-dados.md](mod
 `{"fired": [ids de disparo], "skipped": n, "failed": n, "reconciled": n, "busy": bool, "elapsed_ms": n}`.
 A ação `despachar_tarefas` mantém as regras do antigo cron de tarefas (seleção, permissão, tier, 24 h, 3 falhas do
 agente), agora com `requested_by = "rotina:<nome da rotina>"`, `task_events.actor` igual e `source = "rotina"`;
-o resultado (`created`, `skipped`, `paused_agents`, `stopped`) fica em `routine_runs.result_json`. Regras e
+o resultado compacto (`created`, `skipped_by_reason`, `paused_agents`, `stopped`) fica em `routine_runs.result_json`. Regras e
 auditoria em `.docs/seguranca.md` (Rotinas e portão).

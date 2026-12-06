@@ -7,7 +7,8 @@
   run_agent -> wrapper; restart_service -> systemctl restart <unidade>; deploy/backup -> script fixo.
 - Grava done|failed, exit_code, log_path (0600, sem segredo) e um event.
 - Concorrência global (plano 09): no máximo N jobs `run_agent` e M scripts (deploy, backup, restart_service)
-  `running` ao mesmo tempo (padrão 1 e 2, `routine_settings`). O resto continua `approved`, esperando a vez.
+  `running` ao mesmo tempo (padrão 1 e 2, `routine_settings`), e nunca dois jobs do mesmo agente. O resto continua
+  `approved`, esperando a vez.
 - Batimento: enquanto o job roda, uma thread com conexão própria grava `jobs.heartbeat_at` a cada minuto
   (o tick usa isso para o timeout sem batimento das rotinas).
 """
@@ -63,7 +64,11 @@ def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Option
         if not allowed:
             conn.rollback()
             return None
-        sql = "SELECT id FROM jobs WHERE state = 'approved' AND kind IN (" + ",".join("?" * len(allowed)) + ")"
+        # mesmo agente nunca roda dois jobs ao mesmo tempo, qualquer que seja o limite global
+        agent_of = "CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.agent') END"
+        sql = ("SELECT id FROM jobs WHERE state = 'approved' AND kind IN (" + ",".join("?" * len(allowed)) + ") "
+               f"AND NOT (kind = 'run_agent' AND COALESCE({agent_of}, '') IN "
+               f"(SELECT COALESCE({agent_of}, '') FROM jobs WHERE state = 'running' AND kind = 'run_agent'))")
         row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", allowed).fetchone()
         if row is None:
             conn.rollback()

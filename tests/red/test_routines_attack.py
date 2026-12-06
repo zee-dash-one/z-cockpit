@@ -72,15 +72,28 @@ def test_busy_database_tick_exits_cleanly(conn, clock):
     assert res["busy"] is True and runs(conn, rid) == []
 
 
-def test_stale_processing_run_is_closed(conn, clock):
+def test_stale_processing_run_after_gate_is_closed_without_retry(conn, clock):
+    rid = make_routine(conn, expr=YEARLY)
+    conn.execute("INSERT INTO routine_runs (routine_id, scheduled_for, attempt, state, decision, created_at, "
+                 "started_at) VALUES (?, ?, 1, 'processando', 'passou', ?, ?)",
+                 (rid, iso(clock() - timedelta(hours=1)), iso(clock() - timedelta(hours=1)),
+                  iso(clock() - timedelta(hours=1))))
+    conn.commit()
+    routines.tick()
+    assert [r["state"] for r in runs(conn, rid)] == ["falhou"]      # a ação pode ter rodado: não repete
+
+
+def test_stale_processing_run_before_gate_is_requeued(conn, clock, repos):
     rid = make_routine(conn, expr=YEARLY)
     conn.execute("INSERT INTO routine_runs (routine_id, scheduled_for, attempt, state, created_at, started_at) "
                  "VALUES (?, ?, 1, 'processando', ?, ?)",
                  (rid, iso(clock() - timedelta(hours=1)), iso(clock() - timedelta(hours=1)),
                   iso(clock() - timedelta(hours=1))))
     conn.commit()
+    routines.tick()                                                  # nada rodou: volta à fila, sem falha
     routines.tick()
-    assert runs(conn, rid)[0]["state"] == "falhou"
+    assert [r["state"] for r in runs(conn, rid)] == ["concluido"]
+    assert routine(conn, rid)["fail_streak"] == 0
 
 
 # ------------------------------------------------------------------ expressão cron maliciosa
@@ -456,7 +469,7 @@ def test_agent_limit_does_not_block_scripts(conn):
 def test_concurrency_limit_from_settings(conn):
     routines.set_settings(conn, {**routines.get_settings(conn), "max_agent_jobs": 2}, actor="hil")
     _approved(conn, "run_agent", AGENT)
-    _approved(conn, "run_agent", AGENT)
+    _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}')
     assert runner.claim(conn, ["run_agent"]) and runner.claim(conn, ["run_agent"])
 
 
@@ -796,3 +809,63 @@ def test_paused_by_gate_only_hil_resumes(client, conn, local_mode, clock):
     add_user(conn)
     assert client.post(f"/api/routines/{rid}/resume", headers=session_headers(client)).status_code == 200
     assert routine(conn, rid)["paused_at"] is None
+
+
+# ------------------------------------------------------------------ banco ocupado no meio do tick
+
+def test_lock_during_gate_does_not_count_as_failure(conn, clock, repos, monkeypatch):
+    rid = make_routine(conn, expr=YEARLY)
+    real = gate.evaluate
+    calls = {"n": 0}
+
+    def flaky(*a, **kw):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise sqlite3.OperationalError("database is locked")
+        return real(*a, **kw)
+
+    monkeypatch.setattr(gate, "evaluate", flaky)
+    for _ in range(3):                                   # três ticks disputados seguidos
+        make_due(conn, rid)
+        calls["n"] = 0
+        res = routines.tick()
+        assert res["busy"] is True
+        clock.advance(minutes=11)
+        monkeypatch.setattr(gate, "evaluate", real)
+        routines.tick()                                  # retoma o disparo que ficou sem decisão
+        monkeypatch.setattr(gate, "evaluate", flaky)
+    r = routine(conn, rid)
+    assert r["paused_at"] is None and r["fail_streak"] == 0
+    assert all(x["state"] != "falhou" for x in runs(conn, rid))
+    assert sum(1 for x in runs(conn, rid) if x["state"] == "concluido") == 3
+
+
+def test_big_dispatch_result_keeps_created_list(conn, clock, repos):
+    make_grant(conn)
+    make_grant(conn, agent="claude", auto_run=0)
+    for _ in range(60):
+        add_task(conn, assigned_to="claude", title="Tarefa sem permissão " + "x" * 150)
+    tid = add_task(conn)
+    rid = make_routine(conn, params={"max_jobs": 50})
+    make_due(conn, rid)
+    routines.tick()
+    result = json.loads(runs(conn, rid)[0]["result_json"])
+    assert result["created"][0]["task_id"] == tid
+    assert sum(result["skipped_by_reason"].values()) == 60
+
+
+# ------------------------------------------------------------------ mesmo agente nunca em paralelo
+
+def test_same_agent_never_runs_twice_at_once(conn):
+    routines.set_settings(conn, {**routines.get_settings(conn), "max_agent_jobs": 2}, actor="hil")
+    a = _approved(conn, "run_agent", AGENT)
+    _approved(conn, "run_agent", AGENT)
+    c = _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}')
+    assert runner.claim(conn, ["run_agent"])["id"] == a
+    assert runner.claim(conn, ["run_agent"])["id"] == c       # o 2º codex espera o 1º terminar
+    assert runner.claim(conn, ["run_agent"]) is None
+
+
+def test_malformed_payload_does_not_break_claim(conn):
+    jid = _approved(conn, "run_agent", "{nao json")
+    assert runner.claim(conn, ["run_agent"])["id"] == jid      # o runner marca failed ao executar

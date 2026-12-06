@@ -251,11 +251,14 @@ Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
    repete (o processo pode estar vivo). O teto de duração total por tipo de job do runner continua (agente 900 s,
    backup 3600 s): o padrão de 30 min sem batimento só pesa para jobs mais longos que isso. Batimento vindo do
    próprio agente (contrato do wrapper) fica para depois.
-5. **Concorrência global** no `claim` do runner (dentro da transação): padrão 1 `run_agent` e 2 scripts `running`.
+5. **Concorrência global** no `claim` do runner (dentro da transação): padrão 1 `run_agent` e 2 scripts `running`,
+   e nunca dois jobs do mesmo agente (vale mesmo se o Hil subir o limite de agentes).
    Os timers `runner` e `agent-runner` continuam como executores; tirá-los é a fase 5 (migração), com o "sim".
-6. **Espalhar disparos:** deslocamento fixo de 0 a 44 s por rotina (`spread_s`, pelo nome) somado ao horário do
-   gatilho, mais um teto de disparos por volta (`max_fires_per_tick`, padrão 10; o resto fica para o minuto
-   seguinte, sem descarte). O tick nunca dorme.
+6. **Espalhar disparos (desvio do desenho):** "espalhar em alguns segundos" não cabe num relógio de 1 minuto sem
+   o tick dormir. Um deslocamento fixo de segundos por rotina foi testado e descartado: com o timer no segundo 0,
+   só atrasava quase todas as rotinas em 1 minuto. O que espalha de fato: o teto de disparos por volta
+   (`max_fires_per_tick`, padrão 10; o resto fica para o minuto seguinte, sem descarte) e a concorrência global do
+   runner (os jobs criados juntos executam um de cada vez). A rotina dispara no horário exato do gatilho.
 7. **Depois de parado**, a rotina dispara uma vez e salta para o próximo horário (sem repor os perdidos); o evento
    `routine.due` diz que houve atraso.
 8. **Fuso:** cada rotina tem o seu (padrão `America/Sao_Paulo`); o cron e o limite do dia usam esse fuso. A regra
@@ -274,7 +277,10 @@ Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
     de parâmetros no catálogo), recusados pela API; se aparecerem no banco, o portão pula.
 16. **`requested_by` do despacho:** `rotina:<nome>` (era `cron`); `task_events.actor` igual, `source = "rotina"`.
     A pausa por 3 falhas do agente virou o evento `dispatch.agent_paused` (antes ia para `events`).
-17. **Tabelas antigas:** `migrate()` apaga `alerts` (formato antigo, com `schedule_id`) e `schedules` só se
+17. **Banco ocupado no meio do tick:** o disparo que o portão ainda não decidiu volta para a fila (`pendente`), sem
+    contar como falha; o que já passou do portão e ficou largado é fechado como falho, sem repetir.
+18. **Resultado do despacho** em `routine_runs.result_json` é compacto: jobs criados e pulados contados por motivo.
+19. **Tabelas antigas:** `migrate()` apaga `alerts` (formato antigo, com `schedule_id`) e `schedules` só se
     estiverem vazias (produção: 0 linhas). As rotas planejadas `GET /api/schedules` saíram do plano.
 
 ## Decisões em aberto (do Hil)

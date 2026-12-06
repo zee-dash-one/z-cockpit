@@ -22,7 +22,6 @@ import re
 import sqlite3
 import sys
 import time
-import zlib
 from datetime import datetime, timedelta
 from typing import Any, Callable, Literal, Optional
 
@@ -34,12 +33,12 @@ from server.collectors import iso, parse_iso
 from server.collectors._util import redact
 from server.db import connect, migrate
 
-SPREAD_MAX_S = 45                 # deslocamento fixo por rotina (0..44 s) para espalhar disparos do mesmo horário
 SLOW_TICK_S = 5.0
 STALE_PROCESSING = timedelta(minutes=10)
 LATE_AFTER = timedelta(minutes=2)
 MESSAGE_MAX = 500
 DETAIL_MAX = 4000
+RESULT_MAX = 16_000
 INTERVAL_MAX_MIN = 10_080         # 7 dias
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{1,59}$")
 EVENT_TRIGGERS = ("git.main_changed",)     # gatilho `evento`: só modelado nesta fase
@@ -100,6 +99,25 @@ def _detail_json(detail: Optional[dict]) -> Optional[str]:
     blob = json.dumps(_clean(detail), ensure_ascii=False, sort_keys=True, default=str)
     if len(blob) > DETAIL_MAX:
         blob = json.dumps({"truncado": True, "resumo": blob[:DETAIL_MAX // 3]}, ensure_ascii=False)
+    return blob
+
+
+def _result_json(result: dict) -> str:
+    """Resultado compacto do disparo: lista de jobs criados e contagem dos pulados por motivo."""
+    compact = {k: v for k, v in result.items() if k not in ("created", "skipped")}
+    if "created" in result:
+        compact["created"] = [{k: c.get(k) for k in ("task_id", "ref", "agent", "tier", "job_id", "state")}
+                              for c in result["created"]]
+    if "skipped" in result:
+        by: dict[str, int] = {}
+        for item in result["skipped"]:
+            reason = str(item.get("reason", ""))[:120]
+            by[reason] = by.get(reason, 0) + 1
+        compact["skipped_by_reason"] = by
+    blob = json.dumps(_clean(compact), ensure_ascii=False, sort_keys=True, default=str)
+    if len(blob) > RESULT_MAX:
+        blob = json.dumps({"truncado": True, "created": len(result.get("created", [])),
+                           "skipped": len(result.get("skipped", []))})
     return blob
 
 
@@ -306,18 +324,13 @@ def validate_trigger(kind: Any, expr: Any, tz: Any) -> tuple[str, str, str]:
     raise RoutineError([{"field": "trigger.kind", "message": "gatilho fora da lista (cron, intervalo)"}])
 
 
-def spread_for(name: str) -> int:
-    return zlib.crc32(name.encode("utf-8")) % SPREAD_MAX_S
-
-
-def compute_next(trigger_kind: str, expr: str, tz: str, spread_s: int, now: datetime) -> Optional[datetime]:
-    """Próximo disparo (UTC, com o deslocamento) estritamente depois de `now`. Levanta CronError/RoutineError."""
+def compute_next(trigger_kind: str, expr: str, tz: str, now: datetime) -> Optional[datetime]:
+    """Próximo disparo (UTC) estritamente depois de `now`. Levanta CronError/RoutineError."""
     if trigger_kind == "cron":
-        occ = cronexpr.next_after(cronexpr.parse(expr), now - timedelta(seconds=spread_s), tz)
-        return None if occ is None else occ + timedelta(seconds=spread_s)
+        return cronexpr.next_after(cronexpr.parse(expr), now, tz)
     if trigger_kind == "intervalo":
         validate_trigger("intervalo", expr, tz)
-        return now + timedelta(minutes=int(expr), seconds=spread_s)
+        return now + timedelta(minutes=int(expr))
     return None
 
 
@@ -409,7 +422,7 @@ def routine_dict(row: sqlite3.Row) -> dict:
                    "implemented": bool(ACTIONS.get(row["action_kind"]) and ACTIONS[row["action_kind"]].implemented)},
         "enabled": bool(row["enabled"]), "paused_at": row["paused_at"], "paused_by": row["paused_by"],
         "paused_reason": row["paused_reason"], "fail_streak": row["fail_streak"],
-        "next_due_at": row["next_due_at"], "last_due_at": row["last_due_at"], "spread_s": row["spread_s"],
+        "next_due_at": row["next_due_at"], "last_due_at": row["last_due_at"],
         "max_retries": row["max_retries"], "retry_delays_min": delays,
         "heartbeat_timeout_min": row["heartbeat_timeout_min"],
         "created_by": row["created_by"], "created_at": row["created_at"], "updated_at": row["updated_at"],
@@ -421,19 +434,18 @@ def create_routine(conn: sqlite3.Connection, data: Any, *, actor: str) -> int:
     kind, expr, tz = validate_trigger(body.trigger.kind, body.trigger.expr, body.trigger.timezone)
     params = validate_action(body.action.kind, body.action.params)
     now = jc.utcnow()
-    spread = spread_for(body.name)
-    nxt = compute_next(kind, expr, tz, spread, now)
+    nxt = compute_next(kind, expr, tz, now)
     conn.execute("BEGIN IMMEDIATE")
     try:
         if conn.execute("SELECT 1 FROM routines WHERE name = ? AND deleted_at IS NULL", (body.name,)).fetchone():
             raise RoutineError([{"field": "name", "message": "já existe uma rotina com esse nome"}], status=409)
         rid = conn.execute(
             "INSERT INTO routines (name, description, owner, trigger_kind, trigger_expr, timezone, action_kind, "
-            "action_params_json, enabled, next_due_at, spread_s, max_retries, retry_delays_json, "
+            "action_params_json, enabled, next_due_at, max_retries, retry_delays_json, "
             "heartbeat_timeout_min, created_by, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (body.name, redact(body.description), body.owner, kind, expr, tz, body.action.kind,
-             json.dumps(params, sort_keys=True), int(body.enabled), iso(nxt) if nxt else None, spread,
+             json.dumps(params, sort_keys=True), int(body.enabled), iso(nxt) if nxt else None,
              body.max_retries, json.dumps(body.retry_delays_min) if body.retry_delays_min else None,
              body.heartbeat_timeout_min, actor, iso(now), iso(now))).lastrowid
         emit(conn, "routine.created", f"rotina {body.name} criada por {actor} ({kind} {expr}, ação {body.action.kind})",
@@ -483,7 +495,7 @@ def update_routine(conn: sqlite3.Connection, rid: int, data: Any, *, actor: str)
         sets["retry_delays_json"] = json.dumps(body.retry_delays_min) if body.retry_delays_min else None
     now = jc.utcnow()
     if "trigger" in sent:
-        nxt = compute_next(sets["trigger_kind"], sets["trigger_expr"], sets["timezone"], row["spread_s"], now)
+        nxt = compute_next(sets["trigger_kind"], sets["trigger_expr"], sets["timezone"], now)
         sets["next_due_at"] = iso(nxt) if nxt else None
     sets["updated_at"] = iso(now)
     conn.execute("BEGIN IMMEDIATE")
@@ -534,7 +546,7 @@ def resume(conn: sqlite3.Connection, rid: int, *, actor: str) -> bool:
             conn.rollback()
             return False
         try:
-            nxt = compute_next(row["trigger_kind"], row["trigger_expr"], row["timezone"], row["spread_s"], now)
+            nxt = compute_next(row["trigger_kind"], row["trigger_expr"], row["timezone"], now)
         except (cronexpr.CronError, RoutineError):
             conn.rollback()
             raise RoutineError([{"field": "trigger", "message": "gatilho inválido: corrija antes de retomar"}])
@@ -673,7 +685,7 @@ def _succeed(conn: sqlite3.Connection, routine: sqlite3.Row, run: sqlite3.Row, n
              from_state: str) -> None:
     n = conn.execute("UPDATE routine_runs SET state = 'concluido', ended_at = ?, result_json = ? "
                      "WHERE id = ? AND state = ?",
-                     (iso(now), _detail_json(result), run["id"], from_state)).rowcount
+                     (iso(now), _result_json(result), run["id"], from_state)).rowcount
     if n == 1:
         conn.execute("UPDATE routines SET fail_streak = 0 WHERE id = ?", (routine["id"],))
         summary = (f"{len(result.get('created', []))} job(s) criado(s), {len(result.get('skipped', []))} pulado(s)"
@@ -685,6 +697,27 @@ def _succeed(conn: sqlite3.Connection, routine: sqlite3.Row, run: sqlite3.Row, n
 
 # ---------------------------------------------------------------- tick
 
+def _is_busy(exc: BaseException) -> bool:
+    text = str(exc).lower()
+    return isinstance(exc, sqlite3.OperationalError) and ("locked" in text or "busy" in text)
+
+
+def _release(conn: sqlite3.Connection, run_ids: list[int], now: datetime) -> None:
+    """Devolve à fila os disparos reivindicados que o portão ainda não decidiu (banco ocupado). Melhor esforço:
+    se falhar, `_close_stale` faz o mesmo depois de 10 min."""
+    if not run_ids:
+        return
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        marks = ",".join("?" * len(run_ids))
+        conn.execute(f"UPDATE routine_runs SET state = 'pendente', not_before = ?, started_at = NULL "
+                     f"WHERE id IN ({marks}) AND state = 'processando' AND decision IS NULL", (iso(now), *run_ids))
+        conn.commit()
+    except sqlite3.OperationalError:
+        if conn.in_transaction:
+            conn.rollback()
+
+
 def _close_stale(conn: sqlite3.Connection, now: datetime, settings: dict) -> None:
     rows = conn.execute("SELECT * FROM routine_runs WHERE state = 'processando' AND julianday(started_at) <= "
                         "julianday(?)", (iso(now - STALE_PROCESSING),)).fetchall()
@@ -692,7 +725,11 @@ def _close_stale(conn: sqlite3.Connection, now: datetime, settings: dict) -> Non
         routine = conn.execute("SELECT * FROM routines WHERE id = ?", (run["routine_id"],)).fetchone()
         conn.execute("BEGIN IMMEDIATE")
         try:
-            if routine is not None:
+            if run["decision"] is None:
+                # o portão nunca decidiu: nada rodou. Volta para a fila, sem contar como falha.
+                conn.execute("UPDATE routine_runs SET state = 'pendente', not_before = ?, started_at = NULL "
+                             "WHERE id = ? AND state = 'processando'", (iso(now), run["id"]))
+            elif routine is not None:
                 _fail(conn, routine, run, failure_kind="permanente", error="disparo interrompido (tick parou no meio)",
                       now=now, settings=settings)
             conn.commit()
@@ -764,7 +801,7 @@ def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[int]
             (iso(now), max(0, cap - len(ids)))).fetchall()
         for r in due:
             try:
-                nxt = compute_next(r["trigger_kind"], r["trigger_expr"], r["timezone"], r["spread_s"], now)
+                nxt = compute_next(r["trigger_kind"], r["trigger_expr"], r["timezone"], now)
             except (cronexpr.CronError, RoutineError, ValueError, TypeError):
                 _pause_by_gate(conn, r, "gatilho inválido no banco", now)
                 continue
@@ -891,12 +928,21 @@ def tick(now: Optional[datetime] = None) -> dict:
             _close_stale(conn, now, settings)
             _reconcile(conn, now, settings, res)
             claimed = _claim(conn, now, settings)
-            for run_id in claimed:
-                _process(conn, run_id, now, settings, res)
+            for i, run_id in enumerate(claimed):
+                try:
+                    _process(conn, run_id, now, settings, res)
+                except sqlite3.OperationalError as exc:
+                    if conn.in_transaction:
+                        conn.rollback()
+                    if not _is_busy(exc):
+                        raise
+                    res["busy"] = True
+                    _release(conn, claimed[i:], now)     # os não decididos voltam à fila, sem falha
+                    break
         except sqlite3.OperationalError as exc:
             if conn.in_transaction:
                 conn.rollback()
-            if "locked" not in str(exc) and "busy" not in str(exc):
+            if not _is_busy(exc):
                 raise
             res["busy"] = True               # outro tick ou escritor segura o banco: tenta no próximo minuto
         elapsed = _monotonic() - t0

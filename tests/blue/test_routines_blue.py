@@ -61,18 +61,17 @@ def test_cron_normalizes_spaces():
 def test_create_routine_sets_next_due_and_event(conn, clock):
     rid = make_routine(conn, expr="0 7 * * *", tz="America/Sao_Paulo")
     r = routine(conn, rid)
-    assert r["next_due_at"] is not None
-    due = datetime.fromisoformat(r["next_due_at"].replace("Z", "+00:00"))
-    assert datetime(2026, 12, 8, 10, 0, tzinfo=UTC) <= due < datetime(2026, 12, 8, 10, 1, tzinfo=UTC)
-    assert 0 <= r["spread_s"] < routines.SPREAD_MAX_S
+    assert r["next_due_at"] == "2026-12-08T10:00:00Z"            # no horário exato (sem deslocamento)
     assert len(evs(conn, "routine.created")) == 1
 
 
-def test_spread_is_deterministic_and_bounded(conn, clock):
-    ids = [make_routine(conn, name=f"r{i}", expr="0 7 * * *") for i in range(12)]
-    spreads = [routine(conn, i)["spread_s"] for i in ids]
-    assert all(0 <= s < routines.SPREAD_MAX_S for s in spreads)
-    assert len(set(spreads)) > 1                         # rotinas do mesmo horário não disparam juntas
+def test_same_time_routines_spread_by_fire_cap(conn, clock, repos):
+    s = routines.get_settings(conn)
+    routines.set_settings(conn, {**s, "max_fires_per_tick": 3}, actor="hil")
+    ids = [make_routine(conn, name=f"r{i}", expr="0 7 * * *") for i in range(7)]
+    clock.set(datetime(2026, 12, 8, 7, 0, 1, tzinfo=UTC))
+    fired = [len(routines.tick()["fired"]) for _ in range(3)]
+    assert fired == [3, 3, 1] and len(runs(conn)) == len(ids)   # ninguém é descartado
 
 
 def test_tick_before_due_does_nothing(conn, clock):

@@ -152,8 +152,8 @@ antigas **só se estiverem vazias** (em 05/12/2026 tinham 0 linhas).
    `POST /api/routines` com `{"name": "despachar-tarefas", "trigger": {"kind": "cron", "expr": "*/10 * * * *",
    "timezone": "America/Sao_Paulo"}, "action": {"kind": "despachar_tarefas", "params": {"max_jobs": 5}}}`
 
-O runner também passou a respeitar a concorrência global (padrão: 1 job de agente e 2 scripts ao mesmo tempo) e
-a gravar `jobs.heartbeat_at`; isso vale assim que o código novo estiver em `/opt/z-cockpit/app`.
+O runner também passou a respeitar a concorrência global (padrão: 1 job de agente e 2 scripts ao mesmo tempo,
+nunca dois do mesmo agente) e a gravar `jobs.heartbeat_at`; isso vale assim que o código novo estiver em `/opt/z-cockpit/app`.
 
 Reverter: `sudo systemctl disable --now z-cockpit-tick.timer` e remover as unidades. Rotinas, disparos e eventos
 ficam no banco; jobs já criados ficam na fila.

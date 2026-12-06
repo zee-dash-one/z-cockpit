@@ -2,7 +2,8 @@
 Description=z-cockpit relógio das rotinas a cada 1 minuto (substitui o z-cockpit-task-cron)
 
 [Timer]
-# No segundo 0 de cada minuto; o deslocamento por rotina (spread_s, 0-44 s) espalha disparos do mesmo horário.
+# No segundo 0 de cada minuto. Rotinas do mesmo horário se espalham pelo teto de disparos por volta
+# (max_fires_per_tick) e pela concorrência global do runner.
 OnCalendar=*-*-* *:*:00
 AccuracySec=1s
 Persistent=false

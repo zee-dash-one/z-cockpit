@@ -189,8 +189,10 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
 - **Escrita** de rotina, regra e padrões: só o `hil` com sessão `local` própria (mesma dependência de `run-grant`,
   `local_owner_dependency`). Agente lê rotinas e eventos, nunca cria nem altera; não há rota que escreva eventos.
 - **Dois ticks ao mesmo tempo** não duplicam: reivindicação numa transação `BEGIN IMMEDIATE` curta, compare-and-set
-  em `next_due_at` e `UNIQUE(routine_id, scheduled_for, attempt)`. Banco ocupado: o tick sai limpo (`busy`) e tenta
-  no minuto seguinte. Disparo largado em `processando` por mais de 10 min é fechado como falho (sem repetir).
+  em `next_due_at` e `UNIQUE(routine_id, scheduled_for, attempt)`. Banco ocupado: o tick sai limpo (`busy`); disparo que o
+  portão ainda não decidiu volta para a fila, sem contar como falha. Disparo largado em `processando` por mais de
+  10 min: sem decisão do portão volta para a fila; com decisão é fechado como falho (a ação pode ter rodado; não
+  repete).
 - **Depois de parado**, cada rotina dispara uma vez só e salta para o próximo horário (sem rajada).
 - **`pipeline_events` é só de acréscimo:** sem FK; trigger recusa todo `UPDATE` e todo `DELETE` de evento com menos
   de 90 dias (só a retenção apaga). `message` e `detail_json` passam por `redact()` e por máscara de chave
@@ -200,8 +202,8 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
   cada uma passando de novo pelo portão e contando no limite do dia. Job `deploy` ou `restart_service` **nunca**
   repete sozinho, qualquer que seja a configuração. Cota esgotada, falha permanente e timeout sem batimento não
   repetem. N falhas finais seguidas (padrão 3) pausam a rotina; só o hil retoma.
-- **Concorrência global** no runner (`claim`, dentro da transação): padrão 1 job de agente e 2 scripts; o resto
-  espera `approved`. Valor inválido em `routine_settings` cai no padrão do código.
+- **Concorrência global** no runner (`claim`, dentro da transação): padrão 1 job de agente e 2 scripts, e nunca
+  dois jobs do mesmo agente; o resto espera `approved`. Valor inválido em `routine_settings` cai no padrão do código.
 
 ## Token de produtor
 

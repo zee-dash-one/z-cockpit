@@ -607,9 +607,8 @@ CREATE TABLE IF NOT EXISTS routines (
     paused_by             TEXT,
     paused_reason         TEXT,
     fail_streak           INTEGER NOT NULL DEFAULT 0, -- falhas finais seguidas (regra pausa_por_falha)
-    next_due_at           TEXT,                      -- próximo disparo (UTC, já com spread_s); NULL = evento
+    next_due_at           TEXT,                      -- próximo disparo (UTC); NULL = evento
     last_due_at           TEXT,
-    spread_s              INTEGER NOT NULL DEFAULT 0, -- deslocamento fixo para espalhar disparos simultâneos
     max_retries           INTEGER,                   -- NULL = padrão global (routine_settings)
     retry_delays_json     TEXT,                      -- NULL = padrão global
     heartbeat_timeout_min INTEGER,                   -- NULL = padrão global
