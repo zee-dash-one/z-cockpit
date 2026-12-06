@@ -37,3 +37,10 @@
 - **Não instalado:** `z-cockpit-ninerouter-export` (exporta o uso do OpenRouter por conta; roda como root; exige o "sim" do Hil), `z-cockpit-task-cron` (substituído pelo tick; não deve ser instalado).
 - Crontab de reset de cotas continua sendo quem roda; migração é a fase 5. As units `agent-quota-reset-daily/weekly` estão quebradas (`[[Service]`) e só atrapalham; resolver na fase 5.
 - Primeiro tick abriu 4 alertas reais de serviço fora do ar (`zlab-box`, `ollama`, `ollama-api`, `omniroute`).
+
+## Incidente: banco corrompido em `net_traffic` (06/12/2026)
+
+- **Achado:** `pragma integrity_check` acusou `net_traffic` (tabela `WITHOUT ROWID` de amostras de tráfego) e o índice `idx_net_traffic_ts` danificados ("database disk image is malformed"). Já estava assim na cópia das 19:54; as cópias de 05/12 e de 01:11 de 06/12 estavam `ok`. Só essa tabela; as demais passam na checagem por tabela.
+- **Causa provável (não confirmada):** desligamento sujo. O servidor reiniciou às 16:34 de 06/12 e o `nginx.conf` foi trocado por uma versão antiga às 15:01 do mesmo dia.
+- **Reparo (20:42):** serviços parados, cópia nova (`/var/tmp/cockpit-antes-reparo-2042.db`), 2139 linhas legíveis exportadas (de 04/12 21:53 a 06/12 18:27), tabela e índice recriados, `integrity_check` = `ok`. Perdeu-se só o trecho de tráfego posterior à primeira página danificada.
+- **Vigiar:** se o dano voltar sem reinício sujo, investigar disco (`dmesg`, SMART) e o coletor de tráfego.
