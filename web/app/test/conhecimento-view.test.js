@@ -1,11 +1,11 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
-import { loadDocs, docsTab } from "../views/conhecimento.js";
+import { loadDocs, docsTab, resetEditor } from "../views/conhecimento.js";
 import { parseHash } from "../lib/router.js";
 import { byTag, byClass, hrefs } from "./kn-helpers.js";
 
-beforeEach(() => installFakeDom());
+beforeEach(() => { installFakeDom(); resetEditor(); });
 
 const node = (id, title, tokens, children = [], extra = {}) => ({ id, path: `.docs/${id}.md`, title, summary: `s ${title}`, kind: "index", status: "stable", tags: ["t"], updated: "2026-12-06", bytes: 1, tokens, issues: 0, children_count: children.length, children, ...extra });
 const TREE = { projects: [{ project: "z-cockpit", root: node("cockpit", "Raiz", 700, [node("cockpit.api", "API", 800, [node("cockpit.api.alertas", "Alertas", 2500)])]), orphans: [], legacy: [], count: 3, tokens_total: 4000 }] };
@@ -16,6 +16,7 @@ function fakeApi({ fail = {} } = {}) {
   const get = async (path, opts) => {
     calls.push({ path, opts });
     for (const [needle, status] of Object.entries(fail)) if (path.includes(needle)) throw Object.assign(new Error(`falha ${status}`), { status });
+    if (path === "auth/me") return { principal: { kind: "human", is_owner: true, via: "local" }, mode: "local" };
     if (path.startsWith("knowledge/tree?depth=0")) return LIST;
     if (path.startsWith("knowledge/tree?project=z-cockpit")) return TREE;
     if (path.startsWith("knowledge/tree?project=z-vault")) return { projects: [{ project: "z-vault", root: null, orphans: [], legacy: [], count: 0, tokens_total: 0 }] };
@@ -31,7 +32,7 @@ test("default route loads the z-cockpit tree only (no document)", async () => {
   const r = await loadDocs(parseHash("#/conhecimento"), get);
   assert.equal(r.view.data.project, "z-cockpit");
   assert.equal(r.doc, undefined);
-  assert.deepEqual(calls.map((c) => c.path), ["knowledge/tree?depth=0", "knowledge/tree?project=z-cockpit"]);
+  assert.deepEqual(calls.map((c) => c.path), ["knowledge/tree?depth=0", "knowledge/tree?project=z-cockpit", "auth/me"]);
   assert.ok(calls.every((c) => c.opts && c.opts.redirectOn401 === false)); // reads are open: never bounce to login
   const ui = docsTab(r);
   assert.ok(ui.textContent.includes("Como consumir"));
@@ -45,6 +46,7 @@ test("deep link by id with a section loads the map and only that section", async
   assert.deepEqual(calls.slice(1).map((c) => c.path).sort(), [
     "knowledge/doc/cockpit.api.alertas?project=z-cockpit&section=outra",
     "knowledge/doc/cockpit.api.alertas?project=z-cockpit&toc=1",
+    "auth/me",
     "knowledge/tree?project=z-cockpit"].sort());
   const ui = docsTab(r);
   assert.equal(byClass(ui, "app-kn-split").length, 1);
@@ -95,4 +97,48 @@ test("malicious deep links are dropped by the router before any request", async 
   assert.deepEqual(route.params, { projeto: null, secao: null, caminho: null, inteiro: null });
   await loadDocs(route, get);
   assert.ok(calls.every((c) => !/\.\./.test(c.path)));
+});
+
+const btnOf = (node, label) => byTag(node, "button").find((b) => b.textContent === label);
+const STUB = { ok: true, data: { principal: { kind: "human", is_owner: true, via: "local" }, mode: "stub" }, error: null };
+
+test("management buttons: on for the local hil, off (with `mcmds cockpit-senha`) for any other session; reading stays intact", async () => {
+  const { get } = fakeApi();
+  const r = await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), get);
+  assert.equal(r.session.ok, true);
+  const on = docsTab(r);
+  for (const label of ["Editar", "Mover ou renomear", "Excluir", "Novo filho deste documento", "Novo documento"]) assert.equal(btnOf(on, label).attributes.has("disabled"), false, label);
+  for (const session of [STUB, { ok: false, data: null, error: { status: 401 } }, { ok: false, data: null, error: { status: 500 } }, undefined]) {
+    const off = docsTab({ ...r, session });
+    for (const label of ["Editar", "Mover ou renomear", "Excluir", "Novo filho deste documento", "Novo documento"]) assert.equal(btnOf(off, label).attributes.has("disabled"), true, label);
+    assert.ok(off.textContent.includes("mcmds cockpit-senha"));
+    assert.ok(off.textContent.includes("Seção “Contexto”") && off.textContent.includes("corpo")); // the reader works as before
+  }
+});
+
+test("the root has no move or delete button; 'Novo documento' opens the editor without calling any route", async () => {
+  const { get, calls } = fakeApi();
+  const r = await loadDocs(parseHash("#/conhecimento"), get);
+  const ui = docsTab(r);
+  assert.equal(byClass(ui, "app-kn-split").length, 0);
+  const n = calls.length;
+  btnOf(ui, "Novo documento").dispatch("click");
+  assert.equal(byClass(ui, "app-kn-split").length, 1);
+  assert.equal(byClass(ui, "app-kn-edit").length, 1);
+  assert.equal(calls.length, n, "opening the creation form reads and writes nothing");
+  assert.ok(byTag(ui, "textarea")[0].value.includes("status: draft"));
+});
+
+test("the open editor survives a redraw of the same node and is dropped when the route changes", async () => {
+  const { get } = fakeApi();
+  const r = await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), get);
+  const first = docsTab(r);
+  btnOf(first, "Novo filho deste documento").dispatch("click");
+  const editor = byClass(first, "app-kn-edit")[0];
+  assert.ok(editor);
+  const second = docsTab(r); // what the live refresh does
+  assert.equal(byClass(second, "app-kn-edit")[0], editor);
+  const other = docsTab(await loadDocs(parseHash("#/conhecimento/cockpit.api"), get));
+  assert.equal(byClass(other, "app-kn-edit").length, 0);
+  assert.equal(byClass(docsTab(r), "app-kn-edit").length, 0);
 });

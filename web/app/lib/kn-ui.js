@@ -6,6 +6,7 @@ import { status } from "./status-ui.js";
 import { errorMessage } from "./errors.js";
 import { dateTimeText, sizeText } from "./format.js";
 import { renderMarkdown } from "./md.js";
+import { writeBar } from "./kn-edit-ui.js";
 import {
   tokensText, branchTokens, branchCount, isCut, sortNodes, sortLoose, isFlagged, kindIcon, KIND_WORD, STATUS_WORD,
   breadcrumb, docHash, resolveDocLink, BIG_DOC_TOKENS, canSearch,
@@ -204,11 +205,12 @@ function childrenList(node, req) {
 }
 
 /**
- * The node reader. `doc` = result of kn-data.loadDoc; `index` = indexTree of the project; `req` = requestOf(route).
+ * The node reader. `doc` = result of kn-data.loadDoc; `index` = indexTree of the project; `req` = requestOf(route);
+ * `write` = { access, actions } for the management buttons (kn-edit-ui.writeBar), omitted = read only.
  * Shows metadata, the section map, only the chosen section (default Contexto), "ver documento inteiro" with the token cost,
  * breadcrumb and the children with their summaries.
  */
-export function reader({ doc, index, req }) {
+export function reader({ doc, index, req, write = null }) {
   const meta = doc.meta;
   const node = meta.id ? index.byId.get(meta.id) : null;
   const linkCtx = { index, project: req.project, fromPath: meta.path, fromId: meta.id };
@@ -234,9 +236,8 @@ export function reader({ doc, index, req }) {
     crumbs(index, doc, req),
     h("header", { class: "z-stack z-gap-2" },
       h("div", { class: "app-row" }, h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta), h("span", { class: "app-sub" }, kindWord(meta.kind)),
-        h("span", { class: "app-grow" }),
-        h("button", { type: "button", class: "z-btn z-btn--sm", disabled: true, title: "Em breve: exige sessão local do hil" }, "Editar"),
-        h("span", { class: "app-sub" }, "(em breve: exige sessão local do hil)")),
+        h("span", { class: "app-grow" })),
+      write ? writeBar({ access: write.access, actions: write.actions, isRoot: !!node && !index.parentOf.has(meta.id) && meta.path === ".docs/INDEX.md", legacy: !meta.id }) : null,
       meta.summary ? h("p", { class: "app-kn-lead" }, meta.summary) : null),
     meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo mudou desde a última coleta; o conteúdo mostrado é o do disco, os metadados podem estar atrasados.") : null,
     metaList(meta, index, req),

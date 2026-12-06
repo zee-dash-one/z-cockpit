@@ -1,5 +1,6 @@
 // Conhecimento: #/conhecimento (a documentação em níveis: árvore, busca e leitor de nós), #/conhecimento/<id> (um nó),
-// #/conhecimento/incidentes e #/conhecimento/eventos. Só leitura nas docs (a gestão depende do servidor).
+// #/conhecimento/incidentes e #/conhecimento/eventos. Ler é livre; criar, editar, mover e excluir (gestão dos docs) só com a
+// sessão local do hil (lib/kn-edit-ui.js); o editor vive em memória e sobrevive às atualizações da tela.
 // Each tab loads only what it draws. The tab is route.section (see lib/sections.js); a node id travels in route.slug.
 // api is imported lazily so the pure parts can be imported by the node tests.
 const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
@@ -13,6 +14,8 @@ import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/for
 import { agoText, dateTimeText } from "../lib/format.js";
 import { projectOptions, pickProject, requestOf, loadDoc, treePath, searchPath, collectTags, indexTree, initialOpen, docHash, tokensText } from "../lib/kn-data.js";
 import { treeView, searchPanel, reader, consumePanel } from "../lib/kn-ui.js";
+import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js";
+import { docsAccess } from "../lib/kn-edit.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -33,6 +36,12 @@ const CONSUME_KEY = "cockpit.conhecimento.consume";
 function readSet(key) { try { const v = JSON.parse(sessionStore().getItem(key)); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []); } catch (_) { return new Set(); } }
 function writeSet(key, set) { try { sessionStore().setItem(key, JSON.stringify([...set].slice(0, 500))); } catch (_) { /* ignore */ } }
 
+// editor open now: { key, node, dispose } (never persisted: the text may hold anything)
+let active = null;
+let changesCache = null;
+/** For tests: drop the open editor and the cached list. */
+export function resetEditor() { if (active) active.dispose(); active = null; changesCache = null; }
+
 const sectionOf = (route) => (route && route.section) || null;
 
 /** Loads the docs tab: project list (cheap), the project's tree and, when a node is asked for, its map and chosen section. */
@@ -43,7 +52,8 @@ export async function loadDocs(route, get = api) {
   const options = first.projects.ok ? projectOptions(first.projects.data) : [];
   const project = route.params && route.params.projeto ? req.project : pickProject(options, null);
   const r = { ...req, project };
-  const loaders = { tree: () => read(treePath(project)) };
+  // auth/me only decides whether the management buttons are on; reads never need it
+  const loaders = { tree: () => read(treePath(project)), session: () => read("auth/me") };
   if (r.id || r.path) loaders.doc = () => loadDoc(read, r);
   const rest = await loadAll(loaders);
   return { ...first, ...rest, view: { ok: true, data: { project, req: r }, error: null } };
@@ -62,7 +72,7 @@ export default {
   render(r, route, ctx) {
     const tab = sectionOf(route);
     installSlashShortcut(tab ? null : () => document.getElementById(SEARCH_ID));
-    const body = !tab ? docsTab(r) : tab === "incidentes" ? incidentsTab(r, ctx) : eventsTab(r);
+    const body = !tab ? docsTab(r, { notify: ctx.notify }) : tab === "incidentes" ? incidentsTab(r, ctx) : eventsTab(r);
     return h("div", { class: "app-screen" },
       h("nav", { class: "app-tabs", "aria-label": "Abas de Conhecimento" },
         TABS.map((t) => h("a", { class: "app-tab", href: t.id ? `#/conhecimento/${t.id}` : "#/conhecimento", "aria-current": (t.id || null) === (tab || null) ? "page" : null }, t.label))),
@@ -77,7 +87,7 @@ function openIncidents(r) {
 }
 
 /** Documentos: "Como consumir", project + order controls, search with tags, the levels tree and (with an id) the reader. */
-export function docsTab(r) {
+export function docsTab(r, deps = {}) {
   const { project, req } = r.view.data;
   const options = r.projects.ok ? projectOptions(r.projects.data) : [];
   if (!r.tree.ok) return h("div", { class: "z-stack z-gap-3" }, consumePanel(), panel({ title: "Documentação" }, blockError("Árvore indisponível", r.tree.error, errorMessage(r.tree.error))));
@@ -110,16 +120,43 @@ export function docsTab(r) {
     proj ? h("span", { class: "app-sub" }, `${proj.count} nós · ~${tokensText(proj.tokens_total)} no total`) : null);
 
   const consume = consumePanel({ open: readSet(CONSUME_KEY).has("open"), onToggle: (o) => writeSet(CONSUME_KEY, o ? new Set(["open"]) : new Set()) });
+
   const side = h("div", { class: "z-stack z-gap-3" }, controls, search.node, treeBox);
 
-  if (!(req.id || req.path)) return h("div", { class: "z-stack z-gap-3" }, consume, side);
-  return h("div", { class: "z-stack z-gap-3" }, consume,
-    h("div", { class: "app-kn-split" },
-      h("aside", { class: "app-kn-side", "aria-label": "Árvore da documentação" }, side),
-      h("div", { class: "app-kn-main" }, readerBlock(r, index, req))));
+  // ---- gestão dos docs: botões só com a sessão local do hil; o editor vive em `active` (memória) e é reaproveitado a cada desenho
+  const access = docsAccess(r.session);
+  const key = `${project}|${req.id || req.path || ""}`;
+  if (active && active.key !== key) { active.dispose(); active = null; }
+  const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
+  const hasNode = !!(req.id || req.path);
+  const mainBox = h("div", { class: "app-kn-main" });
+  const split = h("div", { class: "app-kn-split" }, h("aside", { class: "app-kn-side", "aria-label": "Árvore da documentação" }, side), mainBox);
+  const stage = h("div", null);
+  const paint = () => {
+    mainBox.replaceChildren(active ? active.node : hasNode ? readerBlock(r, index, req, write) : null);
+    stage.replaceChildren(hasNode || active ? split : side);
+  };
+  const start = (mode, extra = {}) => {
+    if (active) active.dispose();
+    const wb = openWorkbench({ mode, project, proj, index, ...io, ...extra, onClose: () => { active = null; paint(); } });
+    active = { key, node: wb.node, dispose: wb.dispose };
+    paint();
+  };
+  const meta = r.doc && r.doc.ok ? r.doc.data.meta : null;
+  const write = { access, actions: {
+    onEdit: () => start("update", { target: { id: meta && meta.id } }),
+    onMove: () => start("move", { target: { id: meta && meta.id } }),
+    onDelete: () => start("delete", { target: { id: meta && meta.id } }),
+    onNew: () => start("create", { parentId: meta && meta.id }),
+  } };
+  controls.appendChild(newDocButton({ access, onNew: () => start("create", { parentId: meta && meta.id ? meta.id : null }) }));
+  paint();
+
+  if (!changesCache || changesCache.key !== `${project}|${access.allowed}`) changesCache = { key: `${project}|${access.allowed}`, panel: changesPanel({ project, deps: { ...io } }) };
+  return h("div", { class: "z-stack z-gap-3" }, consume, stage, changesCache.panel.node);
 }
 
-function readerBlock(r, index, req) {
+function readerBlock(r, index, req, write) {
   if (!r.doc || !r.doc.ok) {
     const err = r.doc && r.doc.error;
     const notFound = err && err.status === 404;
@@ -127,7 +164,7 @@ function readerBlock(r, index, req) {
       h("p", { class: "app-sub" }, notFound ? "O id ou o caminho não está no índice (o coletor roda a cada hora). Escolha outro nó na árvore." : "Tente de novo em instantes."),
       h("a", { class: "z-btn z-btn--sm", href: "#/conhecimento" }, "Voltar à árvore"));
   }
-  return reader({ doc: r.doc.data, index, req });
+  return reader({ doc: r.doc.data, index, req, write });
 }
 
 function incidentsTab(r, ctx) {

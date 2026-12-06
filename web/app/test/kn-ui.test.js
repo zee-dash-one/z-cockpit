@@ -193,12 +193,13 @@ test("reader: 'ver documento inteiro' shows the token cost and warns when big; w
   assert.ok(text(whole).includes("Voltar ao bloco Contexto"));
 });
 
-test("reader: disabled edit placeholder, no write control", () => {
-  const n = reader({ doc: DOC, index: indexTree(PROJ), req: REQ });
+test("reader: read only without `write`; with a denied session the buttons are off and say how to enable", () => {
+  const plain = reader({ doc: DOC, index: indexTree(PROJ), req: REQ });
+  assert.equal(byTag(plain, "button").length, 0);
+  const n = reader({ doc: DOC, index: indexTree(PROJ), req: REQ, write: { access: { allowed: false, reason: "stub" }, actions: {} } });
   const b = byTag(n, "button");
-  assert.equal(b.length, 1);
-  assert.equal(b[0].getAttribute("disabled"), "");
-  assert.ok(b[0].getAttribute("title").includes("sessão local do hil"));
+  assert.ok(b.length >= 3 && b.every((x) => x.attributes.has("disabled")));
+  assert.ok(n.textContent.includes("mcmds cockpit-senha"));
   assert.equal(byTag(n, "form").length + byTag(n, "textarea").length, 0);
 });
 
