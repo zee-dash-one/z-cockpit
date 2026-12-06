@@ -171,6 +171,11 @@ Limpeza pelo `server.collect`, uma vez por dia, só com `DELETE ... WHERE ts < c
 | `project_links.internal` | 1 = link de rede interna, o coletor http aceita loopback/link-local |
 
 `quotas.provider` é `<agente>:<unidade>` (`codex:tokens`); `window` é `daily`, `weekly`, `monthly` ou, do rate limiter, `1m` e `30m`.
+Contas por provedor (coletor `ninerouter`, 06/12/2026): `<provedor>-<conta>:requests` (`openrouter-openrouter_hz:requests`),
+`window` `daily`, `used` = requisições do dia UTC, `lim` = limite de `quota_contas` (padrão 1000). Linha com `used` e
+`lim` nulos = conta que saiu (inativa): encerra a série e é ignorada por detectores e telas. O retrato de entrada
+(`ninerouter-openrouter.json`, em `COCKPIT_HOST_SNAPSHOT_DIR`) não é gravado no banco; só o resultado vira linha de
+`quotas` e de `collector_runs` (`detail`: `ativas`, `inativas`; nunca nomes).
 
 ## Backup
 

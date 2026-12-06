@@ -1,0 +1,10 @@
+[Unit]
+Description=z-cockpit exportador de uso do 9router a cada 5 minutos
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=300s
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

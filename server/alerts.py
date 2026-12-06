@@ -109,9 +109,8 @@ KINDS: dict[str, Kind] = {
 NOT_IMPLEMENTED = {
     "cofre.acesso_incomum": "acesso incomum ao cofre: não há definição de 'incomum' nem fonte de auditoria do broker "
                             "(pendente de definição do Hil)",
-    "cota.agente (openrouter, coletor)": "cota OpenRouter por conta: o detector está pronto, mas nenhum coletor grava "
-                                         "openrouter-<conta>:requests e o cadastro de contas começa vazio (faltam os "
-                                         "dados do Hil)",
+    "cota.agente (openrouter, coletor)": "cota OpenRouter por conta: detector e coletor `ninerouter` prontos; falta "
+                                         "instalar o exportador do 9router (unidade systemd, exige o sim do Hil)",
 }
 
 

@@ -280,6 +280,23 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
 - Geração: `install -m 600 -o zcockpit` e `openssl rand -hex 32` no host, nunca impresso (ver `deploy/README.md`).
 - Comparação em tempo constante (`hmac.compare_digest`).
 
+## Exportador do 9router (OpenRouter por conta; 06/12/2026; não instalado)
+
+- O banco de uso do 9router só o root lê e a coluna `providerConnections.data` GUARDA CHAVES. Por isso a leitura é um
+  exportador mínimo (`deploy/bin/ninerouter-usage-export.py`), como root **só para isso**, em unidade própria:
+  `ProtectSystem=strict`, `ReadWritePaths` só na pasta de retratos, `ReadOnlyPaths` no volume, `PrivateNetwork`,
+  `NoNewPrivileges`, `CapabilityBoundingSet=CAP_CHOWN CAP_DAC_READ_SEARCH`, `MemoryMax`, `CPUQuota`, `ProtectHome`.
+  O cockpit (zcockpit) nunca abre o banco do 9router nem ganha acesso ao volume.
+- Banco aberto `mode=ro` (fallback `immutable=1`) com `PRAGMA query_only`. Consulta única e fixa; um `set_authorizer`
+  NEGA a leitura de qualquer coluna fora de `ALLOWED_READS` (`data`, `email` e chaves ficam fora) e toda escrita/DDL.
+  Teste falha se a consulta tocar `data`. Nada sai com id de conexão, e-mail ou chave; nome de conta fora de
+  `[A-Za-z0-9_.-]{1,64}` (ex.: e-mail) é descartado.
+- Saída: só dentro da pasta permitida (caminho resolvido, sem link simbólico, nome simples), tmp + rename, `0640
+  zcockpit`. Falha de leitura ou banco sem contas não sobrescreve o JSON anterior (ele envelhece e o coletor marca
+  `unavailable`).
+- O coletor lê o JSON como dado não confiável: arquivo regular sem link, até 64 KB, esquema estrito (chaves exatas,
+  tipos, limites numéricos, nomes validados), `generated_at` sem futuro e com até 15 min; qualquer desvio = sem dado.
+
 ## Segredos
 
 - **Nenhum segredo no banco.** Só nomes, caminhos e referências.

@@ -342,13 +342,15 @@ def test_night_silence_never_blocks_critico(conn, clock):
 # ------------------------------------------------------------------ cota
 
 def test_quota_total_of_account_provider_never_alerts(conn, clock):
+    """O total nunca alerta; unidade errada não alerta. Conta ativa fora do cadastro ENTRA (Hil, 06/12/2026): quem
+    grava a linha é o coletor ninerouter, só para contas ativas, com o limite dele."""
     collector_ok(conn, "quotas")
     set_settings(conn, quota_contas={"provedores": {"openrouter": {"unidade": "requests", "contas": [
         {"nome": "a", "limite": 1000}]}}})
     t = iso(clock())
     conn.executemany("INSERT INTO quotas (provider, window, ts, used, lim) VALUES (?, ?, ?, ?, ?)",
                      [("openrouter:requests", "daily", t, 1990, 2000),
-                      ("openrouter-z:requests", "daily", t, 999, 1000),          # conta fora do cadastro
+                      ("openrouter-z:requests", "daily", t, 10, 1000),           # conta fora do cadastro, abaixo da faixa
                       ("openrouter-a:tokens", "daily", t, 999, 1000)])           # unidade errada
     conn.commit()
     routines.tick()

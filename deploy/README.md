@@ -210,3 +210,45 @@ executando, mas não registra):
 cd /opt/z-cockpit/app && sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/cockpit.db \
     /opt/z-cockpit/venv/bin/python -m server.routines_cli seed-examples
 ```
+
+---
+
+# Uso do OpenRouter por conta: exportador `ninerouter` (06/12/2026; NADA instalado; exige o "sim" do Hil)
+
+O uso fica no 9router (contêiner `9router`, volume `9router-data`, banco `db/data.sqlite`, só o root lê). Duas peças:
+
+- `deploy/bin/ninerouter-usage-export.py` + `z-cockpit-ninerouter-export.{service,timer}` (a cada 5 min, **root**, sem
+  rede): abre o banco SÓ LEITURA, lê só nome da conta, `isActive` e contagens (hoje e 6 dias, dia UTC, status
+  `ok`/`success`) e grava `/opt/data/z-cockpit/host/ninerouter-openrouter.json` (`0640 zcockpit`, atômico). Nunca lê
+  `data`, e-mail ou chaves; nunca grava id de conexão.
+- coletor `ninerouter` (5 min, dentro do `z-cockpit-collect`): lê o JSON e grava `openrouter-<conta>:requests`
+  (janela `daily`) em `quotas`. Sem instalar nada além da unidade: o coletor já vem com o código da API.
+
+Limite: 1000 requisições por conta por dia, editável em `quota_contas` (`/api/alerts/settings`, provedor
+`openrouter`, unidade `requests`, `nome` = nome da conta em minúsculas, ex.: `openrouter_hz`). Conta ativa fora do
+cadastro entra com 1000. A faixa 60/85 é a régua do usuário (`thresholds.quota`).
+
+## Passos (cada um muda o servidor)
+
+1. Copiar o exportador: `sudo install -m 755 -o root -g root deploy/bin/ninerouter-usage-export.py /opt/z-cockpit/bin/`
+   (a pasta `/opt/data/z-cockpit/host` já existe, criada pelo `host-snapshot.sh`).
+2. `sudo cp deploy/systemd/z-cockpit-ninerouter-export.{service,timer} /etc/systemd/system/` e
+   `sudo systemctl daemon-reload`.
+3. Teste único, sem timer: `sudo systemctl start z-cockpit-ninerouter-export.service`; conferir
+   `journalctl -u z-cockpit-ninerouter-export.service -n 20` e `ls -l /opt/data/z-cockpit/host/ninerouter-openrouter.json`
+   (esperado `-rw-r----- zcockpit zcockpit`). Se o `SystemCallFilter` ou as capabilities barrarem algo, o journal
+   mostra; afrouxe só o necessário.
+4. Habilitar: `sudo systemctl enable --now z-cockpit-ninerouter-export.timer`.
+5. Atualizar o código da API em `/opt/z-cockpit/app` (o coletor novo e o detector de cota por conta; reiniciar a API
+   e o schema só com o "sim"). Conferir `curl -s 127.0.0.1:9090/api/collect/status` (coletor `ninerouter` `ok`).
+
+Endurecimento da unidade: `ProtectSystem=strict`, `ReadWritePaths` só em `/opt/data/z-cockpit/host`, `ReadOnlyPaths`
+no volume do 9router, `PrivateNetwork`, `NoNewPrivileges`, `CapabilityBoundingSet=CAP_CHOWN CAP_DAC_READ_SEARCH`,
+`MemoryMax=128M`, `CPUQuota=20%`, `Nice=10`, `ProtectHome`, `PrivateTmp`. O banco do 9router é aberto com
+`mode=ro` (lê também o WAL); se o SQLite não conseguir num volume só leitura, cai para `immutable=1` (pode estar até o
+último checkpoint atrás).
+
+## Reverter
+
+`sudo systemctl disable --now z-cockpit-ninerouter-export.timer`, remover as duas unidades e o exportador. O JSON
+envelhece e o coletor passa a `unavailable` (selo stale); as linhas em `quotas` ficam (append-only).

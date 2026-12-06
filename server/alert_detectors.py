@@ -385,6 +385,9 @@ def detect_services(ctx: Context) -> al.Result:
 # ---------------------------------------------------------------- cota de agente (estado)
 
 NO_CEILING = 999_999_999
+# Provedores cujo coletor (ninerouter) grava uma linha por conta ATIVA `<provedor>-<conta>:requests`; conta nova entra
+# sozinha, com o limite que o coletor gravou (cadastro `quota_contas` ou padrão). Estender = acrescentar aqui.
+AUTO_ACCOUNT_PROVIDERS = ("openrouter",)
 WINDOW_PT = {"daily": "diária", "weekly": "semanal", "monthly": "mensal"}
 
 
@@ -410,14 +413,20 @@ def detect_quota(ctx: Context) -> Optional[al.Result]:
     for r in quota_rows(ctx.conn):
         agent, _, unit = r["provider"].partition(":")
         base, account, limit = agent, None, r["lim"]
-        if "-" in agent and agent.split("-", 1)[0] in accounts:
+        prefix = agent.split("-", 1)[0] if "-" in agent else None
+        if prefix is not None and (prefix in accounts or prefix in AUTO_ACCOUNT_PROVIDERS):
             base, account = agent.split("-", 1)
-            spec = accounts[base]
-            match = [c for c in spec["contas"] if c["nome"] == account]
-            if not match or unit != spec["unidade"]:
+            spec = accounts.get(base)
+            match = [c for c in spec["contas"] if c["nome"] == account] if spec else []
+            if match:
+                if unit != spec["unidade"]:
+                    continue
+                limit = match[0]["limite"]
+            elif base in AUTO_ACCOUNT_PROVIDERS and unit == "requests":
+                pass                     # conta ativa fora do cadastro: vale o limite que o coletor gravou
+            else:
                 continue                 # conta fora do cadastro: o hil decide se entra
-            limit = match[0]["limite"]
-        elif agent in accounts:
+        elif agent in accounts or agent in AUTO_ACCOUNT_PROVIDERS:
             continue                     # provedor por conta: o total não alerta, só cada conta
         if r["window"] not in win["por_provedor"].get(base, win["padrao"]):
             continue

@@ -89,6 +89,7 @@ def _quotas(conn, now, states, th) -> list[dict]:
     rows = conn.execute(
         "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas GROUP BY provider, window) m ON m.mid = q.id "
+        "WHERE q.used IS NOT NULL "          # linha "encerrada" (conta inativa do ninerouter) não aparece
         "ORDER BY q.provider, q.window LIMIT ?", (MAX_ROWS,)).fetchall()
     out = []
     for r in rows:

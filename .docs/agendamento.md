@@ -334,8 +334,28 @@ Decisões (o Hil pode mudar qualquer uma):
 9. **OpenRouter por conta (proposta de cadastro mínimo):** `quota_contas = {"openrouter": {"unidade": "requests",
    "contas": [{"nome": "a", "limite": 1000}, {"nome": "b", "limite": 1000}]}}` e uma linha de `quotas` por conta com
    provider `openrouter-<conta>:requests` (cabe na regex do coletor), janela `daily`. O limite é o do cadastro (nunca o
-   total); o total `openrouter:requests` não alerta; conta fora do cadastro não alerta. **Pendente:** nenhum coletor
-   grava essas linhas ainda, e o cadastro começa vazio (o Hil informa os nomes das contas).
+   total); o total `openrouter:requests` não alerta; conta fora do cadastro não alerta. **Atualização (06/12/2026):** o coletor `ninerouter`
+   grava essas linhas (ver item 13) e conta ATIVA fora do cadastro agora entra, com o limite que o coletor gravou
+   (cadastro `quota_contas` se houver, senão 1000); o total continua sem alertar.
+13. **OpenRouter por conta: fonte e coletor (Hil, 06/12/2026; implementado, NÃO instalado).** O uso real fica no
+    9router (contêiner `9router`, banco `db/data.sqlite` do volume `9router-data`, só root lê). Decisão: só
+    OpenRouter e só contas **ativas** (`providerConnections.isActive`); conta ativada depois entra sozinha; outros
+    provedores ficam fora (lista `PROVIDERS` em `server/collectors/ninerouter.py` e no exportador, fácil de estender).
+    - **Exportador** `deploy/bin/ninerouter-usage-export.py` (root, 5 min, sem rede; unidade
+      `z-cockpit-ninerouter-export.*`): conta linhas de `usageHistory` com `provider='openrouter'` e status `ok` ou
+      `success`, por conta e **dia UTC** (mesmo corte do OpenRouter), hoje + 6 dias, e grava
+      `/opt/data/z-cockpit/host/ninerouter-openrouter.json` (`{v, generated_at, provider, accounts:[{name, active,
+      today, days}]}`; `0640 zcockpit`, atômico). Falha (banco ausente/corrompido, nenhuma conta) não toca o JSON anterior.
+    - **Coletor** `ninerouter` (5 min; selo stale em 15 min): valida tamanho (64 KB), esquema estrito e idade
+      (`generated_at` até 15 min; velho = `unavailable`). Grava em `quotas` `openrouter-<conta em minúsculas>:requests`,
+      janela `daily`, `used` = requisições de hoje (dia UTC de agora; se o dia virou desde o arquivo, vale a contagem
+      do dia novo, ausente = 0) e `lim` = limite do cadastro `quota_contas` (padrão **1000**). Conta inativa não gera
+      linha; se já havia uma, grava-se uma linha "encerrada" (`used`/`lim` nulos) que os detectores e as telas
+      ignoram, e o alerta resolve. O nome da conta no cadastro é o nome do 9router em minúsculas (ex.:
+      `openrouter_hz`); nome que não cabe na regra do cadastro (24 caracteres) é pulado com aviso.
+    - **Alerta:** `detect_quota` só mudou para aceitar conta ativa fora do cadastro nos provedores de
+      `AUTO_ACCOUNT_PROVIDERS` (`openrouter`); 60/85 vêm da régua `thresholds.quota` (nunca fixos). Os demais
+      provedores seguem como antes.
 10. **Login em série:** 10 falhas em 15 min (proposta, configurável), `critico`, resolve só com o Ciente; o resumo
     traz número de falhas e de IPs, nunca o usuário tentado.
 11. **Tarefa em danger:** "há N dias" é medido por `tasks.updated_at` (última mudança): 3 dias para alta sem
@@ -396,8 +416,9 @@ régua), `server/thresholds.py` (sinal `disk`), `server/runner.py` e `server/job
    **prod**; o backup considerado é o último com `ts` até a hora do deploy, serviço de mesmo nome do projeto, contra
    o aviso de `thresholds.backup`; projeto sem nenhum backup cadastrado não alerta; resolve quando o sinal de backup
    atual volta a verde ou a régua de backup é desligada). Com isso a publicação homol/prod (concluída/falhou) passa a ter produtor.
-6. **Pendentes (não implementados de propósito):** acesso incomum ao cofre (sem definição de "incomum" nem fonte de
-   auditoria) e o coletor OpenRouter por conta (faltam os nomes das contas e a fonte; o detector está pronto).
+6. **Pendente (não implementado de propósito):** acesso incomum ao cofre (sem definição de "incomum" nem fonte de
+   auditoria). O coletor OpenRouter por conta foi implementado em 06/12/2026 (item 13 de "Lacunas fechadas"; falta
+   instalar a unidade, com o "sim" do Hil).
 7. **Guarda do banco de produção nos testes** (incidente de 05/12/2026): ver [seguranca.md](seguranca.md).
 
 **O que falta fora do código (exige o Hil):** não existe script de deploy nem alvo `deploy` em
@@ -408,7 +429,7 @@ incluir `deploy` no runner, cada passo com o "sim".
 ## Decisões em aberto (do Hil)
 
 - ~~Unificar a faixa de cota dos alertas com a do RAG?~~ Unificada em 06/12/2026 (régua do usuário).
-- Nomes das contas do OpenRouter e o coletor que grava `openrouter-<conta>:requests`.
+- ~~Nomes das contas do OpenRouter e o coletor~~ Feito em 06/12/2026 (coletor `ninerouter`); só falta instalar o exportador.
 - Acesso incomum ao cofre: o que é "incomum" e de onde vem a auditoria do broker.
 - `so_avisar` depois do Ciente: fica calado (atual) ou cada disparo reabre (lembrete)?
 

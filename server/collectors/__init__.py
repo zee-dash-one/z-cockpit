@@ -30,6 +30,7 @@ INTERVALS: dict[str, int] = {
     "rede": 60,
     "trafego": 60,
     "vault": 900,
+    "ninerouter": 300,
 }
 NAMES = tuple(INTERVALS)
 STALE_FACTOR = 3

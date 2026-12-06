@@ -53,6 +53,6 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q "
         "JOIN (SELECT provider, window, MAX(ts) ts FROM quotas WHERE window IN ('daily','weekly','monthly') "
         "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
-        "GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
+        "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
             "queue": queue, "quota": quota, "9router": "não monitorado"}

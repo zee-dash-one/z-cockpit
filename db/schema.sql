@@ -333,7 +333,7 @@ END;
 -- O handler HTTP só grava a linha; o timer de coletores executa e registra o resultado.
 CREATE TABLE IF NOT EXISTS collect_requests (
     id           INTEGER PRIMARY KEY,
-    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|infra|knowledge|sqlite|notificacoes|rede|vault
+    collector    TEXT    NOT NULL,                   -- all|git|http|tls|docker|todo|adr|quotas|backups|infra|knowledge|sqlite|notificacoes|rede|vault|ninerouter
     database_id  INTEGER REFERENCES databases(id) ON DELETE CASCADE, -- só para sqlite
     net_target_id INTEGER REFERENCES net_targets(id) ON DELETE CASCADE, -- só para rede (check de um alvo)
     requested_by TEXT    NOT NULL,
