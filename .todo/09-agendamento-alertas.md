@@ -1,31 +1,20 @@
-# 09 — Agendamento e alertas no cockpit
+# 09 — Rotinas, regras e alertas (arquitetura v2)
 
-**Objetivo:** o cockpit agenda todas as execuções do z-cron (servidor, MALICE e SIX) e substitui o sininho e a API de alertas do z-cron.
+**Status:** desenho proposto em 05/12/2026, nada implementado. **Substitui** o plano de 01/12/2026 (agendamento só do z-cron; a lista antiga de passos foi descartada). Desenho completo: [.docs/agendamento.md](../.docs/agendamento.md).
 
-**Desenho:** [.docs/agendamento.md](../.docs/agendamento.md).
+**Pedido do Hil (05/12/2026):** um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe. Pode reescrever e descartar o que existe, desde que a arquitetura nova seja limpa e funcional.
 
-**Depende de:** tarefa 01 (API no ar) e tarefa 03 (runner).
+## Fases (cada uma termina com testes blue e red e commit; opus no núcleo e nos alertas, sonnet na tela)
 
-## Passos
+- [ ] 1. Núcleo: `routines`, `routine_runs`, `pipeline_events`, `tick` de 1 min, portão (`janela`, `uma_por_vez`, `limite_dia`, `aprovacao`).
+- [ ] 2. Alertas: `alerts` novo, `notify_rules`, dedupe, transição aberto/resolvido, sininho.
+- [ ] 3. Tela: Rotinas, Regras, Alertas, Canais.
+- [ ] 4. Primeira rotina `despachar_tarefas` (substitui o `task_cron` do plano 40; o timer dele **não** deve ser ligado).
+- [ ] 5. Migração: reset de cotas e timers do cockpit, um a um, com o "sim" do Hil antes de remover qualquer agendamento antigo.
+- [ ] 6. Canais externos (Telegram e outros que o Hil escolher).
+- [ ] 7. Timers de outros projetos (`cubu-*`, `price-monitor-*`, `zlab-*`): só se o Hil quiser.
 
-- [x] Tabelas `schedules` e `alerts` no schema.
-- [ ] Inventário conferido: confirmar a lista de `schedules` com o Hil antes de remover qualquer agendamento (a lista é a única aprovação pendente para a troca).
-- [ ] Runner do cockpit dispara os scripts do z-cron e grava em `agent_runs`.
-- [ ] Alertas gravados em `alerts` a partir das falhas do z-cron.
-- [ ] Sininho do portal lê `GET /api/alerts` do cockpit (muda `/api/opencode/`: precisa de aprovação).
-- [ ] Troca direta: remover as linhas do crontab e desativar `opencode-notify-api`, no mesmo dia, com aprovação.
-- [ ] Confirmar o primeiro disparo de cada agendamento pelo cockpit.
+## Aprovações
 
-## Aprovações e pendências
-
-- Aprovado pelo Hil: mudar a origem de `/api/opencode/` para o cockpit, e remover crontab e `opencode-notify-api`, no dia da troca.
-- Aprovado: os timers de `price-monitor-*`, `zlab-explorer` e `cubu-*` entram no escopo.
-- Pendente: confirmar a lista de `schedules` com o Hil antes de remover qualquer agendamento.
-- Pendente: os testes `teste-cron-*` são descartados? (recomendado: sim)
-
-## Verificação
-
-- [ ] cada agendamento listado em `schedules` roda uma vez pelo cockpit e grava `agent_runs`
-- [ ] falha de um agendamento cria um alerta visível no sininho
-- [ ] nenhum alerta antigo aparece no sininho após a troca
-- [ ] nenhum agendamento deixou de rodar entre o crontab e o cockpit
+- Dadas em 01/12/2026 e ainda valem para o dia da troca: mudar a origem de `/api/opencode/` no nginx para o cockpit e desativar `opencode-notify-api` com a remoção do crontab.
+- Pendentes: canais externos desejados; prazo padrão de timeout; reavisar rotina pausada; retenção de `pipeline_events`.

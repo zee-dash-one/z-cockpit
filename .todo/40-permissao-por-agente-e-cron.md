@@ -45,3 +45,7 @@ Cron: para cada tarefa pronta (aberta, com `assigned_to`, dependências feitas),
    > Todo job criado pela UI ou pelo cron passa por aprovação: humana (`hil`), ou antecipada por uma permissão vigente do agente (definida por `hil`, revogável). Sem permissão vigente, o job espera na fila.
 
 Hoje o `AGENTS.md` diz "Todo job criado pela UI passa por aprovação humana (`hil`)" (commit `c6f858b`) e continua verdadeiro até a fase 2.
+
+## Atualização (05/12/2026)
+
+O cron da fase 3 (`server/task_cron.py`) será **reescrito como a rotina `despachar_tarefas`** do sistema central de rotinas (ver [09](09-agendamento-alertas.md) e [.docs/agendamento.md](../.docs/agendamento.md)). O timer `z-cockpit-task-cron` **não deve ser instalado** antes disso. A permissão por agente e a avaliação do despacho permanecem e viram a regra `aprovacao` do portão.
