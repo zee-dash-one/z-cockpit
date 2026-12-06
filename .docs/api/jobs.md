@@ -1,0 +1,54 @@
+---
+id: cockpit.api.jobs
+title: "API: jobs e aprovações"
+summary: "Criação de jobs (produtor e modelos fixos), leitura, aprovação e rejeição pelo `hil`. Leia ao criar ou aprovar job."
+kind: reference
+tags: [api, jobs, aprovacao, runner]
+parent: cockpit.api
+status: stable
+updated: 2026-12-06
+---
+
+# API: jobs e aprovações
+
+> **TL;DR:** Rotas: `POST /api/jobs` (produtor), `GET /api/job-templates`, `POST /api/jobs/from-template`, `GET /api/jobs`, `GET /api/jobs/{id}`, `approve`, `reject`.
+
+## Contexto
+
+Nenhuma rota executa comando: o runner executa só jobs `approved`. Aprovar e rejeitar é só do humano `hil` autenticado. Faz parte da referência da API: índice em [api.md](../api.md).
+
+## Jobs e aprovações (tarefa 03; no ar depois do deploy)
+
+Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`,
+respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo, e nunca
+dois jobs do mesmo agente; o resto espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.
+`kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`. Estados: `requested → approved → running → done|failed`,
+mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no runner).
+
+### `POST /api/jobs` (produtor)
+
+`Authorization: Bearer <token de produtor>` (arquivo `COCKPIT_PRODUCER_TOKEN_FILE`). Corpo
+`{"kind", "payload", "summary"?}`, tudo com campos extras proibidos. Payload por kind:
+`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?, task_id?, cwd_project?}`
+(`task_id` precisa existir; `cwd_project` precisa ser igual a `project`; os dois só aparecem no payload quando enviados);
+`deploy|restart_service|backup` = `{target}` com o alvo na allowlist do servidor (`COCKPIT_JOB_TARGETS_FILE`).
+Respostas: 201 com o job; 401 token ausente/errado; 503 token não configurado (falha fechada); 422 kind/payload/projeto
+inválido (a resposta nunca ecoa o payload); 413 corpo acima de 2 MB; 429 fila com 200 `requested`.
+`requested_by` vira `producer` ou `producer:<X-Actor>` (token de produtor), ou `agent:<slug>` quando o token é de um agente com `criar` em `servidor` (sem a concessão: 403).
+
+### `GET /api/job-templates` · `POST /api/jobs/from-template`
+
+Modelos fixos do servidor (`server/job_templates.py`), com `available` (alvo na allowlist) e `needs_double_confirm`.
+`from-template` aceita **somente** `{"template_id": "..."}`: qualquer outro campo ou formato dá **400**; modelo
+desconhecido 404; modelo sem alvo na allowlist 422. O job criado fica `requested`.
+
+### `GET /api/jobs?state=&limit=` · `GET /api/jobs/{id}`
+
+`state` fora da lista dá 422. A leitura expira os jobs vencidos antes de responder. Nunca devolve `confirm_hash`.
+
+### `POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (escrita)
+
+Só o humano `hil` autenticado (sessão); agente, outro usuário ou token de produtor dão 403/401. Transição atômica:
+decidir de novo, aprovar rejeitado ou expirado dá **409**. `deploy` e `restart_service`: o 1º approve devolve
+**428** com `confirm_token` (uso único, 5 min, guardado só como sha256); o 2º approve manda
+`{"confirm_token": "..."}`. Token errado, de outro job, usado ou vencido dá 403; pedir de novo gera outro e invalida o anterior.
