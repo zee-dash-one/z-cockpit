@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dashboardAlerts, dashboardVerdict, dashboardCards, itemTone } from "../lib/infra-dash.js";
+import { dashboardAlerts, dashboardVerdict, dashboardCards, itemTone, deployMeta } from "../lib/infra-dash.js";
 
 const sum = (...items) => ({ ok: true, data: { items } });
 const it = (id, state, level, extra = {}) => ({ id, label: id, state, level, reason: "r", ...extra });
@@ -149,4 +149,10 @@ test("alertLine: counts from loaded data, full reason kept for title, never 'nul
   const noReason = alertLine(it("backup", "failed", "unknown", { label: "Backup", reason: "", word: "falha" }), null, null);
   assert.deepEqual([noReason.text, noReason.full], ["falha", "falha"]);
   for (const x of [b, alertLine(rede, null, null), noReason]) assert.doesNotMatch(x.text, /null|undefined/);
+});
+
+test("deployMeta: env, commit curto (7) e job; deploy antigo sem os campos não quebra", () => {
+  assert.equal(deployMeta({ env: "prod", commit_sha: "a54b9740123456789", job_id: 42 }), "ambiente prod · commit a54b974 · job 42");
+  assert.equal(deployMeta({ commit_sha: "abc" }), "commit abc");
+  for (const d of [{}, null, undefined, { env: null, commit_sha: "", job_id: null }, { project: "z", ok: 1 }]) assert.equal(deployMeta(d), "");
 });

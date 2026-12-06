@@ -33,10 +33,29 @@ export const GUIDE = [
 
 export const NOT_IMPLEMENTED_FALLBACK = {
   "cofre.acesso_incomum": "acesso incomum ao cofre: não há definição de \"incomum\" nem fonte de auditoria do broker",
-  "main_a_frente_de_prod": "main à frente de prod (info): não há registro do commit publicado em prod",
-  "deploy_sem_backup": "deploy sem backup recente: nenhum produtor grava deploys ainda",
-  "disco.enchendo": "disco enchendo: não há faixa de disco na régua do usuário (limite fixo é proibido)",
+  "cota.agente (openrouter, coletor)": "cota OpenRouter por conta: o detector está pronto, mas nenhum coletor grava as requisições e o cadastro de contas começa vazio",
 };
+
+/** Rótulos em português dos tipos de alerta e dos detectores conhecidos. O título da API vence; tipo novo cai em `humanizeId`. */
+export const KIND_LABEL = {
+  "rotina.falhou": "Rotina falhou", "rotina.pausada": "Rotina pausada por falhas", "rotina.aviso": "Rotina: só avisar",
+  "relogio.parado": "Relógio parado", "disco.enchendo": "Disco enchendo", "git.main_a_frente_de_prod": "Main à frente de prod",
+  "deploy.sem_backup": "Deploy sem backup recente", "cofre.acesso_incomum": "Acesso incomum ao cofre", "cota.agente": "Cota de agente",
+};
+export const DETECTOR_LABEL = { "rotina.aviso": "Rotina: só avisar", disco: "Disco", "git.main": "Git: main contra prod", "deploy.backup": "Deploy sem backup" };
+
+/** Id técnico -> texto legível e curto (nunca o id cru comprido quebrando a linha). */
+export function humanizeId(id) {
+  const t = String(id ?? "").replace(/[._-]+/g, " ").trim();
+  if (!t) return "tipo desconhecido";
+  const short = t.length > 48 ? `${t.slice(0, 47)}…` : t;
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
+export const kindLabel = (k, kinds) => {
+  const t = kinds && kinds[k] && kinds[k].title;
+  return (typeof t === "string" && t.trim()) || KIND_LABEL[k] || humanizeId(k);
+};
+export const detectorLabel = (name) => DETECTOR_LABEL[name] || KIND_LABEL[name] || humanizeId(name);
 
 // ---------------------------------------------------------------- estados e textos
 
@@ -364,12 +383,11 @@ export function validateWindows(v) {
 
 /** Grupos só de inteiros (limites espelham o servidor). */
 export const INT_GROUPS = {
-  quota_faixa: { title: "Faixa dos alertas de cota", note: "Percentual da cota a partir do qual abre alerta de aviso e de crítico. Separada da faixa do RAG (70/90). 1 a 100; aviso precisa ser menor que crítico.", fields: [["aviso_pct", "Aviso a partir de (%)", 1, 100], ["critico_pct", "Crítico a partir de (%)", 1, 100]] },
   tarefas: { title: "Tarefa em danger (N dos detectores)", note: "Prazos em dias para uma tarefa virar alerta.", fields: [["alta_sem_responsavel_dias", "Prioridade alta sem responsável (dias)", 1, 365], ["em_andamento_parada_dias", "Em andamento parada (dias)", 1, 365], ["bloqueada_parada_dias", "Bloqueada parada (dias)", 1, 365]] },
   prazos: { title: "Prazos dos detectores", note: "Quando job esperando aprovação, relógio parado e login em série viram alerta.", fields: [["aprovacao_horas", "Job esperando aprovação (horas)", 1, 168], ["relogio_parado_min", "Relógio parado (minutos)", 2, 1440], ["login_falhas", "Falhas de login em série", 3, 10000], ["login_janela_min", "Janela dos logins (minutos)", 1, 1440]] },
 };
 
-export const intsFromSettings = (key, s) => Object.fromEntries(INT_GROUPS[key].fields.map(([f]) => [f, String(s[f] ?? "")]));
+export const intsFromSettings = (key, s) => Object.fromEntries(INT_GROUPS[key].fields.map(([f]) => [f, String((s || {})[f] ?? "")]));
 
 export function validateInts(key, v) {
   const g = INT_GROUPS[key];
@@ -380,7 +398,6 @@ export function validateInts(key, v) {
     if (!/^\d{1,6}$/.test(s) || Number(s) < min || Number(s) > max) e[`${key}.${f}`] = `${label}: inteiro de ${min} a ${max}`;
     else body[f] = Number(s);
   }
-  if (key === "quota_faixa" && !Object.keys(e).length && body.aviso_pct >= body.critico_pct) e[`${key}.aviso_pct`] = "aviso precisa ser menor que crítico";
   return { ok: Object.keys(e).length === 0, errors: e, body: { [key]: body } };
 }
 

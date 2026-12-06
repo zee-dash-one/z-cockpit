@@ -7,7 +7,7 @@ import { loadAll } from "../lib/errors.js";
 import { panel, blockError, empty, dataTable, meter, kv, button, alertBox, confirmDialog } from "../lib/ui.js";
 import { status, statusOf, statusOfLevel, countBadge } from "../lib/status-ui.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
-import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH, alertLine } from "../lib/infra-dash.js";
+import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH, alertLine, deployMeta } from "../lib/infra-dash.js";
 import { INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
@@ -388,7 +388,7 @@ function collectorsPanel(r) {
 function deploysPanel(deploys) {
   const list = deploys || [];
   return panel({ title: "Deploys recentes", meta: String(list.length) },
-    list.length ? h("ul", { class: "app-items" }, list.map((d) => h("li", null, h("span", { class: "app-break" }, d.project || d.service || d.ref || "deploy"), h("span", { class: "app-sub" }, `${d.status || d.result || ""} ${agoText(d.ts || d.deployed_at)}`)))) : empty("Nenhum deploy registrado."));
+    list.length ? h("ul", { class: "app-items" }, list.map((d) => h("li", null, h("span", { class: "app-break" }, d.project || d.service || d.ref || "deploy"), h("span", { class: "app-sub" }, `${d.status || d.result || ""} ${agoText(d.ts || d.deployed_at)}`), deployMeta(d) ? h("span", { class: "app-sub app-mono app-break" }, deployMeta(d)) : null))) : empty("Nenhum deploy registrado."));
 }
 
 function unmonitoredPanel(i) {

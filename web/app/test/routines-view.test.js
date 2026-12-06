@@ -27,6 +27,7 @@ const CATALOG = {
     recursos: { description: "recursos", params_schema: { properties: { carga_max: nullable({ exclusiveMinimum: 0, maximum: 256, type: "number" }), memoria_livre_min_mb: nullable({ maximum: 10000000, minimum: 1, type: "integer" }), disco_livre_min_pct: nullable({ maximum: 99, minimum: 1, type: "integer" }) }, required: ["carga_max", "memoria_livre_min_mb", "disco_livre_min_pct"], type: "object" } },
     aprovacao: { description: "aprovação", params_schema: { properties: { modo: { enum: ["automatica_por_permissao", "sempre_humana"], type: "string" } }, required: ["modo"], type: "object" } },
     uma_por_vez: { description: "uma", params_schema: { properties: {}, type: "object" } },
+    so_avisar: { description: "só avisar", params_schema: { properties: { severidade: { default: "aviso", enum: ["info", "aviso", "critico"], type: "string" } }, type: "object" } },
   },
 };
 const routine = (o = {}) => ({ id: 7, name: "resumo-diario", description: "d", owner: "servidor", trigger: { kind: "cron", expr: "0 7 * * *", timezone: "America/Sao_Paulo" }, action: { kind: "despachar_tarefas", params: { max_jobs: 5 }, implemented: true },
@@ -345,4 +346,24 @@ test("formulário da regra: tipos do catálogo, livre explícito e corpo", async
   ed.el.dispatch("submit");
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(got, { routine_id: null, kind: "limite_dia", params: { max: null }, enabled: false });
+});
+
+test("so_avisar: campo severidade vem do schema; regra antiga {} exibe e salva com o padrão aviso", async () => {
+  const fs = fieldsOf("so_avisar");
+  assert.deepEqual(fs.map((f) => [f.name, f.kind, f.options, f.default]), [["severidade", "enum", ["info", "aviso", "critico"], "aviso"]]);
+  assert.equal(R.paramLabel("severidade"), "Severidade do aviso");
+  assert.match(R.enumLabel("severidade", "critico"), /crítico/);
+  assert.equal(R.enumLabel("outro", "x_y"), "x_y");
+  assert.equal(R.ruleSummary({ params: {} }), "sem parâmetros");
+  assert.match(R.ruleSummary({ params: { severidade: "critico" } }), /Severidade do aviso: critico/);
+  assert.deepEqual(R.paramsBody(fs, R.paramsState(fs, {})), { severidade: "aviso" });
+  assert.deepEqual(R.paramsBody(fs, R.paramsState(fs, { severidade: "info" })), { severidade: "info" });
+  assert.deepEqual(R.validateParams(fs, R.paramsState(fs, {}), "so_avisar"), {});
+  let got = null;
+  const old = ruleForm({ routineId: 7, catalog: CATALOG, rule: { id: 1, kind: "so_avisar", params: {}, enabled: true }, kinds: ["so_avisar"], onSave: async (b) => { got = b; } });
+  assert.match(text(old.el), /Severidade do aviso/);
+  assert.match(text(old.el), /crítico \(sininho e Telegram\)/);
+  old.el.dispatch("submit");
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual(got, { routine_id: 7, kind: "so_avisar", params: { severidade: "aviso" }, enabled: true });
 });

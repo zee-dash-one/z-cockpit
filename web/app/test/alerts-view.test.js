@@ -27,7 +27,7 @@ const SININHO = { id: 1, kind: "sininho", name: "sininho", enabled: true, config
 const CATALOG = { kinds: { "rotina.falhou": { title: "Rotina falhou", description: "d", oneshot: false, resolve_on_ack: false, default_channels: { info: [], aviso: ["sininho"], critico: ["sininho", "telegram"] } }, "cota.agente": { title: "Cota de agente", description: "c", oneshot: false, resolve_on_ack: false, default_channels: { info: [], aviso: ["sininho"], critico: ["sininho"] } } },
   detectors: [{ name: "cota", kinds: ["cota.agente"], mode: "estado", where: ["tick"], description: "janelas", implemented: true }], not_implemented: { "disco.enchendo": "sem faixa de disco" }, severities: ["info", "aviso", "critico"] };
 const SETTINGS = { reaviso: { aviso: 24, critico: 4, por_tipo: { "cota.agente": null } }, silencio_noturno: { ligado: true, inicio: "22:00", fim: "06:00", fuso: "America/Sao_Paulo", canais: ["telegram"] }, silencios: { itens: [{ tipo: "cota.agente", rotina_id: null, ate: "2026-12-05T18:00:00Z" }] },
-  resumo_diario: { canais: ["sininho", "email"] }, quota_alert_windows: { padrao: ["weekly", "monthly"], por_provedor: { openrouter: ["daily"] } }, quota_faixa: { aviso_pct: 60, critico_pct: 85 }, quota_contas: { provedores: {} },
+  resumo_diario: { canais: ["sininho", "email"] }, quota_alert_windows: { padrao: ["weekly", "monthly"], por_provedor: { openrouter: ["daily"] } }, quota_contas: { provedores: {} },
   tarefas: { alta_sem_responsavel_dias: 3, em_andamento_parada_dias: 7, bloqueada_parada_dias: 7 }, prazos: { aprovacao_horas: 4, relogio_parado_min: 5, login_falhas: 10, login_janela_min: 15 },
   entrega: { max_tentativas: 3, esperas_min: [1, 5, 30], timeout_s: 10, lote: 20, link_base: null } };
 
@@ -182,15 +182,11 @@ test("silêncios: máximo 24 h, tipo OU rotina, existentes preservados", () => {
   assert.match(A.silenceLeft(keep, NOW), /faltam 6 h 0 min/);
 });
 
-test("janelas de cota, faixa 60/85, tarefas e prazos", () => {
+test("janelas de cota, tarefas e prazos", () => {
   const w = A.windowsFromSettings(SETTINGS.quota_alert_windows);
   assert.deepEqual(A.validateWindows(w).body.quota_alert_windows, { padrao: ["weekly", "monthly"].sort((a, b) => ["daily", "weekly", "monthly"].indexOf(a) - ["daily", "weekly", "monthly"].indexOf(b)), por_provedor: { openrouter: ["daily"] } });
   assert.ok(A.validateWindows({ ...w, por_provedor: [{ provedor: "Open Router", janelas: [] }] }).errors["quota_alert_windows.por_provedor.0"]);
   assert.ok(A.validateWindows({ ...w, por_provedor: [{ provedor: "a", janelas: [] }, { provedor: "a", janelas: [] }] }).errors["quota_alert_windows.por_provedor.1"]);
-  const f = A.intsFromSettings("quota_faixa", SETTINGS.quota_faixa);
-  assert.deepEqual(A.validateInts("quota_faixa", f).body, { quota_faixa: { aviso_pct: 60, critico_pct: 85 } });
-  assert.ok(A.validateInts("quota_faixa", { aviso_pct: "90", critico_pct: "85" }).errors["quota_faixa.aviso_pct"]);
-  assert.ok(A.validateInts("quota_faixa", { aviso_pct: "0", critico_pct: "101" }).errors["quota_faixa.critico_pct"]);
   assert.ok(A.validateInts("tarefas", { alta_sem_responsavel_dias: "366", em_andamento_parada_dias: "7", bloqueada_parada_dias: "7" }).errors["tarefas.alta_sem_responsavel_dias"]);
   assert.ok(A.validateInts("prazos", { aprovacao_horas: "4", relogio_parado_min: "1", login_falhas: "10", login_janela_min: "15" }).errors["prazos.relogio_parado_min"]);
   assert.deepEqual(A.resumoBody(["email", "sininho"]), { resumo_diario: { canais: ["sininho", "email"] } });
@@ -224,7 +220,7 @@ test("regra de aviso: validação, corpo completo com null e patch mínimo", () 
 test("catálogo: não implementados vêm da API ou do texto da doc", () => {
   assert.deepEqual(A.notImplementedList(CATALOG), [{ name: "disco.enchendo", reason: "sem faixa de disco" }]);
   const fb = A.notImplementedList(null).map((n) => n.name);
-  for (const n of ["cofre.acesso_incomum", "main_a_frente_de_prod", "deploy_sem_backup", "disco.enchendo"]) assert.ok(fb.includes(n), n);
+  for (const n of ["cofre.acesso_incomum"]) assert.ok(fb.includes(n), n);
 });
 
 // ---------------------------------------------------------------- chamadas
@@ -318,7 +314,7 @@ test("canais: nome hostil é só texto", () => {
 test("configuração: todos os grupos, limite de 24 h visível, padrões e somente leitura", () => {
   const nodes = settingsPanels({ settings: { effective: SETTINGS, defaults: SETTINGS }, kinds: CATALOG.kinds, routines: [{ id: 7, name: "resumo" }], access: ALLOWED, ctx });
   const t = text(nodes);
-  for (const s of ["Reaviso", "Silêncio noturno", "Silêncio por tipo ou rotina", "Janelas de cota que alertam", "Faixa dos alertas de cota", "Tarefa em danger", "Prazos dos detectores", "Resumo diário", "Só leitura"]) assert.ok(t.includes(s), s);
+  for (const s of ["Reaviso", "Silêncio noturno", "Silêncio por tipo ou rotina", "Janelas de cota que alertam", "Tarefa em danger", "Prazos dos detectores", "Resumo diário", "Só leitura"]) assert.ok(t.includes(s), s);
   assert.match(t, /MÁXIMO 24 h/);
   assert.match(t, /aviso 24 h, crítico 4 h/);
   assert.match(t, /nunca \(sem reaviso\)/);
@@ -326,6 +322,32 @@ test("configuração: todos os grupos, limite de 24 h visível, padrões e somen
   assert.ok(tags(nodes, "input").every((i) => i.getAttribute("type") !== "password"));
   const off = settingsPanels({ settings: { effective: SETTINGS, defaults: SETTINGS }, kinds: CATALOG.kinds, routines: [], access: BLOCKED, ctx });
   assert.ok(tags(off, "button").every((b) => b.getAttribute("disabled") !== null));
+});
+
+test("configuração: sem cartão de quota_faixa, com nota e link; chave ausente ou desconhecida não quebra", () => {
+  const t = text(settingsPanels({ settings: { effective: SETTINGS, defaults: SETTINGS }, kinds: CATALOG.kinds, routines: [], access: ALLOWED, ctx }));
+  assert.ok(!t.includes("Faixa dos alertas de cota"));
+  assert.match(t, /faixa de cota .* régua única, em Configuração › Faixas/);
+  const nodes = settingsPanels({ settings: { effective: { ...SETTINGS, chave_nova: { x: 1 } }, defaults: {} }, kinds: CATALOG.kinds, routines: [], access: ALLOWED, ctx });
+  assert.ok(attrs(nodes).includes("href=/cockpit/config/"));
+  for (const bad of [{ effective: {}, defaults: {} }, { effective: { tarefas: null }, defaults: { tarefas: null } }, {}, null]) assert.doesNotThrow(() => settingsPanels({ settings: bad, kinds: {}, routines: [], access: ALLOWED, ctx }));
+  assert.equal(A.INT_GROUPS.quota_faixa, undefined);
+});
+
+test("rótulos dos tipos: 4 novos em português, título da API vence, desconhecido legível", () => {
+  assert.equal(A.kindLabel("rotina.aviso", {}), "Rotina: só avisar");
+  assert.equal(A.kindLabel("disco.enchendo", {}), "Disco enchendo");
+  assert.equal(A.kindLabel("git.main_a_frente_de_prod", null), "Main à frente de prod");
+  assert.equal(A.kindLabel("deploy.sem_backup", undefined), "Deploy sem backup recente");
+  assert.equal(A.kindLabel("disco.enchendo", { "disco.enchendo": { title: "Título do servidor" } }), "Título do servidor");
+  assert.equal(A.kindLabel("zzz.novo_tipo", {}), "Zzz novo tipo");
+  assert.ok(A.kindLabel("a".repeat(200), {}).length <= 48);
+  assert.equal(A.kindLabel(null, {}), "tipo desconhecido");
+  const cat = { detectors: [{ name: "disco", kinds: ["disco.enchendo", "x.y"], mode: "estado", where: ["tick"], description: "d" }, { name: "novo.det", kinds: [], mode: "evento", where: [] , description: "d" }],
+    kinds: { "disco.enchendo": { title: "Disco enchendo", description: "d", default_channels: {} }, "x.y": null } };
+  let nodes; assert.doesNotThrow(() => { nodes = catalogPanels(cat); });
+  const t = text(nodes);
+  assert.match(t, /Disco\n?/); assert.match(t, /Tipos: Disco enchendo, X y/); assert.match(t, /Novo det/);
 });
 
 test("regras de aviso: lista, padrão global e estado vazio", () => {

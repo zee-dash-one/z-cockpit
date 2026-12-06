@@ -47,7 +47,7 @@ export function paramsFields({ fields, params, disabled, prefix }) {
     let input;
     const sync = () => { if (input) input.hidden = f.nullable && s.mode === "free"; };
     if (f.kind === "enum") {
-      input = selectOf(f.options.map((o) => ({ value: o, label: f.name === "modo" ? String(o).replace(/_/g, " ") : o })), s.value, disabled, (v) => { s.value = v; }, R.paramLabel(f.name));
+      input = selectOf(f.options.map((o) => ({ value: o, label: R.enumLabel(f.name, o) })), s.value, disabled, (v) => { s.value = v; }, R.paramLabel(f.name));
     } else if (f.kind === "multi") {
       input = h("div", { class: "app-actions", role: "group", "aria-label": R.paramLabel(f.name) }, f.options.map((o) => {
         const cb = h("input", { type: "checkbox", value: o, disabled });

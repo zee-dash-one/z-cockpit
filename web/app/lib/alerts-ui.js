@@ -1,7 +1,7 @@
 // Tela "Notificações": componentes de DOM (alertas, canais, configuração, regras, catálogo, guia). Tudo que vem da API entra por h()
 // (texto, nunca markup). A lógica (validação, corpos, erros, chamadas) está em alerts-view.js. Não existe campo de segredo: só referência.
 import { h } from "./dom.js";
-import { panel, alertBox, empty, button, withBusy, confirmDialog } from "./ui.js";
+import { panel, alertBox, empty, button, link, withBusy, confirmDialog } from "./ui.js";
 import { flowState } from "./status-ui.js";
 import { agoText, dateTimeText } from "./format.js";
 import * as A from "./alerts-view.js";
@@ -235,7 +235,7 @@ function hoursControl(kit, st, disabled, label) {
 }
 
 function reavisoCard(eff, defaults, kinds, props) {
-  const kindEntries = Object.keys(kinds || {}).sort().map((k) => [k, `${k} (${kinds[k].title})`]);
+  const kindEntries = Object.keys(kinds || {}).sort().map((k) => [k, `${k} (${A.kindLabel(k, kinds)})`]);
   return settingsCard({ ...props, title: "Reaviso", slotName: "settings-reaviso", note: `Horas entre reavisos enquanto o alerta está aberto (1 a 168), ou "nunca". Info nunca reavisa. O tipo vence a severidade. Padrão: aviso ${defaults.aviso} h, crítico ${defaults.critico} h. Sem escalada: o reaviso usa só os canais de quando o alerta abriu.`,
     build: (kit) => {
       const v = A.reavisoFromSettings(eff);
@@ -286,7 +286,7 @@ function noturnoCard(eff, props) {
 
 function silenciosCard(eff, kinds, routines, props) {
   const now = Date.now();
-  const kindEntries = Object.keys(kinds || {}).sort().map((k) => [k, `${k} (${kinds[k].title})`]);
+  const kindEntries = Object.keys(kinds || {}).sort().map((k) => [k, `${k} (${A.kindLabel(k, kinds)})`]);
   return settingsCard({ ...props, title: "Silêncio por tipo ou rotina", slotName: "settings-silencios", note: `Canais externos ficam calados para o tipo ou a rotina até a hora marcada, no MÁXIMO ${A.SILENCE_MAX_H} h a partir de agora (limite de segurança do servidor). O sininho continua. Silêncio vencido some sozinho.`,
     build: (kit) => {
       const dis = !props.access.allowed;
@@ -354,7 +354,10 @@ function windowsCard(eff, props) {
 
 function intsCard(key, eff, defaults, props) {
   const g = A.INT_GROUPS[key];
-  return settingsCard({ ...props, title: g.title, slotName: `settings-${key}`, note: `${g.note} Padrão: ${g.fields.map(([f, l]) => `${l} ${defaults[f]}`).join("; ")}.`,
+  if (!g) return null;
+  defaults = defaults || {};
+  eff = eff || {};
+  return settingsCard({ ...props, title: g.title, slotName: `settings-${key}`, note: `${g.note} Padrão: ${g.fields.map(([f, l]) => `${l} ${defaults[f] ?? "?"}`).join("; ")}.`,
     build: (kit) => {
       const v = A.intsFromSettings(key, eff);
       const dis = !props.access.allowed;
@@ -382,21 +385,26 @@ function readOnlyCard(eff) {
   return panel({ title: "Só leitura", meta: "edição fora desta tela" }, h("ul", { class: "app-items", "data-slot": "settings-readonly" }, lines.map((t) => h("li", null, h("span", { class: "app-sub app-break" }, t)))));
 }
 
+/** A faixa de cota não é mais daqui: é a régua única do usuário. */
+function quotaBandNote() {
+  return h("p", { class: "app-sub", "data-slot": "quota-band-note" }, "A faixa de cota (aviso e crítico) agora é a da régua única, em ", link("/cockpit/config/", "Configuração › Faixas"), ".");
+}
+
 export function settingsPanels({ settings, kinds, routines, access, ctx }) {
-  const eff = settings.effective;
-  const def = settings.defaults;
+  const eff = (settings && settings.effective) || {};
+  const def = (settings && settings.defaults) || {};
   const props = { access, ctx };
   return [
-    reavisoCard(eff.reaviso, def.reaviso, kinds, { ...props, open: true }),
-    noturnoCard(eff.silencio_noturno, props),
-    silenciosCard(eff.silencios, kinds, routines, props),
-    windowsCard(eff.quota_alert_windows, props),
-    intsCard("quota_faixa", eff.quota_faixa, def.quota_faixa, props),
+    quotaBandNote(),
+    reavisoCard(eff.reaviso || {}, def.reaviso || {}, kinds, { ...props, open: true }),
+    noturnoCard(eff.silencio_noturno || {}, props),
+    silenciosCard(eff.silencios || {}, kinds, routines, props),
+    windowsCard(eff.quota_alert_windows || {}, props),
     intsCard("tarefas", eff.tarefas, def.tarefas, props),
     intsCard("prazos", eff.prazos, def.prazos, props),
-    resumoCard(eff.resumo_diario, props),
+    resumoCard(eff.resumo_diario || {}, props),
     readOnlyCard(eff),
-  ];
+  ].filter(Boolean);
 }
 
 // ---------------------------------------------------------------- regras de aviso
@@ -407,7 +415,7 @@ function ruleForm({ rule, catalog, channels, routines, disabled, onSave }) {
   const ko = A.kindOptions(catalog.kinds);
   const name = textInput(kit, v.name, disabled, { label: "Nome" });
   const sev = selectOf(kit, [["", "qualquer severidade"], ...A.SEVERITIES.map((s) => [s, A.severityWord(s)])], v.severity, disabled, "Severidade");
-  const kind = selectOf(kit, [["", "qualquer tipo"], ...ko.prefixes.map((p) => [p, `${p} (grupo)`]), ...ko.exact.map((k) => [k, `${k} (${catalog.kinds[k].title})`])], v.kind, disabled, "Tipo");
+  const kind = selectOf(kit, [["", "qualquer tipo"], ...ko.prefixes.map((p) => [p, `${p} (grupo)`]), ...ko.exact.map((k) => [k, `${k} (${A.kindLabel(k, catalog.kinds)})`])], v.kind, disabled, "Tipo");
   const rot = selectOf(kit, [["", "qualquer rotina"], ...routines.map((r) => [String(r.id), r.name])], v.routine_id, disabled, "Rotina");
   const agent = selectOf(kit, [["", "qualquer agente"], ...A.AGENTS_FALLBACK.map((a) => [a, a])], v.agent, disabled, "Agente");
   const proj = textInput(kit, v.project, disabled, { label: "Projeto", mono: true, placeholder: "(qualquer; slug do projeto)" });
@@ -483,12 +491,12 @@ export function catalogPanels(cat) {
   const ni = A.notImplementedList(cat);
   return [
     panel({ title: "Detectores", meta: String((cat.detectors || []).length) }, (cat.detectors || []).length ? h("ul", { class: "app-items", "data-slot": "detectors" }, cat.detectors.map((d) => h("li", { "data-detector": d.name },
-      h("div", { class: "app-row" }, h("strong", { class: "app-mono" }, d.name), h("span", { class: "app-sub" }, A.modeWord(d.mode)), h("span", { class: "app-sub" }, `roda no ${A.whereWord(d.where)}`)),
-      h("span", { class: "app-sub app-break" }, `O que dispara: ${d.description}`), h("span", { class: "app-sub app-break" }, `Tipos: ${(d.kinds || []).join(", ")}`)))) : empty("A API não informou detectores.")),
+      h("div", { class: "app-row" }, h("strong", { class: "app-break" }, A.detectorLabel(d.name)), h("span", { class: "app-sub app-mono app-break" }, d.name), h("span", { class: "app-sub" }, A.modeWord(d.mode)), h("span", { class: "app-sub" }, `roda no ${A.whereWord(d.where)}`)),
+      h("span", { class: "app-sub app-break" }, `O que dispara: ${d.description}`), h("span", { class: "app-sub app-break" }, `Tipos: ${(d.kinds || []).map((k) => A.kindLabel(k, cat.kinds)).join(", ")}`)))) : empty("A API não informou detectores.")),
     panel({ title: "Tipos de alerta", meta: String(kinds.length) }, kinds.length ? h("ul", { class: "app-items", "data-slot": "kinds" }, kinds.map(([k, v]) => h("li", { "data-kind": k },
-      h("div", { class: "app-row" }, h("strong", { class: "app-break" }, v.title), h("span", { class: "app-sub app-mono" }, k), v.oneshot ? h("span", { class: "app-sub" }, "evento único") : null, v.resolve_on_ack ? h("span", { class: "app-sub" }, "Ciente resolve") : null),
-      h("span", { class: "app-sub app-break" }, v.description),
-      h("span", { class: "app-sub app-break" }, `Canais padrão: ${A.SEVERITIES.map((s) => `${A.severityWord(s)} → ${(v.default_channels && v.default_channels[s] || []).join(" + ") || "nenhum"}`).join(" · ")}`),
+      h("div", { class: "app-row" }, h("strong", { class: "app-break" }, A.kindLabel(k, cat.kinds)), h("span", { class: "app-sub app-mono app-break" }, k), v && v.oneshot ? h("span", { class: "app-sub" }, "evento único") : null, v && v.resolve_on_ack ? h("span", { class: "app-sub" }, "Ciente resolve") : null),
+      h("span", { class: "app-sub app-break" }, (v && v.description) || ""),
+      h("span", { class: "app-sub app-break" }, `Canais padrão: ${A.SEVERITIES.map((s) => `${A.severityWord(s)} → ${(v && v.default_channels && v.default_channels[s] || []).join(" + ") || "nenhum"}`).join(" · ")}`),
       byKind.has(k) ? h("span", { class: "app-sub" }, `Detector: ${byKind.get(k).name}`) : null))) : empty("A API não informou os tipos.")),
     panel({ title: "Ainda não implementados", meta: String(ni.length) },
       h("p", { class: "app-sub" }, "Estes alertas estão previstos mas ainda não existem: nenhum detector os dispara."),

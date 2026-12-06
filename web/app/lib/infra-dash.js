@@ -229,3 +229,13 @@ export function probeCard(network) {
   if (gray.length) return { tone: "neutral", summary: `${n} · ${gray.length} sem dado`, items };
   return { tone: "ok", summary: `${n} · todos ok`, items };
 }
+
+/** Detalhe de um deploy: ambiente, commit curto (7) e job, só o que veio (deploys antigos não têm). -> texto ("" se nada). */
+export function deployMeta(d) {
+  const x = d || {};
+  const parts = [];
+  if (x.env != null && String(x.env).trim()) parts.push(`ambiente ${String(x.env).trim()}`);
+  if (x.commit_sha != null && String(x.commit_sha).trim()) parts.push(`commit ${String(x.commit_sha).trim().slice(0, 7)}`);
+  if (x.job_id != null && String(x.job_id).trim()) parts.push(`job ${String(x.job_id).trim()}`);
+  return parts.join(" · ");
+}

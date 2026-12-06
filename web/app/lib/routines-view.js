@@ -192,7 +192,11 @@ const PARAM_LABEL = {
   inicio: ["Início (HH:MM)"], fim: ["Fim (HH:MM)"], dias: ["Dias da semana", "todos os dias"], fuso: ["Fuso horário"],
   max: ["Máximo por dia", "sem limite"], modo: ["Modo"], carga_max: ["Carga máxima (CPU)", "sem limite de carga"],
   memoria_livre_min_mb: ["Memória livre mínima (MB)", "sem mínimo"], disco_livre_min_pct: ["Disco livre mínimo (%)", "sem mínimo"], falhas: ["Falhas seguidas para pausar", "nunca pausar"],
+  severidade: ["Severidade do aviso"],
 };
+const SEVERIDADE_WORD = { info: "info (só histórico e resumo diário)", aviso: "aviso (sininho)", critico: "crítico (sininho e Telegram)" };
+/** Texto de uma opção de lista: a severidade ganha o efeito entre parênteses; `modo` troca _ por espaço; o resto vai como veio. */
+export const enumLabel = (name, o) => (name === "severidade" && SEVERIDADE_WORD[o]) || (name === "modo" ? String(o).replace(/_/g, " ") : String(o));
 export const DAY_LABEL = { dom: "dom", seg: "seg", ter: "ter", qua: "qua", qui: "qui", sex: "sex", sab: "sáb" };
 export const paramLabel = (name) => (PARAM_LABEL[name] || [name])[0];
 export const freeLabel = (name) => (PARAM_LABEL[name] || [])[1] || "livre (sem limite)";

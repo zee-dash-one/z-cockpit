@@ -92,6 +92,8 @@ const SIGNALS = [
     { out_warn_mbps: "Saída: aviso", out_danger_mbps: "Saída: perigo" }],
   ["secrets_rotation", "Rotação de segredos", "Fase do cofre. Prazo de rotação consumido, em %.",
     { warn_pct: "Aviso", danger_pct: "Perigo" }],
+  ["disk", "Disco do host", "Percentual de uso do disco: amarelo a partir do aviso, vermelho acima do perigo. Também é a régua do alerta \"disco enchendo\".",
+    { warn_pct: "Aviso", danger_pct: "Perigo" }],
 ];
 
 const $ = id => document.getElementById(id);
@@ -102,9 +104,12 @@ let noSession = false;
 function banner(html, cls) { $("banner").innerHTML = html ? `<div class="banner ${cls || ""}">${html}</div>` : ""; }
 function loginLink() { return `Sem sessão de dono. <a href="${LOGIN}">Entrar</a>`; }
 
+// Sinal que o servidor não devolve (versão antiga) é ignorado, nunca quebra a tela.
+function present() { return SIGNALS.filter(([sig]) => state.effective[sig] && state.defaults[sig] && state.units[sig]); }
+
 function render() {
   const { effective, defaults, units } = state;
-  $("form").innerHTML = SIGNALS.map(([sig, title, help, labels]) => {
+  $("form").innerHTML = present().map(([sig, title, help, labels]) => {
     const e = effective[sig], d = defaults[sig];
     const rows = Object.keys(labels).map(f => `
       <div class="row">
@@ -140,7 +145,7 @@ function readForm() {
 function onEdit() {
   const cur = readForm(), eff = state.effective, def = state.defaults;
   let dirty = false;
-  SIGNALS.forEach(([sig]) => {
+  present().forEach(([sig]) => {
     document.getElementById("fields." + sig).classList.toggle("off", !cur[sig].enabled);
     const diff = Object.keys(cur[sig]).some(f => cur[sig][f] !== eff[sig][f]);
     const custom = Object.keys(cur[sig]).some(f => cur[sig][f] !== def[sig][f]);

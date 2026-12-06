@@ -8,7 +8,7 @@ import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const SIGNAL = { quota: "Cota de agentes", commit: "Último commit", backup: "Backup", cert: "Certificado", uptime: "Uptime", deploy: "Deploy", database: "Banco de dados", secrets_rotation: "Rotação de segredos" };
+const SIGNAL = { quota: "Cota de agentes", commit: "Último commit", backup: "Backup", cert: "Certificado", uptime: "Uptime", deploy: "Deploy", database: "Banco de dados", secrets_rotation: "Rotação de segredos", disk: "Disco" };
 const FIELD = {
   warn_pct: "aviso a partir de", danger_pct: "perigo a partir de", warn_days: "aviso a partir de", danger_days: "perigo a partir de", warn_days_left: "aviso, dias restantes", danger_days_left: "perigo, dias restantes",
   warn_failures: "aviso (falhas seguidas)", danger_failures: "perigo (falhas seguidas)", warn_days_without: "aviso, dias sem deploy", warn_budget_pct: "aviso, % do orçamento", danger_budget_pct: "perigo, % do orçamento",
