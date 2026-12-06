@@ -98,7 +98,20 @@ Estados do disparo: `processando` → `pulado` | `so_aviso` | `concluido` | `fal
 `concluido` | `falhou` | `cancelado`; nova tentativa nasce `pendente` e vira `processando` quando vence.
 
 As tabelas antigas `schedules` e `alerts` (desenho de 01/12/2026, vazias e sem uso) são apagadas pelo `migrate()`
-**só se vazias**; com dado, ficam. `alerts` volta na fase 2 com outro formato.
+**só se vazias**; `alerts` antiga com dado vira `alerts_legacy_v1` (e `schedules` fica). `alerts` volta na fase 2
+com outro formato. A fase 2 também recria `routines` (mesmos ids e colunas) para a CHECK aceitar `resumo_diario`.
+
+## Alertas, canais e entregas (plano 09, fase 2)
+
+| Tabela | Conteúdo |
+| --- | --- |
+| `alerts` | um alerta por transição: `fingerprint` (`<detector>:<chave>`), `source` (detector), `kind` (catálogo), `severity`, `state` (`aberto`/`reconhecido`/`resolvido`), `summary` (curto, redigido, sem segredo), `detail_json`, `count`, `oneshot` (evento único: nasce resolvido), `resolve_on_ack`, `first_at`, `last_at`, `resolved_at` + motivo, `acked_*`, `dismissed_*`, `last_notified_at` e `reminders` (reaviso), `routine_id`, `job_id`, `project` (slug), `agent`. Sem FK. Índice único parcial: um vivo por fingerprint |
+| `channels` | `sininho` (id 1, semeado, não apaga nem desliga, único), `telegram`, `email`: `name`, `enabled` (externos nascem 0), `config_json` (não secreto), `secret_ref` (cofre). Segredo nunca |
+| `deliveries` | um envio por alerta e canal (`UNIQUE(alert_id, channel_id)`): `state` (`pendente`/`enviada`/`falhou`/`pulada`), `round` (reaviso rearma a mesma linha), `attempts`, `next_attempt_at`, `claimed_at`/`claim_id` (reserva do enviador), `sent_at`, `error` (categoria fixa), `reason`. Cascata ao apagar o alerta |
+| `notify_rules` | quando um alerta vai para quais canais: `severity`, `kind` (exato ou `x.*`), `routine_id`, `agent`, `project` (NULL = qualquer), `channels_json`, `enabled`; vence a mais específica |
+| `alert_settings` | configuração dos alertas (chave/valor JSON, chaves fechadas, inválido = padrão): reaviso, silêncios, janelas/faixa/contas de cota, prazos, entrega |
+| `engine_state` | estado do motor: `tick_last_at` (último tick bem-sucedido) e cursores `cursor:pipeline_events`, `cursor:deploys`, `cursor:project_changes` (nascem no fim do que já existe: o sininho começa vazio) |
+| `deploys.env` | `homol`/`prod` (NULL = não informado: não gera alerta de publicação) |
 
 ## Conhecimento
 
@@ -139,11 +152,12 @@ Nada disso é coluna. Se a regra mudar, o histórico continua válido.
 | `deploys`, `backups`, `quotas` | 1 ano |
 | `secret_access` | 1 ano (prod); 180 dias (homol); 90 dias (dev) |
 | `jobs` | 90 dias |
-| `pipeline_events` | 90 dias (o banco recusa apagar antes; limpeza vira rotina depois) |
+| `pipeline_events` | 90 dias (o banco recusa apagar antes; limpeza diária do `server.collect`) |
+| `alerts` | até o Hil dispensar; dispensados apagados 90 dias depois (entregas em cascata), pela limpeza diária |
 | `routine_runs` | acompanha a rotina (sem limpeza nesta fase) |
 | `collect_requests` (`done`/`failed`), `git_state`, `collector_runs` | 30 dias |
 
-Limpeza pelo `server.collect`, uma vez por dia, só com `DELETE ... WHERE ts < corte` (nunca amplo). Hoje aplicada a `checks`, `git_state`, `collector_runs` e `collect_requests`; `deploys`, `backups` e `quotas` (1 ano) ficam para depois.
+Limpeza pelo `server.collect`, uma vez por dia, só com `DELETE ... WHERE ts < corte` (nunca amplo). Hoje aplicada a `checks`, `git_state`, `collector_runs`, `collect_requests`, `pipeline_events` e alertas dispensados (90 dias); `deploys`, `backups` e `quotas` (1 ano) ficam para depois.
 
 ### Tabelas dos coletores (tarefa 02)
 

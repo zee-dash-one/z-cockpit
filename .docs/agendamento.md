@@ -1,8 +1,10 @@
 # Rotinas, regras e alertas (arquitetura v2, proposta)
 
-**Status:** fase 1 (núcleo) implementada em 05/12/2026, com a ação `despachar_tarefas` (fase 4) já pronta; nada
-instalado nem ligado (timer `z-cockpit-tick` versionado, exige o "sim" do Hil). Decisões de implementação na seção
-[Implementação da fase 1](#implementação-da-fase-1-05122026). **Substitui** o desenho de 01/12/2026 (agendamento só para o z-cron). Pedido do Hil (05/12/2026): um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe; liberdade para reescrever e descartar o que já existe, desde que a arquitetura nova seja limpa e funcional.
+**Status:** fase 1 (núcleo) implementada em 05/12/2026, com a ação `despachar_tarefas` (fase 4) já pronta; fase 2
+(alertas, canais, entregas, servidor) implementada em 05/12/2026, incluindo os adaptadores Telegram e e-mail da fase
+6 (canais nascem desligados). Nada instalado nem ligado (timers `z-cockpit-tick` e `z-cockpit-notify` versionados,
+exigem o "sim" do Hil). Decisões nas seções [Implementação da fase 1](#implementação-da-fase-1-05122026) e
+[Implementação da fase 2](#implementação-da-fase-2-05122026). **Substitui** o desenho de 01/12/2026 (agendamento só para o z-cron). Pedido do Hil (05/12/2026): um sistema central, com regras que ele escolhe, que todos os agentes seguem e que gera notificações como uma pipe; liberdade para reescrever e descartar o que já existe, desde que a arquitetura nova seja limpa e funcional.
 
 ## Princípios
 
@@ -58,7 +60,7 @@ tick (1 min) → rotinas vencidas → PORTÃO → job → runner → resultado
 | `routine_runs` | cada disparo: rotina, hora, decisão do portão (+ motivo), `job_id` quando criou, número da tentativa, estado final |
 | `pipeline_events` | espinha: `ts`, `kind`, `routine_id`, `job_id`, `agent`, `severity`, `detail_json` (redigido). Só `INSERT`; nenhuma rota apaga ou edita |
 | `gate_rules` | regras de execução escolhidas pelo Hil, por rotina ou globais: tipo + parâmetros (ver abaixo) |
-| `notify_rules` | regras de aviso (**a refinar**, ver Alertas) |
+| `notify_rules` | regras de aviso (casam severidade, tipo, rotina, agente, projeto; padrão global no código) |
 | `channels` | canais cadastrados pelo Hil: `sininho` (sempre existe), Telegram, e-mail |
 | `deliveries` | um envio por alerta e canal (único por par), com estado, tentativas e erro |
 | `alerts` | recriada: um alerta por **transição**, com `fingerprint`, contagem, `first_at`, `last_at` e estado (ver Alertas) |
@@ -283,6 +285,67 @@ Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
 19. **Tabelas antigas:** `migrate()` apaga `alerts` (formato antigo, com `schedule_id`) e `schedules` só se
     estiverem vazias (produção: 0 linhas). As rotas planejadas `GET /api/schedules` saíram do plano.
 
+## Implementação da fase 2 (05/12/2026)
+
+Código: `server/alerts.py` (motor, catálogo, configuração, canais, regras, resumo), `server/alert_detectors.py`
+(registro de detectores), `server/notify.py` (passo de entrega), `server/api_alerts.py` (rotas). Testes:
+`tests/blue/test_alerts_blue.py`, `tests/red/test_alerts_attack.py`. Contrato em [api.md](api.md), garantias em
+[seguranca.md](seguranca.md), tabelas em [modelo-dados.md](modelo-dados.md).
+
+**Onde roda o quê:** o tick (sem rede, sem cofre) grava o batimento (`engine_state.tick_last_at`), roda os
+detectores, aplica as transições, grava as entregas `pendente` e os reavisos. O passo `python -m server.notify
+--deliver` (timer próprio, segundo 30) checa o relógio, envia com timeout e grava o resultado. A rota "testar canal"
+só enfileira.
+
+**Detectores implementados** (`GET /api/alerts/catalog`): rotina falhou (só falha final, `run.failed` com
+`nova_tentativa: false`; resolve no `run.succeeded`), rotina pausada pelo portão, relógio parado, job esperando
+aprovação, publicação homol/prod (`deploys` com `env` e `project_changes` de homol/prod), tarefa em danger (três
+casos), cofre broker fora (motivo `broker_fora` gravado pelo coletor `vault`), cofre trancado com rotina que precisa
+dele (flag `uses_vault` da ação; nenhuma ação usa hoje, então nunca dispara), backup atrasado e certificado
+(`derive.py` e faixas do usuário), serviço e contêiner fora (último `infra_samples` e detalhe do coletor `docker`),
+cota de agente e login falhando em série (`login_attempts`).
+
+**Não implementados** (motivo também no catálogo): acesso incomum ao cofre (sem definição nem fonte), main à frente
+de prod (sem registro do commit em prod), deploy sem backup recente e falha de publicação de fato (nenhum produtor
+grava `deploys` ainda; a coluna `env` está pronta), disco enchendo (não há faixa de disco na régua do usuário e limite
+fixo é proibido).
+
+Decisões (o Hil pode mudar qualquer uma):
+
+1. **Um alerta por transição; troca de severidade é transição:** o mesmo fingerprint de `aviso` para `critico`
+   resolve o de aviso ("mudou para critico") e abre um novo. Ocorrência repetida de evento soma `count`; o estado
+   observado de novo só atualiza `last_at`.
+2. **Evento único** (publicação concluída, resumo diário, teste de canal) nasce `resolvido` e mesmo assim é
+   entregue; não conta como aberto.
+3. **Reaviso** rearma a mesma entrega (`round` + 1) quando passa o prazo da severidade ou do tipo; o sininho só
+   marca a rodada. Não há escalada: canal cadastrado depois não entra num alerta já aberto.
+4. **Dispensar** um alerta vivo o cala (entregas pendentes puladas) e o mantém vivo para não reabrir a cada minuto;
+   ele resolve quando a condição acaba. Apagado 90 dias depois de dispensado.
+5. **Silêncio noturno adia** (a entrega fica `pendente` com `next_attempt_at` no fim do silêncio, sem gastar
+   tentativa) em vez de descartar; se o alerta for reconhecido ou resolvido antes, a entrega é pulada. Silêncio
+   temporário por tipo ou rotina **pula** as entregas externas (o sininho continua), até 24 h.
+6. **Resolvido antes do envio:** entrega pendente de alerta resolvido é pulada (exceto evento único).
+7. **Relógio parado:** o tick grava o último tick bem-sucedido; quem checa é o passo de entrega (outro processo e
+   timer) e também o próprio tick (que só pode resolver). Tick que nunca rodou não alerta (timer não instalado).
+8. **Cota:** faixa própria dos alertas (`quota_faixa`, 60/85), separada da régua do RAG (70/90): **são duas faixas**,
+   o Hil decide se unifica. Janelas por provedor em `quota_alert_windows`.
+9. **OpenRouter por conta (proposta de cadastro mínimo):** `quota_contas = {"openrouter": {"unidade": "requests",
+   "contas": [{"nome": "a", "limite": 1000}, {"nome": "b", "limite": 1000}]}}` e uma linha de `quotas` por conta com
+   provider `openrouter-<conta>:requests` (cabe na regex do coletor), janela `daily`. O limite é o do cadastro (nunca o
+   total); o total `openrouter:requests` não alerta; conta fora do cadastro não alerta. **Pendente:** nenhum coletor
+   grava essas linhas ainda, e o cadastro começa vazio (o Hil informa os nomes das contas).
+10. **Login em série:** 10 falhas em 15 min (proposta, configurável), `critico`, resolve só com o Ciente; o resumo
+    traz número de falhas e de IPs, nunca o usuário tentado.
+11. **Tarefa em danger:** "há N dias" é medido por `tasks.updated_at` (última mudança): 3 dias para alta sem
+    responsável, 7 para em andamento parada e para dependência parada (proposta, configurável).
+12. **Resumo diário** é a ação `resumo_diario` (script fixo, sem agente): grava um alerta `info` de evento único com
+    seções (alertas info/aviso abertos, resolvidos do dia, jobs em 24 h, tarefas, cota, mudanças do dia) e entrega
+    nos canais de `resumo_diario.canais`. Um por dia local; o horário (7h) é o cron da rotina, que o Hil cria.
+13. **Tick ok** = a volta das rotinas não ficou presa em banco ocupado; só então o batimento é gravado.
+
 ## Decisões em aberto (do Hil)
+
+- Unificar a faixa de cota dos alertas (60/85) com a do RAG (70/90)?
+- Nomes das contas do OpenRouter e o coletor que grava `openrouter-<conta>:requests`.
 
 - Trazer as mudanças do remoto para a cópia local (`fetch` seguro): não pedido; fica fora até o Hil querer.

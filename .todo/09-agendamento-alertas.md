@@ -8,11 +8,11 @@
 ## Fases (cada uma termina com testes blue e red e commit; opus no núcleo e nos alertas, sonnet na tela)
 
 - [x] 1. Núcleo: `routines`, `routine_runs`, `pipeline_events`, `gate_rules`, `routine_settings`, `tick` de 1 min, portão com as 8 regras (`janela`, `uma_por_vez`, `limite_dia`, `aprovacao`, `recursos`, `pausa_por_falha`, `sensivel`, `so_avisar`), tentativas e concorrência global (05/12/2026). Decisões em `.docs/agendamento.md` (Implementação da fase 1).
-- [ ] 2. Alertas (mínimo): `alerts` novo, `channels`, `deliveries`, transição aberto/resolvido, sininho; falha de rotina abre alerta. Catálogo e valores propostos em `.docs/agendamento.md` (Hil decidiu refinar em 05/12/2026).
+- [x] 2. Alertas (servidor, 05/12/2026): `alerts`, `channels` (sininho fixo), `deliveries`, `notify_rules`, `alert_settings`, `engine_state`; motor por transição com dedupe, reaviso configurável sem escalada, silêncio noturno e temporário (até 24 h), 12 detectores do catálogo, resumo diário (ação `resumo_diario`), passo de entrega `server.notify` com transporte injetável, rotas (escrita só do hil local, inclusive Ciente), retenção de 90 dias, `GET /api/routines/status`. Decisões e o que não foi implementado em `.docs/agendamento.md` (Implementação da fase 2).
 - [ ] 3. Telas: **Rotinas** (gestão de crons) e **Notificações** (alertas, canais, regras de aviso), com CRUD.
 - [ ] 4. Primeira rotina `despachar_tarefas`: **ação pronta e testada** (o `task_cron` foi removido, unidades `z-cockpit-task-cron.*` também). Falta o "sim" do Hil para instalar o timer `z-cockpit-tick` e criar a rotina.
 - [ ] 5. Migração: reset de cotas e timers do cockpit, um a um, com o "sim" do Hil antes de remover qualquer agendamento antigo.
-- [ ] 6. Canais externos (Telegram e outros que o Hil escolher).
+- [ ] 6. Canais externos: adaptadores Telegram e e-mail **prontos** (fase 2; nascem desligados). Falta o "sim" do Hil para instalar o timer `z-cockpit-notify`, gravar os segredos no cofre e cadastrar/ligar os canais.
 - [ ] 7. Timers de outros projetos (`cubu-*`, `price-monitor-*`, `zlab-*`): só se o Hil quiser.
 
 ## Aprovações
@@ -23,3 +23,4 @@
 - Decidido (05/12/2026): sem escalada entre canais; timeout padrão 30 min sem batimento; cuidado com recursos (concorrência global, regra `recursos`, `CPUQuota`/`MemoryMax`); script fixo no lugar de agente quando possível; rotina de git reage a `git.main_changed`, sem `fetch` automático.
 - Decidido (05/12/2026): silêncio do Telegram das 22h às 6h (só `critico` passa); resumo diário às 7h; ambos configuráveis.
 - Pendentes: nenhum que bloqueie a fase 1.
+- Pendentes da fase 2: unificar ou não a faixa de cota dos alertas (60/85) com a do RAG (70/90); nomes das contas do OpenRouter e o coletor por conta; tela Notificações (outro agente).

@@ -84,6 +84,7 @@ Escrita com cookie exige `Origin` (ou, sem ele, `Referer`) com o mesmo host do p
 | `POST /api/tasks/{id}/dispatch` | só humano `hil`; corpo fechado `{agent, tier}`; cria job `run_agent` `requested` (aprovação do Hil), ou `approved` se o agente tem permissão de execução vigente (`approved_by = "permissão:<agente>"`) |
 | `PUT` e `DELETE /api/agents/{agent}/run-grant` | só humano `hil` com sessão do provedor `local` própria (não stub, não sessão emprestada); agente e outro usuário 403, sem sessão 401 |
 | `POST/PATCH/DELETE /api/routines*`, `POST /api/routines/{id}/pause|resume`, `PUT/DELETE /api/gate-rules*`, `PUT /api/routines/settings` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria |
+| `POST /api/alerts/{id}/ack|dismiss`, `POST/PATCH /api/alert-channels*`, `POST /api/alert-channels/{id}/test`, `POST/PATCH/DELETE /api/notify-rules*`, `PUT /api/alerts/settings` | mesma regra do `run-grant`: só o `hil` com sessão `local` própria, **inclusive o "Ciente" e o dispensar** (ver Alertas) |
 | `/api/agents*` e `/api/grants*` (POST, PATCH, DELETE) | só humano `hil` |
 | `POST /api/jobs/{id}/approve` e `/reject` | só humano `hil` |
 | `PUT /api/settings/today_layout` | só humano `hil` |
@@ -204,6 +205,43 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
   repetem. N falhas finais seguidas (padrão 3) pausam a rotina; só o hil retoma.
 - **Concorrência global** no runner (`claim`, dentro da transação): padrão 1 job de agente e 2 scripts, e nunca
   dois jobs do mesmo agente; o resto espera `approved`. Valor inválido em `routine_settings` cai no padrão do código.
+
+#### Alertas, canais e entregas (plano 09, fase 2)
+
+- **Segredo de canal nunca no banco.** `channels` guarda só `secret_ref` (`z-vault://<ns>/<env>/<CHAVE>`, regex
+  fechada) e `config` não secreta validada por tipo (chat_id, endereços, host SMTP). Campo extra ou valor com cara de
+  segredo (token de bot, chave privada...) em qualquer campo: 422, sem ecoar o valor. O segredo é buscado no cofre
+  **pela referência, na hora do envio**, só pelo passo `python -m server.notify --deliver`; nunca é gravado, logado,
+  posto em evento, alerta ou resposta.
+- **Erro de entrega é categoria fixa** (`telegram: HTTP 401`, `telegram: falha de rede`, `email: autenticação
+  recusada`, `cofre trancado`...), nunca o texto da exceção (a URL da API do Telegram contém o token); ainda passa
+  por `redact` e pela troca explícita do valor do segredo. Teste red varre todas as tabelas, o log e todas as leituras
+  com um segredo sentinela.
+- **Rede só fora do tick.** O tick (sem rede, sem cofre) roda os detectores e grava entregas `pendente`; quem envia
+  é o passo de entrega (unidade própria, versionada e não instalada). A rota "testar canal" só enfileira (202): o
+  processo HTTP continua sem rede (`IPAddressDeny=any`) e nenhum handler envia.
+- **Canais externos nascem desligados**; o sininho existe sempre (semeado pela migração), não se apaga nem desliga
+  (triggers no banco) e é único.
+- **"Ciente" e dispensar exigem a mesma sessão local do hil (decisão).** Pergunta: o hil com qualquer sessão válida
+  poderia reconhecer? Resposta: não. A sessão emprestada (`grant-session`) é um agente com o cookie do hil; com
+  "qualquer sessão", esse agente poderia dar Ciente ou dispensar o alerta da própria falha (ou de um login em série)
+  e calar o reaviso e os outros canais. Reconhecer é uma ação de silenciar, então segue a regra mais forte. Agente,
+  outro humano, `stub` e sessão emprestada: 403; sem sessão: 401; CSRF (Origin de outro host ou ausente): 403.
+- **Link "Ciente" das mensagens só abre a tela** (`<link_base>#/notificacoes?alerta=<id>`): sem token na URL, sem
+  GET que mude estado; reconhecer exige entrar no cockpit.
+- **Sem escalada:** os canais do alerta são fixados quando ele abre; o reaviso rearma as mesmas entregas
+  (`UNIQUE(alert_id, channel_id)`); alerta reconhecido não reavisa nem usa outro canal.
+- **Sem envio duplicado:** entrega única por par no banco; o enviador reserva a rodada (compare-and-set em
+  `claim_id`, reserva de 5 min) antes de enviar; dois enviadores ao mesmo tempo mandam uma vez.
+- **Corrida de ticks:** detectores, cursores e transições numa transação `BEGIN IMMEDIATE`; no máximo um alerta vivo
+  por fingerprint (índice único parcial). O motor nunca consome os próprios eventos (`alert.*`).
+- **Texto hostil:** resumo e mensagens são texto puro (Telegram sem `parse_mode`, e-mail `text/plain`); controle,
+  CR e caracteres bidi saem; assunto do e-mail só de partes fixas (sem injeção de cabeçalho); linhas e mensagem com
+  tamanho máximo. O alerta de login em série nunca traz o usuário tentado (texto do atacante; pode ser uma senha).
+- **Silêncio por tipo ou rotina: no máximo 24 h** (validado na escrita; valor adulterado no banco é ignorado).
+  Silêncio noturno nunca segura `critico`.
+- Falha de um envio vira `falhou` (até `max_tentativas`, esperas 1/5/30 min) e nunca derruba a volta; detector com
+  defeito é isolado (savepoint) e não derruba o tick.
 
 ## Token de produtor
 
