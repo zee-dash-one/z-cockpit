@@ -31,7 +31,7 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 | Documento | Conteúdo |
 | --- | --- |
 | [.docs/cerebro.md](.docs/cerebro.md) | tarefas de servidor e de projeto, concessões, memória de mudanças, PRDs, acesso dos agentes aos projetos, regra para o `AGENTS.md` de cada projeto |
-| [.docs/agendamento.md](.docs/agendamento.md) | o cockpit como agendador do z-cron e substituto do sininho de alertas |
+| [.docs/agendamento.md](.docs/agendamento.md) | rotinas, portão de regras, eventos, alertas, canais e entregas (arquitetura v2: o cockpit como sistema central de automação e observabilidade) |
 
 ### Técnica
 
@@ -80,7 +80,8 @@ Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/in
 
 - O serviço escuta **somente** `127.0.0.1:9090`. Nada de `0.0.0.0`.
 - Nenhum handler HTTP executa comando. Execução só pelo runner, a partir de `jobs` com `state=approved`.
-- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. A UI só cria job escolhendo o id de um modelo fixo do servidor **ou despachando uma tarefa existente (id da tarefa + agente + tier, listas fechadas); o prompt e o diretório de trabalho são montados pelo servidor, sem texto do cliente.** Todo job criado pela UI passa por aprovação humana (`hil`) antes de executar.
+- A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup`. A UI só cria job escolhendo o id de um modelo fixo do servidor **ou despachando uma tarefa existente (id da tarefa + agente + tier, listas fechadas); o prompt e o diretório de trabalho são montados pelo servidor, sem texto do cliente.** Todo job criado pela UI ou por uma rotina passa por aprovação: humana (`hil`), ou antecipada por uma permissão vigente do agente (definida por `hil`, revogável, com peso, repositórios, limite diário e validade opcionais; sem permissão vigente o job espera na fila).
+- Automação é **rotina** (relógio único, portão de regras, eventos e alertas). Só o `hil` com sessão local própria cria ou altera rotinas, regras, canais de aviso e permissões de execução; agentes só leem. O cron de sistema e timers soltos não criam job. Ver [.docs/agendamento.md](.docs/agendamento.md).
 - Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Só `melchior` aprova jobs e revela segredos; MALICE e SIX só leem.
 - Sem segredo no banco. Só nomes e referências (inclusive chaves SSH: só o nome).
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
