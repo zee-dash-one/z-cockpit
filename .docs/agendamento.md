@@ -101,6 +101,8 @@ Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. D
 | `aviso` | sininho | a cada 24 h |
 | `critico` | sininho + Telegram | a cada 4 h, até o Hil reconhecer |
 
+**Reaviso configurável (Hil, 05/12/2026):** os intervalos acima são o padrão inicial; cada um é editável pelo Hil na tela Notificações, por severidade e por tipo de alerta. **Quais janelas de cota alertam** também é configuração por provedor (`quota_alert_windows`); padrão: semanal e mensal; exceção OpenRouter: diária.
+
 Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; `critico` sem "Ciente" em 30 min escala para e-mail; Telegram entre 22h e 07h só para `critico`; silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (08h, por e-mail e sininho) junta `info` e `aviso` abertos e os resolvidos do dia.
 
 ### Catálogo de alertas (aprovado) com valores propostos
@@ -115,7 +117,8 @@ Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outr
 | Cofre: trancado enquanto uma rotina precisa dele (trancar após 15 min é normal e **não** alerta) | aviso | destrancado |
 | Backup atrasado (faixa aviso / perigo) | aviso / critico | backup ok |
 | Certificado perto de vencer (faixa aviso / perigo) | aviso / critico | renovado |
-| Cota de agente (faixa 60 / 85) | aviso / critico | abaixo da faixa ou reset |
+| Cota de agente nas janelas **longas** (semanal e mensal; faixa 60 / 85). Janela diária e rate limit (1 min, 30 min) **não** alertam, salvo exceção por provedor (abaixo) | aviso / critico | abaixo da faixa ou reset |
+| Cota **OpenRouter** (exceção): limite de 2000 requisições por dia, 1000 por conta; só existe janela diária, então ela alerta (faixa 60 / 85) | aviso / critico | abaixo da faixa ou reset do dia |
 | Job esperando aprovação há mais de 4 h | aviso | aprovado ou rejeitado |
 | Rotina pausada por falhas | aviso | Hil retoma |
 | Relógio (`tick`) parado há mais de 5 min | critico | `tick` volta |
