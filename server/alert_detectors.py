@@ -437,8 +437,12 @@ def detect_quota(ctx: Context) -> Optional[al.Result]:
 def detect_login_burst(ctx: Context) -> al.Result:
     p = ctx.settings["prazos"]
     since = iso(ctx.now - timedelta(minutes=p["login_janela_min"]))
+    # Depois do Ciente, só falhas NOVAS contam: a mesma série já reconhecida não reabre o alerta.
+    last = ctx.conn.execute("SELECT MAX(resolved_at) FROM alerts WHERE kind = 'seguranca.login_serie'").fetchone()[0]
+    if last and ctx.conn.execute("SELECT julianday(?) > julianday(?)", (last, since)).fetchone()[0]:
+        since = last
     row = ctx.conn.execute("SELECT COUNT(*) n, COUNT(DISTINCT ip) ips FROM login_attempts WHERE "
-                           "julianday(at) >= julianday(?)", (since,)).fetchone()
+                           "julianday(at) > julianday(?)", (since,)).fetchone()
     res = al.Result()                    # não resolve sozinho: só o Ciente do hil
     if row["n"] >= p["login_falhas"]:
         # nunca o usuário tentado (texto do atacante; pode ser uma senha digitada no campo errado)

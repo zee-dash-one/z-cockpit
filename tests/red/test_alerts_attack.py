@@ -401,6 +401,24 @@ def test_hostile_text_in_summary_is_plain_and_bounded(conn, clock, pid):
     assert max(len(ln) for ln in msg["text"].split("\n")) <= 310
 
 
+def test_login_burst_acknowledged_does_not_reopen_for_same_failures(conn, clock):
+    t = iso(clock())
+    conn.executemany("INSERT INTO login_attempts (username, ip, at) VALUES ('x', '1.2.3.4', ?)", [(t,)] * 12)
+    conn.commit()
+    routines.tick()
+    a = all_alerts(conn, "seguranca.login_serie")
+    alerts.acknowledge(conn, a[0]["id"], actor="hil")
+    clock.advance(minutes=1)
+    routines.tick()
+    assert len(all_alerts(conn, "seguranca.login_serie")) == 1          # a série reconhecida não reabre
+    later = iso(clock() + timedelta(seconds=30))
+    conn.executemany("INSERT INTO login_attempts (username, ip, at) VALUES ('x', '5.6.7.8', ?)", [(later,)] * 10)
+    conn.commit()
+    clock.advance(minutes=1)
+    routines.tick()
+    assert [x["state"] for x in all_alerts(conn, "seguranca.login_serie")] == ["resolvido", "aberto"]
+
+
 def test_login_burst_summary_never_contains_attempted_username(conn, clock):
     t = iso(clock())
     conn.executemany("INSERT INTO login_attempts (username, ip, at) VALUES (?, ?, ?)",
