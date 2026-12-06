@@ -10,10 +10,11 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 4. Trabalhar na `main`, sem branch por tarefa, salvo pedido explícito. Commits por escopo, com motivo, alteração e validação.
 5. Nunca imprimir senha, token, chave ou conteúdo de `.env` em log, commit ou resposta. Valores de rede ficam no `.env` (modelo em [`.env.example`](.env.example)).
 6. Separe, no texto, o que foi **verificado**, a **decisão** e a **pendência**. Documento antigo não reabre decisão já substituída.
+7. **Documentação em níveis.** Comece por [`.docs/INDEX.md`](.docs/INDEX.md) e leia [`.docs/conhecimento/consumo.md`](.docs/conhecimento/consumo.md) antes de abrir qualquer doc. Nunca carregue a pasta inteira: desça só quando o `summary` ou as tags indicarem, use `zk show <id> --toc` e depois `--section` (`python3 /data/git/z-one/z-cockpit/zk`). Ao escrever ou converter, siga [`.docs/conhecimento/escrita.md`](.docs/conhecimento/escrita.md): mantenha a ideia geral, resolva ponto a ponto, com exemplos, de forma progressiva. Antes do commit, rode `zk validate` e `zk build` e commite `.docs/_index.json` junto. A mesma regra vale no z-vault e no cubu_bot, cada um com o seu id de raiz.
 
 ## Ordem de leitura
 
-[`README.md`](README.md) → este arquivo → [`.docs/README.md`](.docs/README.md) → [`.todo/README.md`](.todo/README.md) → documento do assunto.
+[`README.md`](README.md) → este arquivo → [`.docs/INDEX.md`](.docs/INDEX.md) (mapa por níveis; regra 7) → [`.todo/README.md`](.todo/README.md) → documento do assunto.
 
 ## Documentação
 
