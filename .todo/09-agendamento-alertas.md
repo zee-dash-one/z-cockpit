@@ -20,4 +20,5 @@
 - Decidido em 05/12/2026: canais sininho, Telegram e e-mail; retenção de 90 dias (alertas até dispensar); canais por regra de aviso, não por tarefa; falhas e tentativas conforme o desenho.
 - Catálogo de alertas e rotinas aprovado (05/12/2026); valores de severidade, reaviso, escalada e silêncio estão como proposta.
 - Decidido (05/12/2026): sem escalada entre canais; timeout padrão 30 min sem batimento; cuidado com recursos (concorrência global, regra `recursos`, `CPUQuota`/`MemoryMax`); script fixo no lugar de agente quando possível; rotina de git reage a `git.main_changed`, sem `fetch` automático.
-- Pendentes: horário de silêncio do Telegram (22h–07h) e do resumo diário (08h).
+- Decidido (05/12/2026): silêncio do Telegram das 22h às 6h (só `critico` passa); resumo diário às 7h; ambos configuráveis.
+- Pendentes: nenhum que bloqueie a fase 1.

@@ -105,7 +105,7 @@ Regra nova entra no código **uma vez** e fica disponível a todas as rotinas. D
 
 **Reaviso configurável (Hil, 05/12/2026):** os intervalos acima são o padrão inicial; cada um é editável pelo Hil na tela Notificações, por severidade e por tipo de alerta. **Quais janelas de cota alertam** também é configuração por provedor (`quota_alert_windows`); padrão: semanal e mensal; exceção OpenRouter: diária.
 
-Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; **sem escalada** (Hil, 05/12/2026): não há troca automática de canal; o `critico` usa os canais da sua regra e o reaviso configurável; Telegram entre 22h e 07h só para `critico`; silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (08h, por e-mail e sininho) junta `info` e `aviso` abertos e os resolvidos do dia.
+Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outros canais; **sem escalada** (Hil, 05/12/2026): não há troca automática de canal; o `critico` usa os canais da sua regra e o reaviso configurável; Telegram entre 22h e 06h só para `critico` (horário do Hil, configurável); silêncio por rotina ou tipo, no máximo 24 h para segurança; o **resumo diário** (07h, por e-mail e sininho, horário configurável) junta `info` e `aviso` abertos e os resolvidos do dia.
 
 ### Catálogo de alertas (aprovado) com valores propostos
 
@@ -131,7 +131,7 @@ Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outr
 
 ### Rotinas aprovadas
 
-- **Resumo diário** (08h): jobs que rodaram, tarefas abertas, cota, alertas abertos, o que mudou. Primeira a ligar.
+- **Resumo diário** (07h): jobs que rodaram, tarefas abertas, cota, alertas abertos, o que mudou. Primeira a ligar.
 - **Teste de restauração do backup** (mensal), **revisão semanal** de projetos parados ou sem próxima ação, **lembrete de rotação de segredos**, **limpeza** de eventos com mais de 90 dias.
 - **Atualização diária dos repos com commit na main:** **em aberto** (o Hil ainda não decidiu o que "atualizar" significa; se for trazer mudanças às cópias locais, só atualização segura: nunca repo com alteração não commitada, nunca merge nem push).
 
@@ -187,7 +187,7 @@ O sistema precisa ser leve e não pode esgotar o servidor nem as cotas dos agent
 - **Contenção no systemd:** o `tick` e o runner rodam com `CPUQuota`, `MemoryMax` e `Nice` baixos; um job fora de controle não derruba o servidor.
 - **Agentes:** toda execução respeita a cota (a regra de aviso 60/85 e o limite diário), usa a cadeia de fallback e nunca roda em paralelo com outro do mesmo agente.
 - **Git:** o coletor só lê referências **locais** (barato, sem rede). Não há `fetch` automático nesta versão.
-- **Escalonamento:** disparos com o mesmo horário (ex.: várias rotinas às 08h) são espalhados em alguns segundos, para não criar pico.
+- **Escalonamento:** disparos com o mesmo horário (ex.: várias rotinas às 07h) são espalhados em alguns segundos, para não criar pico.
 
 ## Rotina de git (evento `git.main_changed`)
 
@@ -227,5 +227,4 @@ Quando o coletor percebe que o último commit da `main` de um projeto mudou, ele
 
 ## Decisões em aberto (do Hil)
 
-- Confirmar o horário de silêncio do Telegram (22h às 07h) e o do resumo diário (08h).
 - Trazer as mudanças do remoto para a cópia local (`fetch` seguro): não pedido; fica fora até o Hil querer.
