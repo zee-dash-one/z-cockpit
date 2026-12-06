@@ -27,3 +27,13 @@
 - Pendentes da fase 2: nomes das contas do OpenRouter e o coletor por conta; definição de "acesso incomum ao cofre"; `so_avisar` depois do Ciente (calado ou lembrete a cada disparo). A faixa de cota foi unificada na régua do usuário (06/12/2026).
 - Tela (pendente, outro agente; o servidor já entrega): tirar o cartão "faixa de cota 60/85" da configuração de Notificações; acrescentar `disk` na tela de faixas (`/cockpit/config/`); seletor de `severidade` na regra `so_avisar`; os tipos novos do catálogo (`rotina.aviso`, `disco.enchendo`, `git.main_a_frente_de_prod`, `deploy.sem_backup`); colunas `env`, `commit_sha` e `job_id` dos deploys em `/api/infra`.
 - Para a publicação gravar de verdade (exige o "sim"): script de deploy que imprima `z-cockpit-deploy-commit: <sha>`, alvo `deploy` na forma objeto em `/etc/z-cockpit/job-targets.json` e `deploy` nos `--kinds` do runner.
+
+## Estado em produção (06/12/2026)
+
+- Fases 1 a 3 e as lacunas da fase 2 no ar (commits até `b238098`); front publicado (`6f1e002`).
+- Senha do cockpit reativada (`mcmds cockpit-senha`); a cópia de segurança do `cockpit.env` agora inclui `COCKPIT_ZVAULT_TOKEN_FILE`.
+- Timers `z-cockpit-tick` (1 min) e `z-cockpit-notify` (30 s do minuto) instalados e habilitados. Canais externos continuam desligados.
+- Rotinas de exemplo `exemplo-info`, `exemplo-aviso`, `exemplo-critico` criadas pelo `seed-examples` (disparo diário às 01:16, `so_avisar`); apagar com `remove-examples`.
+- **Não instalado:** `z-cockpit-ninerouter-export` (exporta o uso do OpenRouter por conta; roda como root; exige o "sim" do Hil), `z-cockpit-task-cron` (substituído pelo tick; não deve ser instalado).
+- Crontab de reset de cotas continua sendo quem roda; migração é a fase 5. As units `agent-quota-reset-daily/weekly` estão quebradas (`[[Service]`) e só atrapalham; resolver na fase 5.
+- Primeiro tick abriu 4 alertas reais de serviço fora do ar (`zlab-box`, `ollama`, `ollama-api`, `omniroute`).
