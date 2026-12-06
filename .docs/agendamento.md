@@ -118,7 +118,7 @@ Regras gerais (proposta): alerta **reconhecido** para de reavisar e de usar outr
 | Backup atrasado (faixa aviso / perigo) | aviso / critico | backup ok |
 | Certificado perto de vencer (faixa aviso / perigo) | aviso / critico | renovado |
 | Cota de agente nas janelas **longas** (semanal e mensal; faixa 60 / 85). Janela diária e rate limit (1 min, 30 min) **não** alertam, salvo exceção por provedor (abaixo) | aviso / critico | abaixo da faixa ou reset |
-| Cota **OpenRouter** (exceção): limite de 2000 requisições por dia, 1000 por conta; só existe janela diária, então ela alerta (faixa 60 / 85) | aviso / critico | abaixo da faixa ou reset do dia |
+| Cota **OpenRouter** (exceção): limite de 2000 requisições por dia, 1000 por conta; só existe janela diária, então ela alerta (faixa 60 / 85) **por conta**, não pelo total; o número de contas e o limite de cada uma são cadastro do Hil (hoje 2 contas de 1000; uma terceira pode entrar neste mês) | aviso / critico | abaixo da faixa ou reset do dia |
 | Job esperando aprovação há mais de 4 h | aviso | aprovado ou rejeitado |
 | Rotina pausada por falhas | aviso | Hil retoma |
 | Relógio (`tick`) parado há mais de 5 min | critico | `tick` volta |
