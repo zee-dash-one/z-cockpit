@@ -252,3 +252,12 @@ no volume do 9router, `PrivateNetwork`, `NoNewPrivileges`, `CapabilityBoundingSe
 
 `sudo systemctl disable --now z-cockpit-ninerouter-export.timer`, remover as duas unidades e o exportador. O JSON
 envelhece e o coletor passa a `unavailable` (selo stale); as linhas em `quotas` ficam (append-only).
+
+---
+
+# nginx: blocos `/cockpit/` sumiram duas vezes (05 e 06/12/2026)
+
+O `nginx.conf` do contêiner `nginx` (`/opt/zlab/nginx/nginx.conf`) foi trocado por uma versão antiga e o painel passou a dar 404.
+Não é regeneração por modelo: em 06/12 o arquivo foi gravado às 15:01 idêntico à cópia "antes do cockpit". Quem grava ainda não foi identificado.
+Reaplicar (idempotente, com cópia, `nginx -t` e restauração se falhar): `bash deploy/nginx-cockpit.sh`. Blocos corretos em
+`deploy/nginx/cockpit-locations.conf` (repassam `Cookie`, `Authorization` e `Origin`; a cópia antiga de 03/12 os removia e quebraria o login).
