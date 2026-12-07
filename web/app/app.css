@@ -460,3 +460,17 @@ summary.app-kn-row:focus-visible, .app-kn-title:focus-visible, .app-kn-tag:focus
 .bell__summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--z-text-2); font-size: var(--z-fs-caption); }
 .bell__all { color: var(--z-accent); text-decoration: none; }
 .bell__all:hover { text-decoration: underline; }
+
+/* Conhecimento v2: list readable at a glance (todo 43) */
+.app-kn-node { position: relative; }
+.app-kn-node > .app-kn-det > summary, .app-kn-node > .app-kn-row { padding-right: 44px; }
+.app-kn-node[data-depth="1"] > .app-kn-row .app-kn-title, .app-kn-node[data-depth="1"] > .app-kn-det > summary .app-kn-title { font-size: var(--z-fs-h4); text-transform: uppercase; letter-spacing: .02em; }
+.app-kn-node[data-depth="1"] { padding: var(--z-space-2) 0; }
+.app-kn-node .app-kn-list { border-left: 2px solid var(--z-border-subtle); margin-left: 8px; }
+.app-kn-sum { max-width: 70ch; line-height: 1.45; }
+.app-kn-count { white-space: nowrap; }
+.app-kn-more > summary { list-style: none; cursor: pointer; padding: 2px 10px; font-weight: 700; color: var(--z-text-2); width: max-content; }
+.app-kn-more > summary::-webkit-details-marker { display: none; }
+.app-kn-node > .app-kn-more { position: absolute; right: 0; top: 6px; }
+.app-kn-more__body { position: absolute; right: 0; z-index: 5; width: min(320px, 80vw); padding: var(--z-space-3); background: var(--z-surface, Canvas); border: 1px solid var(--z-border); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+.app-kn-controls > .app-kn-more { position: relative; flex: 0; min-width: 0; }

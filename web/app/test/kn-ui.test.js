@@ -20,20 +20,33 @@ const PROJ = {
 const text = (n) => n.textContent;
 const titles = (n) => byClass(n, "app-kn-title").map(text);
 
-test("treeView: levels, order of the parent, kind, tokens per node and per branch", () => {
+test("treeView: one clean line per node; kind, tokens and path live inside the ⋯ menu", () => {
   const t = treeView(PROJ, { currentId: null, open: new Set(), mode: "ordem" });
   assert.deepEqual(titles(t).slice(0, 5), ["Raiz", "Área leve", "Folha", "Área pesada", "Filha"]);
-  assert.ok(text(t).includes("700 tok · ramo 3,3k tok")); // root: own and branch (700+100+50+2000+450)
-  assert.ok(text(t).includes("2,0k tok · ramo 2,5k tok"));
-  assert.ok(text(t).includes("50 tok")); // leaf: own only
-  assert.ok(text(t).includes("índice") && text(t).includes("referência")); // kind word, no chip
-  assert.equal(byClass(t, "st-count").length + byClass(t, "chip").length, 0);
-  assert.ok(text(t).includes("4 nós, ~3,3k tok no total"));
+  const menus = byClass(t, "app-kn-more");
+  assert.ok(menus.length >= 5);
+  for (const m of menus) assert.equal(m.getAttribute("open"), null); // closed until asked
+  const outside = byClass(t, "app-kn-row").map((row) => text(row).replace(byClass(row, "app-kn-more").map(text).join(""), "")).join(" ");
+  assert.ok(!/ tok|índice|referência|\.docs/.test(outside), outside);
+  const first = text(menus[0]);
+  for (const piece of ["índice", "700 tok · ramo 3,3k tok", ".docs/c.md"]) assert.ok(first.includes(piece), piece);
+  assert.ok(text(t).includes("2 docs")); // root shows how many direct children
+});
+
+test("treeView: the ⋯ menu offers move and delete only when the session may write", () => {
+  const calls = [];
+  const t = treeView(PROJ, { open: new Set(), mode: "ordem", onAction: (id, mode) => calls.push([id, mode]) });
+  const buttons = byTag(t, "button").filter((b) => text(b) === "Excluir");
+  assert.ok(buttons.length > 0);
+  buttons[0].dispatch("click");
+  assert.deepEqual(calls[0], ["c.leve", "delete"]); // never offered on the root
+  const ro = treeView(PROJ, { open: new Set(), mode: "ordem" });
+  assert.equal(byTag(ro, "button").filter((b) => text(b) === "Excluir").length, 0);
 });
 
 test("treeView: root open, others collapsed unless remembered; collapsible with <details>", () => {
   const t = treeView(PROJ, { open: new Set(["c.pesada"]), mode: "ordem" });
-  const det = byTag(t, "details");
+  const det = byTag(t, "details").filter((d) => !String(d.getAttribute("class")).includes("app-kn-more"));
   assert.equal(det.length, 3); // root, leve, pesada (leaves are not details)
   const open = (name) => det.find((d) => titles(d)[0] === name);
   assert.notEqual(det[0].getAttribute("open"), null);
@@ -73,7 +86,7 @@ test("treeView: current node is marked and toggling reports the id", () => {
   const cur = all(t, (n) => n.getAttribute("aria-current") === "page");
   assert.equal(cur.length, 1);
   assert.equal(cur[0].textContent, "Folha");
-  byTag(t, "details")[1].dispatch("toggle");
+  byClass(t, "app-kn-det")[1].dispatch("toggle");
   assert.equal(seen[0][0], "c.leve");
 });
 

@@ -13,7 +13,7 @@ import { runForm } from "../lib/crud.js";
 import { validateEvent, eventBody, EVENT_KIND, EVENT_SEVERITY } from "../lib/forms.js";
 import { agoText, dateTimeText } from "../lib/format.js";
 import { projectOptions, pickProject, requestOf, loadDoc, treePath, searchPath, collectTags, indexTree, initialOpen, docHash, tokensText } from "../lib/kn-data.js";
-import { treeView, searchPanel, reader, consumePanel } from "../lib/kn-ui.js";
+import { treeView, searchPanel, reader, consumePanel, moreMenu } from "../lib/kn-ui.js";
 import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js";
 import { docsAccess } from "../lib/kn-edit.js";
 import { REFRESH } from "../lib/config.js";
@@ -100,7 +100,9 @@ export function docsTab(r, deps = {}) {
   const onToggle = (id, isOpen) => { if (isOpen) remembered.add(id); else remembered.delete(id); writeSet(OPEN_KEY(project), remembered); };
 
   const treeBox = h("div", null);
-  const paintTree = () => treeBox.replaceChildren(treeView(proj, { currentId: req.id, open: openIds, onToggle, mode: sort.mode }));
+  const access = docsAccess(r.session);
+  let onAction = null; // set below, once the editor can be started
+  const paintTree = () => treeBox.replaceChildren(treeView(proj, { currentId: req.id, open: openIds, onToggle, mode: sort.mode, onAction: access.allowed ? (id, mode) => onAction(id, mode) : null }));
   paintTree();
 
   const projectSel = h("select", { id: "kn-project", "aria-label": "Projeto" },
@@ -115,17 +117,20 @@ export function docsTab(r, deps = {}) {
   });
   if (searchState.text.trim() || searchState.tags.size) search.run();
 
+  const consume = consumePanel({ open: readSet(CONSUME_KEY).has("open"), onToggle: (o) => writeSet(CONSUME_KEY, o ? new Set(["open"]) : new Set()) });
+
+  // at a glance: project, search and the tree; order, totals and the how-to are in the "⋯"
+  const more = moreMenu("Mais opções da lista",
+    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-sort" }, "Ordem"), h("span", { class: "z-input z-select" }, sortSel)),
+    proj ? h("span", { class: "app-sub" }, `${proj.count} nós · ~${tokensText(proj.tokens_total)} no total`) : null,
+    consume);
   const controls = h("div", { class: "app-kn-controls" },
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-project" }, "Projeto"), h("span", { class: "z-input z-select" }, projectSel)),
-    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-sort" }, "Ordem"), h("span", { class: "z-input z-select" }, sortSel)),
-    proj ? h("span", { class: "app-sub" }, `${proj.count} nós · ~${tokensText(proj.tokens_total)} no total`) : null);
-
-  const consume = consumePanel({ open: readSet(CONSUME_KEY).has("open"), onToggle: (o) => writeSet(CONSUME_KEY, o ? new Set(["open"]) : new Set()) });
+    more);
 
   const side = h("div", { class: "z-stack z-gap-3" }, controls, search.node, treeBox);
 
   // ---- gestão dos docs: botões só com a sessão local do hil; o editor vive em `active` (memória) e é reaproveitado a cada desenho
-  const access = docsAccess(r.session);
   const key = `${project}|${req.id || req.path || ""}`;
   if (active && active.key !== key) { active.dispose(); active = null; }
   const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
@@ -151,11 +156,12 @@ export function docsTab(r, deps = {}) {
     onNew: () => start("create", { parentId: meta && meta.id }),
   } };
   repaintCurrent = paint;
+  onAction = (id, mode) => start(mode, { target: { id } });
   controls.appendChild(newDocButton({ access, onNew: () => start("create", { parentId: meta && meta.id ? meta.id : null }) }));
   paint();
 
   if (!changesCache || changesCache.key !== `${project}|${access.allowed}`) changesCache = { key: `${project}|${access.allowed}`, panel: changesPanel({ project, deps: { ...io } }) };
-  return h("div", { class: "z-stack z-gap-3" }, consume, stage, changesCache.panel.node);
+  return h("div", { class: "z-stack z-gap-3" }, stage, changesCache.panel.node);
 }
 
 function readerBlock(r, index, req, write) {

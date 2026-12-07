@@ -8,7 +8,7 @@ import { dateTimeText, sizeText } from "./format.js";
 import { renderMarkdown } from "./md.js";
 import { writeBar } from "./kn-edit-ui.js";
 import {
-  tokensText, branchTokens, branchCount, isCut, sortNodes, sortLoose, isFlagged, kindIcon, KIND_WORD, STATUS_WORD,
+  tokensText, branchTokens, branchCount, isCut, sortNodes, sortLoose, isFlagged, KIND_WORD, STATUS_WORD,
   breadcrumb, docHash, resolveDocLink, BIG_DOC_TOKENS, canSearch,
 } from "./kn-data.js";
 
@@ -32,33 +32,54 @@ function tokenCost(node) {
 
 // ---------------------------------------------------------------- tree
 
+/** The "⋯" menu: everything that is not needed at a glance, one click away. */
+export function moreMenu(label, ...content) {
+  return h("details", { class: "app-kn-more" },
+    h("summary", { "aria-label": label, title: label }, "⋯"),
+    h("div", { class: "app-kn-more__body z-stack z-gap-2" }, content));
+}
+
+function nodeMenu(node, opts, depth) {
+  const facts = [kindWord(node.kind), tokenCost(node), node.path ? h("code", { class: "app-break" }, node.path) : null,
+    (node.tags || []).length ? h("span", { class: "app-sub" }, node.tags.map((t) => `#${t}`).join(" ")) : null];
+  const act = (label, mode) => {
+    const b = h("button", { type: "button", class: "z-btn z-btn--sm" }, label);
+    b.addEventListener("click", () => opts.onAction(node.id, mode));
+    return b;
+  };
+  // the root is never moved nor deleted
+  const actions = opts.onAction && depth > 0 ? h("div", { class: "app-actions" }, act("Mover ou renomear", "move"), act("Excluir", "delete")) : null;
+  return moreMenu(`Mais sobre ${node.title || node.id}`, facts, actions);
+}
+
 /**
- * One tree node. opts: { project, currentId, open (Set of ids), onToggle(id, isOpen), mode }.
+ * One tree node. opts: { project, currentId, open (Set of ids), onToggle(id, isOpen), onAction(id, mode), mode }.
  * A node with children is a <details> (collapsible); a leaf is a plain row. The current node is aria-current.
+ * At a glance: title, what needs attention, how many children and a two-line summary. The rest is in the "⋯" menu.
  */
 export function treeNode(node, opts, depth = 0) {
   const href = docHash({ id: node.id, project: opts.project });
   const cur = node.id === opts.currentId;
   const kids = sortNodes(node.children, opts.mode);
+  const many = kids.length || node.children_count || 0;
   const issues = node.issues > 0 ? h("span", { class: "app-sub", title: "avisos do zk validate" }, `${node.issues} aviso${node.issues === 1 ? "" : "s"}`) : null;
   const rowKids = (chevron) => [
     chevron,
-    h("span", { class: "app-kn-kind", title: kindWord(node.kind) }, icon(kindIcon(node.kind)), h("span", { class: "app-sr" }, kindWord(node.kind))),
     h("a", { class: "app-kn-title app-break", href, "aria-current": cur ? "page" : null, "data-flag": isFlagged(node) ? node.status : null }, node.title || node.id),
-    h("span", { class: "app-sub app-kn-kindword" }, kindWord(node.kind)),
     statusMark(node), issues,
-    h("span", { class: "app-grow" }), tokenCost(node),
+    many ? h("span", { class: "app-sub app-kn-count" }, `${many} doc${many === 1 ? "" : "s"}`) : null,
   ];
   const summary = node.summary ? h("p", { class: "app-sub app-kn-sum app-clamp" }, node.summary) : null;
+  const li = (...body) => h("li", { class: "app-kn-node", "data-depth": String(depth) }, nodeMenu(node, opts, depth), body);
   if (!kids.length && !isCut(node)) {
-    return h("li", { class: "app-kn-node", "data-depth": String(depth) }, h("div", { class: "app-kn-row" }, rowKids(h("span", { class: "app-kn-pad" }))), summary);
+    return li(h("div", { class: "app-kn-row" }, rowKids(h("span", { class: "app-kn-pad" }))), summary);
   }
   const det = h("details", { class: "app-kn-det", open: opts.open && opts.open.has(node.id) },
-    h("summary", { class: "app-kn-row", "aria-label": `${node.title || node.id}: ${kids.length} filhos` }, rowKids(icon(CHEVRON))),
+    h("summary", { class: "app-kn-row", "aria-label": `${node.title || node.id}: ${many} filhos` }, rowKids(icon(CHEVRON))),
     summary,
     kids.length ? h("ul", { class: "app-kn-list" }, kids.map((c) => treeNode(c, opts, depth + 1))) : h("p", { class: "app-sub" }, `${node.children_count} filhos (abra o nó para ver).`));
   if (opts.onToggle) det.addEventListener("toggle", () => opts.onToggle(node.id, det.open === true || det.hasAttribute?.("open")));
-  return h("li", { class: "app-kn-node", "data-depth": String(depth) }, det);
+  return li(det);
 }
 
 /** Loose docs (orphans / legacy) are listed flat, alphabetically, and flagged. */
@@ -75,13 +96,11 @@ export function treeView(proj, opts) {
   const orphans = looseGroup("Fora da árvore", "Nós cujo pai não existe: ligue-os a um pai (veja `zk validate`).", sortLoose(proj.orphans),
     (n) => treeNode(n, o, 1));
   const legacy = looseGroup("Legados", "Docs sem front matter: leia o mapa de seções primeiro (`zk show <arquivo> --toc`).", sortLoose(proj.legacy),
-    (d) => h("li", { class: "app-kn-node" }, h("div", { class: "app-kn-row" }, h("span", { class: "app-kn-pad" }),
-      h("span", { class: "app-kn-kind", title: "legado" }, icon(kindIcon("reference"))),
+    (d) => h("li", { class: "app-kn-node" }, moreMenu(`Mais sobre ${d.title || d.path}`, h("code", { class: "app-break" }, d.path), h("span", { class: "app-sub" }, tokensText(d.tokens))),
+      h("div", { class: "app-kn-row" }, h("span", { class: "app-kn-pad" }),
       h("a", { class: "app-kn-title app-break", href: docHash({ path: d.path, project: proj.project }), "data-flag": "legacy" }, d.title || d.path),
-      status({ kind: "stale", words: "legado", showAge: false }), h("span", { class: "app-sub app-break" }, d.path),
-      h("span", { class: "app-grow" }), h("span", { class: "app-sub app-kn-cost" }, tokensText(d.tokens)))));
-  return h("div", { class: "app-kn-tree" }, rootKids.length ? h("ul", { class: "app-kn-list app-kn-list--root" }, rootKids) : null, orphans, legacy,
-    h("p", { class: "app-sub" }, `${proj.count} nós, ~${tokensText(proj.tokens_total)} no total. O custo é a estimativa de ler cada nó inteiro; o ramo soma o nó e os filhos.`));
+      status({ kind: "stale", words: "legado", showAge: false }))));
+  return h("div", { class: "app-kn-tree" }, rootKids.length ? h("ul", { class: "app-kn-list app-kn-list--root" }, rootKids) : null, orphans, legacy);
 }
 
 export function emptyProject(project) {
