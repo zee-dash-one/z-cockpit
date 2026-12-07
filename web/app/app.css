@@ -503,3 +503,4 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-kn-start h3, .app-kn-start h4 { margin: 0; }
 .app-kn-start__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--z-space-4); margin-top: var(--z-space-2); }
 .app-kn-start__block ul { margin: var(--z-space-1) 0; }
+.app-kn-editbar { position: sticky; top: calc(-1 * var(--z-space-4)); z-index: 2; background: var(--z-surface, Canvas); padding: var(--z-space-3) 0; border-bottom: 1px solid var(--z-border); }

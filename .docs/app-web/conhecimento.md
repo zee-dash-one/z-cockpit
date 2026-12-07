@@ -40,7 +40,7 @@ updated: 2026-12-07
 
 **Quem pode.** `auth/me` entra no `loadDocs`. `docsAccess` (`lib/kn-edit.js`) só libera com `kind: human`, `is_owner`, modo e via `local`. Sem isso (stub, sem sessão, outro humano, agente, ou `auth/me` que não respondeu) os botões ficam desligados com o aviso `mcmds cockpit-senha`. 401/403 tardios (propor, aprovar, validar) desligam o formulário na hora, com o mesmo aviso (`redirectOn401: false` em tudo).
 
-**Salvar.** Uma confirmação; a tela faz o pedido (`POST /changes`) e a aprovação em seguida. O motivo é opcional (padrão "edição pela tela"). Se a aprovação falhar, o pedido fica aberto com "Aprovar e gravar" e "Rejeitar".
+**Salvar.** Uma confirmação (resumo do que muda); a tela faz o pedido (`POST /changes`) e a aprovação em seguida. O motivo é opcional (padrão "edição pela tela"). Se a aprovação falhar, o pedido fica aberto com "Aprovar e gravar" e "Rejeitar".
 
 **Botões.** No leitor: Editar, Mover ou renomear, Excluir e "Novo filho deste documento"; na árvore: "Novo documento". A raiz (`.docs/INDEX.md`) não tem Mover nem Excluir; doc legado (sem front matter) não abre o editor, porque o servidor não grava legado.
 
@@ -59,7 +59,7 @@ updated: 2026-12-07
 
 **Mover:** o id fica; o novo caminho é validado; opção de alterar o texto junto (links relativos de dentro do arquivo). O aviso diz que quem linka o caminho antigo precisa mudar na mesma mudança; o erro do servidor aparece na lista e leva ao arquivo. **Excluir:** pede o id digitado; nó com filhos obriga escolher `reparent_children_to` (o seletor tira o próprio nó e os descendentes); nunca a raiz.
 
-**Dois passos transparentes.** "Propor mudança" só habilita com: motivo de 3 a 200 caracteres numa linha, nenhum erro local ou do servidor **para este texto** e nenhum bloqueio (id digitado, destino dos filhos). Um resumo (o que muda, arquivos, tokens antes e depois) pede confirmação e só então envia `POST knowledge/changes`. Depois vem o cartão da mudança e "Aprovar e gravar" (outro resumo e outra confirmação, `POST .../approve`) ou "Rejeitar". Nenhuma rota de escrita roda sem confirmação.
+**Quando Salvar habilita.** Sem erro local nem do servidor **para este texto** e sem bloqueio (id digitado, destino dos filhos); motivo preenchido precisa ter 3 a 200 caracteres. Nenhuma rota de escrita roda sem a confirmação.
 
 **Estado.** `lib/kn-edit.js` `createTracker` consulta `GET knowledge/changes/{id}` (2 s, 3 s, 5 s, 8 s...; para no estado final ou depois de 8 consultas; "Verificar de novo" recomeça; timers injetáveis). Estados: proposta (falta aprovar), aprovada (aguardando o executor), rejeitada, expirada, gravada, falhou. O executor `z-cockpit-docs-writer` pode não estar instalado: com a mudança `approved` e o job `requested`/`approved` o cartão diz "Aguardando o executor" e aponta `deploy/README.md` (seção do executor). **Só `applied` com `commit` conta como gravada**; `applied` sem commit pede conferência. "Mudanças recentes" (`GET knowledge/changes?project=&limit=20`, carregada ao abrir) mostra estado, commit e `result_code`/`error`; proposta antiga ainda pode ser aprovada ou rejeitada ali.
 

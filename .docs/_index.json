@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 100,
- "tokens_total": 159827,
+ "tokens_total": 159752,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2353,7 +2353,7 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 9701,
+   "bytes": 9700,
    "tokens": 2772,
    "sections": [
     {
@@ -2391,8 +2391,8 @@
      "anchor": "desvios-do-desenho-e-pendências",
      "title": "Desvios do desenho e pendências",
      "level": 2,
-     "tokens": 315,
-     "summary": "Dois passos em vez de \"o pedido é a aprovação\": o job nasce requested e o Hil aprova à parte, como todo job (pedido exp…"
+     "tokens": 314,
+     "summary": "Pedido e aprovação separados no servidor: o job nasce requested e é aprovado à parte, como todo job. Na tela, o botão S…"
     }
    ]
   },
@@ -4387,8 +4387,8 @@
     "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 2773,
-   "tokens": 793,
+   "bytes": 2768,
+   "tokens": 791,
    "sections": [
     {
      "anchor": "contexto",
@@ -4397,7 +4397,7 @@
      "tokens": 122,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 427, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 426, "summary": "Nó O que tem Quando ler"},
     {"anchor": "exemplo-ler-só-uma-tela", "title": "Exemplo: ler só uma tela", "level": 2, "tokens": 128, "summary": "Tarefa: \"mudar a coluna X da tela de Rotinas\"."}
    ]
   },
@@ -4502,8 +4502,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-07",
-   "bytes": 10398,
-   "tokens": 2971,
+   "bytes": 10140,
+   "tokens": 2898,
    "sections": [
     {
      "anchor": "contexto",
@@ -4524,7 +4524,7 @@
      "anchor": "gestão-dos-docs",
      "title": "Gestão dos docs",
      "level": 2,
-     "tokens": 1347,
+     "tokens": 1273,
      "summary": "Quem pode. auth/me entra no loadDocs. docsAccess (lib/kn-edit.js) só libera com kind: human, is_owner, modo e via local…"
     },
     {

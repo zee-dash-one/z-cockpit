@@ -634,7 +634,7 @@ test("recent changes: approving or rejecting an old proposal needs the confirmat
   const p = changesPanel({ project: "z-cockpit", deps: { api: t.api, confirm: t.confirm, access: OK, notify: t.notify } });
   p.node.open = true; p.node.dispatch("toggle"); await settle();
   btn(p.node, "Aprovar e gravar").dispatch("click"); await settle();
-  assert.ok(t.confirms[0].title.includes("Passo 2 de 2: aprovar a mudança #9"));
+  assert.ok(t.confirms[0].title.includes("Aprovar a mudança #9"));
   assert.equal(t.posts().length, 0);
   btn(p.node, "Aprovar e gravar").dispatch("click"); await settle();
   assert.equal(t.posts().length, 0 + 1);
@@ -694,4 +694,29 @@ test("saving without a reason sends the default one", async () => {
   btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(t.posts()[0].body.reason, "edição pela tela");
   wb.dispose();
+});
+
+test("the editor keeps Salvar and Fechar together in a bar that stays visible", async () => {
+  const t = make();
+  const wb = await open(t, "update");
+  const bar = all(wb.node, (n) => (n.getAttribute("class") || "").includes("app-kn-editbar"))[0];
+  assert.ok(bar && btn(bar, "Salvar") && btn(bar, "Fechar"));
+  wb.dispose();
+});
+
+test("closing with unsaved text asks before discarding; untouched text closes at once", async () => {
+  let closed = 0;
+  const t = make();
+  const wb = await open(t, "update", { onClose: () => { closed += 1; } });
+  btn(wb.node, "Fechar").dispatch("click"); await settle();
+  assert.equal(closed, 1);
+  assert.equal(t.confirms.length, 0);
+  const wb2 = await open(t, "update", { onClose: () => { closed += 1; } });
+  await edited(t, wb2);
+  t.answers.push(false);
+  btn(wb2.node, "Fechar").dispatch("click"); await settle();
+  assert.equal(closed, 1, "kept open");
+  assert.equal(t.confirms[0].confirmLabel, "Descartar");
+  btn(wb2.node, "Fechar").dispatch("click"); await settle();
+  assert.equal(closed, 2);
 });

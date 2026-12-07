@@ -81,8 +81,8 @@ function summaryNode(rows, { reason, step }) {
   const t = summaryTotals(rows);
   return h("div", { class: "z-stack z-gap-2 app-kn-summary", "data-slot": "summary" },
     h("p", null, step === 0 ? "Salvar grava em .docs/ e faz o commit (leva até cerca de 1 minuto). Desfazer depois é um git revert." : step === 1
-      ? "Passo 1 de 2. Isto registra o pedido no cockpit, mas não grava nada nos docs. Depois você ainda aprova (passo 2) e o executor grava."
-      : "Passo 2 de 2. Aprovar libera o executor para gravar em .docs/ e fazer o commit. Desfazer depois é um git revert."),
+      ? "Isto registra o pedido no cockpit; nada é gravado antes da aprovação."
+      : "Aprovar libera o executor para gravar em .docs/ e fazer o commit. Desfazer depois é um git revert."),
     h("ul", { class: "app-items" }, rows.map((r) => h("li", null,
       h("span", null, `${r.word}${r.auto ? " (automático: o pai dos filhos)" : ""}: `, h("code", null, r.path), r.newPath ? [" → ", h("code", null, r.newPath)] : null),
       h("span", { class: "app-sub" }, r.op === "delete" ? "o arquivo sai" : `${r.bytesAfter ?? "?"} bytes · ${r.tokensBefore === null ? "?" : r.tokensBefore} → ${r.tokensAfter === null ? "?" : r.tokensAfter} tok`)))),
@@ -93,7 +93,7 @@ function summaryNode(rows, { reason, step }) {
 export function changeCard(change, { idle = false, note = null } = {}) {
   const st = changeStatus(change);
   const lines = [];
-  if (change.state === "proposed") lines.push("Passo 2 de 2: falta aprovar. Nada foi gravado nos docs.");
+  if (change.state === "proposed") lines.push("Falta aprovar. Nada foi gravado nos docs.");
   else if (st.waiting) {
     lines.push("Aguardando o executor `z-cockpit-docs-writer`: é ele quem grava em .docs/ e faz o commit. Enquanto não estiver instalado e ligado neste servidor, a mudança fica aprovada e nada é gravado.");
     lines.push(`Para instalar e ligar: ${WRITER_DOC}, seção "Gestão dos docs: executor z-cockpit-docs-writer".`);
@@ -169,7 +169,7 @@ export function changesPanel({ project, deps }) {
   async function decide(c, what) {
     const rows = summaryRows({ ops: c.ops }, {});
     const ok = await confirm(what === "approve"
-      ? { title: `Passo 2 de 2: aprovar a mudança #${c.id}`, body: summaryNode(rows, { reason: c.reason, step: 2 }), confirmLabel: "Aprovar e gravar" }
+      ? { title: `Aprovar a mudança #${c.id}`, body: summaryNode(rows, { reason: c.reason, step: 2 }), confirmLabel: "Aprovar e gravar" }
       : { title: `Rejeitar a mudança #${c.id}`, body: "O pedido é rejeitado e o conteúdo é apagado. Nada é gravado.", confirmLabel: "Rejeitar", danger: true });
     if (!ok) return;
     const r = await (what === "approve" ? approveChange : rejectChange)(deps.api, c.id);
@@ -464,7 +464,7 @@ export function openWorkbench(opts) {
   const reasonIn = reg(h("input", { id: nid("kn-reason"), type: "text", maxlength: String(REASON_MAX), autocomplete: "off", placeholder: "por que esta mudança (uma linha, 3 a 200 caracteres)", "aria-describedby": reasonErr.getAttribute("id") }));
   reasonIn.addEventListener("input", () => { st.reason = reasonIn.value; reasonErr.hidden = true; paintActions(); });
   const proposeBtn = reg(button("Salvar", { kind: "primary", small: false, onclick: () => propose() }));
-  const closeBtn = button("Fechar o editor", { onclick: () => close() });
+  const closeBtn = button("Fechar", { onclick: () => askClose() });
   const hintSlot = h("p", { class: "app-sub", "data-slot": "why-off", role: "status" });
   function paintActions() {
     const can = canPropose();
@@ -597,6 +597,12 @@ export function openWorkbench(opts) {
     if (r.ok) { notify("ok", "Mudança rejeitada", `#${change.id}`); showChange(r.change && r.change.state ? r.change : { ...change, state: "rejected" }); unfreeze(); } else await handle(r.mapped);
   }
 
+  /** Text typed and not yet sent: ask before throwing it away. */
+  async function askClose() {
+    const unsaved = !st.change && (dirty || st.files.some((f, i) => (mode !== "create" || i > 0) && f.text !== f.loaded));
+    if (unsaved && !(await confirm({ title: "Fechar sem salvar?", body: "O que você digitou será perdido.", confirmLabel: "Descartar", danger: true }))) return;
+    if (!disposed) close();
+  }
   function close() {
     dispose();
     if (opts.onClose) opts.onClose();
@@ -644,7 +650,7 @@ export function openWorkbench(opts) {
     const reasonField = h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: reasonIn.getAttribute("id") }, "Motivo da mudança (opcional)"), h("span", { class: "z-input" }, reasonIn), reasonErr);
     paintFiles();
     root.replaceChildren(
-      h("div", { class: "app-row" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), mode === "create" || mode === "update" ? previewBtn : null, closeBtn),
+      h("div", { class: "app-row app-kn-editbar" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), mode === "create" || mode === "update" ? previewBtn : null, proposeBtn, closeBtn),
       noticeSlot,
       mode === "create" ? createPanel() : mode === "move" ? movePanel() : mode === "delete" ? deletePanel() : null,
       h("div", { class: mode === "create" || mode === "update" ? "app-kn-edit__grid" : "z-stack z-gap-3" }, h("div", { class: "z-stack z-gap-3 app-kn-edit__main" }, filesSlot, previewSlot), mode === "create" || mode === "update" ? tips : null),
@@ -652,7 +658,6 @@ export function openWorkbench(opts) {
       h("section", { class: "z-stack z-gap-2" }, h("h3", { class: "app-kn-h" }, "Validação"), problemsSlot),
       errorSlot,
       reasonField,
-      h("div", { class: "app-actions" }, proposeBtn),
       hintSlot, cardSlot,
       h("p", { class: "app-sub", "data-slot": "agents-note" }, "Agentes não gravam docs: só sugerem, abrindo uma tarefa `proposta` com o caminho, o motivo e o texto. Quem propõe e aprova aqui é o hil, com sessão local."),
       h("p", { class: "app-sub" }, "Nada é gravado até o executor rodar; o texto do editor só sai por estas rotas e não fica guardado no navegador."));

@@ -82,7 +82,7 @@ Texto proposto para a regra de jobs (o orquestrador aplica):
 
 ## Desvios do desenho e pendências
 
-- **Dois passos em vez de "o pedido é a aprovação":** o job nasce `requested` e o Hil aprova à parte, como todo job (pedido explícito desta etapa). A tela pode chamar os dois em seguida.
+- **Pedido e aprovação separados no servidor:** o job nasce `requested` e é aprovado à parte, como todo job. Na tela, o botão Salvar faz os dois em seguida, depois de uma confirmação.
 - **Mover e renomear entraram** (o desenho deixava fora): mover mantém o id; renomear id é um `update` cujo resultado o zk valida (filhos e links precisam vir na mesma mudança).
 - **Commit sem `git commit --only`:** os comandos de baixo nível dão a mesma garantia (só os caminhos da mudança, nada já preparado entra) sem rodar hook nem filtro do repositório.
 - **Mais restrito que o desenho:** recusa `.docs/` com qualquer alteração não commitada, não só nos mesmos caminhos (o `_index.json` vem da pasta toda).
