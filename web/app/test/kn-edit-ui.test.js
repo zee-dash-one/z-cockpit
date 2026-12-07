@@ -118,16 +118,16 @@ test("writeBar: a doc from an extra root (.docs/zk.json) is read-only: every but
   assert.ok(byTag(writeBar({ access: OK, actions }), "button").every((b) => !off(b)));
 });
 
-// ---------------------------------------------------------------- full flow, two steps
+// ---------------------------------------------------------------- full flow, one button
 
-test("edit: loads the whole file, validates live (debounced), proposes after a confirmation, approves after another; shows 'aguardando o executor'", async () => {
+test("edit: loads the whole file, validates live (debounced), saves after one confirmation; shows 'aguardando o executor'", async () => {
   const t = make();
   const wb = await open(t, "update");
   const ta = byTag(wb.node, "textarea")[0];
   assert.ok(ta.value.startsWith("---\nid: cockpit.api.alertas\ntitle: Título cockpit.api.alertas\n"));
   assert.ok(ta.value.includes("# Alertas\n\n## Contexto\n\nTexto original."));
   assert.deepEqual(t.calls.map((c) => c.path), ["knowledge/doc/cockpit.api.alertas?project=z-cockpit"]);
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
 
   ta.value += "\nlinha nova\n"; ta.dispatch("input");
   ta.value += "mais\n"; ta.dispatch("input");
@@ -138,39 +138,26 @@ test("edit: loads the whole file, validates live (debounced), proposes after a c
   assert.equal(v.length, 1);
   assert.deepEqual(v[0].body, { project: "z-cockpit", ops: [{ op: "update", path: ".docs/api/alertas.md", content: ta.value, base_sha256: "sha-cockpit.api.alertas" }] });
   assert.equal(v[0].opts.redirectOn401, false);
-  assert.ok(off(btn(wb.node, "Propor mudança")), "reason is still missing");
+  assert.ok(!off(btn(wb.node, "Salvar")), "the reason is optional");
   typeIn(reasonOf(wb), "ajuste do texto");
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
 
-  // step 1: cancelled confirmation writes nothing
+  // a cancelled confirmation writes nothing
   t.answers.push(false);
-  btn(wb.node, "Propor mudança").dispatch("click");
+  btn(wb.node, "Salvar").dispatch("click");
   await settle();
   assert.equal(t.confirms.length, 1);
-  assert.ok(t.confirms[0].title.includes("Passo 1 de 2"));
+  assert.equal(t.confirms[0].confirmLabel, "Salvar");
   const sum = t.confirms[0].body.textContent;
-  assert.ok(sum.includes(".docs/api/alertas.md") && sum.includes("100 → 200 tok") && sum.includes("1 arquivo") && sum.includes("não grava nada nos docs"));
+  assert.ok(sum.includes(".docs/api/alertas.md") && sum.includes("100 → 200 tok") && sum.includes("1 arquivo") && sum.includes("git revert"));
   assert.equal(t.posts().length, 0);
 
-  btn(wb.node, "Propor mudança").dispatch("click");
+  // one confirmation: request and approval in sequence
+  btn(wb.node, "Salvar").dispatch("click");
   await settle();
-  assert.equal(t.posts().length, 1);
+  assert.equal(t.confirms.length, 2);
+  assert.deepEqual(t.posts().map((p) => p.path), ["knowledge/changes", "knowledge/changes/7/approve"]);
   assert.deepEqual(t.posts()[0].body, { project: "z-cockpit", reason: "ajuste do texto", ops: v[0].body.ops });
-  const card = slot(wb.node, "change-card");
-  assert.ok(card.textContent.includes("Mudança #7") && card.textContent.includes("falta aprovar"));
-  assert.ok(!/gravada/i.test(card.textContent.replace("Nada foi gravado", "")));
-  assert.ok(off(ta), "the editor is frozen after proposing");
-
-  // step 2: approve needs its own confirmation
-  t.answers.push(false);
-  btn(wb.node, "Aprovar e gravar").dispatch("click");
-  await settle();
-  assert.ok(t.confirms[2].title.includes("Passo 2 de 2"));
-  assert.equal(t.posts().length, 1);
-  btn(wb.node, "Aprovar e gravar").dispatch("click");
-  await settle();
-  assert.equal(t.posts().length, 2);
-  assert.equal(t.posts()[1].path, "knowledge/changes/7/approve");
+  assert.ok(off(ta), "the editor is frozen after saving");
   const after = slot(wb.node, "change-card").textContent;
   assert.ok(after.includes("Aguardando o executor") && after.includes("z-cockpit-docs-writer") && after.includes("deploy/README.md"));
   assert.ok(!/gravada no commit/i.test(after));
@@ -199,8 +186,7 @@ test("the polling gives up after a few tries and the card still says the executo
   const t = make();
   const wb = await open(t, "update");
   await edited(t, wb);
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
-  btn(wb.node, "Aprovar e gravar").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   for (let i = 0; i < 12; i += 1) await t.timers.flush();
   assert.equal(t.timers.size(), 0);
   const text = slot(wb.node, "change-card").textContent;
@@ -216,8 +202,7 @@ test("applied by the executor: the poll stops and the commit is shown", async ()
   const t = make({ change: () => ({ id: 7, state: "applied", commit: "feedfacecafe1234", job: { state: "done" } }) });
   const wb = await open(t, "update");
   await edited(t, wb);
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
-  btn(wb.node, "Aprovar e gravar").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   await t.timers.flush();
   assert.ok(slot(wb.node, "change-card").textContent.includes("Gravada no commit feedface"));
   assert.equal(t.timers.size(), 0);
@@ -239,14 +224,14 @@ test("a stale validate answer never overrides the newer one", async () => {
   typeIn(reasonOf(wb), "ajuste do texto");
   pending[1].res({ ok: true, errors: [], warnings: [], ops: [{ op: "update", path: ".docs/api/alertas.md", bytes: 70, tokens: 20 }] });
   await settle();
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(btn(wb.node, "Salvar")));
   pending[0].res({ ok: false, errors: [{ level: "error", code: "link.broken", path: ".docs/api/alertas.md", msg: "VELHO", line: 3 }], warnings: [] });
   await settle();
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(btn(wb.node, "Salvar")));
   assert.ok(!slot(wb.node, "problems").textContent.includes("VELHO"));
   // and editing again invalidates the accepted answer at once: no send on a text the server did not see
   ta.value += "C\n"; ta.dispatch("input");
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   wb.dispose();
 });
 
@@ -264,8 +249,8 @@ test("errors from the server and local errors block the send; problems are click
   const lines = ta.value.split("\n");
   const start = lines.slice(0, 6).join("\n").length + 1;
   assert.deepEqual(sel, ["focus", [start, start + lines[6].length]]);
-  assert.ok(off(btn(wb.node, "Propor mudança")));
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  assert.ok(off(btn(wb.node, "Salvar")));
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(t.confirms.length, 0);
   assert.equal(t.posts().length, 0);
   // local error (Contexto removed): the server is not even asked
@@ -280,7 +265,7 @@ test("errors from the server and local errors block the send; problems are click
   const wb2 = await open(t2, "update");
   await edited(t2, wb2);
   assert.ok(slot(wb2.node, "problems").textContent.includes("Contexto longo") && slot(wb2.node, "problems").textContent.includes("aviso"));
-  assert.ok(!off(btn(wb2.node, "Propor mudança")));
+  assert.ok(!off(btn(wb2.node, "Salvar")));
   wb2.dispose();
 });
 
@@ -371,18 +356,18 @@ test("delete: needs the typed id; a node with children forces choosing the new p
   typeIn(reasonOf(wb), "tirar o nó obsoleto");
   await t.timers.flush();
   assert.equal(t.calls.filter((c) => c.path === "knowledge/validate").length, 0, "no local blocker released: not even asked");
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   typeIn(input(wb.node, "kn-dc"), "cockpit.api");
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   sel.value = "cockpit.web"; sel.dispatch("change");
   await t.timers.flush();
   const v = t.calls.filter((c) => c.path === "knowledge/validate").pop();
   assert.deepEqual(v.body.ops, [{ op: "delete", path: ".docs/api.md", base_sha256: "sha-cockpit.api", reparent_children_to: "cockpit.web" }]);
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(btn(wb.node, "Salvar")));
   typeIn(input(wb.node, "kn-dc"), "cockpit.ap");
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   typeIn(input(wb.node, "kn-dc"), "cockpit.api");
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.deepEqual(t.posts()[0].body.ops[0].reparent_children_to, "cockpit.web");
   wb.dispose();
 });
@@ -415,7 +400,7 @@ test("the root is never moved or deleted", async () => {
     const wb = await open(t, mode, { target: { id: "cockpit" } });
     assert.ok(wb.node.textContent.includes("nunca"));
     assert.equal(t.calls.length, 0);
-    assert.equal(btn(wb.node, "Propor mudança"), undefined);
+    assert.equal(btn(wb.node, "Salvar"), undefined);
   }
 });
 
@@ -430,9 +415,9 @@ test("move: keeps the id, warns about links, sends move with the new path (conte
   await t.timers.flush();
   assert.deepEqual(t.calls.filter((c) => c.path === "knowledge/validate").pop().body.ops, [{ op: "move", path: ".docs/api/alertas.md", new_path: ".docs/web/alertas.md", base_sha256: "sha-cockpit.api.alertas" }]);
   assert.ok(slot(wb.node, "problems").textContent.includes("link quebrado"));
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   typeIn(input(wb.node, "kn-mv"), "alertas.txt");
-  assert.ok(off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(btn(wb.node, "Salvar")));
   const edit = input(wb.node, "kn-mvc"); edit.checked = true; edit.dispatch("change");
   assert.equal(byTag(wb.node, "textarea").length, 1);
   typeIn(input(wb.node, "kn-mv"), ".docs/web/alertas.md");
@@ -446,7 +431,7 @@ test("move: keeps the id, warns about links, sends move with the new path (conte
 async function ready(t, status, detail) {
   const wb = await open(t, "update");
   await edited(t, wb);
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(btn(wb.node, "Salvar")));
   return wb;
 }
 
@@ -455,7 +440,7 @@ test("409 conflict.base: reloads the new version and keeps the user's text to co
   const t = make({ docs, changes: () => { docs["cockpit.api.alertas"] = { ...docs["cockpit.api.alertas"], sha256: "sha-novo", content: "# Alertas\n\n## Contexto\n\nTexto de OUTRA pessoa.\n" }; throw E(409, [{ field: "ops[0].base_sha256", message: "o arquivo mudou", code: "conflict.base", path: ".docs/api/alertas.md", level: "error" }]); } });
   const wb = await ready(t);
   const mine = byTag(wb.node, "textarea")[0].value;
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.ok(slot(wb.node, "errors").textContent.includes("O arquivo mudou"));
   assert.ok(byTag(slot(wb.node, "files"), "textarea")[0].value.includes("Texto de OUTRA pessoa."));
   assert.equal(wb.state.files[0].baseSha, "sha-novo");
@@ -476,9 +461,9 @@ for (const [status, mark] of [[401, "sessão"], [403, "recusou"]]) {
   test(`${status} on propose turns the form off with the notice (late session loss)`, async () => {
     const t = make({ changes: () => { throw E(status, "só o hil"); } });
     const wb = await ready(t);
-    btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+    btn(wb.node, "Salvar").dispatch("click"); await settle();
     assert.equal(t.posts().length, 1);
-    assert.ok(off(byTag(wb.node, "textarea")[0]) && off(btn(wb.node, "Propor mudança")) && off(reasonOf(wb)));
+    assert.ok(off(byTag(wb.node, "textarea")[0]) && off(btn(wb.node, "Salvar")) && off(reasonOf(wb)));
     const n = slot(wb.node, "notice").textContent;
     assert.ok(n.includes("mcmds cockpit-senha") && n.toLowerCase().includes(mark === "sessão" ? "sessão" : "recusou"));
     wb.dispose();
@@ -495,7 +480,7 @@ for (const [status, detail, expect] of [
   test(`${status} on propose is shown in Portuguese, as text, and the editor stays usable`, async () => {
     const t = make({ changes: () => { throw E(status, detail); } });
     const wb = await ready(t);
-    btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+    btn(wb.node, "Salvar").dispatch("click"); await settle();
     const text = slot(wb.node, "errors").textContent;
     assert.ok(text.includes(expect), text);
     assert.ok(!text.includes("<html>"));
@@ -509,15 +494,13 @@ test("approve answering 409 (file changed) keeps the proposal, says so and reloa
   const docs = DOCS();
   const t = make({ docs, approve: () => { docs["cockpit.api.alertas"] = { ...docs["cockpit.api.alertas"], sha256: "sha-2" }; throw E(409, [{ field: "ops[0].base_sha256", message: "mudou", code: "conflict.base", path: ".docs/api/alertas.md", level: "error" }]); } });
   const wb = await ready(t);
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
-  btn(wb.node, "Aprovar e gravar").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.ok(slot(wb.node, "change-card").textContent.includes("Rejeite esta proposta"));
   assert.equal(wb.state.files[0].baseSha, "sha-2");
   wb.dispose();
   const t2 = make({ approve: () => { throw E(403, "sessão emprestada"); } });
   const wb2 = await ready(t2);
-  btn(wb2.node, "Propor mudança").dispatch("click"); await settle();
-  btn(wb2.node, "Aprovar e gravar").dispatch("click"); await settle();
+  btn(wb2.node, "Salvar").dispatch("click"); await settle();
   assert.ok(slot(wb2.node, "notice").textContent.includes("mcmds cockpit-senha"));
   assert.ok(off(btn(wb2.node, "Aprovar e gravar")));
   wb2.dispose();
@@ -538,27 +521,27 @@ test("validate answering 401 or 403 turns the form off; other failures only say 
   assert.ok(!off(ta2));
   assert.ok(slot(wb2.node, "problems").textContent.includes("indisponível"));
   typeIn(reasonOf(wb2), "motivo ok");
-  assert.ok(off(btn(wb2.node, "Propor mudança")));
+  assert.ok(off(btn(wb2.node, "Salvar")));
   wb2.dispose();
 });
 
-test("a reason is required (3 to 200, one line) before proposing", async () => {
+test("the reason is optional, but a bad one (too short, too long, two lines) blocks saving", async () => {
   const t = make();
   const wb = await open(t, "update");
   const ta = byTag(wb.node, "textarea")[0];
   ta.value += "x"; ta.dispatch("input"); await t.timers.flush();
-  for (const bad of ["", "ab", "a".repeat(201), "duas\nlinhas"]) { typeIn(reasonOf(wb), bad); assert.ok(off(btn(wb.node, "Propor mudança")), JSON.stringify(bad)); }
+  for (const bad of ["ab", "a".repeat(201), "duas\nlinhas"]) { typeIn(reasonOf(wb), bad); assert.ok(off(btn(wb.node, "Salvar")), JSON.stringify(bad)); }
   typeIn(reasonOf(wb), "motivo bom");
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(btn(wb.node, "Salvar")));
   wb.dispose();
 });
 
 test("session denied: the workbench is born off and sends nothing", async () => {
   const t = make();
   const wb = await open(t, "update", { access: { allowed: false, reason: "stub" } });
-  assert.ok(off(byTag(wb.node, "textarea")[0]) && off(btn(wb.node, "Propor mudança")));
+  assert.ok(off(byTag(wb.node, "textarea")[0]) && off(btn(wb.node, "Salvar")));
   assert.ok(slot(wb.node, "notice").textContent.includes("mcmds cockpit-senha"));
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(t.posts().length, 0);
   wb.dispose();
 });
@@ -567,7 +550,7 @@ test("no write route is called before confirming, whatever is clicked", async ()
   const t = make({ answers: [false, false] });
   const wb = await open(t, "update");
   await edited(t, wb);
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(t.posts().length, 0);
   assert.equal(t.calls.filter((c) => c.method === "POST" && c.path !== "knowledge/validate").length, 0);
   wb.dispose();
@@ -675,8 +658,7 @@ test("after a 409 at approval, rejecting the old proposal frees the editor: the 
   const wb = await open(t, "update");
   await edited(t, wb);
   const mine = wb.state.files[0].text;
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
-  btn(wb.node, "Aprovar e gravar").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(wb.state.change, null);
   assert.ok(!off(reasonOf(wb)) && !off(byTag(slot(wb.node, "files"), "textarea")[0]));
   btn(wb.node, "Rejeitar").dispatch("click"); await settle();
@@ -684,22 +666,32 @@ test("after a 409 at approval, rejecting the old proposal frees the editor: the 
   btn(slot(wb.node, "conflict"), "Usar o meu texto sobre a versão nova").dispatch("click");
   await t.timers.flush();
   assert.equal(wb.state.files[0].text, mine);
-  assert.ok(!off(btn(wb.node, "Propor mudança")));
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  assert.ok(!off(btn(wb.node, "Salvar")));
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   const proposals = t.posts().filter((c) => c.path === "knowledge/changes");
   assert.equal(proposals.length, 2);
   assert.equal(proposals[1].body.ops[0].base_sha256, "sha-2");
   wb.dispose();
 });
 
-test("rejecting a proposal also frees the editor", async () => {
-  const t = make();
+test("rejecting a proposal left open (approval failed) also frees the editor", async () => {
+  const t = make({ approve: () => { throw E(500, "falhou"); } });
   const wb = await open(t, "update");
   await edited(t, wb);
-  btn(wb.node, "Propor mudança").dispatch("click"); await settle();
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.ok(off(byTag(wb.node, "textarea")[0]));
   btn(wb.node, "Rejeitar").dispatch("click"); await settle();
   await t.timers.flush();
-  assert.ok(!off(byTag(wb.node, "textarea")[0]) && !off(btn(wb.node, "Propor mudança")));
+  assert.ok(!off(byTag(wb.node, "textarea")[0]) && !off(btn(wb.node, "Salvar")));
+  wb.dispose();
+});
+
+test("saving without a reason sends the default one", async () => {
+  const t = make();
+  const wb = await open(t, "update");
+  await edited(t, wb);
+  typeIn(reasonOf(wb), "");
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
+  assert.equal(t.posts()[0].body.reason, "edição pela tela");
   wb.dispose();
 });

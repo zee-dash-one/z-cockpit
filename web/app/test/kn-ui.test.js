@@ -194,7 +194,7 @@ test("reader: metadata, section map, only the chosen section, children with summ
   const index = indexTree(PROJ);
   const n = reader({ doc: DOC, index, req: REQ });
   const t = text(n);
-  for (const piece of ["c.pesada", "pai", "Raiz", "#api #mapa", "rascunho", "2026-12-06", "8,62 KB", "4,2k tok", "Mapa de seções", "Passo a passo", "900 tok", "Seção “Contexto” · 70 tok", "Filhos (1)", "resumo de Filha", "1 aviso do validador"]) assert.ok(t.includes(piece), piece);
+  for (const piece of ["c.pesada", "pai", "Raiz", "#api #mapa", "rascunho", "2026-12-06", "8,62 KB", "4,2k tok", "Mapa de seções", "Passo a passo", "Seção “Contexto” · 70 tok", "Filhos (1)", "resumo de Filha", "1 aviso do validador"]) assert.ok(t.includes(piece), piece);
   const h = hrefs(n);
   assert.ok(h.includes("#/conhecimento/c")); // breadcrumb + parent
   assert.ok(h.includes("#/conhecimento/c.pesada?secao=passo")); // toc
@@ -206,17 +206,17 @@ test("reader: metadata, section map, only the chosen section, children with summ
   assert.deepEqual(byTag(crumb, "li").map(text), ["Documentação", "Raiz", "Área pesada"]);
 });
 
-test("reader: 'ver documento inteiro' shows the token cost and warns when big; whole mode offers the way back", () => {
+test("reader: a window with the sections across the top, only the text scrolls, and a way to close", () => {
   const index = indexTree(PROJ);
-  const n = reader({ doc: DOC, index, req: REQ });
-  assert.ok(text(n).includes("Ver documento inteiro (4,2k tok)"));
-  assert.ok(text(n).includes("Documento grande"));
-  assert.ok(hrefs(n).includes("#/conhecimento/c.pesada?inteiro=1"));
-  const small = reader({ doc: { ...DOC, meta: { ...DOC.meta, tokens: 800 } }, index, req: REQ });
-  assert.ok(!text(small).includes("Documento grande"));
-  const whole = reader({ doc: { ...DOC, whole: true, section: null, contentTokens: 4200 }, index, req: REQ });
-  assert.ok(text(whole).includes("Documento inteiro · 4,2k tok"));
-  assert.ok(text(whole).includes("Voltar ao bloco Contexto"));
+  const n = reader({ doc: DOC, index, req: REQ, closeHref: "#/conhecimento" });
+  const nav = byClass(n, "app-kn-sections")[0];
+  assert.deepEqual(byTag(nav, "a").map(text), ["Contexto", "Passo a passo", "Sub", "Tudo"]);
+  assert.equal(byTag(nav, "a").find((a) => a.getAttribute("aria-current") === "true").textContent, "Contexto");
+  assert.ok(hrefs(nav).includes("#/conhecimento/c.pesada?inteiro=1"));
+  assert.equal(byClass(n, "app-kn-scroll").length, 1);
+  assert.ok(byTag(n, "a").some((a) => text(a) === "Fechar" && a.getAttribute("href") === "#/conhecimento"));
+  const bar = byClass(n, "app-kn-bar")[0];
+  assert.equal(byClass(bar, "app-kn-more").length, 1);
 });
 
 test("reader: read only without `write`; with a denied session the buttons are off and say how to enable", () => {

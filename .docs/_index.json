@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 163127,
+ "tokens_total": 163176,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4665,15 +4665,15 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 9948,
-   "tokens": 2843,
+   "updated": "2026-12-07",
+   "bytes": 10122,
+   "tokens": 2892,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 146,
+     "tokens": 148,
      "summary": "#/conhecimento navega .docs/ do mesmo jeito que o zk (guia em consumo.md): raiz, áreas, nós, uma seção por vez. Ler é l…"
     },
     {"anchor": "rotas-e-deep-link", "title": "Rotas e deep link", "level": 2, "tokens": 246, "summary": "Hash Mostra"},
@@ -4681,14 +4681,14 @@
      "anchor": "o-que-a-tela-faz",
      "title": "O que a tela faz",
      "level": 2,
-     "tokens": 353,
-     "summary": "Árvore (GET knowledge/tree, uma chamada com depth=0 só para o seletor): <details> recolhível; a raiz abre, os pais do n…"
+     "tokens": 335,
+     "summary": "Lista (GET knowledge/tree, uma chamada com depth=0 só para o seletor): legível de relance. Linha = título, draft/deprec…"
     },
     {
      "anchor": "gestão-dos-docs",
      "title": "Gestão dos docs",
      "level": 2,
-     "tokens": 1280,
+     "tokens": 1347,
      "summary": "Quem pode. auth/me entra no loadDocs. docsAccess (lib/kn-edit.js) só libera com kind: human, is_owner, modo e via local…"
     },
     {

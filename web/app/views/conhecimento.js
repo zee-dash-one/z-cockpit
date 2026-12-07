@@ -40,6 +40,7 @@ function writeSet(key, set) { try { sessionStore().setItem(key, JSON.stringify([
 let active = null;
 let repaintCurrent = null; // paint of the latest docsTab: closing the editor must repaint what is on screen, not an old draw
 let changesCache = null;
+let listScroll = 0;
 /** For tests: drop the open editor and the cached list. */
 export function resetEditor() { if (active) active.dispose(); active = null; repaintCurrent = null; changesCache = null; }
 
@@ -136,16 +137,27 @@ export function docsTab(r, deps = {}) {
   if (active && active.key !== key) { active.dispose(); active = null; }
   const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
   const hasNode = !!(req.id || req.path);
-  const mainBox = h("div", { class: "app-kn-main" });
-  const split = h("div", { class: "app-kn-split" }, h("aside", { class: "app-kn-side", "aria-label": "Árvore da documentação" }, side), mainBox);
-  const stage = h("div", null);
+  const closeHref = docHash({ project });
+  const windowBox = h("div", null);
+  const stage = h("div", null, side, windowBox);
   const paint = () => {
-    mainBox.replaceChildren(active ? active.node : hasNode ? readerBlock(r, index, req, write) : null);
-    stage.replaceChildren(hasNode || active ? split : side);
+    const content = active ? active.node : hasNode ? readerBlock(r, index, req, write, closeHref) : null;
+    windowBox.replaceChildren(content ? h("div", { class: "app-kn-window", role: "dialog", "aria-modal": "true", "aria-label": "Documento" }, content) : null);
   };
+  // the list keeps its place: remember where it was when something is opened
+  treeBox.addEventListener("click", () => { if (typeof window !== "undefined") listScroll = window.scrollY || 0; });
+  if (!hasNode && listScroll && typeof window !== "undefined" && window.requestAnimationFrame) {
+    const y = listScroll; listScroll = 0; window.requestAnimationFrame(() => window.scrollTo(0, y));
+  }
   const start = (mode, extra = {}) => {
     if (active) active.dispose();
-    const wb = openWorkbench({ mode, project, proj, index, ...io, ...extra, onClose: () => { active = null; if (repaintCurrent) repaintCurrent(); } });
+    const wb = openWorkbench({ mode, project, proj, index, ...io, ...extra, onClose: () => {
+      const saved = wb.state.change && wb.state.change.state === "applied";
+      active = null;
+      if (repaintCurrent) repaintCurrent();
+      // saved: read the document and the tree again
+      if (saved && typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new Event("hashchange"));
+    } });
     active = { key, node: wb.node, dispose: wb.dispose };
     paint();
   };
@@ -165,15 +177,15 @@ export function docsTab(r, deps = {}) {
   return h("div", { class: "z-stack z-gap-3" }, stage, changesCache.panel.node);
 }
 
-function readerBlock(r, index, req, write) {
+function readerBlock(r, index, req, write, closeHref) {
   if (!r.doc || !r.doc.ok) {
     const err = r.doc && r.doc.error;
     const notFound = err && err.status === 404;
     return h("div", { class: "z-stack z-gap-2" }, blockError(notFound ? "Nó não encontrado" : "Documento indisponível", err, errorMessage(err)),
       h("p", { class: "app-sub" }, notFound ? "O id ou o caminho não está no índice (o coletor roda a cada hora). Escolha outro nó na árvore." : "Tente de novo em instantes."),
-      h("a", { class: "z-btn z-btn--sm", href: "#/conhecimento" }, "Voltar à árvore"));
+      h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"));
   }
-  return reader({ doc: r.doc.data, index, req, write });
+  return reader({ doc: r.doc.data, index, req, write, closeHref });
 }
 
 function incidentsTab(r, ctx) {

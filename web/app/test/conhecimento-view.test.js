@@ -36,7 +36,7 @@ test("default route loads the z-cockpit tree only (no document)", async () => {
   assert.ok(calls.every((c) => c.opts && c.opts.redirectOn401 === false)); // reads are open: never bounce to login
   const ui = docsTab(r);
   assert.ok(ui.textContent.includes("Como consumir"));
-  assert.equal(byClass(ui, "app-kn-split").length, 0);
+  assert.equal(byClass(ui, "app-kn-window").length, 0);
   assert.ok(ui.textContent.includes("API") && ui.textContent.includes("3 nós"));
 });
 
@@ -49,7 +49,7 @@ test("deep link by id with a section loads the map and only that section", async
     "auth/me",
     "knowledge/tree?project=z-cockpit"].sort());
   const ui = docsTab(r);
-  assert.equal(byClass(ui, "app-kn-split").length, 1);
+  assert.equal(byClass(ui, "app-kn-window").length, 1);
   assert.ok(ui.textContent.includes("Seção “Outra” · 70 tok"));
   assert.ok(ui.textContent.includes("corpo"));
   assert.ok(hrefs(ui).includes("#/conhecimento/cockpit.api")); // breadcrumb
@@ -75,7 +75,7 @@ test("API errors are handled: tree 500, doc 404, doc 403/401 shown as messages (
   assert.ok(t.textContent.includes("Como consumir")); // the guide survives the failure
   const nf = docsTab(await loadDocs(parseHash("#/conhecimento/nada.nada"), fakeApi().get));
   assert.ok(nf.textContent.includes("Nó não encontrado"));
-  assert.ok(nf.textContent.includes("Voltar à árvore"));
+  assert.ok(nf.textContent.includes("Fechar"));
   assert.ok(nf.textContent.includes("Raiz")); // the tree is still there
   for (const status of [401, 403]) {
     const ui = docsTab(await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), fakeApi({ fail: { "toc=1": status } }).get));
@@ -120,10 +120,10 @@ test("the root has no move or delete button; 'Novo documento' opens the editor w
   const { get, calls } = fakeApi();
   const r = await loadDocs(parseHash("#/conhecimento"), get);
   const ui = docsTab(r);
-  assert.equal(byClass(ui, "app-kn-split").length, 0);
+  assert.equal(byClass(ui, "app-kn-window").length, 0);
   const n = calls.length;
   btnOf(ui, "Novo documento").dispatch("click");
-  assert.equal(byClass(ui, "app-kn-split").length, 1);
+  assert.equal(byClass(ui, "app-kn-window").length, 1);
   assert.equal(byClass(ui, "app-kn-edit").length, 1);
   assert.equal(calls.length, n, "opening the creation form reads and writes nothing");
   assert.ok(byTag(ui, "textarea")[0].value.includes("status: draft"));

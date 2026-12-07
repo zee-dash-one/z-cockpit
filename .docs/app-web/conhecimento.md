@@ -6,14 +6,14 @@ kind: reference
 tags: [web, app, conhecimento, docs]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # App web: tela de Conhecimento (docs em níveis)
 
 ## Contexto
 
-`#/conhecimento` navega `.docs/` do mesmo jeito que o `zk` (guia em [consumo.md](../conhecimento/consumo.md)): raiz, áreas, nós, uma seção por vez. Ler é livre e não pede login. Criar, editar, mover e excluir só liga com a sessão local do `hil` e passa por dois passos ([gestão dos docs](#gestão-dos-docs); desenho em [gestao.md](../conhecimento/gestao.md)). Contrato da API em [conhecimento.md](../api/conhecimento.md). Abas: Documentos (esta), `incidentes` e `eventos` (inalteradas).
+`#/conhecimento` navega `.docs/` do mesmo jeito que o `zk` (guia em [consumo.md](../conhecimento/consumo.md)): raiz, áreas, nós, uma seção por vez. Ler é livre e não pede login. Criar, editar, mover e excluir só liga com a sessão local do `hil` e grava com um botão Salvar ([gestão dos docs](#gestão-dos-docs); desenho em [gestao.md](../conhecimento/gestao.md)). Contrato da API em [conhecimento.md](../api/conhecimento.md). Abas: Documentos (esta), `incidentes` e `eventos` (inalteradas).
 
 ## Rotas e deep link
 
@@ -30,14 +30,16 @@ updated: 2026-12-06
 
 ## O que a tela faz
 
-- **Árvore** (`GET knowledge/tree`, uma chamada com `depth=0` só para o seletor): `<details>` recolhível; a raiz abre, os pais do nó aberto também, o resto fica como o usuário deixou (`sessionStorage`). Cada linha: ícone e palavra do `kind`, título, `draft`/`deprecated` visíveis (estável não aparece), avisos do validador e **tokens do nó mais o ramo** (nó e descendentes). Ordem do pai ou "mais pesado primeiro". Órfãos e legados em grupos próprios.
-- **Busca** (`GET knowledge/search`): texto e tags clicáveis (`aria-pressed`), 300 ms de espera, resposta velha nunca sobrescreve a nova. Resultado com summary, tokens e seções que casaram; o clique abre o nó.
-- **Leitor**: migalhas pelos pais, metadados, mapa de seções com tokens, só a seção escolhida (`loadDoc`: primeiro `toc=1`, depois `section=`), filhos com summary. Barra de gestão no topo ([abaixo](#gestão-dos-docs)); sem a sessão do hil, os botões ficam desligados e a leitura segue igual.
+- **Lista** (`GET knowledge/tree`, uma chamada com `depth=0` só para o seletor): legível de relance. Linha = título, `draft`/`deprecated`, avisos do validador, quantos filhos e resumo em duas linhas; áreas (nível 1) em destaque. Tipo, tokens, caminho, tags, mover e excluir ficam no `⋯` da linha; ordem, totais e "Como consumir" no `⋯` do topo. `<details>` recolhível: a raiz abre, os pais do nó aberto também, o resto fica como o usuário deixou (`sessionStorage`).
+- **Busca** (`GET knowledge/search`): texto; as tags ficam em "⋯ filtrar por tag" (`aria-pressed`), 300 ms de espera, resposta velha nunca sobrescreve a nova.
+- **Janela do documento**: camada de tela inteira sobre a lista. Barra fixa (título, Editar, Fechar, `⋯`), seções em menu horizontal (`Tudo` = inteiro) e só o texto rola. Fechar volta à lista com filtro, expansão e rolagem. Sem a sessão do hil, Editar fica desligado.
 - **Erros**: leituras com `redirectOn401: false` (401/403 não são esperados e viram mensagem, sem login). 404 do nó mostra "Nó não encontrado" com a árvore ao lado; projeto sem docs mostra o estado vazio com o passo a passo.
 
 ## Gestão dos docs
 
 **Quem pode.** `auth/me` entra no `loadDocs`. `docsAccess` (`lib/kn-edit.js`) só libera com `kind: human`, `is_owner`, modo e via `local`. Sem isso (stub, sem sessão, outro humano, agente, ou `auth/me` que não respondeu) os botões ficam desligados com o aviso `mcmds cockpit-senha`. 401/403 tardios (propor, aprovar, validar) desligam o formulário na hora, com o mesmo aviso (`redirectOn401: false` em tudo).
+
+**Salvar.** Uma confirmação; a tela faz o pedido (`POST /changes`) e a aprovação em seguida. O motivo é opcional (padrão "edição pela tela"). Se a aprovação falhar, o pedido fica aberto com "Aprovar e gravar" e "Rejeitar".
 
 **Botões.** No leitor: Editar, Mover ou renomear, Excluir e "Novo filho deste documento"; na árvore: "Novo documento". A raiz (`.docs/INDEX.md`) não tem Mover nem Excluir; doc legado (sem front matter) não abre o editor, porque o servidor não grava legado.
 

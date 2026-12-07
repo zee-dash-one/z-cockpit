@@ -9,7 +9,7 @@ import { renderMarkdown } from "./md.js";
 import { writeBar } from "./kn-edit-ui.js";
 import {
   tokensText, branchTokens, branchCount, isCut, sortNodes, sortLoose, isFlagged, KIND_WORD, STATUS_WORD,
-  breadcrumb, docHash, resolveDocLink, BIG_DOC_TOKENS, canSearch,
+  breadcrumb, docHash, resolveDocLink, canSearch,
 } from "./kn-data.js";
 
 const CHEVRON = "M9 6l6 6-6 6";
@@ -204,14 +204,6 @@ function metaList(meta, index, req) {
   return h("dl", { class: "app-kn-meta" }, rows.map(([k, v]) => h("div", null, h("dt", null, k), h("dd", { class: "app-break" }, v))));
 }
 
-function tocList(doc, req) {
-  if (!doc.toc.length) return h("p", { class: "app-sub" }, "Este documento não tem seções: ele é lido inteiro.");
-  return h("ol", { class: "app-kn-toc" }, doc.toc.map((s) => h("li", { style: { "--kn-level": String(Math.max(0, (s.level || 2) - 2)) } },
-    h("a", { href: docHash({ id: doc.meta.id, path: doc.meta.id ? null : doc.meta.path, project: req.project, secao: s.anchor }), "aria-current": s.anchor === doc.section ? "true" : null }, s.title),
-    h("span", { class: "app-sub app-kn-cost" }, tokensText(s.tokens)),
-    s.summary ? h("span", { class: "app-sub app-kn-toc-sum" }, s.summary) : null)));
-}
-
 function childrenList(node, req) {
   const kids = (node && node.children) || [];
   if (!kids.length) return null;
@@ -222,49 +214,58 @@ function childrenList(node, req) {
       c.summary ? h("p", { class: "app-sub app-kn-sum" }, c.summary) : null))));
 }
 
+/** The sections across the top; "Tudo" reads the whole document. */
+function sectionNav(doc, req) {
+  const ref = { id: doc.meta.id, path: doc.meta.id ? null : doc.meta.path, project: req.project };
+  if (!doc.toc.length) return null;
+  return h("nav", { class: "app-kn-sections", "aria-label": "Mapa de seções" },
+    h("span", { class: "app-sr" }, "Mapa de seções"),
+    doc.toc.map((s) => h("a", { href: docHash({ ...ref, secao: s.anchor }), title: tokensText(s.tokens), "aria-current": !doc.whole && s.anchor === doc.section ? "true" : null }, s.title)),
+    h("a", { href: docHash({ ...ref, inteiro: true }), title: `documento inteiro: ${tokensText(doc.meta.tokens)}`, "aria-current": doc.whole ? "true" : null }, "Tudo"));
+}
+
 /**
- * The node reader. `doc` = result of kn-data.loadDoc; `index` = indexTree of the project; `req` = requestOf(route);
- * `write` = { access, actions } for the management buttons (kn-edit-ui.writeBar), omitted = read only.
- * Shows metadata, the section map, only the chosen section (default Contexto), "ver documento inteiro" with the token cost,
- * breadcrumb and the children with their summaries.
+ * The node reader, drawn as a window: a fixed bar (title, Editar, Fechar, "⋯"), the sections across the top and, below,
+ * the only part that scrolls. `doc` = result of kn-data.loadDoc; `index` = indexTree of the project; `req` = requestOf(route);
+ * `write` = { access, actions } for the management buttons (kn-edit-ui.writeBar), omitted = read only; `closeHref` = the list.
  */
-export function reader({ doc, index, req, write = null }) {
+export function reader({ doc, index, req, write = null, closeHref = "#/conhecimento" }) {
   const meta = doc.meta;
   const node = meta.id ? index.byId.get(meta.id) : null;
   const linkCtx = { index, project: req.project, fromPath: meta.path, fromId: meta.id };
-  const wholeHref = docHash({ id: meta.id, path: meta.id ? null : meta.path, project: req.project, inteiro: true });
-  const sectionHref = docHash({ id: meta.id, path: meta.id ? null : meta.path, project: req.project });
-  const big = (meta.tokens || 0) >= BIG_DOC_TOKENS;
   const current = doc.toc.find((s) => s.anchor === doc.section);
+  const bar = write ? {
+    access: write.access, actions: write.actions, legacy: !meta.id,
+    isRoot: !!node && !index.parentOf.has(meta.id) && meta.path === ".docs/INDEX.md",
+    readOnly: meta.writable === false || (!!meta.path && !meta.path.startsWith(".docs/")),
+  } : null;
 
-  const controls = doc.whole
-    ? (doc.toc.length ? h("a", { class: "z-btn z-btn--sm", href: sectionHref }, "Voltar ao bloco Contexto") : null)
-    : (doc.toc.length ? h("div", { class: "app-row" },
-      h("a", { class: "z-btn z-btn--sm", href: wholeHref, title: `lê o documento todo: ${tokensText(meta.tokens)}` }, `Ver documento inteiro (${tokensText(meta.tokens)})`),
-      big ? h("span", { class: "app-sub", role: "note" }, `Documento grande: prefira uma seção (${current ? tokensText(current.tokens) : "veja o mapa"}).`) : null) : null);
-
-  const contentHead = h("p", { class: "app-sub" }, doc.whole ? `Documento inteiro · ${tokensText(doc.contentTokens)}`
-    : `Seção ${current ? `“${current.title}”` : doc.section ? `#${doc.section}` : ""} · ${tokensText(doc.contentTokens ?? (current && current.tokens))}`);
+  const more = moreMenu("Mais sobre este documento",
+    bar ? writeBar({ ...bar, only: ["move", "delete", "new"] }) : null,
+    h("p", { class: "app-sub" }, kindWord(meta.kind), " · ", doc.whole ? `Documento inteiro · ${tokensText(doc.contentTokens)}`
+      : `Seção ${current ? `“${current.title}”` : doc.section ? `#${doc.section}` : ""} · ${tokensText(doc.contentTokens ?? (current && current.tokens))}`),
+    metaList(meta, index, req),
+    (meta.issues || []).length ? h("div", { class: "app-kn-issues" }, h("strong", null, `${meta.issues.length} aviso${meta.issues.length === 1 ? "" : "s"} do validador`),
+      h("ul", null, meta.issues.map((i) => h("li", { class: "app-sub" }, `${i.level || ""} ${i.code || ""}: ${i.msg || ""}`)))) : null);
 
   const body = doc.error
     ? alertBox("fail", "Seção indisponível", errorMessage(doc.error))
     : doc.content.trim() === "" ? empty("Seção sem conteúdo.") : renderMarkdown(doc.content, { link: (href) => resolveDocLink(href, linkCtx) });
 
-  return h("article", { class: "app-kn-reader z-stack z-gap-3", "aria-labelledby": "kn-title" },
-    crumbs(index, doc, req),
-    h("header", { class: "z-stack z-gap-2" },
-      h("div", { class: "app-row" }, h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta), h("span", { class: "app-sub" }, kindWord(meta.kind)),
-        h("span", { class: "app-grow" })),
-      write ? writeBar({ access: write.access, actions: write.actions, isRoot: !!node && !index.parentOf.has(meta.id) && meta.path === ".docs/INDEX.md", legacy: !meta.id, readOnly: meta.writable === false || (!!meta.path && !meta.path.startsWith(".docs/")) }) : null,
-      meta.summary ? h("p", { class: "app-kn-lead" }, meta.summary) : null),
-    meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo mudou desde a última coleta; o conteúdo mostrado é o do disco, os metadados podem estar atrasados.") : null,
-    metaList(meta, index, req),
-    (meta.issues || []).length ? h("details", { class: "app-kn-issues" }, h("summary", null, `${meta.issues.length} aviso${meta.issues.length === 1 ? "" : "s"} do validador`),
-      h("ul", null, meta.issues.map((i) => h("li", { class: "app-sub" }, `${i.level || ""} ${i.code || ""}: ${i.msg || ""}`)))) : null,
-    h("section", null, h("h3", { class: "app-kn-h" }, "Mapa de seções"), tocList(doc, req)),
-    controls,
-    h("section", { class: "app-kn-content" }, contentHead, body),
-    childrenList(node, req));
+  return h("article", { class: "app-kn-reader", "aria-labelledby": "kn-title" },
+    h("header", { class: "app-kn-bar" },
+      h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta),
+      h("span", { class: "app-grow" }),
+      bar ? writeBar({ ...bar, only: ["edit"] }) : null,
+      h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"),
+      more),
+    sectionNav(doc, req),
+    h("div", { class: "app-kn-scroll" },
+      crumbs(index, doc, req),
+      meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo mudou desde a última coleta; o conteúdo mostrado é o do disco, os metadados podem estar atrasados.") : null,
+      meta.summary ? h("p", { class: "app-kn-lead" }, meta.summary) : null,
+      h("section", { class: "app-kn-content" }, body),
+      childrenList(node, req)));
 }
 
 // ---------------------------------------------------------------- how to consume

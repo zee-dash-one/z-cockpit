@@ -17,6 +17,7 @@ import {
 } from "./kn-edit.js";
 
 const DEBOUNCE_MS = 600;
+const DEFAULT_REASON = "edição pela tela";
 const defaultTimers = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
 const KIND_LABEL = { guide: "guia", reference: "referência", decision: "decisão", runbook: "runbook", plan: "plano", index: "índice" };
 const OP_TITLE = { create: "Novo documento", update: "Editar documento", move: "Mover ou renomear", delete: "Excluir documento" };
@@ -38,16 +39,17 @@ const READONLY_HINT = "Documento de raiz extra (fora de .docs/): somente leitura
  * actions: { onEdit, onMove, onDelete, onNew }. `isRoot`: no delete or move on the root. `legacy`: doc without id.
  * `readOnly`: doc from an extra root (API `writable: false`): every button off, with the notice.
  */
-export function writeBar({ access, actions = {}, isRoot = false, legacy = false, readOnly = false }) {
+export function writeBar({ access, actions = {}, isRoot = false, legacy = false, readOnly = false, only = null }) {
   const off = !access.allowed;
   const why = off ? "Exige a sessão local do hil" : "";
   const hint = (legacyText) => (readOnly ? READONLY_HINT : legacy ? legacyText : "");
-  const mk = (label, fn, { hide = false, extra = "" } = {}) => (hide ? null : button(label, { small: true, disabled: off || !!extra, title: off ? why : extra || undefined, onclick: off || extra ? undefined : fn }));
+  const mk = (label, fn, { hide = false, extra = "", key } = {}) => (hide || (only && !only.includes(key)) ? null : button(label, { small: true, disabled: off || !!extra, title: off ? why : extra || undefined, onclick: off || extra ? undefined : fn }));
   const row = h("div", { class: "app-row app-kn-writebar", role: "group", "aria-label": "Gestão deste documento" },
-    mk("Editar", actions.onEdit, { extra: hint(LEGACY_HINT) }),
-    mk("Mover ou renomear", actions.onMove, { hide: isRoot, extra: hint(LEGACY_HINT) }),
-    mk("Excluir", actions.onDelete, { hide: isRoot, extra: hint(LEGACY_HINT) }),
-    mk("Novo filho deste documento", actions.onNew, { extra: hint("Só um nó com id pode ter filhos.") }));
+    mk("Editar", actions.onEdit, { key: "edit", extra: hint(LEGACY_HINT) }),
+    mk("Mover ou renomear", actions.onMove, { key: "move", hide: isRoot, extra: hint(LEGACY_HINT) }),
+    mk("Excluir", actions.onDelete, { key: "delete", hide: isRoot, extra: hint(LEGACY_HINT) }),
+    mk("Novo filho deste documento", actions.onNew, { key: "new", extra: hint("Só um nó com id pode ter filhos.") }));
+  if (only && only.includes("edit")) return row;
   if (readOnly && !off) return h("div", { class: "z-stack z-gap-1" }, row, h("p", { class: "app-sub", role: "note", "data-slot": "read-only-root" }, `Somente leitura: ${READONLY_HINT}`));
   if (!off) return row;
   const n = accessNotice(access.reason);
@@ -78,7 +80,7 @@ export async function fetchFile(api, project, { id, path }) {
 function summaryNode(rows, { reason, step }) {
   const t = summaryTotals(rows);
   return h("div", { class: "z-stack z-gap-2 app-kn-summary", "data-slot": "summary" },
-    h("p", null, step === 1
+    h("p", null, step === 0 ? "Salvar grava em .docs/ e faz o commit (leva até cerca de 1 minuto). Desfazer depois é um git revert." : step === 1
       ? "Passo 1 de 2. Isto registra o pedido no cockpit, mas não grava nada nos docs. Depois você ainda aprova (passo 2) e o executor grava."
       : "Passo 2 de 2. Aprovar libera o executor para gravar em .docs/ e fazer o commit. Desfazer depois é um git revert."),
     h("ul", { class: "app-items" }, rows.map((r) => h("li", null,
@@ -245,7 +247,7 @@ export function openWorkbench(opts) {
   function canPropose() {
     if (locked || busy || st.change || disposed) return false;
     if (stateBlockers(st).length || hasError(localProblems())) return false;
-    if (validateReason(st.reason)) return false;
+    if (st.reason.trim() && validateReason(st.reason)) return false;
     return !!(valid && valid.stamp === currentStamp() && valid.resp && valid.resp.ok === true && !(valid.resp.errors || []).length);
   }
 
@@ -461,7 +463,7 @@ export function openWorkbench(opts) {
   // ---- actions (propose, approve, close)
   const reasonIn = reg(h("input", { id: nid("kn-reason"), type: "text", maxlength: String(REASON_MAX), autocomplete: "off", placeholder: "por que esta mudança (uma linha, 3 a 200 caracteres)", "aria-describedby": reasonErr.getAttribute("id") }));
   reasonIn.addEventListener("input", () => { st.reason = reasonIn.value; reasonErr.hidden = true; paintActions(); });
-  const proposeBtn = reg(button("Propor mudança", { kind: "primary", small: false, onclick: () => propose() }));
+  const proposeBtn = reg(button("Salvar", { kind: "primary", small: false, onclick: () => propose() }));
   const closeBtn = button("Fechar o editor", { onclick: () => close() });
   const hintSlot = h("p", { class: "app-sub", "data-slot": "why-off", role: "status" });
   function paintActions() {
@@ -469,7 +471,7 @@ export function openWorkbench(opts) {
     if (can) proposeBtn.removeAttribute("disabled"); else proposeBtn.setAttribute("disabled", "");
     if (locked) { hintSlot.textContent = ""; return; }
     const why = st.change ? "A mudança já foi proposta: siga pelo cartão abaixo."
-      : stateBlockers(st)[0] || (hasError(localProblems()) ? "Há erro no texto: corrija os itens vermelhos." : validateReason(st.reason) ? validateReason(st.reason)
+      : stateBlockers(st)[0] || (hasError(localProblems()) ? "Há erro no texto: corrija os itens vermelhos." : st.reason.trim() && validateReason(st.reason) ? validateReason(st.reason)
         : !valid ? "Esperando a validação do servidor..." : valid.error ? "A validação do servidor não respondeu." : !(valid.resp && valid.resp.ok) ? "O servidor ainda aponta erro: corrija a lista acima." : "");
     hintSlot.textContent = can ? "" : why;
   }
@@ -512,8 +514,8 @@ export function openWorkbench(opts) {
   async function propose() {
     if (!canPropose()) return;
     const rows = summaryRows(valid.resp, before);
-    const reason = st.reason.trim();
-    const ok = await confirm({ title: "Passo 1 de 2: propor a mudança", body: summaryNode(rows, { reason, step: 1 }), confirmLabel: "Propor mudança" });
+    const reason = st.reason.trim() || DEFAULT_REASON;
+    const ok = await confirm({ title: "Salvar a mudança", body: summaryNode(rows, { reason: st.reason.trim(), step: 0 }), confirmLabel: "Salvar" });
     if (!ok || disposed || locked) return;
     busy = true;
     errorSlot.replaceChildren();
@@ -521,9 +523,9 @@ export function openWorkbench(opts) {
       try {
         const change = await api("knowledge/changes", { method: "POST", body: changeBody({ project, reason, ops: ops() }), redirectOn401: false });
         st.change = change;
-        notify("ok", "Mudança proposta", `#${change.id}: falta aprovar.`);
-        busy = false;
         showChange(change, { rows });
+        await approve(change, { confirmed: true }); // one click for the user; the server still sees request + approval
+        busy = false;
       } catch (err) { busy = false; await handle(mapChangeError(err)); }
     });
     paintActions();
@@ -571,9 +573,9 @@ export function openWorkbench(opts) {
     tracker.start();
   }
 
-  async function approve(change) {
+  async function approve(change, { confirmed = false } = {}) {
     const rows = lastRows.length ? lastRows : summaryRows({ ops: change.ops }, before);
-    const ok = await confirm({ title: `Passo 2 de 2: aprovar a mudança #${change.id}`, body: summaryNode(rows, { reason: change.reason, step: 2 }), confirmLabel: "Aprovar e gravar" });
+    const ok = confirmed || await confirm({ title: `Aprovar a mudança #${change.id}`, body: summaryNode(rows, { reason: change.reason, step: 2 }), confirmLabel: "Aprovar e gravar" });
     if (!ok || disposed || locked) return;
     const r = await approveChange(api, change.id);
     if (disposed) return;
@@ -639,7 +641,7 @@ export function openWorkbench(opts) {
       return;
     }
     const title = mode === "create" ? OP_TITLE.create : `${OP_TITLE[mode]}: ${primary().id}`;
-    const reasonField = h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: reasonIn.getAttribute("id") }, "Motivo da mudança (obrigatório)"), h("span", { class: "z-input" }, reasonIn), reasonErr);
+    const reasonField = h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: reasonIn.getAttribute("id") }, "Motivo da mudança (opcional)"), h("span", { class: "z-input" }, reasonIn), reasonErr);
     paintFiles();
     root.replaceChildren(
       h("div", { class: "app-row" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), mode === "create" || mode === "update" ? previewBtn : null, closeBtn),
@@ -653,7 +655,7 @@ export function openWorkbench(opts) {
       h("div", { class: "app-actions" }, proposeBtn),
       hintSlot, cardSlot,
       h("p", { class: "app-sub", "data-slot": "agents-note" }, "Agentes não gravam docs: só sugerem, abrindo uma tarefa `proposta` com o caminho, o motivo e o texto. Quem propõe e aprova aqui é o hil, com sessão local."),
-      h("p", { class: "app-sub" }, "Dois passos: propor (registra o pedido) e aprovar (libera o executor). Nada é gravado até o executor rodar; o texto do editor só sai por estas rotas e não fica guardado no navegador."));
+      h("p", { class: "app-sub" }, "Nada é gravado até o executor rodar; o texto do editor só sai por estas rotas e não fica guardado no navegador."));
     if (mode === "create") syncForm(); else { paintProblems(); scheduleValidate(); }
     paintProblems(); paintActions();
   }
