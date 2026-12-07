@@ -89,9 +89,9 @@ def test_build_index_fields_and_determinism(repo):
     assert [s["anchor"] for s in auth["sections"]] == ["contexto", "sessão", "renovação", "token-de-agente"]
     assert auth["sections"][1]["summary"].startswith("Cookie HttpOnly") and auth["sections"][1]["tokens"] > 0
     assert idx["tags"]["seguranca"] == ["demo.seguranca", "demo.seguranca.auth", "demo.seguranca.segredos"]
-    # um documento por linha: grep devolve o nó inteiro
+    # um campo por linha, linhas curtas: grep nunca devolve o nó inteiro
     lines = [ln for ln in a.splitlines() if '"id": "demo.seguranca.auth"' in ln]
-    assert len(lines) == 1 and json.loads(lines[0].rstrip(","))["id"] == "demo.seguranca.auth"
+    assert lines == ['   "id": "demo.seguranca.auth",'] and max(len(ln) for ln in a.splitlines()) <= 240
 
 
 # ------------------------------------------------------------------ CLI

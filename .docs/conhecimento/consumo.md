@@ -67,13 +67,13 @@ $ZK --root /data/git/z-one/z-vault tree    # outro repositório
 
 ## Sem a CLI: jq e grep
 
-`.docs/_index.json` é gerado do front matter (um nó por linha) e versionado junto com os docs.
+`.docs/_index.json` é gerado do front matter (um campo por linha, linhas curtas, para o `grep -r` não despejar nós inteiros) e versionado junto com os docs.
 
 ```sh
 jq -r '.docs[] | "\(.id)\t\(.tokens)\t\(.summary)"' .docs/_index.json   # catálogo
 jq '.tags.cofre' .docs/_index.json                                         # ids por tag
 jq -r '.docs[] | select(.id=="cockpit.cofre.integracao") | .sections[] | "\(.anchor)\t\(.tokens)\t\(.summary)"' .docs/_index.json
-grep '"id": "cockpit.agendamento' .docs/_index.json                        # o nó inteiro numa linha
+grep '"id": "cockpit.agendamento' .docs/_index.json                        # só a linha curta do id; use jq para o nó
 ```
 
 Para ler uma seção sem a CLI: `grep -n '^## ' arquivo.md` e depois `sed -n 'início,fimp' arquivo.md`.

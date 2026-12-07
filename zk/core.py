@@ -854,15 +854,67 @@ def build_index(corpus: Corpus) -> dict:
     }
 
 
+INDEX_LINE_MAX = 200           # linha preferida: objeto/lista que cabe nela fica inline, senão um item por linha
+INDEX_STR_MAX = 214            # teto de um valor texto já escapado em JSON (aspas incluídas): o `summary` de 200 cabe inteiro
+INDEX_TITLE_MAX = 80           # título de seção no índice: acima disso vira os 79 primeiros caracteres + "…"
+# (a âncora acima de ANCHOR_MAX, que o `zk show` nem aceita, é cortada do mesmo jeito)
+_EXPAND_KEYS = ("docs", "sections", "tags")     # sempre um item por linha, qualquer que seja o tamanho
+
+
+def _fit_str(s: str, limit: int) -> str:
+    """Trunca com "…" até o texto escapado caber em `limite`. Determinístico; só age em valor anormalmente longo."""
+    if len(json.dumps(s, ensure_ascii=False)) <= limit:
+        return s
+    n = min(len(s), limit)
+    while n > 0 and len(json.dumps(s[:n - 1] + "…", ensure_ascii=False)) > limit:
+        n -= 1
+    return s[:max(n - 1, 0)] + "…"
+
+
+def _index_prepare(v, key=None):
+    """Copia do valor com textos longos truncados (título de seção em 80; qualquer texto no teto escapado)."""
+    if isinstance(v, dict):
+        out = {}
+        for k, x in v.items():
+            x = _index_prepare(x, k)
+            if k == "title" and isinstance(x, str) and "anchor" in v and len(x) > INDEX_TITLE_MAX:
+                x = x[:INDEX_TITLE_MAX - 1] + "…"
+            if k == "anchor" and isinstance(x, str) and len(x) > ANCHOR_MAX:   # `zk show --section` já recusa acima disso
+                x = x[:ANCHOR_MAX - 1] + "…"
+            out[k] = x
+        return out
+    if isinstance(v, list):
+        return [_index_prepare(x, key) for x in v]
+    if isinstance(v, str):
+        return _fit_str(v, INDEX_STR_MAX)
+    return v
+
+
+def _render(v, depth: int, prefix: str, force: bool, tail: str, out: list[str]) -> None:
+    """Acrescenta em `out` as linhas de `prefix + valor + tail`. Indentação: 1 espaço por nível."""
+    pad = " " * depth
+    flat = json.dumps(v, ensure_ascii=False)
+    if not isinstance(v, (dict, list)) or not v or (not force and len(pad + prefix + flat + tail) <= INDEX_LINE_MAX):
+        out.append(pad + prefix + flat + tail)
+        return
+    op, cl = ("{", "}") if isinstance(v, dict) else ("[", "]")
+    out.append(pad + prefix + op)
+    items = list(v.items()) if isinstance(v, dict) else [(None, x) for x in v]
+    for i, (k, x) in enumerate(items):
+        pre = json.dumps(k, ensure_ascii=False) + ": " if k is not None else ""
+        # `docs` (raiz), `tags` (mapa) e `sections` (lista) abrem; cada documento também abre (um campo por linha)
+        sub_force = (k in _EXPAND_KEYS and isinstance(x, (dict, list))) or (k is None and isinstance(x, dict) and "id" in x)
+        _render(x, depth + 1, pre, sub_force, "," if i < len(items) - 1 else "", out)
+    out.append(pad + cl + tail)
+
+
 def dump_index(index: dict) -> str:
-    """JSON válido e determinístico, com um documento por linha (grep devolve o nó inteiro)."""
-    head = {k: v for k, v in index.items() if k != "docs"}
-    parts = [json.dumps(head, ensure_ascii=False)[:-1] + ', "docs": [']
-    docs = index.get("docs", [])
-    for i, d in enumerate(docs):
-        parts.append(json.dumps(d, ensure_ascii=False) + ("," if i < len(docs) - 1 else ""))
-    parts.append("]}")
-    return "\n".join(parts) + "\n"
+    """JSON válido e determinístico, de linhas curtas: um campo por linha (indentação de 1 espaço), listas curtas
+    (tags, filhos) numa linha só, cada seção numa linha própria. Assim `grep -r` imprime só a linha que casou,
+    nunca o nó inteiro. Textos longos são truncados com "…" (ver `_index_prepare`)."""
+    out: list[str] = []
+    _render(_index_prepare(index), 0, "", True, "", out)
+    return "\n".join(out) + "\n"
 
 
 def write_index(corpus: Corpus) -> Path:

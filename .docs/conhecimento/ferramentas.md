@@ -42,13 +42,31 @@ Com `.docs/zk.json` ([raízes extras](esquema.md#raízes-extras)), todos os coma
 
 ## O índice `_index.json`
 
-Gerado do front matter dos nós válidos (docs legados ficam fora), determinístico (sem data), JSON válido com **um nó por linha**:
+Gerado do front matter dos nós válidos (docs legados ficam fora), determinístico (sem data), JSON válido com **um campo por linha** (indentação de 1 espaço por nível) e linhas curtas, para o `grep -r` imprimir só a linha que casou e não despejar nós inteiros (medido em 06/12/2026: a maior linha tinha 13.140 caracteres). Listas curtas (`tags`, `children`) ficam numa linha; lista que passa de ~200 caracteres vira um item por linha; cada seção do nó ocupa uma linha própria (`{"anchor": ..., "title": ..., "level": 2, "tokens": N, "summary": ...}`), que só se abre em campos se não couber. Mesmas chaves, valores e ordem de antes; só duas coisas são cortadas, de forma determinística: **título de seção com mais de 80 caracteres** vira os 79 primeiros + `…` (âncora acima de 120, que o `zk show` já recusa, idem), e qualquer texto que passe de 214 caracteres já escapados (o `summary` de 200 cabe inteiro) é cortado com `…`. Teto: nenhuma linha passa de ~240 caracteres.
 
 ```json
-{"format": "zk-index/1", "generator": "zk 0.1.0", "root": "cockpit", "docs_dir": ".docs", "budgets": {...}, "count": 18, "tokens_total": 27000, "tags": {"cofre": ["cockpit.cofre", ...]}, "docs": [
-{"id": "cockpit.cofre", "path": ".docs/cofre.md", "title": "...", "summary": "...", "kind": "index", "status": "stable", "tags": [...], "parent": "cockpit", "children": ["cockpit.cofre.integracao", "cockpit.cofre.desenho"], "updated": "2026-12-06", "bytes": 1900, "tokens": 543, "sections": [{"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 160, "summary": "..."}]},
-...
-]}
+{
+ "format": "zk-index/1",
+ "generator": "zk 0.1.0",
+ "root": "cockpit",
+ "count": 18,
+ "tags": {
+  "cofre": ["cockpit.cofre", ...]
+ },
+ "docs": [
+  {
+   "id": "cockpit.cofre",
+   "title": "...",
+   "tags": ["cofre", "mapa"],
+   "children": ["cockpit.cofre.integracao", "cockpit.cofre.desenho"],
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 160, "summary": "..."},
+    ...
+   ]
+  },
+  ...
+ ]
+}
 ```
 
 `children` segue a ordem dos links no pai. Versionado junto com os docs; `zk validate` acusa `index.stale` se ficou para trás. O coletor nunca lê este arquivo (relê o front matter).
