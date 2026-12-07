@@ -474,3 +474,8 @@ summary.app-kn-row:focus-visible, .app-kn-title:focus-visible, .app-kn-tag:focus
 .app-kn-node > .app-kn-more { position: absolute; right: 0; top: 6px; }
 .app-kn-more__body { position: absolute; right: 0; z-index: 5; width: min(320px, 80vw); padding: var(--z-space-3); background: var(--z-surface, Canvas); border: 1px solid var(--z-border); border-radius: 6px; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
 .app-kn-controls > .app-kn-more { position: relative; flex: 0; min-width: 0; }
+summary.app-kn-row > .app-kn-sum { margin: var(--z-space-1) 0 0 28px; }
+.app-kn-tagbox > summary { cursor: pointer; list-style: none; color: var(--z-text-2); font-size: var(--z-fs-caption); }
+.app-kn-tagbox > summary::-webkit-details-marker { display: none; }
+summary.app-kn-row > .app-kn-sum { flex: 0 0 calc(100% - 28px); max-width: 70ch; margin-right: 100%; }
+.app-kn-controls > .app-kn-more { margin-right: var(--z-space-3); }

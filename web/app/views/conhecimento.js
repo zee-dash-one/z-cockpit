@@ -124,9 +124,10 @@ export function docsTab(r, deps = {}) {
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-sort" }, "Ordem"), h("span", { class: "z-input z-select" }, sortSel)),
     proj ? h("span", { class: "app-sub" }, `${proj.count} nós · ~${tokensText(proj.tokens_total)} no total`) : null,
     consume);
+  const newSlot = h("span", null);
   const controls = h("div", { class: "app-kn-controls" },
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-project" }, "Projeto"), h("span", { class: "z-input z-select" }, projectSel)),
-    more);
+    newSlot, more);
 
   const side = h("div", { class: "z-stack z-gap-3" }, controls, search.node, treeBox);
 
@@ -157,7 +158,7 @@ export function docsTab(r, deps = {}) {
   } };
   repaintCurrent = paint;
   onAction = (id, mode) => start(mode, { target: { id } });
-  controls.appendChild(newDocButton({ access, onNew: () => start("create", { parentId: meta && meta.id ? meta.id : null }) }));
+  newSlot.appendChild(newDocButton({ access, onNew: () => start("create", { parentId: meta && meta.id ? meta.id : null }) }));
   paint();
 
   if (!changesCache || changesCache.key !== `${project}|${access.allowed}`) changesCache = { key: `${project}|${access.allowed}`, panel: changesPanel({ project, deps: { ...io } }) };

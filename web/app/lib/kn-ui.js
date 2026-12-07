@@ -75,8 +75,7 @@ export function treeNode(node, opts, depth = 0) {
     return li(h("div", { class: "app-kn-row" }, rowKids(h("span", { class: "app-kn-pad" }))), summary);
   }
   const det = h("details", { class: "app-kn-det", open: opts.open && opts.open.has(node.id) },
-    h("summary", { class: "app-kn-row", "aria-label": `${node.title || node.id}: ${many} filhos` }, rowKids(icon(CHEVRON))),
-    summary,
+    h("summary", { class: "app-kn-row", "aria-label": `${node.title || node.id}: ${many} filhos` }, rowKids(icon(CHEVRON)), summary),
     kids.length ? h("ul", { class: "app-kn-list" }, kids.map((c) => treeNode(c, opts, depth + 1))) : h("p", { class: "app-sub" }, `${node.children_count} filhos (abra o nó para ver).`));
   if (opts.onToggle) det.addEventListener("toggle", () => opts.onToggle(node.id, det.open === true || det.hasAttribute?.("open")));
   return li(det);
@@ -174,7 +173,7 @@ export function searchPanel({ state, tags, project, search, delay = 300, id = "k
     h("label", { class: "z-field__label", for: id }, "Buscar"), input, h("button", { type: "submit", class: "z-btn z-btn--sm z-btn--primary" }, "Buscar"), clear);
   form.addEventListener("submit", (ev) => { if (ev && ev.preventDefault) ev.preventDefault(); run(); });
   paintTags();
-  const node = h("div", { class: "app-kn-search z-stack z-gap-2" }, form, tags.length ? tagBox : null, results);
+  const node = h("div", { class: "app-kn-search z-stack z-gap-2" }, form, tags.length ? h("details", { class: "app-kn-tagbox", open: state.tags.size > 0 }, h("summary", null, "⋯ filtrar por tag"), tagBox) : null, results);
   return { node, run };
 }
 

@@ -65,6 +65,19 @@ test("treeView: draft and deprecated are visible, stable is quiet; issues counte
   assert.equal(statusMark({ status: "deprecated" }).getAttribute("data-kind"), "stale");
 });
 
+test("treeView: a collapsed area still shows its summary (it lives in the clickable line)", () => {
+  const t = treeView(PROJ, { open: new Set(), mode: "ordem" });
+  const lines = byTag(t, "summary").filter((x) => String(x.getAttribute("class")).includes("app-kn-row"));
+  assert.ok(lines.some((x) => text(x).includes("resumo de Área leve")));
+});
+
+test("searchPanel: tags are tucked away until asked", () => {
+  const { node } = searchPanel({ state: { text: "", tags: new Set() }, tags: [{ tag: "api", count: 2 }], project: "z-cockpit", search: async () => ({}) });
+  const box = byClass(node, "app-kn-tagbox")[0];
+  assert.equal(box.getAttribute("open"), null);
+  assert.ok(text(box).includes("#api"));
+});
+
 test("treeView: heaviest branch first when asked", () => {
   const t = treeView(PROJ, { open: new Set(), mode: "peso" });
   assert.deepEqual(titles(t).slice(0, 3), ["Raiz", "Área pesada", "Filha"]);
