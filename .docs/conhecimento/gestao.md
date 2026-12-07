@@ -67,7 +67,7 @@ Job encerrado fora do executor (runner genérico marcou abandonado após 2 h, un
 Verificado em 06/12/2026, sem mudar nada:
 
 - `/data/git/z-one` e os repositórios são `melchior:zdev`, pastas `2775` (setgid); `zcockpit` está no `zdev`.
-- **`melchior` não está no `zdev`** (está no `zcockpit`). Tudo o que o `zcockpit` criar (pasta de objeto em `.git/objects/xx`, pasta nova em `.docs/`, arquivo regravado) fica `zcockpit:zdev`, e o `melchior` perderia a escrita. Por isso o executor confere e **recusa** enquanto o dono do repositório não estiver no grupo dos arquivos criados. Decisão do Hil: `usermod -aG zdev melchior` (ver `deploy/README.md`).
+- **`melchior` está no `zdev`** (conferido em 07/12/2026; entrou na instalação de 06/12). Importa porque o que o `zcockpit` cria fica `zcockpit:zdev`: o executor confere e **recusa** se o dono do repositório sair desse grupo.
 - As unidades atuais têm `ProtectSystem=strict` e `/data/git/z-one` só leitura; só a unidade nova ganha escrita, e só em `.docs` e `.git` (com `hooks`, `config` e `info` ainda só leitura).
 
 ## Como um agente sugere uma mudança
@@ -86,5 +86,5 @@ Texto proposto para a regra de jobs (o orquestrador aplica):
 - **Mover e renomear entraram** (o desenho deixava fora): mover mantém o id; renomear id é um `update` cujo resultado o zk valida (filhos e links precisam vir na mesma mudança).
 - **Commit sem `git commit --only`:** os comandos de baixo nível dão a mesma garantia (só os caminhos da mudança, nada já preparado entra) sem rodar hook nem filtro do repositório.
 - **Mais restrito que o desenho:** recusa `.docs/` com qualquer alteração não commitada, não só nos mesmos caminhos (o `_index.json` vem da pasta toda).
-- Pendências (Hil): instalar a unidade e a variável `COCKPIT_DOCS_WRITE_REPOS`; `melchior` no `zdev`; `client_max_body_size` de 64k só em `/cockpit/api/knowledge/` no nginx (hoje 16k corta textos maiores); regra no `AGENTS.md`; a tela (outro agente).
+- **Instalado (06/12/2026), conferido em 07/12:** unidade e timer ativos, `COCKPIT_DOCS_WRITE_REPOS=z-cockpit`, `melchior` no `zdev`, 64k no nginx, regra no `AGENTS.md` e tela publicada. Falta só a primeira mudança real do Hil pela tela.
 - Fora: edição em tempo real, editar `AGENTS.md`, push automático, repositório sem `.docs/INDEX.md`.

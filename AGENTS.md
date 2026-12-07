@@ -89,7 +89,7 @@ Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/in
 - Sem segredo no banco. Só nomes e referências (inclusive chaves SSH: só o nome).
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
 
-**Estado atual (01/12/2026):** a escrita da API está liberada sem autenticação, por decisão do Hil, até o sistema funcionar. Depois a trava volta para o `zcockpit`. Ver [.docs/api.md](.docs/api.md).
+**Estado atual (07/12/2026):** a escrita exige autenticação (`COCKPIT_AUTH_MODE=local`; leitura aberta). Humano usa sessão local própria; agente usa token em `/etc/z-cockpit/agent-tokens`. Ver [.docs/api.md](.docs/api.md).
 
 ## Onde documentar
 

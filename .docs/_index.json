@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 163185,
+ "tokens_total": 163127,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2405,8 +2405,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 9903,
-   "tokens": 2830,
+   "bytes": 9701,
+   "tokens": 2772,
    "sections": [
     {
      "anchor": "contexto",
@@ -2430,7 +2430,7 @@
      "tokens": 714,
      "summary": "python -m server.docs_writer --once (só biblioteca padrão, zk e o git por linha de comando), um processo por vez (flock…"
     },
-    {"anchor": "fatos-do-host", "title": "Fatos do host", "level": 2, "tokens": 225, "summary": "Verificado em 06/12/2026, sem mudar nada:"},
+    {"anchor": "fatos-do-host", "title": "Fatos do host", "level": 2, "tokens": 172, "summary": "Verificado em 06/12/2026, sem mudar nada:"},
     {
      "anchor": "como-um-agente-sugere-uma-mudança",
      "title": "Como um agente sugere uma mudança",
@@ -2443,7 +2443,7 @@
      "anchor": "desvios-do-desenho-e-pendências",
      "title": "Desvios do desenho e pendências",
      "level": 2,
-     "tokens": 319,
+     "tokens": 315,
      "summary": "Dois passos em vez de \"o pedido é a aprovação\": o job nasce requested e o Hil aprova à parte, como todo job (pedido exp…"
     }
    ]
