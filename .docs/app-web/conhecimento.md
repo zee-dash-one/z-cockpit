@@ -31,6 +31,7 @@ updated: 2026-12-07
 ## O que a tela faz
 
 - **Lista** (`GET knowledge/tree`, uma chamada com `depth=0` só para o seletor): legível de relance. Linha = título, `draft`/`deprecated`, avisos do validador, quantos filhos e resumo em duas linhas; áreas (nível 1) em destaque. Tipo, tokens, caminho, tags, mover e excluir ficam no `⋯` da linha; ordem, totais e "Como consumir" no `⋯` do topo. `<details>` recolhível: a raiz abre, os pais do nó aberto também, o resto fica como o usuário deixou (`sessionStorage`).
+- **Transição** (`lib/kn-nav.js`): trocar de seção ou de documento não recarrega a tela. O texto some, o loader fica no meio e o novo texto aparece; a barra e o menu continuam. Cada passo dura metade de `--z-dur-fast` (zero com menos movimento). A view expõe `leaveForNavigation`, que o `app.js` respeita.
 - **De onde partir agora** (`lib/kn-start.js`, `GET tasks?project=`): no topo da lista, o que espera o Hil, o que está em andamento e o próximo. O corpo da tarefa pode trazer `Próximo passo:`, `Vez de: Hil|agente` e `Doc: <id>`; proposta sempre conta como esperando o Hil.
 - **Busca** (`GET knowledge/search`): texto; as tags ficam em "⋯ filtrar por tag" (`aria-pressed`), 300 ms de espera, resposta velha nunca sobrescreve a nova.
 - **Janela do documento**: camada de tela inteira sobre a lista. Barra fixa (título, Editar, Fechar, `⋯`), seções em menu horizontal (`Tudo` = inteiro) e só o texto rola. Fechar volta à lista com filtro, expansão e rolagem. Sem a sessão do hil, Editar fica desligado.

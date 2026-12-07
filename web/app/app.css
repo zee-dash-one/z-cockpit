@@ -504,3 +504,13 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-kn-start__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--z-space-4); margin-top: var(--z-space-2); }
 .app-kn-start__block ul { margin: var(--z-space-1) 0; }
 .app-kn-editbar { position: sticky; top: calc(-1 * var(--z-space-4)); z-index: 2; background: var(--z-surface, Canvas); padding: var(--z-space-3) 0; border-bottom: 1px solid var(--z-border); }
+
+/* moving between documents and sections: fade out, loader, fade in (ZUI tokens; zero with reduced motion) */
+.app-kn-window { position: fixed; }
+.app-kn-scroll[data-fade="out"], .app-kn-window[data-fade="out"] { animation: app-kn-out calc(var(--z-dur-fast, 400ms) / 2) var(--z-ease, ease) both; }
+.app-kn-scroll[data-fade="in"], .app-kn-window[data-fade="in"] { animation: app-kn-in calc(var(--z-dur-fast, 400ms) / 2) var(--z-ease, ease) both; }
+@keyframes app-kn-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes app-kn-in { from { opacity: 0; } to { opacity: 1; } }
+.app-kn-loader { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(240px, 60vw); pointer-events: none; }
+.app-kn-loader--screen { position: fixed; z-index: 60; }
+.app-kn-window > div.app-kn-loader { flex: none; padding: 0; overflow: visible; }

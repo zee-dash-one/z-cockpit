@@ -17,6 +17,7 @@ import { treeView, searchPanel, reader, consumePanel, moreMenu } from "../lib/kn
 import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js";
 import { docsAccess } from "../lib/kn-edit.js";
 import { startPanel } from "../lib/kn-start.js";
+import { leaveForNavigation } from "../lib/kn-nav.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -64,6 +65,7 @@ export async function loadDocs(route, get = api) {
 }
 
 export default {
+  leaveForNavigation,
   title: "Conhecimento",
   titleFor: (route) => (sectionOf(route) ? `Conhecimento · ${TAB_LABEL[sectionOf(route)]}` : "Conhecimento"),
 

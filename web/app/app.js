@@ -207,15 +207,18 @@ async function show(route) {
   }
   if (seq !== state.seq) return;
   const { view, refresh } = loaded;
-  if (state.node) zuiDestroy(state.node);
   const prevRoute = state.route;
-  state.node = null; state.view = view; state.route = route; state.fp = null; state.data = null;
-  mount(main, loading("Carregando " + view.title));
+  // a view may keep its screen up while the next route loads (no blank page between documents)
+  const keep = state.node && view.leaveForNavigation ? view.leaveForNavigation(prevRoute, route, state.node) : null;
+  if (state.node && !keep) zuiDestroy(state.node);
+  if (!keep) state.node = null;
+  state.view = view; state.route = route; state.fp = null; state.data = null;
+  if (!keep) mount(main, loading("Carregando " + view.title));
   const pageTitle = view.titleFor ? view.titleFor(route) : view.title;
   titleEl.textContent = pageTitle;
   document.title = `${pageTitle} · z-cockpit`;
   markNav(route);
-  window.scrollTo(0, 0);
+  if (!keep) window.scrollTo(0, 0);
 
   const ctrl = new AbortController();
   state.loadCtrl = ctrl;
@@ -235,8 +238,13 @@ async function show(route) {
   state.loadCtrl = null;
   state.data = data;
   state.fp = fingerprint(data);
+  if (keep) {
+    await keep.ready;
+    if (seq !== state.seq) return;
+  }
   if (!draw(route, data, { soft: false })) return;
-  if (prevRoute && prevRoute.name === route.name && ((prevRoute.section || null) !== (route.section || null) || (prevRoute.slug || null) !== (route.slug || null))) focusTitle(); // tab switch, or list <-> detail (any slug)
+  if (keep) keep.enter(state.node);
+  if (!keep && prevRoute && prevRoute.name === route.name && ((prevRoute.section || null) !== (route.section || null) || (prevRoute.slug || null) !== (route.slug || null))) focusTitle(); // tab switch, or list <-> detail (any slug)
 
   const sched = createScheduler({
     intervalMs: refresh.intervalMs,
