@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 105,
- "tokens_total": 163270,
+ "count": 104,
+ "tokens_total": 163127,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -49,7 +49,6 @@
   ],
   "amostrador": ["cockpit.infra-rede.trafego"],
   "anatomia": ["cockpit.zui.orbit.anatomia"],
-  "apagar": ["cockpit.teste-descartavel"],
   "api": [
    "cockpit.api",
    "cockpit.api.acesso",
@@ -371,8 +370,7 @@
     "cockpit.web",
     "cockpit.zui",
     "cockpit.opencode-quotas",
-    "cockpit.leia-me",
-    "cockpit.teste-descartavel"
+    "cockpit.leia-me"
    ],
    "updated": "2026-12-06",
    "bytes": 2555,
@@ -4435,33 +4433,6 @@
      "summary": "Componente separado (zvault): processo, banco e chave próprios. Nunca usa ANIMA_KEYS_SECRET nem o vault.db da Anima."
     },
     {"anchor": "o-que-não-fazer", "title": "O que não fazer", "level": 2, "tokens": 134, "summary": "Expor /cockpit/ pelo Tailscale Funnel (hoje o Funnel só publica /cubu/app/)."}
-   ]
-  },
-  {
-   "id": "cockpit.teste-descartavel",
-   "path": ".docs/teste-descartavel.md",
-   "title": "teste descartável",
-   "summary": "arquivo de testes para ser apagado",
-   "kind": "guide",
-   "status": "draft",
-   "tags": [
-    "apagar"
-   ],
-   "parent": "cockpit",
-   "children": [],
-   "updated": "2026-12-07",
-   "bytes": 498,
-   "tokens": 143,
-   "sections": [
-    {
-     "anchor": "contexto",
-     "title": "Contexto",
-     "level": 2,
-     "tokens": 46,
-     "summary": "<O que é, em uma frase>. <Estado: proposta, no ar desde X>. <Quando ler: ao mexer em Y>. <Onde está cada detalhe: links…"
-    },
-    {"anchor": "regras", "title": "Regras", "level": 2, "tokens": 21, "summary": "<Um assunto por seção. Escreva o ponto, depois o motivo.>"},
-    {"anchor": "exemplo", "title": "Exemplo", "level": 2, "tokens": 18, "summary": "<Um caso concreto: comando, payload ou tabela.>"}
    ]
   },
   {
