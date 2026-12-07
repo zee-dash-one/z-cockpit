@@ -19,6 +19,7 @@
 
 ## Conhecimento
 
+- [ ] [43 — Tela de Conhecimento que ajuda a decidir](43-tela-conhecimento.md) (desenho aguardando aprovação)
 - [ ] [41 — Conhecimento em níveis](41-conhecimento-em-niveis.md) (base pronta em 06/12/2026; próximas: regra no AGENTS.md, converter os docs, tela, gestão, z-vault, cubu_bot)
 
 ## Interface (zui)
