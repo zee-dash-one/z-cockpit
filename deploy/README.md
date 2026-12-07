@@ -265,7 +265,7 @@ Reaplicar (idempotente, com cópia, `nginx -t` e restauração se falhar): `bash
 
 ---
 
-# Gestão dos docs: executor `z-cockpit-docs-writer` (06/12/2026; NADA instalado; exige o "sim" do Hil)
+# Gestão dos docs: executor `z-cockpit-docs-writer` (06/12/2026; INSTALADO e habilitado em 06/12, 21:27)
 
 Grava as mudanças de `.docs/` aprovadas na tela (job `docs_write`): valida com o zk, grava, refaz o `_index.json` e
 faz um commit só com esses caminhos (sem push). Desenho em `.docs/conhecimento/gestao.md`. Unidades em
@@ -306,3 +306,15 @@ os próximos jobs falham `sujo` até o Hil conferir (`git -C <repo> status -- .d
 `sudo systemctl disable --now z-cockpit-docs-writer.timer` e remover as unidades. Mudanças aprovadas ficam paradas
 (o job continua `approved`); um commit gravado se desfaz com `git revert <commit>` (o evento `knowledge.change.applied`
 e a nota do job dizem qual).
+
+## Estado da instalação do executor (06/12/2026, 21:27)
+
+Feito: `melchior` no grupo `zdev` (vale no próximo login); `COCKPIT_DOCS_WRITE_REPOS=z-cockpit` em `/etc/z-cockpit/cockpit.env` e na
+cópia `cockpit.env.bak-auth-local` (que o `mcmds cockpit-senha` restaura: sem isso a variável se perderia); bloco
+`location ^~ /cockpit/api/knowledge` com `client_max_body_size 64k` no nginx (sem barra final, senão `GET /cockpit/api/knowledge?...` recebe 301);
+unidade e timer copiados para `/etc/systemd/system/` e habilitados; API reiniciada. Volta de teste sem mudanças: `{"ran": []}`.
+`POST /api/knowledge/validate` responde `ok` para o `z-cockpit`; propor como não-dono dá 403.
+
+**Não verificado em produção:** uma gravação real (git com `SystemCallFilter` e `ReadOnlyPaths` aninhados no `.git`). A primeira mudança
+aprovada pelo Hil é o teste; se falhar, o journal da unidade mostra a restrição a afrouxar. Só `z-cockpit` é gravável; `z-vault` e
+`cubu_bot` entram acrescentando o slug à variável e os caminhos à unidade.
