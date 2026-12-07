@@ -35,3 +35,19 @@
 
 - [x] `python3 zk validate` no cockpit: 0 erro (avisos só nos legados)
 - [x] `python3 -m pytest -q` verde
+
+## Estado em 06/12/2026 (fim do dia)
+
+- **Feito e em produção:** base (`zk`, índice, rotas de leitura), 103 nós do z-cockpit, regra 7 no `AGENTS.md`, tela de leitura, servidor da gestão (`docs_write`), z-vault (10 nós, regra 6 no `AGENTS.md` dele). **Publicado, sem uso real ainda:** tela de gestão (criar, editar, mover, excluir).
+- **Falta o "sim" do Hil para a gestão funcionar:** instalar o executor `z-cockpit-docs-writer` (unidade e timer), `COCKPIT_DOCS_WRITE_REPOS=z-cockpit` no `cockpit.env`, `client_max_body_size 64k` só em `/cockpit/api/knowledge/` no nginx e `sudo usermod -aG zdev melchior`. Passos em `deploy/README.md`. Sem isso, toda mudança fica em "aguardando o executor".
+- **Lacunas da API para a tela de gestão:** `GET /doc?raw=1` (hoje o corpo vem sem front matter e o editor o remonta), saber se o executor está instalado, documentar o formato de `ops` em `GET /changes`, tokens "antes" no `validate`, operação própria para renomear id.
+- **Limpeza de links:** links com nome de seção para `cofre.md` (z-vault e `.todo`) e para `api.md`/`seguranca.md` caem no índice, não na seção exata; o índice tem mapa "onde foi cada seção".
+
+## cubu_bot (hoje `z-bots`): plano, ainda não executado
+
+Pedido do Hil: renomear local e repositório para `cubu_bot` e aplicar o mesmo conhecimento em níveis.
+
+- **Bloqueios:** (1) o repositório no GitHub só o Hil renomeia (`gh` não autenticado aqui; o GitHub mantém redirecionamento); (2) há alterações não commitadas de outros agentes (cerca de 20 arquivos, p.ex. `core/desktop/app/main.js`, `core/thalamus/api/chat.py`), e mover a pasta no meio de uma edição quebra os caminhos deles. Fazer só quando o Hil disser que ninguém está trabalhando ali.
+- **O bot em produção não depende da pasta:** o contêiner `botz-personal-telegram-gateway` roda de `/opt/botz-personal/`.
+- **Passos:** `git mv`-equivalente (`mv /data/git/z-one/z-bots /data/git/z-one/cubu_bot`), `git remote set-url origin git@github.com:zee-dash-one/cubu_bot.git` depois do renome no GitHub, projeto do cockpit (slug `z-bots` → `cubu_bot`), texto de `AGENTS.md`/`README.md`/`help.md`/`hermes-bots.md` (deixar `post-mortem/` como histórico), `/opt/zlab/check_queue.py` (caminho fixo, 2 ocorrências), lista de palavras sensíveis do `egress_guard.py` da MALICE (manter `z-bots` e acrescentar `cubu_bot`), menções em memória da MALICE e em `z-skills`.
+- **Conhecimento:** ids do `zk` não aceitam `_`: raiz `cubu-bot`. O `zk` só indexa `.docs/`, e o repositório tem `.docs/` (10 arquivos) e `docs/` (cerca de 25, com `ponte-local.md` de 69 KB): decidir mover `docs/*` para `.docs/` ou ensinar o `zk` a ler os dois; fazer na mesma passada, com a árvore limpa.
