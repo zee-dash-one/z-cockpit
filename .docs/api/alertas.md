@@ -15,11 +15,11 @@ updated: 2026-12-06
 
 ## Contexto
 
-O alerta nasce de um detector por transição; a entrega para fora é do passo `server.notify --deliver`. Desenho em [agendamento/fase2.md](../agendamento/fase2.md). Faz parte da referência da API: índice em [api.md](../api.md).
+O alerta nasce de um detector por transição; a entrega para fora é do passo `server.notify --deliver`. Desenho em [agendamento/motor-alertas.md](../agendamento/motor-alertas.md). Faz parte da referência da API: índice em [api.md](../api.md).
 
 ## Alertas, canais, entregas e regras de aviso (plano 09, fase 2)
 
-Desenho em [agendamento/fase2.md](../agendamento/fase2.md). O alerta nasce de um **detector**
+Desenho em [agendamento/motor-alertas.md](../agendamento/motor-alertas.md). O alerta nasce de um **detector**
 (dentro do tick, sem rede) por **transição**; a entrega para fora é do passo `python -m server.notify --deliver`.
 
 **Leitura** (segue `COCKPIT_AUTH_READS`; agentes leem):

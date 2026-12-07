@@ -1,6 +1,6 @@
 # 43: Tela de Conhecimento que ajuda a decidir (z-cockpit como piloto)
 
-**Status:** desenho aguardando a aprovação do Hil (07/12/2026). Nada implementado.
+**Status:** aprovado em 07/12/2026; etapas 1, 2 e 3 (docs) publicadas.
 
 ## Para quê
 

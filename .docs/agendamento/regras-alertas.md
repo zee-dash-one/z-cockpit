@@ -13,7 +13,7 @@ updated: 2026-12-06
 
 ## Contexto
 
-O que o portão confere antes de criar um job (tipos fechados de regra, com parâmetros) e como um problema vira alerta (por transição, um estado por alerta e um por entrega). Valores marcados como proposta são do Hil e editáveis na tela. Implementação e decisões em [fase1.md](fase1.md), [fase2.md](fase2.md) e [lacunas.md](lacunas.md).
+O que o portão confere antes de criar um job (tipos fechados de regra, com parâmetros) e como um problema vira alerta (por transição, um estado por alerta e um por entrega). Valores marcados como proposta são do Hil e editáveis na tela. Comportamento em vigor em [nucleo.md](nucleo.md) e [motor-alertas.md](motor-alertas.md).
 
 ## Regras de execução (vocabulário fechado, escolhido pelo Hil)
 

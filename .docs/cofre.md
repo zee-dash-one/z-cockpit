@@ -22,4 +22,4 @@ Cofre para credenciais de **projeto** (`dev`, `homol` e `prod`), separado do cof
 | [integracao.md](cofre/integracao.md) | peças no ar, regras do espelho, estados, reveal, pendências | antes de mexer em segredos no cockpit (vale sobre o desenho) |
 | [desenho.md](cofre/desenho.md) | fronteira Anima/zvault/cockpit, componente e tokens, modelo, política, saúde, rotação, o que não fazer | para entender limites e o porquê |
 
-Fases e MVP do cockpit em [plano.md](plano.md); segurança geral em [seguranca.md](seguranca.md).
+Segurança geral em [seguranca.md](seguranca.md).

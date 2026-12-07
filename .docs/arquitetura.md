@@ -6,7 +6,7 @@ kind: reference
 tags: [arquitetura, coletores, systemd, jobs]
 parent: cockpit
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Arquitetura
@@ -155,3 +155,22 @@ Não é pré-requisito do MVP.
 | job órfão | expira em 24h |
 | pedido de coleta sem executor | fica `requested`; a tela mostra a idade do pedido |
 | dois escritores | WAL resolve; escrita curta e com retry |
+
+## Fora do escopo
+
+- webhook do GitHub (polling local basta; os repositórios são locais)
+- Grafana ou Prometheus
+- custo em reais
+- exposição pelo Funnel
+- rotação de segredo pelo cockpit (só na CLI do `zvault`)
+
+## Modos de falha
+
+| Falha | Comportamento esperado |
+| --- | --- |
+| coletor parado | bloco `stale` com idade; a tela não mente |
+| API fora | nginx serve a casca e `snapshot.json` (gravado pelo timer) com selo de idade |
+| banco corrompido | restaurar do backup diário; WAL reduz a janela |
+| job órfão | expira em 24h |
+| escrita concorrente | WAL + retry curto; `409` em conflito |
+| runner travado | job em `running` há >2× o timeout é marcado `failed` |

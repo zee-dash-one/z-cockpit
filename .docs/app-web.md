@@ -36,7 +36,6 @@ Cada tela e cada assunto tem o seu nó: leia só o da tela que vai mexer.
 | [atribuir-tarefa.md](app-web/atribuir-tarefa.md) | menu e modal de atribuição | ao mexer em atribuir tarefa |
 | [crud.md](app-web/crud.md) | regras de gravação e formulários | ao criar formulário |
 | [testes.md](app-web/testes.md) | testes e publicação | antes de testar ou publicar |
-| [ajustes.md](app-web/ajustes.md) | ajustes do servidor de 06/12/2026 | ao conferir esse histórico |
 
 ## Exemplo: ler só uma tela
 

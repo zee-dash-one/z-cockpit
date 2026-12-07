@@ -1,19 +1,19 @@
 ---
-id: cockpit.agendamento.fase1
-title: "Implementação da fase 1 (05/12/2026)"
-summary: "Núcleo implementado: tick, portão, tentativas, despacho de tarefas. As 19 decisões de implementação (o Hil pode mudar qualquer uma). Leia antes de alterar routines.py ou gate.py."
-kind: decision
-tags: [agendamento, rotinas, portao, decisao]
+id: cockpit.agendamento.nucleo
+title: "Rotinas: como o relógio e o portão se comportam"
+summary: "Tick, portão de regras, tentativas, concorrência, despacho e o aviso so_avisar: o comportamento em vigor. Leia antes de alterar routines.py ou gate.py."
+kind: reference
+tags: [agendamento, rotinas, portao]
 parent: cockpit.agendamento
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
-# Implementação da fase 1 (05/12/2026)
+# Rotinas: como o relógio e o portão se comportam
 
 ## Contexto
 
-Fase 1 (núcleo) implementada em 05/12/2026, com a ação `despachar_tarefas` (fase 4) já pronta. Este nó lista o código, os testes e as decisões tomadas ao implementar; o desenho está em [desenho.md](desenho.md) e [regras-alertas.md](regras-alertas.md).
+Comportamento em vigor do relógio e do portão (o Hil pode mudar qualquer regra). O desenho está em [desenho.md](desenho.md) e [regras-alertas.md](regras-alertas.md). O relógio (`z-cockpit-tick`) está ligado; hoje só existem as três rotinas de exemplo.
 
 ## Código e testes
 
@@ -22,9 +22,9 @@ Código: `server/routines.py` (tick, disparos, tentativas, eventos, padrões), `
 `server/api_routines.py` (rotas). Testes: `tests/blue|red/test_routines_*`, `test_despachar_tarefas_*`.
 Contrato em [api.md](../api.md), garantias em [seguranca.md](../seguranca.md), tabelas em [modelo-dados.md](../modelo-dados.md).
 
-## Decisões
+## Regras em vigor
 
-Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
+Valem hoje:
 
 1. **"Até 3 tentativas" = até 3 novas execuções depois da falha** (glossário: tentativa = nova execução depois de
    uma falha), com esperas 1, 5 e 30 min: no máximo 4 execuções por disparo. Padrão global `max_retries` e
@@ -43,7 +43,7 @@ Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
    próprio agente (contrato do wrapper) fica para depois.
 5. **Concorrência global** no `claim` do runner (dentro da transação): padrão 1 `run_agent` e 2 scripts `running`,
    e nunca dois jobs do mesmo agente (vale mesmo se o Hil subir o limite de agentes).
-   Os timers `runner` e `agent-runner` continuam como executores; tirá-los é a fase 5 (migração), com o "sim".
+   Os timers `runner` e `agent-runner` são os executores; uni-los ao relógio está pendente e exige o "sim".
 6. **Espalhar disparos (desvio do desenho):** "espalhar em alguns segundos" não cabe num relógio de 1 minuto sem
    o tick dormir. Um deslocamento fixo de segundos por rotina foi testado e descartado: com o timer no segundo 0,
    só atrasava quase todas as rotinas em 1 minuto. O que espalha de fato: o teto de disparos por volta
@@ -72,3 +72,29 @@ Decisões tomadas na implementação (o Hil pode mudar qualquer uma):
 18. **Resultado do despacho** em `routine_runs.result_json` é compacto: jobs criados e pulados contados por motivo.
 19. **Tabelas antigas:** `migrate()` apaga `alerts` (formato antigo, com `schedule_id`) e `schedules` só se
     estiverem vazias (produção: 0 linhas). As rotas planejadas `GET /api/schedules` saíram do plano.
+
+## Aviso sem executar (so_avisar) e exemplos
+
+1. **`so_avisar` gera alerta visível (`rotina.aviso`).** A regra aceita `severidade` (`info|aviso|critico`, padrão
+   `aviso`; a regra antiga `{}` vale `aviso`). O evento `routine.notice` leva a severidade. O detector é de
+   **estado**: vivo = rotina ativa (não apagada, ligada, não pausada) com `so_avisar` efetiva e cujo **último
+   disparo decidido pelo portão** foi `so_avisar`; severidade = a da regra; fingerprint `rotina.aviso:<id>`; resumo
+   = `<nome>: <descrição>` (redigida, uma linha). **Resolve** quando a rotina é pausada, desligada ou apagada, a
+   regra sai ou é desligada, ou o último disparo decidido não foi `so_avisar` (ex.: pulou pela janela); voltar a só
+   avisar abre linha nova. Mudar a severidade da regra é transição (resolve e abre outro). Reaviso, canais e dedupe
+   são os do motor: `info` fica só no histórico e no resumo diário, `aviso` no sininho (reaviso 24 h), `critico` no
+   sininho + Telegram (reaviso 4 h). Por que estado e não evento: um cursor novo nasceria no fim da espinha e o
+   primeiro aviso depois da atualização se perderia; e evento forjado na espinha não abre alerta.
+   **Ciente (decisão, o Hil pode mudar):** como nos demais alertas, o "Ciente" para o reaviso e o alerta fica
+   `reconhecido` enquanto a rotina continuar só avisando; disparos seguintes **não** reabrem nem renotificam. Se o
+   Hil quiser "lembrete diário" (cada disparo depois do Ciente reabre), é uma mudança pequena no motor.
+2. **Exemplos:** `python -m server.routines_cli seed-examples` cria `exemplo-info`, `exemplo-aviso` e
+   `exemplo-critico` (`so_avisar` com a severidade do nome; descrição começando por "Exemplo:"), `created_by =
+   seed:exemplos`, evento `seed.examples`. **Desvio:** o nome não pode começar por "Exemplo:" porque a regra de nome
+   das rotinas (`[a-z0-9][a-z0-9_-]{1,59}`) não aceita maiúscula, espaço nem `:`, e afrouxá-la mudaria a API; o
+   "Exemplo:" está na descrição, que aparece no alerta. Gatilho: cron diário no horário de agora + 5 min (fuso de São
+   Paulo): o primeiro disparo vem em minutos ou, se o relógio ainda não estiver ligado, logo no primeiro tick (depois de parado, dispara uma vez e salta), e depois a cada 24 h. Ação `resumo_diario` (script fixo, sem agente,
+   idempotente), que a regra impede de rodar: se o Hil tirar a regra, o pior caso é um resumo diário a mais (nunca
+   job de agente, por isso não `despachar_tarefas`). Nascem desligados, recebem a regra e só então ligam.
+   Idempotente; nome ocupado por rotina alheia nunca é tocado; exemplo que o Hil desligou não é religado.
+   `remove-examples` apaga (soft delete) só os `created_by = seed:exemplos`. Os três exemplos estão criados e ligados em produção.

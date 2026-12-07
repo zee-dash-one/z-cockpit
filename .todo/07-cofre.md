@@ -4,7 +4,7 @@
 
 > **Integração feita em código e testes (05/12/2026), sem deploy.** Desenho e pendências em [`.docs/cofre.md`](../.docs/cofre.md) ("Integração implementada").
 
-> **Fase 2 — fora do MVP.** Só começa depois de 01–06 publicados. Ver [`.docs/plano.md`](../.docs/plano.md).
+> **Fase 2 — fora do MVP.** Só começa depois de 01–06 publicados.
 
 **Objetivo:** segredos de `dev`, `homol` e `prod` num componente separado, sem tocar no cofre de login do CUBU.
 

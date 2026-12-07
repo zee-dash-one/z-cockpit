@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, notificacoes, alertas]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # App web: tela de Notificações
@@ -33,3 +33,7 @@ Código: `lib/alerts-view.js` (lógica pura: estados, filtros, validação local
 - **Entrega ligada?** Não há sinal do último passo `notify --deliver` (só o `clock` do tick). A tela infere por entregas pendentes há mais de 10 min.
 - **Edição de `quota_contas` e `entrega`** (incluindo `link_base`) ficou fora desta parte; a API aceita, a tela só mostra.
 - **Contador de alertas no menu** depende de um padrão de contador que ainda não existe.
+
+## Detalhes de exibição
+
+- **Notificações, catálogo**: `kindLabel` usa o título da API, depois `KIND_LABEL` (inclui `rotina.aviso`, `disco.enchendo`, `git.main_a_frente_de_prod`, `deploy.sem_backup`) e, para tipo desconhecido, `humanizeId` (texto curto, nunca o id cru comprido). Detectores têm `detectorLabel`. O texto de "ainda não implementados" sem a API ficou só com o que o servidor ainda lista.

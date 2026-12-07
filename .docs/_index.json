@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 104,
- "tokens_total": 163176,
+ "count": 100,
+ "tokens_total": 159748,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -14,9 +14,8 @@
   "agendamento": [
    "cockpit.agendamento",
    "cockpit.agendamento.desenho",
-   "cockpit.agendamento.fase1",
-   "cockpit.agendamento.fase2",
-   "cockpit.agendamento.lacunas",
+   "cockpit.agendamento.motor-alertas",
+   "cockpit.agendamento.nucleo",
    "cockpit.agendamento.operacao",
    "cockpit.agendamento.regras-alertas",
    "cockpit.api.alertas",
@@ -35,11 +34,9 @@
    "cockpit.opencode-quotas",
    "cockpit.web.permissoes"
   ],
-  "ajustes": ["cockpit.web.ajustes"],
   "alertas": [
    "cockpit.agendamento",
-   "cockpit.agendamento.fase2",
-   "cockpit.agendamento.lacunas",
+   "cockpit.agendamento.motor-alertas",
    "cockpit.agendamento.regras-alertas",
    "cockpit.api.alertas",
    "cockpit.modelo-dados.rotinas-alertas",
@@ -72,7 +69,6 @@
   ],
   "app": [
    "cockpit.web",
-   "cockpit.web.ajustes",
    "cockpit.web.atribuir-tarefa",
    "cockpit.web.casca",
    "cockpit.web.conhecimento",
@@ -96,15 +92,15 @@
   "banco": ["cockpit.modelo-dados"],
   "bancos": ["cockpit.api.bancos", "cockpit.bancos"],
   "busca": ["cockpit.api.conhecimento"],
-  "canais": ["cockpit.agendamento.fase2", "cockpit.agendamento.regras-alertas", "cockpit.api.alertas", "cockpit.modelo-dados.rotinas-alertas", "cockpit.seguranca.rotinas-alertas"],
+  "canais": ["cockpit.agendamento.motor-alertas", "cockpit.agendamento.regras-alertas", "cockpit.api.alertas", "cockpit.modelo-dados.rotinas-alertas", "cockpit.seguranca.rotinas-alertas"],
   "casca": ["cockpit.design.casca", "cockpit.design.prd.prototipo", "cockpit.web.casca"],
   "cerebro": ["cockpit.cerebro"],
   "certificados": ["cockpit.infra-rede.certificados"],
   "charts": ["cockpit.design.graficos"],
   "chips": ["cockpit.design.principios"],
   "cli": ["cockpit.conhecimento.ferramentas"],
-  "cockpit": ["cockpit", "cockpit.leia-me"],
-  "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.plano", "cockpit.seguranca.segredos"],
+  "cockpit": ["cockpit"],
+  "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
   "coletores": ["cockpit.arquitetura", "cockpit.modelo-dados.retencao"],
@@ -130,7 +126,7 @@
   "crud": ["cockpit.web.crud"],
   "csrf": ["cockpit.seguranca.autenticacao"],
   "dados": ["cockpit.zui.orbit.dados"],
-  "decisao": ["cockpit.agendamento.fase1", "cockpit.agendamento.fase2", "cockpit.agendamento.lacunas", "cockpit.conhecimento.decisoes"],
+  "decisao": ["cockpit.conhecimento.decisoes"],
   "decisoes": ["cockpit.cerebro", "cockpit.design.plano.decisoes", "cockpit.design.prd.decisoes", "cockpit.zui.decisoes", "cockpit.zui.orbit.construcao"],
   "derivacao": ["cockpit.modelo-dados.conhecimento-derivacao"],
   "desenho": ["cockpit.cofre.desenho"],
@@ -181,7 +177,6 @@
   "gestao": ["cockpit.conhecimento.gestao"],
   "glossario": ["cockpit.glossario"],
   "graficos": ["cockpit.design.graficos", "cockpit.web.infra-grafico"],
-  "historico": ["cockpit.leia-me"],
   "hoje": ["cockpit.api.projetos"],
   "incidentes": ["cockpit.api.infra"],
   "infra": [
@@ -228,7 +223,6 @@
   ],
   "modularizacao": ["cockpit.design.modularizacao"],
   "mudancas": ["cockpit.api.projetos"],
-  "mvp": ["cockpit.plano"],
   "navegacao": ["cockpit.design.casca"],
   "nivel": ["cockpit.infra-rede.estado"],
   "notificacoes": ["cockpit.web.notificacoes"],
@@ -236,12 +230,12 @@
   "opencode": ["cockpit.design.plano.tarefas-quotas", "cockpit.opencode-quotas"],
   "orbit": ["cockpit.zui.estado-revisao", "cockpit.zui.orbit", "cockpit.zui.orbit.anatomia", "cockpit.zui.orbit.construcao", "cockpit.zui.orbit.dados", "cockpit.zui.orbit.desenho"],
   "papeis": ["cockpit.seguranca.base"],
-  "pendencias": ["cockpit.agendamento.lacunas", "cockpit.design.prd.decisoes", "cockpit.zui.estado", "cockpit.zui.estado-revisao"],
+  "pendencias": ["cockpit.design.prd.decisoes", "cockpit.zui.estado", "cockpit.zui.estado-revisao"],
   "permissoes": ["cockpit.api.permissao-execucao", "cockpit.cerebro", "cockpit.seguranca.base", "cockpit.web.permissoes"],
   "pesquisa": ["cockpit.opencode-quotas"],
   "planejado": ["cockpit.api.erros"],
-  "plano": ["cockpit.design.plano", "cockpit.design.plano.decisoes", "cockpit.design.plano.execucao", "cockpit.design.plano.telas", "cockpit.design.plano.zvault", "cockpit.plano"],
-  "portao": ["cockpit.agendamento.fase1", "cockpit.agendamento.regras-alertas", "cockpit.api.rotinas"],
+  "plano": ["cockpit.design.plano", "cockpit.design.plano.decisoes", "cockpit.design.plano.execucao", "cockpit.design.plano.telas", "cockpit.design.plano.zvault"],
+  "portao": ["cockpit.agendamento.nucleo", "cockpit.agendamento.regras-alertas", "cockpit.api.rotinas"],
   "prd": ["cockpit.api.projetos", "cockpit.design.prd", "cockpit.design.prd.visao"],
   "principios": ["cockpit.design.prd.visao", "cockpit.design.principios"],
   "prioridade": ["cockpit.design.prd.telas"],
@@ -257,12 +251,12 @@
   "refresh": ["cockpit.web.libs"],
   "retencao": ["cockpit.modelo-dados.retencao"],
   "reveal": ["cockpit.api.cofre", "cockpit.cofre.integracao"],
-  "riscos": ["cockpit.design.plano.execucao", "cockpit.plano"],
+  "riscos": ["cockpit.design.plano.execucao"],
   "rotas": ["cockpit.api", "cockpit.web.casca"],
   "rotinas": [
    "cockpit.agendamento",
    "cockpit.agendamento.desenho",
-   "cockpit.agendamento.fase1",
+   "cockpit.agendamento.nucleo",
    "cockpit.agendamento.operacao",
    "cockpit.api.rotinas",
    "cockpit.modelo-dados.rotinas-alertas",
@@ -284,7 +278,6 @@
    "cockpit.seguranca.rotinas-alertas",
    "cockpit.seguranca.segredos"
   ],
-  "servidor": ["cockpit.web.ajustes"],
   "sessao": ["cockpit.api.acesso"],
   "sininho": ["cockpit.web.sininho"],
   "sondas": ["cockpit.infra-rede.rede"],
@@ -309,7 +302,6 @@
   "visoes": ["cockpit.visoes"],
   "web": [
    "cockpit.web",
-   "cockpit.web.ajustes",
    "cockpit.web.atribuir-tarefa",
    "cockpit.web.casca",
    "cockpit.web.conhecimento",
@@ -356,7 +348,6 @@
     "cockpit.conhecimento",
     "cockpit.visoes",
     "cockpit.cerebro",
-    "cockpit.plano",
     "cockpit.glossario",
     "cockpit.arquitetura",
     "cockpit.modelo-dados",
@@ -369,12 +360,11 @@
     "cockpit.design",
     "cockpit.web",
     "cockpit.zui",
-    "cockpit.opencode-quotas",
-    "cockpit.leia-me"
+    "cockpit.opencode-quotas"
    ],
    "updated": "2026-12-06",
-   "bytes": 2555,
-   "tokens": 730,
+   "bytes": 2409,
+   "tokens": 689,
    "sections": [
     {
      "anchor": "contexto",
@@ -383,14 +373,13 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 394, "summary": "Área (id) Quando ler"},
-    {"anchor": "histórico", "title": "Histórico", "level": 2, "tokens": 32, "summary": "README.md: ordem humana antiga e estado de 01/12/2026 (substituída por este mapa)."}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 385, "summary": "Área (id) Quando ler"}
    ]
   },
   {
    "id": "cockpit.agendamento",
    "path": ".docs/agendamento.md",
-   "title": "Rotinas, regras e alertas (arquitetura v2)",
+   "title": "Rotinas, regras e alertas",
    "summary": "Índice da automação do cockpit: rotinas, portão de regras, eventos, alertas, canais e entregas. Leia ao mexer em qualquer coisa que rode sem o Hil clicar.",
    "kind": "index",
    "status": "stable",
@@ -401,26 +390,20 @@
     "mapa"
    ],
    "parent": "cockpit",
-   "children": [
-    "cockpit.agendamento.desenho",
-    "cockpit.agendamento.regras-alertas",
-    "cockpit.agendamento.operacao",
-    "cockpit.agendamento.fase1",
-    "cockpit.agendamento.fase2",
-    "cockpit.agendamento.lacunas"
-   ],
-   "updated": "2026-12-06",
-   "bytes": 2012,
-   "tokens": 575,
+   "children": ["cockpit.agendamento.desenho", "cockpit.agendamento.regras-alertas", "cockpit.agendamento.operacao", "cockpit.agendamento.nucleo", "cockpit.agendamento.motor-alertas"],
+   "updated": "2026-12-07",
+   "bytes": 1911,
+   "tokens": 546,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 167,
-     "summary": "Fase 1 (núcleo) e fase 2 (alertas, canais, entregas, servidor) implementadas em 05/12/2026; lacunas fechadas em 06/12/2…"
+     "tokens": 63,
+     "summary": "Sistema central de automação: um relógio, um portão de regras que o Hil escolhe, eventos e alertas. Está ligado (z-cock…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 289, "summary": "Nó O que tem Quando ler"}
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 262, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "pendências-e-decisões-do-hil", "title": "Pendências e decisões do Hil", "level": 2, "tokens": 115, "summary": "Instalar o exportador do OpenRouter (precisa do \"sim\")."}
    ]
   },
   {
@@ -456,30 +439,78 @@
    ]
   },
   {
-   "id": "cockpit.agendamento.fase1",
-   "path": ".docs/agendamento/fase1.md",
-   "title": "Implementação da fase 1 (05/12/2026)",
-   "summary": "Núcleo implementado: tick, portão, tentativas, despacho de tarefas. As 19 decisões de implementação (o Hil pode mudar qualquer uma). Leia antes de alterar routines.py ou gate.py.",
-   "kind": "decision",
+   "id": "cockpit.agendamento.motor-alertas",
+   "path": ".docs/agendamento/motor-alertas.md",
+   "title": "Alertas: motor, detectores e entregas",
+   "summary": "Onde roda cada passo, detectores, reaviso, silêncio, cota, disco, deploys e o coletor OpenRouter por conta: o comportamento em vigor. Leia ao mexer em alerts.py ou notify.py.",
+   "kind": "reference",
    "status": "stable",
    "tags": [
     "agendamento",
-    "rotinas",
-    "portao",
-    "decisao"
+    "alertas",
+    "canais"
    ],
    "parent": "cockpit.agendamento",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5910,
-   "tokens": 1689,
+   "updated": "2026-12-07",
+   "bytes": 9678,
+   "tokens": 2766,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 79,
-     "summary": "Fase 1 (núcleo) implementada em 05/12/2026, com a ação despachar_tarefas (fase 4) já pronta. Este nó lista o código, os…"
+     "tokens": 52,
+     "summary": "Comportamento em vigor dos alertas, canais e entregas, incluindo Telegram e e-mail (canais nascem desligados). O passo…"
+    },
+    {
+     "anchor": "código-execução-e-detectores",
+     "title": "Código, execução e detectores",
+     "level": 2,
+     "tokens": 482,
+     "summary": "Código: server/alerts.py (motor, catálogo, configuração, canais, regras, resumo), server/alert_detectors.py"
+    },
+    {"anchor": "regras-em-vigor", "title": "Regras em vigor", "level": 2, "tokens": 914, "summary": "Valem hoje (o Hil pode mudar qualquer uma):"},
+    {
+     "anchor": "openrouter-por-conta-fonte-e-coletor",
+     "title": "OpenRouter por conta: fonte e coletor",
+     "level": 2,
+     "tokens": 567,
+     "summary": "Implementado; o exportador ainda não está instalado. O uso real fica no"
+    },
+    {
+     "anchor": "cota-disco-e-deploys",
+     "title": "Cota, disco e deploys",
+     "level": 2,
+     "tokens": 627,
+     "summary": "Régua única de cota: o detector cota lê thresholds.quota (warn_pct, danger_pct, enabled; mesmas"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.agendamento.nucleo",
+   "path": ".docs/agendamento/nucleo.md",
+   "title": "Rotinas: como o relógio e o portão se comportam",
+   "summary": "Tick, portão de regras, tentativas, concorrência, despacho e o aviso so_avisar: o comportamento em vigor. Leia antes de alterar routines.py ou gate.py.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "agendamento",
+    "rotinas",
+    "portao"
+   ],
+   "parent": "cockpit.agendamento",
+   "children": [],
+   "updated": "2026-12-07",
+   "bytes": 8639,
+   "tokens": 2469,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 78,
+     "summary": "Comportamento em vigor do relógio e do portão (o Hil pode mudar qualquer regra). O desenho está em desenho.md e regras-…"
     },
     {
      "anchor": "código-e-testes",
@@ -488,98 +519,13 @@
      "tokens": 132,
      "summary": "Código: server/routines.py (tick, disparos, tentativas, eventos, padrões), server/gate.py (portão),"
     },
-    {"anchor": "decisões", "title": "Decisões", "level": 2, "tokens": 1351, "summary": "Decisões tomadas na implementação (o Hil pode mudar qualquer uma):"}
-   ]
-  },
-  {
-   "id": "cockpit.agendamento.fase2",
-   "path": ".docs/agendamento/fase2.md",
-   "title": "Implementação da fase 2 (05/12/2026)",
-   "summary": "Alertas, canais, entregas e detectores implementados; onde roda cada passo e as decisões da fase 2 (inclui o coletor OpenRouter por conta). Leia ao mexer em alerts.py ou notify.py.",
-   "kind": "decision",
-   "status": "stable",
-   "tags": [
-    "agendamento",
-    "alertas",
-    "canais",
-    "decisao"
-   ],
-   "parent": "cockpit.agendamento",
-   "children": [],
-   "updated": "2026-12-06",
-   "bytes": 7954,
-   "tokens": 2273,
-   "sections": [
+    {"anchor": "regras-em-vigor", "title": "Regras em vigor", "level": 2, "tokens": 1335, "summary": "Valem hoje:"},
     {
-     "anchor": "contexto",
-     "title": "Contexto",
+     "anchor": "aviso-sem-executar-so_avisar-e-exemplos",
+     "title": "Aviso sem executar (so_avisar) e exemplos",
      "level": 2,
-     "tokens": 84,
-     "summary": "Fase 2 (alertas, canais, entregas, servidor) implementada em 05/12/2026, incluindo os adaptadores Telegram e e-mail da…"
-    },
-    {
-     "anchor": "código-execução-e-detectores",
-     "title": "Código, execução e detectores",
-     "level": 2,
-     "tokens": 510,
-     "summary": "Código: server/alerts.py (motor, catálogo, configuração, canais, regras, resumo), server/alert_detectors.py"
-    },
-    {"anchor": "decisões", "title": "Decisões", "level": 2, "tokens": 1553, "summary": "Decisões (o Hil pode mudar qualquer uma):"}
-   ]
-  },
-  {
-   "id": "cockpit.agendamento.lacunas",
-   "path": ".docs/agendamento/lacunas.md",
-   "title": "Lacunas fechadas (06/12/2026) e decisões em aberto",
-   "summary": "O que fechou em 06/12/2026 (so_avisar, exemplos, régua única de cota, disco, deploys), o que falta fora do código e as decisões ainda abertas do Hil.",
-   "kind": "decision",
-   "status": "stable",
-   "tags": [
-    "agendamento",
-    "alertas",
-    "decisao",
-    "pendencias"
-   ],
-   "parent": "cockpit.agendamento",
-   "children": [],
-   "updated": "2026-12-06",
-   "bytes": 7483,
-   "tokens": 2138,
-   "sections": [
-    {
-     "anchor": "contexto",
-     "title": "Contexto",
-     "level": 2,
-     "tokens": 68,
-     "summary": "Fechamento das lacunas das fases 1 e 2, com testes escritos antes do código, mais as pendências que dependem do Hil (de…"
-    },
-    {
-     "anchor": "código-e-testes",
-     "title": "Código e testes",
-     "level": 2,
-     "tokens": 142,
-     "summary": "Código: server/gate.py (so_avisar com severidade), server/alert_detectors.py (4 detectores novos, cota pela"
-    },
-    {
-     "anchor": "itens-fechados",
-     "title": "Itens fechados",
-     "level": 2,
-     "tokens": 1525,
+     "tokens": 800,
      "summary": "so_avisar gera alerta visível (rotina.aviso). A regra aceita severidade (info aviso critico, padrão"
-    },
-    {
-     "anchor": "o-que-falta-fora-do-código",
-     "title": "O que falta fora do código",
-     "level": 2,
-     "tokens": 120,
-     "summary": "O que falta fora do código (exige o Hil): não existe script de deploy nem alvo deploy em"
-    },
-    {
-     "anchor": "decisões-em-aberto-do-hil",
-     "title": "Decisões em aberto (do Hil)",
-     "level": 2,
-     "tokens": 156,
-     "summary": "~~Unificar a faixa de cota dos alertas com a do RAG?~~ Unificada em 06/12/2026 (régua do usuário)."
     }
    ]
   },
@@ -599,14 +545,14 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7142,
-   "tokens": 2041,
+   "bytes": 7152,
+   "tokens": 2044,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 103,
+     "tokens": 106,
      "summary": "Como uma rotina se comporta em produção: o que o agente reporta, quando repete, quanto guarda, quais telas existem, com…"
     },
     {"anchor": "contrato-dos-agentes", "title": "Contrato dos agentes", "level": 2, "tokens": 124, "summary": "Todo agente roda pelo wrapper (agent_wrapper) e segue o mesmo contrato:"},
@@ -660,14 +606,14 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7137,
-   "tokens": 2040,
+   "bytes": 7124,
+   "tokens": 2036,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 103,
+     "tokens": 99,
      "summary": "O que o portão confere antes de criar um job (tipos fechados de regra, com parâmetros) e como um problema vira alerta (…"
     },
     {
@@ -917,22 +863,22 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 8822,
-   "tokens": 2521,
+   "bytes": 8854,
+   "tokens": 2530,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 70,
+     "tokens": 75,
      "summary": "O alerta nasce de um detector por transição; a entrega para fora é do passo server.notify --deliver. Desenho em agendam…"
     },
     {
      "anchor": "alertas-canais-entregas-e-regras-de-aviso-plano-09-fase-2",
      "title": "Alertas, canais, entregas e regras de aviso (plano 09, fase 2)",
      "level": 2,
-     "tokens": 2299,
-     "summary": "Desenho em agendamento/fase2.md. O alerta nasce de um detector"
+     "tokens": 2303,
+     "summary": "Desenho em agendamento/motor-alertas.md. O alerta nasce de um detector"
     }
    ]
   },
@@ -1804,9 +1750,9 @@
    ],
    "parent": "cockpit",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 8785,
-   "tokens": 2510,
+   "updated": "2026-12-07",
+   "bytes": 9473,
+   "tokens": 2707,
    "sections": [
     {
      "anchor": "contexto",
@@ -1823,7 +1769,9 @@
     {"anchor": "fluxo-de-escrita-e-aprovação-duas-fases", "title": "Fluxo de escrita e aprovação (duas fases)", "level": 2, "tokens": 453, "summary": "produtor (agente/script) UI (você) runner"},
     {"anchor": "coletores", "title": "Coletores", "level": 2, "tokens": 427, "summary": "Coletor Cada Fonte"},
     {"anchor": "integração-com-o-portal", "title": "Integração com o portal", "level": 2, "tokens": 96, "summary": "O index.html do homelab tem os cards hardcoded num array apps. O caminho é:"},
-    {"anchor": "degradação", "title": "Degradação", "level": 2, "tokens": 169, "summary": "Falha Comportamento"}
+    {"anchor": "degradação", "title": "Degradação", "level": 2, "tokens": 170, "summary": "Falha Comportamento"},
+    {"anchor": "fora-do-escopo", "title": "Fora do escopo", "level": 2, "tokens": 63, "summary": "webhook do GitHub (polling local basta; os repositórios são locais)"},
+    {"anchor": "modos-de-falha", "title": "Modos de falha", "level": 2, "tokens": 134, "summary": "Falha Comportamento esperado"}
    ]
   },
   {
@@ -1977,8 +1925,8 @@
    "parent": "cockpit",
    "children": ["cockpit.cofre.integracao", "cockpit.cofre.desenho"],
    "updated": "2026-12-06",
-   "bytes": 1365,
-   "tokens": 390,
+   "bytes": 1317,
+   "tokens": 377,
    "sections": [
     {
      "anchor": "contexto",
@@ -1987,7 +1935,7 @@
      "tokens": 135,
      "summary": "Cofre para credenciais de projeto (dev, homol e prod), separado do cofre de login do CUBU. A fonte do desenho do cofre…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 146, "summary": "Nó O que tem Quando ler"}
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 132, "summary": "Nó O que tem Quando ler"}
    ]
   },
   {
@@ -3834,34 +3782,6 @@
    ]
   },
   {
-   "id": "cockpit.leia-me",
-   "path": ".docs/README.md",
-   "title": ".docs: ordem humana antiga e estado de 01/12/2026",
-   "summary": "Histórico: ordem de leitura humana e estado da primeira semana; o índice oficial é INDEX.md. Leia só para contexto de 01/12/2026.",
-   "kind": "guide",
-   "status": "deprecated",
-   "tags": [
-    "historico",
-    "cockpit"
-   ],
-   "parent": "cockpit",
-   "children": [],
-   "updated": "2026-12-06",
-   "bytes": 2639,
-   "tokens": 754,
-   "sections": [
-    {
-     "anchor": "contexto",
-     "title": "Contexto",
-     "level": 2,
-     "tokens": 88,
-     "summary": "O índice oficial agora é INDEX.md (mapa em níveis, com o que ler e quando; ver conhecimento.md). Para navegar gastando…"
-    },
-    {"anchor": "ordem-humana-antiga", "title": "Ordem humana antiga", "level": 2, "tokens": 406, "summary": "# Documento Para quê"},
-    {"anchor": "estado", "title": "Estado", "level": 2, "tokens": 162, "summary": "01/12/2026: desenho fechado, schema escrito, código não iniciado."}
-   ]
-  },
-  {
    "id": "cockpit.modelo-dados",
    "path": ".docs/modelo-dados.md",
    "title": "Modelo de dados do cockpit",
@@ -4074,54 +3994,6 @@
      "level": 2,
      "tokens": 141,
      "summary": "Teto diário opcional do OpenCode, como faixa definida pelo usuário (ex.: pedidos/dia). Sem valor padrão no código, já q…"
-    }
-   ]
-  },
-  {
-   "id": "cockpit.plano",
-   "path": ".docs/plano.md",
-   "title": "Plano: MVP, fase 2, riscos e definition of done",
-   "summary": "Plano de entrega do MVP (9 dias) e da fase 2 (cofre): ordem de implementação, fora do escopo, modos de falha, riscos e definition of done. Leia ao planejar ou conferir o que falta.",
-   "kind": "plan",
-   "status": "stable",
-   "tags": [
-    "plano",
-    "mvp",
-    "riscos",
-    "cofre"
-   ],
-   "parent": "cockpit",
-   "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5906,
-   "tokens": 1688,
-   "sections": [
-    {
-     "anchor": "contexto",
-     "title": "Contexto",
-     "level": 2,
-     "tokens": 74,
-     "summary": "TL;DR: MVP em 9 dias úteis, depois a fase 2 (cofre). Ver ordem, fora do escopo, modos de falha, riscos e as definitions…"
-    },
-    {"anchor": "mvp-dias-18--publicação-9-dias-úteis", "title": "MVP: dias 1–8 + publicação (9 dias úteis)", "level": 2, "tokens": 346, "summary": "Dias Entrega Critério de aceite"},
-    {"anchor": "fase-2-cofre-fora-do-mvp", "title": "Fase 2: cofre (fora do MVP)", "level": 2, "tokens": 186, "summary": "Etapa Entrega Critério de aceite"},
-    {"anchor": "ordem-de-implementação", "title": "Ordem de implementação", "level": 2, "tokens": 198, "summary": "db/schema.sql + server/db.py (WAL, busy_timeout, migração idempotente)"},
-    {"anchor": "fora-do-escopo", "title": "Fora do escopo", "level": 2, "tokens": 152, "summary": "webhook do GitHub (polling local basta; os repos são locais)"},
-    {"anchor": "modos-de-falha", "title": "Modos de falha", "level": 2, "tokens": 134, "summary": "Falha Comportamento esperado"},
-    {
-     "anchor": "riscos",
-     "title": "Riscos",
-     "level": 2,
-     "tokens": 226,
-     "summary": "Próxima ação apodrece — mitigação: comando proj next + edição inline; a tela mostra next_action vazio como vermelho (pr…"
-    },
-    {"anchor": "definition-of-done-do-mvp", "title": "Definition of done do MVP", "level": 2, "tokens": 183, "summary": "[ ] Hoje abre em <1s com dados reais"},
-    {
-     "anchor": "definition-of-done-da-fase-2-cofre",
-     "title": "Definition of done da fase 2 (cofre)",
-     "level": 2,
-     "tokens": 84,
-     "summary": "[ ] Cofre: metadados por ambiente, reveal dev/homol só pelo melchior, prod só na CLI"
     }
    ]
   },
@@ -4512,12 +4384,11 @@
     "cockpit.web.permissoes",
     "cockpit.web.atribuir-tarefa",
     "cockpit.web.crud",
-    "cockpit.web.testes",
-    "cockpit.web.ajustes"
+    "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 2876,
-   "tokens": 822,
+   "bytes": 2773,
+   "tokens": 793,
    "sections": [
     {
      "anchor": "contexto",
@@ -4526,43 +4397,8 @@
      "tokens": 122,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 456, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 427, "summary": "Nó O que tem Quando ler"},
     {"anchor": "exemplo-ler-só-uma-tela", "title": "Exemplo: ler só uma tela", "level": 2, "tokens": 128, "summary": "Tarefa: \"mudar a coluna X da tela de Rotinas\"."}
-   ]
-  },
-  {
-   "id": "cockpit.web.ajustes",
-   "path": ".docs/app-web/ajustes.md",
-   "title": "App web: ajustes ao servidor de 06/12/2026",
-   "summary": "Ajustes do front aos commits d48d289 e a54b974: faixa disk, so_avisar, rótulos do catálogo de notificações e meta dos deploys. Leia ao conferir o que mudou em 06/12/2026.",
-   "kind": "decision",
-   "status": "stable",
-   "tags": [
-    "web",
-    "app",
-    "ajustes",
-    "servidor"
-   ],
-   "parent": "cockpit.web",
-   "children": [],
-   "updated": "2026-12-06",
-   "bytes": 2027,
-   "tokens": 580,
-   "sections": [
-    {
-     "anchor": "contexto",
-     "title": "Contexto",
-     "level": 2,
-     "tokens": 111,
-     "summary": "Registro dos ajustes do front quando o servidor mudou em 06/12/2026 (commits d48d289 e a54b974): régua disk em Configur…"
-    },
-    {
-     "anchor": "ajustes-ao-servidor",
-     "title": "Ajustes ao servidor",
-     "level": 2,
-     "tokens": 348,
-     "summary": "Régua de faixas: o sinal disk (warn_pct, danger_pct, enabled, em %) entra em /cockpit/config/ e na lista de Configuraçã…"
-    }
    ]
   },
   {
@@ -4789,9 +4625,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 7922,
-   "tokens": 2264,
+   "updated": "2026-12-07",
+   "bytes": 8418,
+   "tokens": 2406,
    "sections": [
     {
      "anchor": "contexto",
@@ -4813,6 +4649,13 @@
      "level": 2,
      "tokens": 704,
      "summary": "Botão Turbo no dashboard de Infra e na aba Rede abre um <dialog> nativo (showModal, Esc e Fechar; o foco volta ao botão…"
+    },
+    {
+     "anchor": "detalhes-de-exibição",
+     "title": "Detalhes de exibição",
+     "level": 2,
+     "tokens": 142,
+     "summary": "Régua de faixas: o sinal disk (warn_pct, danger_pct, enabled, em %) entra em /cockpit/config/ e na lista de Configuraçã…"
     }
    ]
   },
@@ -4924,9 +4767,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5711,
-   "tokens": 1632,
+   "updated": "2026-12-07",
+   "bytes": 6123,
+   "tokens": 1750,
    "sections": [
     {
      "anchor": "contexto",
@@ -4939,15 +4782,22 @@
      "anchor": "tela-de-notificações",
      "title": "Tela de Notificações",
      "level": 2,
-     "tokens": 1390,
+     "tokens": 1391,
      "summary": "Código: lib/alerts-view.js (lógica pura: estados, filtros, validação local, corpos, erros, chamadas), lib/alerts-ui.js…"
     },
     {
      "anchor": "lacunas-da-api",
      "title": "Lacunas da API",
      "level": 3,
-     "tokens": 215,
+     "tokens": 216,
      "summary": "Apagar canal: não há DELETE alert-channels/{id} (todo channel_dict traz removable: false). A tela explica e oferece des…"
+    },
+    {
+     "anchor": "detalhes-de-exibição",
+     "title": "Detalhes de exibição",
+     "level": 2,
+     "tokens": 118,
+     "summary": "Notificações, catálogo: kindLabel usa o título da API, depois KIND_LABEL (inclui rotina.aviso, disco.enchendo, git.main…"
     }
    ]
   },
@@ -5001,9 +4851,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5232,
-   "tokens": 1495,
+   "updated": "2026-12-07",
+   "bytes": 5602,
+   "tokens": 1601,
    "sections": [
     {
      "anchor": "contexto",
@@ -5016,7 +4866,7 @@
      "anchor": "tela-de-rotinas",
      "title": "Tela de Rotinas",
      "level": 2,
-     "tokens": 1259,
+     "tokens": 1260,
      "summary": "Código: lib/routines-view.js (lógica pura: estados, textos, validação local, corpos, erros, chamadas), lib/routines-ui.…"
     },
     {
@@ -5025,6 +4875,13 @@
      "level": 3,
      "tokens": 296,
      "summary": "Último tick: não há rota nem evento de \"tick ok\" (só tick.slow). O aviso de relógio parado é inferido do next_due_at ve…"
+    },
+    {
+     "anchor": "detalhes-de-exibição",
+     "title": "Detalhes de exibição",
+     "level": 2,
+     "tokens": 106,
+     "summary": "Rotinas, regra so_avisar: o parâmetro severidade (info aviso critico, padrão aviso) sai do JSON Schema do catálogo como…"
     }
    ]
   },

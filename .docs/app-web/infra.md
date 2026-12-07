@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, infra, pulse, turbo]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # App web: Infra & Quotas, InfraPulse e Turbo Watcher
@@ -33,3 +33,8 @@ Botão **Turbo** no dashboard de Infra e na aba Rede abre um `<dialog>` nativo (
 - **Controles**: escalas 30 s, 2 min, 5 min; Pausar/Continuar (continua coletando; ao continuar salta para o agora). Hover, foco e setas (Home/End) mostram o ponto real mais próximo do instante sob o cursor (mesma conversão `xToTime`/`timeToX` do desenho, já com o atraso; tolerância de 120 ms, lacuna = "sem dado neste instante").
 - **Acessibilidade**: canvas com `role="img"` e `aria-label` atualizado a cada 5 s; região de números grandes com `aria-live="off"`; selo `ao vivo · 1 s`, `pausado`, `sem dado`, `aquecendo…`.
 - **Limpeza**: fechar, ocultar a aba ou trocar de rota para o rAF, o fetch, o timer e o observer.
+
+## Detalhes de exibição
+
+- **Régua de faixas**: o sinal `disk` (`warn_pct`, `danger_pct`, `enabled`, em %) entra em `/cockpit/config/` e na lista de Configuração só com o rótulo; valores, padrões e unidades vêm do `GET /api/settings/thresholds`. Sinal que o servidor não devolve é ignorado em `/cockpit/config/`.
+- **Infra, deploys**: cada deploy mostra `env`, `commit_sha` (7 caracteres) e `job_id` quando existirem (`deployMeta`); deploy antigo sem esses campos aparece como antes.

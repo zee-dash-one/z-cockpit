@@ -13,7 +13,7 @@ updated: 2026-12-06
 
 ## Contexto
 
-Como uma rotina se comporta em produção: o que o agente reporta, quando repete, quanto guarda, quais telas existem, como não esgotar o servidor nem as cotas, quem pode escrever e o que saiu do desenho antigo. As fases listadas aqui são o plano; o que foi feito está em [fase1.md](fase1.md), [fase2.md](fase2.md) e [lacunas.md](lacunas.md).
+Como uma rotina se comporta em produção: o que o agente reporta, quando repete, quanto guarda, quais telas existem, como não esgotar o servidor nem as cotas, quem pode escrever e o que saiu do desenho antigo. As fases listadas aqui são o plano original; o comportamento em vigor está em [nucleo.md](nucleo.md) e [motor-alertas.md](motor-alertas.md).
 
 ## Contrato dos agentes
 

@@ -48,7 +48,6 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 | [.docs/bancos.md](.docs/bancos.md) | bancos SQLite por projeto, sempre em leitura |
 | [.docs/cofre.md](.docs/cofre.md) | cofre de segredos por projeto e ambiente (`zvault`, fase 2) |
 | [.docs/componentes.md](.docs/componentes.md) | modularização e contrato de componente |
-| [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
 
 ### Tarefas
 

@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, rotinas, agendamento]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # App web: tela de Rotinas
@@ -36,3 +36,7 @@ Código: `lib/routines-view.js` (lógica pura: estados, textos, validação loca
 - **Último resultado e próximo disparo**: o `next_due_at` vem da rotina; o último disparo vem de `routines/runs` (limite 500, pode faltar para rotina antiga e quieta).
 - **Pipe**: `pipeline-events` não filtra por severidade nem tem cursor de página (só `since_id` e `limit` até 500); filtro e página são do cliente.
 - **Padrões globais** (`PUT routines/settings`): a tela só lê; a edição ficou fora desta parte.
+
+## Detalhes de exibição
+
+- **Rotinas, regra `so_avisar`**: o parâmetro `severidade` (`info|aviso|critico`, padrão `aviso`) sai do JSON Schema do catálogo como lista (mesmo mecanismo das demais regras; rótulo "Severidade do aviso" e efeito de cada opção em `enumLabel`). A regra antiga `{}` aparece sem parâmetros e, ao salvar, grava `{"severidade": "aviso"}`.

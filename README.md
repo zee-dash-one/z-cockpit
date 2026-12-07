@@ -9,7 +9,7 @@ Ele também rastreia os **bancos de dados de cada projeto** — tamanho, crescim
 Na **fase 2** (fora do MVP), inclui um **cofre de segredos por projeto e ambiente** (`dev`, `homol`, `prod`), num componente separado (`zvault`), sem dividir chave nem banco com o cofre de login do CUBU.
 
 > **Estado:** casca visual no ar em `/cockpit/` (menu + cinco telas, seções coloridas, sem dados). Backend e schema prontos para a fatia 01; coletores ainda não.
-> Ordem de execução em [.docs/plano.md](.docs/plano.md).
+> O que está aberto: [.todo/README.md](.todo/README.md).
 
 ## Decisões fechadas
 
@@ -56,7 +56,6 @@ Na **fase 2** (fora do MVP), inclui um **cofre de segredos por projeto e ambient
 | [.docs/bancos.md](.docs/bancos.md) | bancos por projeto: métricas, saúde, abertura segura |
 | [.docs/cofre.md](.docs/cofre.md) | cofre por projeto/ambiente e o componente `zvault` |
 | [.docs/componentes.md](.docs/componentes.md) | modularização, contrato de componente, extração |
-| [.docs/plano.md](.docs/plano.md) | cronograma, fora de escopo, modos de falha |
 | [db/schema.sql](db/schema.sql) | DDL SQLite |
 
 ## Como vai rodar
