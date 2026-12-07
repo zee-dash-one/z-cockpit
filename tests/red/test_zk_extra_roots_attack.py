@@ -230,3 +230,20 @@ def test_writer_refuses_untracked_config(client, conn, docs_env, hil):
     assert [o["state"] for o in run_writer()] == ["failed"]
     row = conn.execute("SELECT result_code FROM knowledge_changes WHERE id = ?", (cid,)).fetchone()
     assert row["result_code"] == "sujo" and head(repo) == before
+
+
+def test_docs_dir_symlink_never_reads_config_from_outside(tmp_path):
+    root = tmp_path / "demo"
+    root.mkdir()
+    fora = tmp_path / "fora"
+    put(fora, "INDEX.md", node("demo", "D", "d", kind="index", tags=["mapa"]))
+    put(fora, "zk.json", '{"extra_roots": ["SEGREDO-DE-FORA-123"]}')
+    put(root, "docs/x.md", node("demo.x", "X", "x", parent="demo"))
+    os.symlink(fora, root / ".docs")
+    roots, issues = core.load_config(root)
+    assert roots == [] and issues == []
+    files, issues2, extra = core.walk_all(root)
+    assert extra == [] and not any(rel.startswith("docs/") for rel, _ in files)
+    c = core.scan(root)
+    assert not any(p.startswith("docs/") for p in c.by_path)
+    assert "SEGREDO-DE-FORA" not in json.dumps([i.as_dict() for i in c.validate(check_index=False)])

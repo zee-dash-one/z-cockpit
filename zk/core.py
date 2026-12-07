@@ -461,7 +461,13 @@ def load_config(root: Path) -> tuple[list[str], list[Issue]]:
     As raízes extras são só de leitura: a gestão do cockpit grava apenas em `.docs/`."""
     root = Path(os.path.realpath(root))
     rel = f"{DOCS_DIR}/{CONFIG_FILE}"
-    p = root / DOCS_DIR / CONFIG_FILE
+    docs = root / DOCS_DIR
+    try:                                    # mesma guarda do `walk`: `.docs` symlink nunca é seguido
+        if not stat.S_ISDIR(os.lstat(docs).st_mode) or not _inside(root, docs):
+            return [], []
+    except OSError:
+        return [], []
+    p = docs / CONFIG_FILE
 
     def bad(msg: str) -> tuple[list[str], list[Issue]]:
         return [], [Issue("error", "config.invalid", rel, f"{msg}: nenhuma raiz extra lida")]
@@ -515,7 +521,8 @@ def walk_all(root: Path) -> tuple[list[tuple[str, Path]], list[Issue], list[str]
     (arquivos, problemas, raízes extras). Configuração inválida: erro e só `.docs/`."""
     root = Path(os.path.realpath(root))
     files, issues = walk(root)
-    if not (root / DOCS_DIR).is_dir():
+    docs = root / DOCS_DIR
+    if not docs.is_dir() or not _inside(root, docs):
         return files, issues, []
     extra, cfg_issues = load_config(root)
     issues.extend(cfg_issues)

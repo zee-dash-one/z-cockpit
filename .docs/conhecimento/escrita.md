@@ -50,7 +50,7 @@ Exemplo real (`cockpit.cofre`): "Cofre para credenciais de projeto (dev, homol e
 
 ## Ids e tags
 
-- **id** = `<raiz>.<área>[.<assunto>]`, minúsculas, dígitos, `.` e `-`: `cockpit.cofre.integracao`. A raiz do repositório é o id do `.docs/INDEX.md` (`cockpit`, depois `vault`, `cubu`).
+- **id** = `<raiz>.<área>[.<assunto>]`, minúsculas, dígitos, `.` e `-`: `cockpit.cofre.integracao`. A raiz do repositório é o id do `.docs/INDEX.md` (`cockpit`, `vault`, `cubu-bot`).
 - O id é **estável**: mover o arquivo ou mudar o título não muda o id. Renomear id só com busca e troca de todo `parent` e link que o cite.
 - **tags**: até 8, minúsculas sem acento (`seguranca`, não `segurança`), substantivos do assunto (`cofre`, `alertas`, `api`). Use `mapa` em índices. Reaproveite tags que já existem (`jq '.tags | keys' .docs/_index.json`).
 
