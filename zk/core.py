@@ -896,12 +896,122 @@ def norm_text(s: str) -> str:
     return "".join(ch for ch in s if not unicodedata.combining(ch))
 
 
+QUERY_MAX_CHARS = 200
+QUERY_MAX_TERMS = 12
+TERM_MIN = 2
+SNIPPET_MAX = 100
+HITS_PER_NODE = 3
+W_HEAD, W_MID, W_BODY = 5, 3, 1     # título/id/tags > summary/títulos de seção > corpo
+
+_CLEAN = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]")
+_WS = re.compile(r"\s+")
+
+
+def clean_line(s: str, limit: Optional[int] = None) -> str:
+    """Uma linha só: controles (inclui ESC e NUL) viram espaço, espaços se juntam."""
+    s = _WS.sub(" ", _CLEAN.sub(" ", s)).strip()
+    return s if limit is None or len(s) <= limit else s[:max(limit - 1, 0)] + "…"
+
+
+def parse_query(q: str) -> tuple[list[str], list[str]]:
+    """(termos normalizados, avisos). Palavras >= 2 caracteres, sem repetição, até 12; consulta até 200 caracteres."""
+    warns: list[str] = []
+    q = _CLEAN.sub(" ", q or "")
+    if len(q) > QUERY_MAX_CHARS:
+        q = q[:QUERY_MAX_CHARS]
+        warns.append(f"consulta truncada em {QUERY_MAX_CHARS} caracteres")
+    terms: list[str] = []
+    for w in q.split():
+        t = norm_text(w)
+        if len(t) >= TERM_MIN and t not in terms:
+            terms.append(t)
+    if len(terms) > QUERY_MAX_TERMS:
+        terms = terms[:QUERY_MAX_TERMS]
+        warns.append(f"consulta truncada em {QUERY_MAX_TERMS} termos")
+    return terms, warns
+
+
+def _term_weight(t: str, head: str, mid: str, body: str) -> int:
+    if t in head:
+        return W_HEAD
+    if t in mid:
+        return W_MID
+    if t in body:
+        return W_BODY + (1 if body.count(t) >= 3 else 0)
+    return 0
+
+
+def _snippet(lines: list[str], terms: list[str], fallback: str) -> str:
+    """Linha que contém mais termos (a primeira em empate; a que tem a frase inteira ganha), em uma linha só,
+    com até 100 caracteres em volta do primeiro termo."""
+    phrase = " ".join(terms) if len(terms) > 1 else ""
+    best: Optional[tuple[int, str, str]] = None
+    for raw in lines:
+        if not raw.strip():
+            continue
+        line = clean_line(raw)
+        n = norm_text(line)
+        k = sum(1 for t in terms if t in n) + (len(terms) if phrase and phrase in n else 0)
+        if k and (best is None or k > best[0]):
+            best = (k, line, n)
+    if best is None:
+        return clean_line(fallback, SNIPPET_MAX)
+    _, line, n = best
+    pos = [n.find(t) for t in terms if t in n]
+    start = 0
+    if len(n) == len(line) and min(pos) > SNIPPET_MAX - 40:
+        start = min(pos) - 30
+    out = line[start:start + SNIPPET_MAX]
+    if start:
+        out = "…" + out[1:]
+    if start + SNIPPET_MAX < len(line):
+        out = out[:SNIPPET_MAX - 1] + "…"
+    return out
+
+
+def _section_hits(d: Doc, terms: list[str]) -> list[dict]:
+    """Seções (## e ###) cujo título ou texto próprio contém termos; mais termos primeiro, depois a menor."""
+    allsecs = d.sections
+    phrase = " ".join(terms) if len(terms) > 1 else ""
+    rows = []
+    for idx, s in enumerate(allsecs):
+        if s.level not in TOC_LEVELS:
+            continue
+        end = allsecs[idx + 1].start if idx + 1 < len(allsecs) else len(d.body)
+        own = d.body[s.start:end]
+        first_nl = own.find("\n")
+        text = own[first_nl + 1:] if first_nl >= 0 else ""
+        ntitle = norm_text(s.title + " " + s.anchor)
+        ntext = norm_text(text)
+        found = [t for t in terms if t in ntitle or t in ntext]
+        if not found:
+            continue
+        score = sum(W_MID if t in ntitle else W_BODY for t in found)
+        pr = 1 if phrase and (phrase in _WS.sub(" ", ntitle) or phrase in _WS.sub(" ", ntext)) else 0
+        tokens = estimate_tokens(s.bytes_in(d.body))
+        rows.append((-pr, -len(found), -score, tokens, idx, s, score, text))
+    rows.sort(key=lambda r: r[:5])
+    out = []
+    for _, _, _, tokens, _, s, score, text in rows[:HITS_PER_NODE]:
+        out.append({"section": s, "score": score, "tokens": tokens,
+                    "snippet": _snippet(text.split("\n"), terms, s.title)})
+    return out
+
+
 def search(corpus: Corpus, *, q: str = "", tags: Iterable[str] = (), kind: Optional[str] = None,
            status: Optional[str] = None, sections: bool = False, legacy: bool = False) -> list[dict]:
-    terms = [norm_text(t) for t in q.split() if t.strip()]
+    """Busca em termos (E; se nada casar, OU) em título/id/tags > summary/títulos de seção > corpo.
+
+    Só lê o texto já carregado no Corpus. `sections` é aceito por compatibilidade: com termos, as seções que
+    casam sempre vêm em "hits" (e em "sections"). Cada resultado: doc, score, sections, hits, partial.
+    """
+    terms, _ = parse_query(q)
+    blank = not _CLEAN.sub(" ", q or "").strip()
+    if not terms and not blank:
+        return []
     want_tags = list(tags)
-    out = []
     pool = corpus.nodes() + (corpus.legacy() if legacy else [])
+    cands = []
     for d in pool:
         m = d.meta or {}
         dtags = list(m.get("tags") or [])
@@ -911,21 +1021,27 @@ def search(corpus: Corpus, *, q: str = "", tags: Iterable[str] = (), kind: Optio
             continue
         if status and m.get("status") != status:
             continue
-        if not terms:
-            out.append({"doc": d, "score": 0, "sections": []})
-            continue
-        head = norm_text(" ".join([d.id or "", d.title, d.path]))
-        rest = norm_text(" ".join([m.get("summary") or "", " ".join(dtags)]))
-        doc_match = all(t in head or t in rest for t in terms)
-        sec_hits = []
-        if sections:
-            for s in d.toc():
-                st = norm_text(s.title + " " + s.anchor)
-                if any(t in st for t in terms) and all(t in st or t in head or t in rest for t in terms):
-                    sec_hits.append(s)
-        if not doc_match and not sec_hits:
-            continue
-        score = sum(3 if t in head else 1 for t in terms) if doc_match else 1
-        out.append({"doc": d, "score": score, "sections": sec_hits})
-    out.sort(key=lambda r: (-r["score"], r["doc"].id or "~" + r["doc"].path))
+        cands.append(d)
+    if not terms:
+        out = [{"doc": d, "score": 0, "sections": [], "hits": [], "partial": False} for d in cands]
+        out.sort(key=lambda r: r["doc"].id or "~" + r["doc"].path)
+        return out
+    weights = []
+    for d in cands:
+        m = d.meta or {}
+        head = norm_text(" ".join([d.id or "", d.title, d.path, " ".join(m.get("tags") or [])]))
+        mid = norm_text(" ".join([m.get("summary") or ""] + [s.title for s in d.sections]))
+        body = _WS.sub(" ", norm_text(d.body))
+        weights.append((d, [_term_weight(t, head, mid, body) for t in terms]))
+    ranked = [(d, sum(w)) for d, w in weights if all(w)]
+    partial = False
+    if not ranked and len(terms) > 1:
+        ranked = [(d, sum(w)) for d, w in weights if any(w)]
+        partial = True
+    ranked.sort(key=lambda r: (-r[1], r[0].tokens, r[0].id or "~" + r[0].path))
+    out = []
+    for d, score in ranked:
+        hits = _section_hits(d, terms)
+        out.append({"doc": d, "score": score, "sections": [h["section"] for h in hits], "hits": hits,
+                    "partial": partial})
     return out

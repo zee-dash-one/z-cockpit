@@ -111,31 +111,68 @@ def _legacy(corpus: core.Corpus) -> None:
             _out(f"  {d.path}  {d.title}  {_fmt_tk(d.tokens)}")
 
 
+FIND_LIMIT_DEFAULT = 8
+FIND_LIMIT_MAX = 50
+NOT_FOUND_HINT = ("dica: 'zk tree --depth 2' mostra o mapa dos assuntos; tente termos alternativos "
+                  "(sinônimo, singular, só o radical da palavra).")
+
+
+FIND_BUDGET = 1100      # caracteres da lista de nós (sem --limit); o primeiro nó sai inteiro; nós seguintes perdem seções se estourar
+
+
+def _find_block(r: dict, with_q: bool) -> list[str]:
+    d = r["doc"]
+    m = d.meta or {}
+    ref = core.clean_line(d.id or d.path)
+    line = f"{ref}  {_fmt_tk(d.tokens)}  [{m.get('kind') or 'legado'}] {core.clean_line(d.title, 70)}"
+    if m.get("summary") and not with_q:
+        line += f" — {core.clean_line(m['summary'], 120)}"
+    out = [line]
+    for h in r["hits"]:
+        out.append(f"  {ref}#{h['section'].anchor}  {_fmt_tk(h['tokens'])}  {h['snippet']}")
+    return out
+
+
 def cmd_find(corpus: core.Corpus, a) -> int:
     res = core.search(corpus, q=a.q or "", tags=a.tag or [], kind=a.kind, status=a.status, sections=a.sections,
                       legacy=a.legacy)
+    warns = core.parse_query(a.q)[1] if a.q else []
+    limit = None if a.limit is None else max(1, min(a.limit, FIND_LIMIT_MAX))
     if a.json:
+        for w in warns:
+            sys.stderr.write(f"({w})\n")
         rows = []
-        for r in res:
+        for r in (res if limit is None else res[:limit]):
             d = r["doc"]
             m = d.meta or {}
             rows.append({"id": d.id, "path": d.path, "title": d.title, "summary": m.get("summary"), "kind": m.get("kind"),
                          "status": m.get("status"), "tags": list(m.get("tags") or []), "bytes": d.nbytes,
-                         "tokens": d.tokens,
-                         "sections": [{"anchor": s.anchor, "title": s.title,
-                                       "tokens": core.estimate_tokens(s.bytes_in(d.body))} for s in r["sections"]]})
+                         "tokens": d.tokens, "score": r["score"], "partial": r["partial"],
+                         "sections": [{"anchor": h["section"].anchor, "title": h["section"].title,
+                                       "tokens": h["tokens"], "score": h["score"], "snippet": h["snippet"]}
+                                      for h in r["hits"]]})
         _out(json.dumps(rows, ensure_ascii=False, indent=1))
         return 0 if rows else 1
-    for r in res:
-        d = r["doc"]
-        m = d.meta or {}
-        ref = d.id or d.path
-        _out(f"{ref}  {_fmt_tk(d.tokens)}  [{m.get('kind') or 'legado'}] {d.title}" +
-             (f" — {m['summary']}" if m.get("summary") else ""))
-        for s in r["sections"]:
-            _out(f"  {ref}#{s.anchor}  {_fmt_tk(core.estimate_tokens(s.bytes_in(d.body)))}  {s.title}")
+    for w in warns:
+        _out(f"({w})")
+    if res and res[0]["partial"]:
+        _out("(correspondência parcial: nenhum nó tem todos os termos)")
+    shown, used = [], 0
+    for n, r in enumerate(res[:limit or FIND_LIMIT_DEFAULT]):
+        block = _find_block(r, bool(a.q))
+        if limit is None and n > 0:                        # sem --limit: nós seguintes, 2 seções e só enquanto couber
+            block = block[:3]
+            while len(block) > 1 and used + sum(len(x) + 1 for x in block) > FIND_BUDGET:
+                block.pop()
+        used += sum(len(x) + 1 for x in block)
+        shown.append(r)
+        for ln in block:
+            _out(ln)
+    if len(res) > len(shown):
+        _out(f"+{len(res) - len(shown)} outros (use --limit ou termos mais específicos)")
     if not res:
         _out("nada encontrado")
+        _out(NOT_FOUND_HINT)
     return 0 if res else 1
 
 
@@ -143,7 +180,12 @@ def cmd_show(corpus: core.Corpus, a) -> int:
     doc, anchor = corpus.resolve(a.ref)
     anchor = a.section or anchor
     if doc is None:
-        _out(f"não encontrado: {core._safe(a.ref)[:200]} (use um id de 'zk find' ou um caminho de .docs/)")
+        import difflib
+        ref = core.clean_line(a.ref, 200)
+        close = difflib.get_close_matches(ref.split("#", 1)[0], [d.id for d in corpus.nodes()], n=3, cutoff=0.0)
+        _out(f"não encontrado: {ref} (use um id de 'zk find' ou um caminho de .docs/)")
+        if close:
+            _out("ids mais parecidos: " + ", ".join(close))
         return 1
     m = doc.meta or {}
     if a.meta:
@@ -194,12 +236,13 @@ def parser() -> argparse.ArgumentParser:
     t.add_argument("--depth", type=int)
     t.add_argument("--summary", action="store_true", help="mostra o summary de cada nó")
     t.add_argument("--legacy", action="store_true", help="lista também os docs sem front matter")
-    f = sub.add_parser("find", parents=[common], help="busca por tag, texto, kind e status")
+    f = sub.add_parser("find", parents=[common], help="busca por termos (título, tags, summary, seções e corpo), tag, kind e status")
     f.add_argument("--tag", action="append")
     f.add_argument("--q")
     f.add_argument("--kind", choices=core.KINDS)
     f.add_argument("--status", choices=core.STATUSES)
-    f.add_argument("--sections", action="store_true", help="procura também nos títulos de seção")
+    f.add_argument("--sections", action="store_true", help="(compatibilidade) as seções que casam já vêm sempre")
+    f.add_argument("--limit", type=int, help=f"máximo de nós (padrão {FIND_LIMIT_DEFAULT} no texto, todos no --json; teto {FIND_LIMIT_MAX})")
     f.add_argument("--legacy", action="store_true", help="inclui docs sem front matter")
     f.add_argument("--json", action="store_true")
     s = sub.add_parser("show", parents=[common], help="mostra um nó inteiro, uma seção, o sumário ou os metadados")

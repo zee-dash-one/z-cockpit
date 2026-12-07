@@ -14,7 +14,7 @@ updated: 2026-12-06
 
 Mapa da documentação (nível L1): cada linha diz o que há e **quando ler**. Desça só no que a tarefa pede, um nível por vez: área (L2) → documento (L3) → seção (L4). Antes de abrir qualquer doc, leia o [guia de consumo](conhecimento/consumo.md); para escrever ou converter, o [guia de escrita](conhecimento/escrita.md).
 
-Exemplo: tarefa "mudar a tela de Notificações" → `zk show cockpit.web --toc` (índice da área) → `zk show cockpit.web.notificacoes` (só esse nó). Para um endpoint: `zk find --q alertas` e depois `zk show cockpit.api.alertas --section <âncora>`. Comando: `python3 /data/git/z-one/z-cockpit/zk` (veja `--help`).
+Exemplo: tarefa "mudar a tela de Notificações" → `zk show cockpit.web --toc` (índice da área) → `zk show cockpit.web.notificacoes` (só esse nó). Para achar um assunto (a busca olha o corpo também, use no lugar do `grep -r`): `zk find --q "batimento rotina"` → `zk show <id> --toc` → `zk show <id> --section <âncora>`. Comando: `python3 /data/git/z-one/z-cockpit/zk` (veja `--help`).
 
 ## Áreas
 

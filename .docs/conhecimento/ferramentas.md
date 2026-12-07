@@ -24,7 +24,7 @@ python3 /data/git/z-one/z-cockpit/zk --root /data/git/z-one/z-vault validate
 PYTHONPATH=/data/git/z-one/z-cockpit python3 -m zk tree
 ```
 
-Quando z-vault e cubu_bot adotarem, o pacote pode virar repositório próprio (`z-knowledge`), com o cockpit fixando a versão. Testes: `tests/blue/test_zk_blue.py` e `tests/red/test_zk_attack.py`.
+Quando z-vault e cubu_bot adotarem, o pacote pode virar repositório próprio (`z-knowledge`), com o cockpit fixando a versão. Testes: `tests/blue/test_zk_blue.py`, `tests/red/test_zk_attack.py`, `tests/blue/test_zk_find_blue.py` e `tests/red/test_zk_find_attack.py` (busca).
 
 ## CLI
 
@@ -33,10 +33,12 @@ Quando z-vault e cubu_bot adotarem, o pacote pode virar repositório próprio (`
 | `build [--check]` | grava `.docs/_index.json` (atômico; recusa destino symlink); `--check` só compara | 1 se houver erro de validação, se `--check` achar diferença ou se não puder gravar |
 | `validate [--strict] [--json] [--no-index]` | todas as regras do esquema e o índice em dia | 1 com erro (com `--strict`, também com aviso) |
 | `tree [--from ID] [--depth N] [--summary] [--legacy]` | árvore com kind, status (se não `stable`) e tokens | 1 sem raiz |
-| `find [--tag T]... [--q TEXTO] [--kind K] [--status S] [--sections] [--legacy] [--json]` | busca sem acento e sem maiúscula em id, título, caminho, summary, tags (e títulos de seção) | 1 sem resultado |
-| `show REF [--section A] [--toc] [--meta]` | nó inteiro (sem o front matter), uma seção, o mapa ou os metadados; `REF` = id, `id#âncora`, `.docs/x.md` ou `x.md` | 1 se não achar |
+| `find [--tag T]... [--q TERMOS] [--kind K] [--status S] [--limit N] [--legacy] [--json]` | busca em **termos** (palavras de 2+ letras, sem acento e sem maiúscula; todos precisam aparecer no nó, senão repete com qualquer um e avisa `correspondência parcial`) em título, id, tags, summary, títulos de seção **e corpo**, com peso (título e tags > summary e títulos > corpo). Mostra até 8 nós (`--limit`, teto 50) e, por nó, até 3 seções com `id#âncora`, tokens e um trecho de até 100 caracteres. Consulta de até 12 termos e 200 caracteres. `--sections` é aceito, mas não faz mais falta | 1 sem resultado (a mensagem sugere `zk tree --depth 2`) |
+| `show REF [--section A] [--toc] [--meta]` | nó inteiro (sem o front matter), uma seção, o mapa ou os metadados; `REF` = id, `id#âncora`, `.docs/x.md` ou `x.md` | 1 se não achar (a mensagem lista os 3 ids mais parecidos) |
 
 Com `.docs/zk.json` ([raízes extras](esquema.md#raízes-extras)), todos os comandos enxergam também os `.md` da raiz extra (`show docs/x.md` por caminho). `--root` vale antes ou depois do comando; sem ele, a raiz é a primeira pasta acima com `.docs/`. Sem `.docs/`: saída 2. `show` só consulta o que a caminhada leu: nunca abre um caminho vindo do argumento.
+
+`find` lê só o texto que a caminhada já carregou (não abre arquivo, não segue symlink), tira caracteres de controle da consulta e da saída e nunca executa nada do conteúdo. `--json` mantém os campos de sempre e acrescenta `score` (nó e seção) e `snippet` (seção); sem `--limit`, o JSON traz todos os nós. Ranking: soma dos pesos por termo; empate vai para o nó com menos tokens. Dentro do nó, a seção com a frase inteira ou com mais termos vem primeiro. Sem `--limit`, a saída de texto é aparada para caber em ~1,5 mil caracteres (nós além do primeiro perdem seções).
 
 ## O índice `_index.json`
 
