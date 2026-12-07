@@ -27,6 +27,9 @@ FORMAT = "zk-index/1"
 DOCS_DIR = ".docs"
 ROOT_FILE = "INDEX.md"
 INDEX_FILE = "_index.json"
+CONFIG_FILE = "zk.json"         # `.docs/zk.json`: raízes extras, só leitura (ver `load_config`)
+CONFIG_MAX_BYTES = 4096
+EXTRA_ROOTS_MAX = 4
 
 # Limites de leitura (defesa) e orçamentos de tamanho (escrita).
 MAX_DOC_BYTES = 262_144        # acima disso o arquivo nem é lido como nó
@@ -364,18 +367,12 @@ def _inside(root: Path, p: Path) -> bool:
         return False
 
 
-def walk(root: Path) -> tuple[list[tuple[str, Path]], list[Issue]]:
-    """Arquivos `.md` de `.docs/` (relativos à raiz), ordenados, com os limites de nome, profundidade e quantidade.
+def _walk_tree(root: Path, top: Path, top_rel: str, files: list[tuple[str, Path]], issues: list[Issue]) -> bool:
+    """Acrescenta os `.md` de `top` (pasta já conferida) em `files`. Devolve False se o limite total estourou.
 
     Pasta symlink nunca é seguida (evita laço e fuga). Arquivo symlink só vale se o alvo resolvido continua
     dentro do repositório. Nomes começados por '.' ou '_' ficam de fora (rascunho, índice gerado).
-    """
-    root = Path(os.path.realpath(root))
-    docs = root / DOCS_DIR
-    issues: list[Issue] = []
-    files: list[tuple[str, Path]] = []
-    if not docs.is_dir() or not _inside(root, docs):
-        return files, issues
+    `MAX_FILES` é o total de todas as raízes (`files` já traz o que as anteriores acharam)."""
     limit_hit = False
 
     def rec(d: Path, rel: str, depth: int) -> None:
@@ -416,14 +413,123 @@ def walk(root: Path) -> tuple[list[tuple[str, Path]], list[Issue]]:
                     issues.append(Issue("error", "file.symlink_outside", r, "symlink para fora do repositório"))
                     continue
             if len(files) >= MAX_FILES:
-                issues.append(Issue("error", "walk.limit", DOCS_DIR, f"mais de {MAX_FILES} arquivos: o resto ficou de fora"))
+                issues.append(Issue("error", "walk.limit", top_rel, f"mais de {MAX_FILES} arquivos: o resto ficou de fora"))
                 limit_hit = True
                 return
             files.append((r, Path(e.path)))
 
-    rec(docs, DOCS_DIR, 0)
+    rec(top, top_rel, 0)
     # pasta symlink na lista do scandir aparece como não-diretório com follow_symlinks=False: tratada acima.
+    return not limit_hit
+
+
+def walk(root: Path) -> tuple[list[tuple[str, Path]], list[Issue]]:
+    """Arquivos `.md` de `.docs/` (relativos à raiz), ordenados, com os limites de nome, profundidade e quantidade.
+
+    Só `.docs/`: as raízes extras ficam em `walk_all` (o executor de gestão usa esta para achar arquivo novo em
+    `.docs/`)."""
+    root = Path(os.path.realpath(root))
+    docs = root / DOCS_DIR
+    issues: list[Issue] = []
+    files: list[tuple[str, Path]] = []
+    if not docs.is_dir() or not _inside(root, docs):
+        return files, issues
+    _walk_tree(root, docs, DOCS_DIR, files, issues)
     return files, issues
+
+
+def _no_dup_keys(pairs: list) -> dict:
+    out: dict = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError("chave repetida")
+        out[k] = v
+    return out
+
+
+def _reject_constant(name: str):
+    raise ValueError(f"constante não aceita: {name}")
+
+
+def load_config(root: Path) -> tuple[list[str], list[Issue]]:
+    """Raízes extras declaradas em `.docs/zk.json` (`{"extra_roots": ["docs"]}`), já conferidas.
+
+    Fecha em caso de dúvida: qualquer problema vira um erro `config.invalid` e NENHUMA raiz extra vale. Regras:
+    arquivo regular (sem symlink), até 4 KB, UTF-8 sem BOM, JSON objeto só com `extra_roots` (sem chave repetida,
+    sem NaN), lista de 1 a 4 nomes simples sem repetir (sem '/', '..', nem começar por '.' ou '_'; nunca `.docs`
+    ou `.git`), cada um uma pasta comum (sem symlink) que continua dentro do repositório depois de resolvida.
+    As raízes extras são só de leitura: a gestão do cockpit grava apenas em `.docs/`."""
+    root = Path(os.path.realpath(root))
+    rel = f"{DOCS_DIR}/{CONFIG_FILE}"
+    p = root / DOCS_DIR / CONFIG_FILE
+
+    def bad(msg: str) -> tuple[list[str], list[Issue]]:
+        return [], [Issue("error", "config.invalid", rel, f"{msg}: nenhuma raiz extra lida")]
+
+    try:
+        st = os.lstat(p)
+    except FileNotFoundError:
+        return [], []
+    except OSError:
+        return bad("ilegível")
+    if not stat.S_ISREG(st.st_mode):
+        return bad("precisa ser arquivo comum (sem symlink)")
+    if st.st_size > CONFIG_MAX_BYTES:
+        return bad(f"acima de {CONFIG_MAX_BYTES} bytes")
+    try:
+        fd = os.open(p, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+        with os.fdopen(fd, "rb") as fh:
+            data = fh.read(CONFIG_MAX_BYTES + 1)
+    except OSError:
+        return bad("ilegível")
+    if len(data) > CONFIG_MAX_BYTES:
+        return bad(f"acima de {CONFIG_MAX_BYTES} bytes")
+    try:
+        cfg = json.loads(data.decode("utf-8"), object_pairs_hook=_no_dup_keys, parse_constant=_reject_constant)
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return bad("JSON inválido (UTF-8 sem BOM, sem chave repetida)")
+    if not isinstance(cfg, dict) or set(cfg) != {"extra_roots"}:
+        return bad('precisa ser {"extra_roots": [...]} e nada mais')
+    roots = cfg["extra_roots"]
+    if not isinstance(roots, list) or not 1 <= len(roots) <= EXTRA_ROOTS_MAX:
+        return bad(f"extra_roots: lista de 1 a {EXTRA_ROOTS_MAX} nomes")
+    if any(not isinstance(r, str) for r in roots) or len(set(roots)) != len(roots):
+        return bad("extra_roots: só textos, sem repetir")
+    for r in roots:
+        if not NAME_RE.match(r) or _CTRL.search(r) or r in (DOCS_DIR, ".git") or ".." in r:
+            return bad(f"raiz extra inválida: {_safe(r)[:40]!r} (um nome de pasta da raiz, sem '/', '..', '.' ou '_' no início)")
+        d = root / r
+        try:
+            dst = os.lstat(d)
+        except OSError:
+            return bad(f"raiz extra não existe: {r}")
+        if not stat.S_ISDIR(dst.st_mode):
+            return bad(f"raiz extra precisa ser pasta comum (sem symlink): {r}")
+        if not _inside(root, d) or Path(os.path.realpath(d)) == root:
+            return bad(f"raiz extra fora do repositório: {r}")
+    return list(roots), []
+
+
+def walk_all(root: Path) -> tuple[list[tuple[str, Path]], list[Issue], list[str]]:
+    """`.docs/` e depois cada raiz extra válida de `.docs/zk.json`, com as mesmas defesas e limite total.
+    (arquivos, problemas, raízes extras). Configuração inválida: erro e só `.docs/`."""
+    root = Path(os.path.realpath(root))
+    files, issues = walk(root)
+    if not (root / DOCS_DIR).is_dir():
+        return files, issues, []
+    extra, cfg_issues = load_config(root)
+    issues.extend(cfg_issues)
+    if any(i.code == "walk.limit" for i in issues):
+        return files, issues, extra
+    for r in extra:
+        if not _walk_tree(root, root / r, r, files, issues):
+            break
+    return files, issues, extra
+
+
+def in_docs_dir(path: str) -> bool:
+    """Caminho (relativo à raiz) dentro de `.docs/`: o único lugar onde a gestão do cockpit grava."""
+    return path.startswith(DOCS_DIR + "/")
 
 
 def _safe(s: str) -> str:
@@ -476,9 +582,10 @@ def parse_doc(rel: str, data: bytes) -> Doc:
 
 class Corpus:
     def __init__(self, root: Path, docs: list[Doc], walk_issues: list[Issue],
-                 exists: Optional[Callable[[str], Optional[bool]]] = None):
+                 exists: Optional[Callable[[str], Optional[bool]]] = None, extra_roots: Iterable[str] = ()):
         self.root = Path(os.path.realpath(root))
         self.docs = docs
+        self.extra_roots: list[str] = list(extra_roots)     # só leitura (ver `load_config`)
         self.walk_issues = walk_issues
         # Existência de um caminho (relativo à raiz) para a checagem de links; None = olha o disco. Usado por
         # `overlay` para validar um corpus proposto (criar, mover, excluir) sem gravar nada.
@@ -669,7 +776,7 @@ class Corpus:
 
 def scan(root: Path) -> Corpus:
     root = Path(os.path.realpath(root))
-    files, issues = walk(root)
+    files, issues, extra = walk_all(root)
     docs: list[Doc] = []
     for rel, p in files:
         data, err = read_file(root, p)
@@ -685,7 +792,7 @@ def scan(root: Path) -> Corpus:
             docs.append(parse_doc(rel, data))
         except UnicodeDecodeError:
             issues.append(Issue("error", "file.encoding", rel, "não é UTF-8"))
-    return Corpus(root, docs, issues)
+    return Corpus(root, docs, issues, extra_roots=extra)
 
 
 def overlay(base: Corpus, changes: dict[str, Optional[bytes]]) -> Corpus:
@@ -706,7 +813,7 @@ def overlay(base: Corpus, changes: dict[str, Optional[bytes]]) -> Corpus:
             return True                     # pasta que passa a existir com um arquivo novo
         return base._exists(norm) if base._exists is not None else None
 
-    return Corpus(base.root, docs, list(base.walk_issues), exists=exists)
+    return Corpus(base.root, docs, list(base.walk_issues), exists=exists, extra_roots=base.extra_roots)
 
 
 # ------------------------------------------------------------------ índice
@@ -728,8 +835,11 @@ def build_index(corpus: Corpus) -> dict:
     for d in nodes:
         for t in d.meta.get("tags") or []:
             tags.setdefault(t, []).append(d.id)
+    head: dict = {"format": FORMAT, "generator": f"zk {VERSION}", "root": corpus.root_id, "docs_dir": DOCS_DIR}
+    if corpus.extra_roots:                  # só com raiz extra: sem ela o índice fica igual byte a byte
+        head["extra_roots"] = list(corpus.extra_roots)
     return {
-        "format": FORMAT, "generator": f"zk {VERSION}", "root": corpus.root_id, "docs_dir": DOCS_DIR,
+        **head,
         "budgets": {"index_bytes": BUDGET_INDEX, "doc_bytes": BUDGET_DOC, "section_bytes": BUDGET_SECTION},
         "count": len(nodes), "tokens_total": sum(d.tokens for d in nodes),
         "tags": {k: tags[k] for k in sorted(tags)},

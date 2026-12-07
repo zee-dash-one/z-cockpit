@@ -29,20 +29,26 @@ const lockAttr = (el) => { el.setAttribute("disabled", ""); };
 /** "Documento legado" (no front matter) cannot be written through the API: the buttons say so. */
 const LEGACY_HINT = "Doc legado, sem front matter: o servidor não grava. Converta pelo guia de escrita antes.";
 
+/** Doc outside `.docs/` (extra root declared in `.docs/zk.json`, e.g. `docs/`): the server only writes in `.docs/`. */
+const READONLY_HINT = "Documento de raiz extra (fora de .docs/): somente leitura pelo cockpit. Edite no repositório.";
+
 /**
  * Buttons of the node reader: Editar, Mover/renomear, Excluir, Novo documento (filho de…).
  * `access` = docsAccess(...). Disabled with the notice when the session is not the local hil; reading stays intact.
  * actions: { onEdit, onMove, onDelete, onNew }. `isRoot`: no delete or move on the root. `legacy`: doc without id.
+ * `readOnly`: doc from an extra root (API `writable: false`): every button off, with the notice.
  */
-export function writeBar({ access, actions = {}, isRoot = false, legacy = false }) {
+export function writeBar({ access, actions = {}, isRoot = false, legacy = false, readOnly = false }) {
   const off = !access.allowed;
   const why = off ? "Exige a sessão local do hil" : "";
+  const hint = (legacyText) => (readOnly ? READONLY_HINT : legacy ? legacyText : "");
   const mk = (label, fn, { hide = false, extra = "" } = {}) => (hide ? null : button(label, { small: true, disabled: off || !!extra, title: off ? why : extra || undefined, onclick: off || extra ? undefined : fn }));
   const row = h("div", { class: "app-row app-kn-writebar", role: "group", "aria-label": "Gestão deste documento" },
-    mk("Editar", actions.onEdit, { extra: legacy ? LEGACY_HINT : "" }),
-    mk("Mover ou renomear", actions.onMove, { hide: isRoot, extra: legacy ? LEGACY_HINT : "" }),
-    mk("Excluir", actions.onDelete, { hide: isRoot, extra: legacy ? LEGACY_HINT : "" }),
-    mk("Novo filho deste documento", actions.onNew, { extra: legacy ? "Só um nó com id pode ter filhos." : "" }));
+    mk("Editar", actions.onEdit, { extra: hint(LEGACY_HINT) }),
+    mk("Mover ou renomear", actions.onMove, { hide: isRoot, extra: hint(LEGACY_HINT) }),
+    mk("Excluir", actions.onDelete, { hide: isRoot, extra: hint(LEGACY_HINT) }),
+    mk("Novo filho deste documento", actions.onNew, { extra: hint("Só um nó com id pode ter filhos.") }));
+  if (readOnly && !off) return h("div", { class: "z-stack z-gap-1" }, row, h("p", { class: "app-sub", role: "note", "data-slot": "read-only-root" }, `Somente leitura: ${READONLY_HINT}`));
   if (!off) return row;
   const n = accessNotice(access.reason);
   return h("div", { class: "z-stack z-gap-1" }, row, h("p", { class: "app-sub", role: "note", "data-slot": "write-off" }, `Somente leitura: ${n.text.split(" Ler a")[0]}`));

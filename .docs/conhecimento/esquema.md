@@ -25,7 +25,17 @@ Referência exata do que o `zk validate` confere. Para o porquê, veja [decisoes
 | L3 | nó | `guide`, `reference`, `decision`, `runbook`, `plan` | `## Contexto` primeiro, depois seções de um assunto cada |
 | L4 | seção | (âncora) | `## ` ou `### `; lida com `zk show id#âncora` |
 
-Ficam fora da árvore: arquivos e pastas começados por `.` ou `_` (rascunho, `_index.json`), pastas além de 4 níveis abaixo de `.docs/` e mais de 500 arquivos.
+Ficam fora da árvore: arquivos e pastas começados por `.` ou `_` (rascunho, `_index.json`), pastas além de 4 níveis abaixo de `.docs/` (ou da raiz extra) e mais de 500 arquivos no total.
+
+## Raízes extras
+
+Um repositório com docs fora de `.docs/` (o cubu_bot tem `docs/`, com links de código para lá) declara a pasta em `.docs/zk.json`, em vez de movê-la:
+
+```json
+{"extra_roots": ["docs"]}
+```
+
+Os `.md` da raiz extra entram no mesmo corpus (mesmo espaço de nomes, `parent`, links e orçamentos; o legado continua só aviso) e no `_index.json`, que ganha a chave `extra_roots` (sem ela, o índice fica igual byte a byte). Regras, com falha fechada (`config.invalid` e **nenhuma** raiz extra lida): arquivo comum sem symlink, até 4 KB, JSON UTF-8 sem BOM, só a chave `extra_roots` (sem repetir chave, sem `NaN`), de 1 a 4 nomes sem repetir; cada um é um nome de pasta da raiz do repositório (sem `/`, `..`, nem começar por `.` ou `_`; nunca `.docs` ou `.git`), pasta comum (não symlink) que continua dentro do repositório. Dentro dela valem as mesmas defesas da caminhada (symlink, profundidade, nomes) e o limite de 500 arquivos é o total. **Somente leitura para o cockpit:** a gestão só grava em `.docs/` (ver [gestao.md](gestao.md#executor)).
 
 ## Front matter
 
@@ -79,6 +89,7 @@ Tokens são estimados por `bytes / 3,5` (conservador para português). Em doc le
 | `budget.section`, `budget.context`, `index.unlinked_child` | aviso | ver acima |
 | `link.outside`, `link.broken`, `link.anchor` | erro (aviso no legado) | link inválido |
 | `file.too_big`, `file.encoding`, `file.symlink_outside` | erro | arquivo recusado |
+| `config.invalid` | erro | `.docs/zk.json` fora da regra: nenhuma raiz extra é lida |
 | `file.name`, `walk.depth`, `walk.symlink_dir` | aviso | ignorado na caminhada |
 | `walk.limit` | erro | mais de 500 arquivos |
 | `index.stale` | erro | `_index.json` ausente ou desatualizado (`--no-index` pula) |

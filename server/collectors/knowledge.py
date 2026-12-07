@@ -2,7 +2,7 @@
 
 Fontes por projeto (`project_access.local_path`):
 - adr:     docs/adr/*.md
-- doc:     .docs/**/*.md (recursivo, pela mesma regra de caminhada do zk: até 4 pastas, sem pasta symlink,
+- doc:     .docs/**/*.md e raízes extras de `.docs/zk.json` (recursivo, pela mesma regra de caminhada do zk: até 4 pastas, sem pasta symlink,
            nomes começados por '.' ou '_' ficam de fora)
 - runbook: docs/runbooks/*.md e RUNBOOK*.md na raiz
 
@@ -133,15 +133,21 @@ def _sections(corpus: Optional[zk.Corpus], rel: str) -> list[tuple]:
     return out
 
 
+# Pastas de outros kinds: numa raiz extra (`docs`), `docs/adr` e `docs/runbooks` seguem como adr e runbook.
+RESERVED = tuple(f"{rel_dir}/" for kind, rel_dir, _ in SOURCES if rel_dir and kind != "doc")
+
+
 def _doc_entries(root: Path) -> tuple[Optional[list[tuple[str, Path]]], int]:
-    """(entradas de .docs/, ignorados). None = listagem falhou (não apagar nada deste kind)."""
+    """(entradas de .docs/ e das raízes extras de `.docs/zk.json`, ignorados). None = listagem falhou (não apagar
+    nada deste kind)."""
     d = root / zk.DOCS_DIR
     if not d.is_dir() or not inside(root, d):
         return [], 0
-    files, issues = zk.walk(root)
+    files, issues, _ = zk.walk_all(root)
     if any(i.code == "walk.unreadable" for i in issues):
         return None, 0
     skipped = sum(1 for i in issues if i.code in ("file.name", "file.symlink_outside", "walk.depth", "walk.symlink_dir"))
+    files = [(rel, p) for rel, p in files if zk.in_docs_dir(rel) or not rel.startswith(RESERVED)]
     return files, skipped
 
 

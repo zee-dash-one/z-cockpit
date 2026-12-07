@@ -266,6 +266,7 @@ def _serve(conn: sqlite3.Connection, row: sqlite3.Row, *, want_id: Optional[str]
     cbytes = len(content.encode("utf-8")) if content else 0
     return {
         "project": row["project"], "id": doc.id if doc.meta_ok else None, "path": rel, "source": row["kind"],
+        "writable": row["kind"] == "doc" and zk.in_docs_dir(rel),      # raiz extra: somente leitura
         "title": doc.title, "summary": m.get("summary"), "kind": m.get("kind"), "tags": list(m.get("tags") or []),
         "parent": m.get("parent") or None, "status": m.get("status"), "updated": m.get("updated"),
         "bytes": doc.nbytes, "tokens": doc.tokens, "sha256": doc.sha256, "mtime": row["mtime"],

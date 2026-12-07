@@ -36,7 +36,7 @@ Quando z-vault e cubu_bot adotarem, o pacote pode virar repositório próprio (`
 | `find [--tag T]... [--q TEXTO] [--kind K] [--status S] [--sections] [--legacy] [--json]` | busca sem acento e sem maiúscula em id, título, caminho, summary, tags (e títulos de seção) | 1 sem resultado |
 | `show REF [--section A] [--toc] [--meta]` | nó inteiro (sem o front matter), uma seção, o mapa ou os metadados; `REF` = id, `id#âncora`, `.docs/x.md` ou `x.md` | 1 se não achar |
 
-`--root` vale antes ou depois do comando; sem ele, a raiz é a primeira pasta acima com `.docs/`. Sem `.docs/`: saída 2. `show` só consulta o que a caminhada leu: nunca abre um caminho vindo do argumento.
+Com `.docs/zk.json` ([raízes extras](esquema.md#raízes-extras)), todos os comandos enxergam também os `.md` da raiz extra (`show docs/x.md` por caminho). `--root` vale antes ou depois do comando; sem ele, a raiz é a primeira pasta acima com `.docs/`. Sem `.docs/`: saída 2. `show` só consulta o que a caminhada leu: nunca abre um caminho vindo do argumento.
 
 ## O índice `_index.json`
 
@@ -53,7 +53,7 @@ Gerado do front matter dos nós válidos (docs legados ficam fora), determiníst
 
 ## Coletor `knowledge`
 
-A cada 1 h, por projeto com caminho: `.docs/` passou a ser **recursivo** (mesma caminhada do zk); ADRs e runbooks seguem como antes. Para cada arquivo de `.docs/`: título (do front matter ou do `# `), `doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, tokens, sha256, posição entre irmãos e os problemas do `zk validate` daquele arquivo (até 10). O mapa de seções (`##` e `###`: âncora, título, bytes, tokens) vai para `knowledge_sections`. **O corpo nunca é guardado.** Título, summary, títulos de seção e mensagens passam por `redact`; se o título muda na redação, a âncora guardada vem do título redigido. Ids que trocam de arquivo entre coletas não quebram o índice único. Projeto com erro de conhecimento ganha um aviso na execução do coletor. Se a leitura do zk ou a listagem de `.docs/` falhar, o índice de `.docs/` da coleta anterior fica intacto (ids e seções).
+A cada 1 h, por projeto com caminho: `.docs/` passou a ser **recursivo** (mesma caminhada do zk); ADRs e runbooks seguem como antes. Para cada arquivo de `.docs/`: título (do front matter ou do `# `), `doc_id`, `doc_kind`, `summary`, `tags`, `parent`, `status`, `updated`, tokens, sha256, posição entre irmãos e os problemas do `zk validate` daquele arquivo (até 10). O mapa de seções (`##` e `###`: âncora, título, bytes, tokens) vai para `knowledge_sections`. **O corpo nunca é guardado.** Título, summary, títulos de seção e mensagens passam por `redact`; se o título muda na redação, a âncora guardada vem do título redigido. Ids que trocam de arquivo entre coletas não quebram o índice único. Projeto com erro de conhecimento ganha um aviso na execução do coletor. Se a leitura do zk ou a listagem de `.docs/` falhar, o índice de `.docs/` da coleta anterior fica intacto (ids e seções). Raízes extras de `.docs/zk.json` entram como `doc` (caminhada `zk.walk_all`), menos `docs/adr/` e `docs/runbooks/`, que continuam `adr` e `runbook`; sem a configuração, as linhas delas saem na coleta seguinte. A biblioteca separa `zk.walk` (só `.docs/`, usada pelo executor para achar arquivo novo) de `zk.walk_all` (`.docs/` e raízes extras).
 
 ## Rotas de leitura
 
@@ -69,7 +69,7 @@ Contrato completo em [api.md](../api.md); resumo:
 
 Gestão (fase 2): `POST /api/knowledge/validate`, `POST|GET /api/knowledge/changes` e `approve|reject`, gravação pelo executor `docs_write` ([gestao.md](gestao.md)); `zk.overlay` valida o corpus proposto sem gravar.
 
-Nas rotas `doc`, `kind` é o do front matter e `source` é a origem (`adr`, `doc`, `runbook`); na lista antiga, `kind` continua sendo a origem e o do front matter vem em `doc_kind`.
+Nas rotas `doc`, `writable` diz se a gestão pode gravar o arquivo (`false` fora de `.docs/`, na raiz extra: a tela desliga os botões e mostra "Somente leitura"); `kind` é o do front matter e `source` é a origem (`adr`, `doc`, `runbook`); na lista antiga, `kind` continua sendo a origem e o do front matter vem em `doc_kind`.
 
 ## Banco
 

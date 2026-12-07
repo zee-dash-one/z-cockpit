@@ -29,6 +29,7 @@ Decisões tomadas ao desenhar e implementar a base (o Hil pode mudar qualquer um
 10. **Tokens = bytes / 3,5**, arredondado para cima: estimativa conservadora para português.
 11. **Nomes na API:** nas rotas novas `kind` é o do front matter e `source` a origem; na lista antiga `kind` segue sendo a origem (a tela atual depende disso) e o do front matter vem em `doc_kind`.
 12. **Seções guardadas só com título redigido**; se a redação mudar o título, a âncora guardada vem do título redigido (nada de segredo no banco, nem em minúsculas).
+13. **Raízes extras por configuração, só leitura** (06/12/2026, ao converter o cubu_bot): `docs/` do cubu_bot é citada por código e por arquivos de outros agentes; movê-la para `.docs/` quebraria links que não podem ser corrigidos agora. `.docs/zk.json` declara a pasta; falha fechada; a gestão continua gravando só em `.docs/` e a tela avisa "Somente leitura". Testes: `tests/blue/test_zk_extra_roots_blue.py`, `tests/red/test_zk_extra_roots_attack.py`. Regras em [esquema.md](esquema.md#raízes-extras).
 
 ## Desvios
 
@@ -40,5 +41,5 @@ Decisões tomadas ao desenhar e implementar a base (o Hil pode mudar qualquer um
 ## Pendências
 
 - Converter os 20 docs legados (lista no [INDEX](../INDEX.md)); vários passam do orçamento e precisam virar área.
-- Regra no `AGENTS.md` (o orquestrador acrescenta) e a mesma regra no z-vault e no cubu_bot.
+- Regra no `AGENTS.md` (o orquestrador acrescenta) e a mesma regra no z-vault e no cubu_bot (cubu_bot convertido em 06/12/2026, com `docs/` como raiz extra).
 - Fase 2 de gestão: servidor pronto em 06/12/2026 ([gestao.md](gestao.md)); faltam a tela, a instalação da unidade e a regra no `AGENTS.md`.

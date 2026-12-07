@@ -237,7 +237,7 @@ export function reader({ doc, index, req, write = null }) {
     h("header", { class: "z-stack z-gap-2" },
       h("div", { class: "app-row" }, h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta), h("span", { class: "app-sub" }, kindWord(meta.kind)),
         h("span", { class: "app-grow" })),
-      write ? writeBar({ access: write.access, actions: write.actions, isRoot: !!node && !index.parentOf.has(meta.id) && meta.path === ".docs/INDEX.md", legacy: !meta.id }) : null,
+      write ? writeBar({ access: write.access, actions: write.actions, isRoot: !!node && !index.parentOf.has(meta.id) && meta.path === ".docs/INDEX.md", legacy: !meta.id, readOnly: meta.writable === false || (!!meta.path && !meta.path.startsWith(".docs/")) }) : null,
       meta.summary ? h("p", { class: "app-kn-lead" }, meta.summary) : null),
     meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo mudou desde a última coleta; o conteúdo mostrado é o do disco, os metadados podem estar atrasados.") : null,
     metaList(meta, index, req),

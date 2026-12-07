@@ -105,6 +105,19 @@ test("writeBar: enabled for the local hil; disabled with the `mcmds cockpit-senh
   assert.ok(!off(newDocButton({ access: OK, onNew: () => {} })));
 });
 
+test("writeBar: a doc from an extra root (.docs/zk.json) is read-only: every button off, with the notice", () => {
+  const fired = [];
+  const actions = { onEdit: () => fired.push("e"), onMove: () => fired.push("m"), onDelete: () => fired.push("d"), onNew: () => fired.push("n") };
+  const bar = writeBar({ access: OK, actions, readOnly: true });
+  const bs = byTag(bar, "button");
+  assert.ok(bs.length === 4 && bs.every(off));
+  bs.forEach((b) => b.dispatch("click"));
+  assert.deepEqual(fired, []);
+  assert.ok(bs[0].getAttribute("title").includes("raiz extra"));
+  assert.ok(slot(bar, "read-only-root") && bar.textContent.includes("Somente leitura"));
+  assert.ok(byTag(writeBar({ access: OK, actions }), "button").every((b) => !off(b)));
+});
+
 // ---------------------------------------------------------------- full flow, two steps
 
 test("edit: loads the whole file, validates live (debounced), proposes after a confirmation, approves after another; shows 'aguardando o executor'", async () => {

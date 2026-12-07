@@ -217,20 +217,18 @@ def _entries(raw: bytes, *, tree: bool) -> dict[str, tuple[str, str]]:
     return out
 
 
-def check_clean_docs(git: Git, root: Path, head: str, fmt: str) -> dict[str, tuple[str, str]]:
-    """`.docs/` igual ao HEAD no índice e no disco, sem arquivo novo que o zk leria. Devolve as entradas do índice.
-
-    Sem `git status` (que roda filtros e fsmonitor): compara o hash do blob calculado aqui com o índice e o HEAD."""
-    tree = _entries(git.run("ls-tree", "-r", "-z", "--full-tree", head, "--", ko.DOCS + "/"), tree=True)
-    index = _entries(git.run("ls-files", "-s", "-z", "--", ko.DOCS + "/"), tree=False)
+def _check_clean_prefix(git: Git, root: Path, head: str, fmt: str, prefix: str, label: str) -> dict[str, tuple[str, str]]:
+    """`prefix` igual ao HEAD no índice e no disco (entradas rastreadas). Devolve as entradas do índice."""
+    tree = _entries(git.run("ls-tree", "-r", "-z", "--full-tree", head, "--", prefix), tree=True)
+    index = _entries(git.run("ls-files", "-s", "-z", "--", prefix), tree=False)
     if tree != index:
-        raise WriteError("sujo", ".docs/ com alteração preparada (staged) e não commitada")
+        raise WriteError("sujo", f"{label} com alteração preparada (staged) e não commitada")
     for rel, (mode, sha) in index.items():
         p = root / rel
         try:
             st = os.lstat(p)
         except OSError:
-            raise WriteError("sujo", ".docs/ com arquivo apagado e não commitado") from None
+            raise WriteError("sujo", f"{label} com arquivo apagado e não commitado") from None
         if stat.S_ISLNK(st.st_mode):
             data = os.readlink(p).encode("utf-8", errors="surrogateescape")
             want_mode = "120000"
@@ -239,13 +237,35 @@ def check_clean_docs(git: Git, root: Path, head: str, fmt: str) -> dict[str, tup
                 data = fh.read()
             want_mode = mode if mode in ("100644", "100755") else "100644"
         else:
-            raise WriteError("sujo", ".docs/ com entrada que não é arquivo")
+            raise WriteError("sujo", f"{label} com entrada que não é arquivo")
         if mode != want_mode or blob_sha(data, fmt) != sha:
-            raise WriteError("sujo", ".docs/ com alteração não commitada (outro agente editando?)")
+            raise WriteError("sujo", f"{label} com alteração não commitada (outro agente editando?)")
+    return index
+
+
+def check_clean_docs(git: Git, root: Path, head: str, fmt: str) -> dict[str, tuple[str, str]]:
+    """`.docs/` igual ao HEAD no índice e no disco, sem arquivo novo que o zk leria. Devolve as entradas do índice.
+
+    O mesmo vale para cada raiz extra de `.docs/zk.json` (somente leitura): o `_index.json` deriva delas também, e
+    um índice gerado de alteração não commitada de outro agente não entra no commit. Configuração nova e não
+    commitada também é recusada (ampliaria o que o índice lê).
+
+    Sem `git status` (que roda filtros e fsmonitor): compara o hash do blob calculado aqui com o índice e o HEAD."""
+    index = _check_clean_prefix(git, root, head, fmt, ko.DOCS + "/", ".docs/")
     files, _ = zk.walk(root)
     extra = [rel for rel, _ in files if rel not in index]
     if extra or (os.path.lexists(root / ko.INDEX_PATH) and ko.INDEX_PATH not in index):
         raise WriteError("sujo", ".docs/ com arquivo novo não commitado")
+    if os.path.lexists(root / ko.CONFIG_PATH) and ko.CONFIG_PATH not in index:
+        raise WriteError("sujo", ".docs/zk.json novo e não commitado")
+    roots, _ = zk.load_config(root)
+    if roots:
+        tracked: set[str] = set()
+        for r in roots:
+            tracked |= set(_check_clean_prefix(git, root, head, fmt, r + "/", f"raiz extra {r}/"))
+        all_files, _, _ = zk.walk_all(root)
+        if any(rel not in tracked for rel, _ in all_files if not zk.in_docs_dir(rel)):
+            raise WriteError("sujo", "raiz extra com arquivo novo não commitado")
     return index
 
 

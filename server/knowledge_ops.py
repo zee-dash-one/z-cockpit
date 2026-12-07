@@ -53,6 +53,7 @@ CONTENT_CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")       # só \n e \t
 DOCS = zk.DOCS_DIR
 ROOT_PATH = f"{zk.DOCS_DIR}/{zk.ROOT_FILE}"
 INDEX_PATH = f"{zk.DOCS_DIR}/{zk.INDEX_FILE}"
+CONFIG_PATH = f"{zk.DOCS_DIR}/{zk.CONFIG_FILE}"     # raízes extras: nunca gravado pela gestão (não é .md)
 
 EVENT_KINDS = ("knowledge.change.proposed", "knowledge.change.approved", "knowledge.change.rejected",
                "knowledge.change.expired", "knowledge.change.applied", "knowledge.change.failed")
@@ -385,6 +386,10 @@ def evaluate(root: Path, ops: list[dict], *, expand: bool) -> Evaluation:
                 continue
             for child in [d for d in base.nodes() if d.meta.get("parent") == gone.id]:
                 if child.path in explicit:
+                    continue
+                if path_error(child.path) is not None:      # raiz extra (`.docs/zk.json`): somente leitura
+                    add("error", "delete.read_only", child.path,
+                        "filho fora de .docs/ (raiz extra, somente leitura): mude o parent dele no repositório", i)
                     continue
                 state, data = inspect_path(root, child.path)
                 text = rewrite_parent(data.decode("utf-8"), gone.id, dest) if state == "file" else None
