@@ -32,7 +32,7 @@ test("default route loads the z-cockpit tree only (no document)", async () => {
   const r = await loadDocs(parseHash("#/conhecimento"), get);
   assert.equal(r.view.data.project, "z-cockpit");
   assert.equal(r.doc, undefined);
-  assert.deepEqual(calls.map((c) => c.path), ["knowledge/tree?depth=0", "knowledge/tree?project=z-cockpit", "auth/me"]);
+  assert.deepEqual(calls.map((c) => c.path), ["knowledge/tree?depth=0", "knowledge/tree?project=z-cockpit", "auth/me", "tasks?project=z-cockpit"]);
   assert.ok(calls.every((c) => c.opts && c.opts.redirectOn401 === false)); // reads are open: never bounce to login
   const ui = docsTab(r);
   assert.ok(ui.textContent.includes("Como consumir"));

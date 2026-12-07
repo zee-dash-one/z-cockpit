@@ -31,6 +31,7 @@ updated: 2026-12-07
 ## O que a tela faz
 
 - **Lista** (`GET knowledge/tree`, uma chamada com `depth=0` só para o seletor): legível de relance. Linha = título, `draft`/`deprecated`, avisos do validador, quantos filhos e resumo em duas linhas; áreas (nível 1) em destaque. Tipo, tokens, caminho, tags, mover e excluir ficam no `⋯` da linha; ordem, totais e "Como consumir" no `⋯` do topo. `<details>` recolhível: a raiz abre, os pais do nó aberto também, o resto fica como o usuário deixou (`sessionStorage`).
+- **De onde partir agora** (`lib/kn-start.js`, `GET tasks?project=`): no topo da lista, o que espera o Hil, o que está em andamento e o próximo. O corpo da tarefa pode trazer `Próximo passo:`, `Vez de: Hil|agente` e `Doc: <id>`; proposta sempre conta como esperando o Hil.
 - **Busca** (`GET knowledge/search`): texto; as tags ficam em "⋯ filtrar por tag" (`aria-pressed`), 300 ms de espera, resposta velha nunca sobrescreve a nova.
 - **Janela do documento**: camada de tela inteira sobre a lista. Barra fixa (título, Editar, Fechar, `⋯`), seções em menu horizontal (`Tudo` = inteiro) e só o texto rola. Fechar volta à lista com filtro, expansão e rolagem. Sem a sessão do hil, Editar fica desligado.
 - **Erros**: leituras com `redirectOn401: false` (401/403 não são esperados e viram mensagem, sem login). 404 do nó mostra "Nó não encontrado" com a árvore ao lado; projeto sem docs mostra o estado vazio com o passo a passo.

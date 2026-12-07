@@ -16,6 +16,7 @@ import { projectOptions, pickProject, requestOf, loadDoc, treePath, searchPath, 
 import { treeView, searchPanel, reader, consumePanel, moreMenu } from "../lib/kn-ui.js";
 import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js";
 import { docsAccess } from "../lib/kn-edit.js";
+import { startPanel } from "../lib/kn-start.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -57,6 +58,7 @@ export async function loadDocs(route, get = api) {
   // auth/me only decides whether the management buttons are on; reads never need it
   const loaders = { tree: () => read(treePath(project)), session: () => read("auth/me") };
   if (r.id || r.path) loaders.doc = () => loadDoc(read, r);
+  else loaders.tasks = () => read(`tasks?project=${encodeURIComponent(project)}`);
   const rest = await loadAll(loaders);
   return { ...first, ...rest, view: { ok: true, data: { project, req: r }, error: null } };
 }
@@ -130,7 +132,9 @@ export function docsTab(r, deps = {}) {
     h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "kn-project" }, "Projeto"), h("span", { class: "z-input z-select" }, projectSel)),
     newSlot, more);
 
-  const side = h("div", { class: "z-stack z-gap-3" }, controls, search.node, treeBox);
+  // only on the list (an open document covers it): what to do next, from the project's tasks
+  const start4 = r.tasks ? startPanel(r.tasks.ok ? (r.tasks.data.tasks || r.tasks.data) : null, { project }) : null;
+  const side = h("div", { class: "z-stack z-gap-3" }, controls, start4, search.node, treeBox);
 
   // ---- gestão dos docs: botões só com a sessão local do hil; o editor vive em `active` (memória) e é reaproveitado a cada desenho
   const key = `${project}|${req.id || req.path || ""}`;

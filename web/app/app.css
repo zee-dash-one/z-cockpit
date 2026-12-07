@@ -497,3 +497,9 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-kn-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--z-space-4) var(--z-space-5) var(--z-space-5); display: flex; flex-direction: column; gap: var(--z-space-3); }
 .app-kn-scroll > * { flex: none; }
 .app-kn-bar > .app-kn-more { margin-left: auto; }
+
+/* de onde partir agora */
+.app-kn-start { border: 1px solid var(--z-border); border-radius: 8px; padding: var(--z-space-3) var(--z-space-4); }
+.app-kn-start h3, .app-kn-start h4 { margin: 0; }
+.app-kn-start__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--z-space-4); margin-top: var(--z-space-2); }
+.app-kn-start__block ul { margin: var(--z-space-1) 0; }
