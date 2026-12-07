@@ -315,6 +315,6 @@ cópia `cockpit.env.bak-auth-local` (que o `mcmds cockpit-senha` restaura: sem i
 unidade e timer copiados para `/etc/systemd/system/` e habilitados; API reiniciada. Volta de teste sem mudanças: `{"ran": []}`.
 `POST /api/knowledge/validate` responde `ok` para o `z-cockpit`; propor como não-dono dá 403.
 
-**Não verificado em produção:** uma gravação real (git com `SystemCallFilter` e `ReadOnlyPaths` aninhados no `.git`). A primeira mudança
-aprovada pelo Hil é o teste; se falhar, o journal da unidade mostra a restrição a afrouxar. Só `z-cockpit` é gravável; `z-vault` e
+**Verificado em 06/12/2026 (21:29), fora da produção:** uma cópia da unidade, com TODAS as restrições da real (`SystemCallFilter`, `ReadOnlyPaths` aninhados no `.git`, `PrivateNetwork`, `MemoryDenyWriteExecute`...), apontada para um banco e um repositório descartáveis (em `/opt/data`, porque `PrivateTmp` esconde `/var/tmp`), executou uma mudança aprovada de ponta a ponta: `done`/`applied`, arquivo criado como `zcockpit:zdev`, `_index.json` refeito, UM commit só com esses 2 caminhos, sem push, árvore limpa, `zk validate` sem erro. Ainda NÃO testado: uma mudança real do Hil pela tela (sessão local) no repositório de produção.
+Para refazer o teste: um teste descartável em `tests/` que use `docskit` (propor e aprovar) com `--basetemp` dentro de `/opt/data/...`, e uma cópia da unidade com `Environment=` no lugar de `EnvironmentFile=` e os `ReadWritePaths` do cenário (não copie o repositório depois de propor: o executor recusa com `a pasta do repositório mudou desde o pedido`). Só `z-cockpit` é gravável; `z-vault` e
 `cubu_bot` entram acrescentando o slug à variável e os caminhos à unidade.
