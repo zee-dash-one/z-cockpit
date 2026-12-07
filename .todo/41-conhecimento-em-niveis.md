@@ -28,7 +28,7 @@
    - [x] Regra de jobs no `AGENTS.md` (orquestrador; texto em `gestao.md#impacto-no-agentsmd`).
    - [x] Instalação (Hil): `melchior` no `zdev`, `COCKPIT_DOCS_WRITE_REPOS`, unidade e timer, nginx 64k em `/cockpit/api/knowledge/` (passos em `deploy/README.md`).
 5. [ ] **z-vault:** `.docs/INDEX.md` com raiz `vault`, converter `cofre.md` e `tutorial.md`, regra no `AGENTS.md` de lá, `zk validate` no CI/local.
-6. [ ] **cubu_bot** (hoje `z-bots`, será renomeado): raiz `cubu`; esperar o rename para não trocar caminhos duas vezes.
+6. [x] **cubu_bot** (antes `z-bots`): raiz `cubu-bot`; no GitHub é `zee-dash-one/cubu-bots` desde 07/12/2026.
 7. [ ] **Extrair `zk/`** para repositório próprio quando o segundo projeto adotar (o cockpit fixa a versão).
 
 ## Verificação
@@ -58,3 +58,7 @@ Pedido do Hil: renomear local e repositório para `cubu_bot` e aplicar o mesmo c
 - **Falta do Hil:** (1) renomear o repositório no GitHub (`z-bots` -> `cubu_bot`) e então `git remote set-url origin git@github.com:zee-dash-one/cubu_bot.git`; (2) **fazer a primeira mudança real pela tela** (propor e aprovar com a senha do cockpit): o executor foi instalado em 06/12 às 21:27 e a gravação foi verificada de ponta a ponta no sandbox real contra um repositório descartável (ver `deploy/README.md`); falta só a primeira mudança real do Hil pela tela.
 - **Pendente nos arquivos dos outros agentes:** converter `docs/tarefas-proposta.md` e `.docs/plano-execucao/andamento.md` quando forem commitados; enquanto tiverem alteração sem commit, o executor recusa jobs no cubu_bot (falha fechada).
 - **Limpeza futura:** tirar o link `z-bots` quando as referências ao caminho antigo forem atualizadas (`/opt/zlab/check_queue.py`, `egress_guard.py` da MALICE, comandos `docker exec` em `aparelhos.md`), e o `seed.py` do cockpit passaria a listar o link como projeto se for rodado de novo.
+
+## Renome no GitHub (07/12/2026)
+
+O Hil renomeou o repositório para `zee-dash-one/cubu-bots` e pôs a `main` como principal; o `origin` local foi atualizado e conferido. Nomes em uso: repositório `cubu-bots`, pasta `cubu_bot`, raiz dos docs `cubu-bot`. O item (1) de "Falta do Hil" acima está feito.
