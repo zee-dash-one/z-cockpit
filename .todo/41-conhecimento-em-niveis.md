@@ -28,7 +28,7 @@
    - [x] Regra de jobs no `AGENTS.md` (orquestrador; texto em `gestao.md#impacto-no-agentsmd`).
    - [x] Instalação (Hil): `melchior` no `zdev`, `COCKPIT_DOCS_WRITE_REPOS`, unidade e timer, nginx 64k em `/cockpit/api/knowledge/` (passos em `deploy/README.md`).
 5. [ ] **z-vault:** `.docs/INDEX.md` com raiz `vault`, converter `cofre.md` e `tutorial.md`, regra no `AGENTS.md` de lá, `zk validate` no CI/local.
-6. [x] **cubu_bot** (antes `z-bots`): raiz `cubu-bot`; no GitHub é `zee-dash-one/cubu-bots` desde 07/12/2026.
+6. [x] **cubu_bot** (antes `z-bots`): raiz `cubu-bot`; no GitHub é `zee-dash-one/cubu-bot` desde 07/12/2026.
 7. [ ] **Extrair `zk/`** para repositório próprio quando o segundo projeto adotar (o cockpit fixa a versão).
 
 ## Verificação
@@ -61,4 +61,6 @@ Pedido do Hil: renomear local e repositório para `cubu_bot` e aplicar o mesmo c
 
 ## Renome no GitHub (07/12/2026)
 
-O Hil renomeou o repositório para `zee-dash-one/cubu-bots` e pôs a `main` como principal; o `origin` local foi atualizado e conferido. Nomes em uso: repositório `cubu-bots`, pasta `cubu_bot`, raiz dos docs `cubu-bot`. O item (1) de "Falta do Hil" acima está feito.
+O Hil renomeou o repositório (nome final: `zee-dash-one/cubu-bot`) e pôs a `main` como principal; o `origin` local foi atualizado e conferido. Nomes em uso: repositório `cubu-bot`, pasta `cubu_bot`, raiz dos docs `cubu-bot`. O item (1) de "Falta do Hil" acima está feito.
+
+**Primeira mudança real pela tela (07/12/2026):** criação aplicada (mudança 1, commit `02f2471`). Faltam editar e excluir.
