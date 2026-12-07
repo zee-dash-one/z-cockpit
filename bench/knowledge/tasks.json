@@ -1,0 +1,20 @@
+{
+  "preamble": "Você está na raiz do repositório z-cockpit (diretório atual). Siga o AGENTS.md do repositório. SOMENTE LEITURA: não crie, não altere e não apague nada, não instale nada, não use a web. Responda em português, direto. No fim, em uma linha 'FONTES:', cite os documentos usados. Se a documentação não trouxer algo, diga 'não consta' em vez de supor.",
+  "tasks": [
+    {"id": "N1", "level": 1, "name": "Fato direto",
+     "question": "Qual é o padrão de fábrica das faixas de aviso e de perigo para o uso de disco?",
+     "rubric": ["aviso em 80%", "perigo em 90%"]},
+    {"id": "N2", "level": 2, "name": "Fato com contexto",
+     "question": "Depois de quantos minutos sem batimento uma rotina em execução é marcada como timeout? Quem grava esse batimento? O processo é encerrado?",
+     "rubric": ["30 minutos", "quem grava é o runner (jobs.heartbeat_at, a cada minuto), não o agente", "o processo NÃO é morto"]},
+    {"id": "N3", "level": 3, "name": "Síntese de regras",
+     "question": "Você é um agente e achou um erro em um documento de .docs/ que quer corrigir pela gestão de documentos do cockpit. Você pode gravar? O que deve fazer, quem decide e quem grava no fim?",
+     "rubric": ["agente não propõe nem aprova a mudança (403)", "pode validar o texto (knowledge/validate)", "abre uma tarefa 'proposta' com caminho, motivo e texto", "só o hil com sessão local propõe e aprova", "quem grava é o executor docs-writer, com commit e sem push"]},
+    {"id": "N4", "level": 4, "name": "Diagnóstico entre componentes",
+     "question": "O alerta de cota do OpenRouter não aparece para uma das contas. Explique o caminho do dado até o alerta e liste causas possíveis documentadas.",
+     "rubric": ["exportador root lê o banco do 9router e grava um JSON", "coletor ninerouter valida e grava em quotas por conta", "o detector de cota usa a régua do usuário (thresholds.quota)", "causa: exportador não instalado", "causa: JSON velho (mais de 15 min) vira indisponível", "causa: conta inativa, nome inválido ou longo, ou uso abaixo da faixa"]},
+    {"id": "N5", "level": 5, "name": "Proposta de construção",
+     "question": "Proponha, sem escrever código, como adicionar um alerta novo 'documento sem atualização há muito tempo': que arquivos mudariam, que regras do projeto a proposta precisa respeitar e como testar.",
+     "rubric": ["detector em server/alert_detectors.py", "motor/catálogo em server/alerts.py e alerta por transição", "o limite de dias é configurável pelo usuário, nunca fixo no código", "o tick roda sem rede e sem segredos", "testes escritos antes do código (blue e red)", "atualizar rótulo na tela e a documentação"]}
+  ]
+}
