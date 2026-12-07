@@ -1,5 +1,7 @@
 # Orientações para agentes — z-cockpit
 
+> **Antes de procurar nos docs: use `zk find --q <termos>`, não `grep -r`.** Três comandos: `zk find --q <termos>` → `zk show <id> --toc` → `zk show <id> --section <âncora>`. Custa cerca de 1,5 mil caracteres; `grep -r` custa 7 a 12 mil tokens. Detalhe na regra de documentação em níveis abaixo.
+
 Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos agentes: tarefas, decisões, memória dos projetos e saúde do servidor. Leia este arquivo antes de mexer em qualquer coisa.
 
 ## Regra única
@@ -83,7 +85,7 @@ Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/in
 - Nenhum handler HTTP executa comando. Execução só pelo runner, a partir de `jobs` com `state=approved`.
 - A allowlist de jobs é fechada: `run_agent`, `deploy`, `restart_service`, `backup` e `docs_write`. `docs_write` só nasce de um pedido do `hil` com sessão local própria na gestão de docs (`POST /api/knowledge/changes`), só é aprovado em `POST /api/knowledge/changes/{id}/approve` (mesma regra) e só roda no executor `z-cockpit-docs-writer`: grava só em `.docs/` dos repositórios da lista fixa, valida com o `zk` antes, recusa `.docs/` com alteração não commitada, gera sempre um commit só com esses caminhos e um evento, e nunca faz push. Nenhum outro caminho (produtor, modelo, rotina, despacho, runner genérico) aceita `docs_write`; agentes só sugerem (validar e abrir tarefa `proposta`). A UI só cria job escolhendo o id de um modelo fixo do servidor **ou despachando uma tarefa existente (id da tarefa + agente + tier, listas fechadas); o prompt e o diretório de trabalho são montados pelo servidor, sem texto do cliente.** Todo job criado pela UI ou por uma rotina passa por aprovação: humana (`hil`), ou antecipada por uma permissão vigente do agente (definida por `hil`, revogável, com peso, repositórios, limite diário e validade opcionais; sem permissão vigente o job espera na fila).
 - Automação é **rotina** (relógio único, portão de regras, eventos e alertas). Só o `hil` com sessão local própria cria ou altera rotinas, regras, canais de aviso e permissões de execução; agentes só leem. O cron de sistema e timers soltos não criam job. Ver [.docs/agendamento.md](.docs/agendamento.md).
-- Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Só `melchior` aprova jobs e revela segredos; MALICE e SIX só leem.
+- Toda permissão é do Hil primeiro. Agentes recebem e perdem concessão. Só `melchior` (no cockpit, o usuário `hil`: a mesma pessoa) aprova jobs e revela segredos; MALICE e SIX só leem.
 - Sem segredo no banco. Só nomes e referências (inclusive chaves SSH: só o nome).
 - Reiniciar container, servidor ou unidade exige o "sim" do Hil.
 

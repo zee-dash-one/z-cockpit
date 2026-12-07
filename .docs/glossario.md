@@ -30,6 +30,7 @@ Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas reg
 | --- | --- |
 | **Cockpit** | o cérebro compartilhado: tarefas, decisões, memória dos projetos, saúde do servidor e agendamentos. |
 | **Hil** | dono de tudo. Toda permissão é dele primeiro. |
+| **hil / melchior** | a mesma pessoa em dois lugares: `hil` é o usuário humano no cockpit (login, sessão local, aprovação); `melchior` é o usuário do sistema operacional (dono dos repositórios). "Só o `melchior` aprova jobs" nas regras quer dizer: só o `hil`, com sessão local própria no cockpit. |
 | **Agente** | um agente cadastrado, com token próprio e chave SSH própria. |
 | **Concessão** | permissão dada pelo Hil a um agente. Pode ser por projeto, para todos os projetos ou para o servidor. Pode ser revogada. |
 | **Ação** | o que a concessão libera: **criar**, **concluir** ou **editar** tarefas. |
