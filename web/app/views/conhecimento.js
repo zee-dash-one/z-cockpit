@@ -43,6 +43,10 @@ let active = null;
 let repaintCurrent = null; // paint of the latest docsTab: closing the editor must repaint what is on screen, not an old draw
 let changesCache = null;
 let listScroll = 0;
+// closing or reloading the tab with unsent text asks first
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("beforeunload", (ev) => { if (active && active.unsaved()) { ev.preventDefault(); ev.returnValue = ""; } });
+}
 /** For tests: drop the open editor and the cached list. */
 export function resetEditor() { if (active) active.dispose(); active = null; repaintCurrent = null; changesCache = null; }
 
@@ -140,7 +144,8 @@ export function docsTab(r, deps = {}) {
 
   // ---- gestão dos docs: botões só com a sessão local do hil; o editor vive em `active` (memória) e é reaproveitado a cada desenho
   const key = `${project}|${req.id || req.path || ""}`;
-  if (active && active.key !== key) { active.dispose(); active = null; }
+  // typed and unsent text is never dropped by navigating (back button, links): the editor stays on top until closed
+  if (active && active.key !== key && !active.unsaved()) { active.dispose(); active = null; }
   const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
   const hasNode = !!(req.id || req.path);
   const closeHref = docHash({ project });
@@ -164,7 +169,7 @@ export function docsTab(r, deps = {}) {
       // saved: read the document and the tree again
       if (saved && typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new Event("hashchange"));
     } });
-    active = { key, node: wb.node, dispose: wb.dispose };
+    active = { key, node: wb.node, dispose: wb.dispose, unsaved: wb.unsaved };
     paint();
   };
   const meta = r.doc && r.doc.ok ? r.doc.data.meta : null;

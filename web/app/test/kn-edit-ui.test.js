@@ -720,3 +720,30 @@ test("closing with unsaved text asks before discarding; untouched text closes at
   btn(wb2.node, "Fechar").dispatch("click"); await settle();
   assert.equal(closed, 2);
 });
+
+test("editing has the section menu: one entry per ## heading, and a click puts the cursor there", async () => {
+  const t = make();
+  const wb = await open(t, "update");
+  const ta = byTag(wb.node, "textarea")[0];
+  const nav = () => all(wb.node, (n) => (n.getAttribute("class") || "").split(" ").includes("app-kn-sections"))[0];
+  assert.deepEqual(byTag(nav(), "button").map((b) => b.textContent), ["Contexto"]);
+  ta.value += "\n## Outra parte\n\ntexto\n"; ta.dispatch("input");
+  assert.deepEqual(byTag(nav(), "button").map((b) => b.textContent), ["Contexto", "Outra parte"]);
+  const sel = [];
+  ta.focus = () => {};
+  ta.setSelectionRange = (a, b) => sel.push(ta.value.slice(a, b));
+  byTag(nav(), "button")[1].dispatch("click");
+  assert.deepEqual(sel, ["## Outra parte"]);
+  wb.dispose();
+});
+
+test("unsaved(): only typed and unsent text counts", async () => {
+  const t = make();
+  const wb = await open(t, "update");
+  assert.equal(wb.unsaved(), false);
+  await edited(t, wb);
+  assert.equal(wb.unsaved(), true);
+  btn(wb.node, "Salvar").dispatch("click"); await settle();
+  assert.equal(wb.unsaved(), false);
+  wb.dispose();
+});

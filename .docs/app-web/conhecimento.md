@@ -41,6 +41,8 @@ updated: 2026-12-07
 
 **Quem pode.** `auth/me` entra no `loadDocs`. `docsAccess` (`lib/kn-edit.js`) só libera com `kind: human`, `is_owner`, modo e via `local`. Sem isso (stub, sem sessão, outro humano, agente, ou `auth/me` que não respondeu) os botões ficam desligados com o aviso `mcmds cockpit-senha`. 401/403 tardios (propor, aprovar, validar) desligam o formulário na hora, com o mesmo aviso (`redirectOn401: false` em tudo).
 
+**Na edição.** Menu com os títulos `##` do texto (clique leva à linha). Texto digitado e não enviado não se perde ao usar "voltar" ou links: o editor continua por cima até Fechar (que pergunta); fechar ou recarregar a aba também pergunta.
+
 **Salvar.** Uma confirmação (resumo do que muda); a tela faz o pedido (`POST /changes`) e a aprovação em seguida. O motivo é opcional (padrão "edição pela tela"). Se a aprovação falhar, o pedido fica aberto com "Aprovar e gravar" e "Rejeitar".
 
 **Botões.** No leitor: Editar, Mover ou renomear, Excluir e "Novo filho deste documento"; na árvore: "Novo documento". A raiz (`.docs/INDEX.md`) não tem Mover nem Excluir; doc legado (sem front matter) não abre o editor, porque o servidor não grava legado.

@@ -332,7 +332,7 @@ export function openWorkbench(opts) {
     ta.addEventListener("input", () => {
       f.text = ta.value;
       if (i === 0) dirty = true;
-      paintMeter(); scheduleValidate(); paintPreview();
+      paintMeter(); scheduleValidate(); paintPreview(); paintSections();
     });
     paintMeter();
     const head = h("div", { class: "app-row" }, h("label", { class: "z-field__label", for: id }, i === 0 ? `Arquivo ${f.path}` : `Também nesta mudança: ${f.path}`),
@@ -341,7 +341,25 @@ export function openWorkbench(opts) {
     return h("div", { class: "z-field app-kn-file", "data-path": f.path }, head, ta, meterBox,
       i > 0 ? h("p", { class: "app-sub" }, "Arquivo que linka o documento: ajuste os links aqui, na mesma mudança.") : null);
   }
+  /** The "## " headings of the main file, to jump to them while editing. */
+  const sectionsNav = h("nav", { class: "app-kn-sections", "aria-label": "Seções do texto" });
+  function paintSections() {
+    const f = primary();
+    const lines = f ? String(f.text || "").split("\n") : [];
+    const found = [];
+    let fence = false;
+    lines.forEach((l, i) => {
+      if (/^```/.test(l)) fence = !fence;
+      else if (!fence && /^## /.test(l)) found.push({ title: l.slice(3).trim(), line: i + 1 });
+    });
+    sectionsNav.replaceChildren(...found.map((s) => {
+      const b = h("button", { type: "button", class: "app-kn-tag" }, s.title);
+      b.addEventListener("click", () => goTo(f.path, s.line));
+      return b;
+    }));
+  }
   function paintFiles() {
+    paintSections();
     const showMain = st.op === "create" || st.op === "update" || (st.op === "move" && st.moveEdit);
     filesSlot.replaceChildren(...(showMain && primary() ? [fileBlock(primary(), 0)] : []));
     extrasSlot.replaceChildren(...st.files.slice(1).map((f, k) => fileBlock(f, k + 1)));
@@ -597,10 +615,12 @@ export function openWorkbench(opts) {
     if (r.ok) { notify("ok", "Mudança rejeitada", `#${change.id}`); showChange(r.change && r.change.state ? r.change : { ...change, state: "rejected" }); unfreeze(); } else await handle(r.mapped);
   }
 
-  /** Text typed and not yet sent: ask before throwing it away. */
+  /** Text typed and not yet sent. */
+  function unsaved() {
+    return !disposed && !st.change && (dirty || st.files.some((f, i) => (mode !== "create" || i > 0) && f.text !== f.loaded));
+  }
   async function askClose() {
-    const unsaved = !st.change && (dirty || st.files.some((f, i) => (mode !== "create" || i > 0) && f.text !== f.loaded));
-    if (unsaved && !(await confirm({ title: "Fechar sem salvar?", body: "O que você digitou será perdido.", confirmLabel: "Descartar", danger: true }))) return;
+    if (unsaved() && !(await confirm({ title: "Fechar sem salvar?", body: "O que você digitou será perdido.", confirmLabel: "Descartar", danger: true }))) return;
     if (!disposed) close();
   }
   function close() {
@@ -651,6 +671,7 @@ export function openWorkbench(opts) {
     paintFiles();
     root.replaceChildren(
       h("div", { class: "app-row app-kn-editbar" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), mode === "create" || mode === "update" ? previewBtn : null, proposeBtn, closeBtn),
+      mode === "create" || mode === "update" ? sectionsNav : null,
       noticeSlot,
       mode === "create" ? createPanel() : mode === "move" ? movePanel() : mode === "delete" ? deletePanel() : null,
       h("div", { class: mode === "create" || mode === "update" ? "app-kn-edit__grid" : "z-stack z-gap-3" }, h("div", { class: "z-stack z-gap-3 app-kn-edit__main" }, filesSlot, previewSlot), mode === "create" || mode === "update" ? tips : null),
@@ -666,5 +687,5 @@ export function openWorkbench(opts) {
   }
 
   const ready = init();
-  return { node: root, dispose, state: st, form, ready, propose, runValidate, scheduleValidate, _tracker: () => tracker };
+  return { node: root, dispose, unsaved, state: st, form, ready, propose, runValidate, scheduleValidate, _tracker: () => tracker };
 }

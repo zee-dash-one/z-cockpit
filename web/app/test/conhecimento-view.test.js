@@ -154,3 +154,17 @@ test("closing the editor after a redraw repaints the screen that is showing, not
   assert.equal(byClass(second, "app-kn-edit").length, 0);
   assert.ok(second.textContent.includes("Seção “Contexto”"));
 });
+
+test("typed text survives going back or opening another node; it only goes when closed on purpose", async () => {
+  const { get } = fakeApi();
+  const r = await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), get);
+  const first = docsTab(r);
+  btnOf(first, "Novo filho deste documento").dispatch("click");
+  const ta = byTag(first, "textarea")[0];
+  ta.value += "\nrascunho meu\n"; ta.dispatch("input");
+  const editor = byClass(first, "app-kn-edit")[0];
+  const back = docsTab(await loadDocs(parseHash("#/conhecimento"), get));
+  assert.equal(byClass(back, "app-kn-edit")[0], editor);
+  assert.ok(byTag(editor, "textarea")[0].value.includes("rascunho meu"));
+  resetEditor();
+});
