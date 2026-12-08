@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 100,
- "tokens_total": 159968,
+ "tokens_total": 160414,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2093,9 +2093,9 @@
    ],
    "parent": "cockpit.conhecimento",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5852,
-   "tokens": 1672,
+   "updated": "2026-12-07",
+   "bytes": 6734,
+   "tokens": 1924,
    "sections": [
     {
      "anchor": "contexto",
@@ -2112,11 +2112,12 @@
      "tokens": 450,
      "summary": "zk find --q <termos> # 1. o nó e a seção certos, com tokens e um trecho"
     },
+    {"anchor": "como-ter-o-zk-vale-para-pessoas-e-agentes", "title": "Como ter o zk (vale para pessoas e agentes)", "level": 2, "tokens": 232, "summary": "Onde você está Comando"},
     {
      "anchor": "cli-offline",
      "title": "CLI offline",
      "level": 2,
-     "tokens": 280,
+     "tokens": 300,
      "summary": "Só biblioteca padrão, sem rede; roda em qualquer repositório com .docs/ (a raiz é achada subindo da pasta atual, ou --r…"
     },
     {
@@ -2294,9 +2295,9 @@
    ],
    "parent": "cockpit.conhecimento",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 8585,
-   "tokens": 2453,
+   "updated": "2026-12-07",
+   "bytes": 9263,
+   "tokens": 2647,
    "sections": [
     {
      "anchor": "contexto",
@@ -2334,6 +2335,13 @@
      "level": 2,
      "tokens": 122,
      "summary": "knowledge_docs ganhou doc_id, doc_kind, summary, tags_json, parent_id, status, updated, tokens, sha256, issues_json, ch…"
+    },
+    {
+     "anchor": "distribuição-do-zk",
+     "title": "Distribuição do zk",
+     "level": 2,
+     "tokens": 194,
+     "summary": "A fonte é zk/ no z-cockpit. As outras cópias são geradas e devem ser idênticas: o arquivo único zk no z-vault e no cubu…"
     }
    ]
   },

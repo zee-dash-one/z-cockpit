@@ -6,7 +6,7 @@ kind: reference
 tags: [conhecimento, zk, cli, api, coletor]
 parent: cockpit.conhecimento
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Ferramentas: CLI zk, índice, coletor, rotas e banco
@@ -94,3 +94,15 @@ Nas rotas `doc`, `writable` diz se a gestão pode gravar o arquivo (`false` fora
 ## Banco
 
 `knowledge_docs` ganhou `doc_id`, `doc_kind`, `summary`, `tags_json`, `parent_id`, `status`, `updated`, `tokens`, `sha256`, `issues_json`, `child_order` (migração por coluna, idempotente) e o índice único parcial `(project_id, doc_id) WHERE doc_id IS NOT NULL`. Tabela nova `knowledge_sections` (apaga em cascata com o doc) e, na gestão, `knowledge_changes`. Detalhe em [modelo-dados.md](../modelo-dados.md).
+
+## Distribuição do zk
+
+A fonte é `zk/` no z-cockpit. As outras cópias são geradas e devem ser idênticas: o arquivo único `zk` no z-vault e no cubu_bot, `/usr/local/bin/zk` e a cópia implantada em `/opt/z-cockpit/app/zk` (usada pelo executor de docs).
+
+```sh
+python3 deploy/zk-sync.py            # confere todas (sai 1 se alguma ficou para trás)
+python3 deploy/zk-sync.py --apply    # atualiza as cópias nos outros repositórios (depois: commit lá)
+sudo python3 deploy/zk-sync.py --host  # também o comando do servidor e a cópia implantada
+```
+
+**Mudou algo em `zk/`? Rode os três.** Em 07/12/2026 uma cópia implantada antiga regravou o índice no formato velho.

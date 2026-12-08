@@ -41,7 +41,7 @@ muda o servidor e só roda com o "sim" explícito do Hil.
 
 1. Código atualizado em `/opt/z-cockpit/app` e venv em `/opt/z-cockpit/venv` (como o `z-cockpit.service` já usa).
    **Desde 06/12/2026 a cópia precisa incluir a pasta `zk/`** (biblioteca do conhecimento em níveis): `server/app.py` e o coletor `knowledge` a importam; sem ela a API não sobe. Conferir: `cd /opt/z-cockpit/app && /opt/z-cockpit/venv/bin/python -c 'import zk, server.app'`.
-   **Mudou algo em `zk/`? Copie de novo** (`diff -rq -x __pycache__ /opt/z-cockpit/app/zk zk`). O executor de docs refaz o `_index.json` com essa cópia: em 07/12/2026 uma cópia antiga regravou o índice no formato velho.
+   **Mudou algo em `zk/`?** `sudo python3 deploy/zk-sync.py --host` (confere e atualiza todas as cópias; ver `.docs/conhecimento/ferramentas.md`).
 2. Acrescentar ao `/etc/z-cockpit/cockpit.env` (valores de exemplo, ajuste os caminhos reais):
 
    ```

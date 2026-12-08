@@ -6,7 +6,7 @@ kind: guide
 tags: [conhecimento, agentes, zk, consumo]
 parent: cockpit.conhecimento
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Guia de consumo: como ler só o necessário
@@ -47,12 +47,24 @@ cockpit.agendamento.operacao  ~2.0k tk  [reference] Rotinas: execução, falhas,
 
 → `zk show cockpit.agendamento.operacao --section recursos-e-desempenho` (~0,4k tokens). Regras da busca: todos os termos precisam aparecer no nó; se nenhum nó tiver todos, a lista vem com a linha `(correspondência parcial: nenhum nó tem todos os termos)`; palavras de 1 letra são ignoradas e a consulta é cortada em 12 termos / 200 caracteres. Sem resultado: `zk tree --depth 2` e termos alternativos (sinônimo, singular, radical).
 
+## Como ter o zk (vale para pessoas e agentes)
+
+| Onde você está | Comando |
+| --- | --- |
+| na raiz do z-cockpit, z-vault ou cubu_bot (inclusive clone ou contêiner) | `python3 zk <ação>` |
+| em qualquer pasta do z-server-01, qualquer usuário | `zk <ação>` (usa o `.docs/` do repositório onde você está) |
+| sem o repositório, só com o cockpit | `GET /api/knowledge/search?q=` e `GET /api/knowledge/doc/<id>` |
+
+Precisa só de Python 3; não instala nada e não usa a rede.
+
+**Adotar num projeto novo:** 1) copiar o arquivo `zk` para a raiz; 2) criar `.docs/INDEX.md` com o front matter de [esquema.md](esquema.md); 3) `python3 zk build && python3 zk validate`; 4) pôr no `AGENTS.md` o aviso "use `python3 zk find` antes de procurar"; 5) acrescentar o destino em `deploy/zk-sync.py` do z-cockpit.
+
 ## CLI offline
 
 Só biblioteca padrão, sem rede; roda em qualquer repositório com `.docs/` (a raiz é achada subindo da pasta atual, ou `--root`).
 
 ```sh
-ZK="python3 /data/git/z-one/z-cockpit/zk"
+ZK="python3 zk"                             # na raiz de qualquer repositório; no z-server-01 também vale: zk
 $ZK tree --summary                         # árvore com summary e tokens
 $ZK tree --from cockpit.agendamento --depth 1
 $ZK find --tag cofre                       # filtra por tag (repita --tag para E)
@@ -62,7 +74,7 @@ $ZK show cockpit.cofre.integracao --toc    # mapa de seções com tokens
 $ZK show cockpit.cofre.integracao#reveal   # só a seção
 $ZK show api.md --section erros            # doc legado por caminho
 $ZK show cockpit.cofre --meta              # metadados em JSON (bytes, tokens, filhos)
-$ZK --root /data/git/z-one/z-vault tree    # outro repositório
+$ZK --root ../z-vault tree                 # outro repositório
 ```
 
 ## Sem a CLI: jq e grep
