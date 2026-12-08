@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 102,
- "tokens_total": 163166,
+ "tokens_total": 163213,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4720,8 +4720,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-08",
-   "bytes": 3184,
-   "tokens": 910,
+   "bytes": 3349,
+   "tokens": 957,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 32, "summary": "O Hil adiciona e gerencia agentes pela tela Agentes, sem pedir mudança de código a cada um."},
     {"anchor": "caminhos-considerados", "title": "Caminhos considerados", "level": 2, "tokens": 105, "summary": "Caminho Ganho e custo"},
@@ -4732,7 +4732,7 @@
      "tokens": 216,
      "summary": "Tipo fica no código: OpenCode, Claude, Codex, Gemini, Antigravity, Grok Build, MALICE. Ele define o comando."
     },
-    {"anchor": "modelo-e-esforço-por-tipo", "title": "Modelo e esforço por tipo", "level": 2, "tokens": 278, "summary": "Tipo Modelo vai como Esforço aceito"},
+    {"anchor": "modelo-e-esforço-por-tipo", "title": "Modelo e esforço por tipo", "level": 2, "tokens": 325, "summary": "Tipo Modelo vai como Esforço aceito"},
     {"anchor": "regras", "title": "Regras", "level": 2, "tokens": 114, "summary": "Só o Hil, com sessão local, adiciona ou altera."},
     {"anchor": "fora", "title": "Fora", "level": 2, "tokens": 27, "summary": "Comando livre, instalar programas pela tela, medição de quota de agentes novos."},
     {"anchor": "para-publicar", "title": "Para publicar", "level": 2, "tokens": 24, "summary": "Um reinício do z-cockpit.service, com autorização na hora."}

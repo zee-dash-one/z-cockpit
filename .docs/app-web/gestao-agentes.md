@@ -45,6 +45,8 @@ O Hil adiciona e gerencia agentes pela tela **Agentes**, sem pedir mudança de c
 | Codex | `-m` | low, medium, high, xhigh (`-c model_reasoning_effort=`) |
 | Gemini | `-m` | não tem |
 
+- Nos modelos gratuitos do OpenCode (testado em 08/12/2026): DeepSeek aceita low e high; Hy4, só high. Esforço que
+  o modelo não aceita faz a execução falhar.
 - OpenCode sem modelo usa DeepSeek com reserva Hy4. Com modelo preenchido, usa só os que você escrever.
 - Claude, Codex, Gemini e Antigravity sem modelo nem esforço seguem pelo `agent-fallback.sh`. Com um deles
   preenchido, o programa roda direto, com a mesma checagem de cota, **sem trocar para outro agente**.
