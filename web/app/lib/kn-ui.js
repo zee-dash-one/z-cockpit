@@ -256,7 +256,7 @@ export function reader({ doc, index, req, write = null, closeHref = "#/conhecime
     h("header", { class: "app-kn-bar" },
       h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta),
       h("span", { class: "app-grow" }),
-      ask ? h("button", { type: "button", class: "z-btn z-btn--sm", disabled: !ask.allowed, title: ask.allowed ? "O agente edita e faz o commit" : "Entre como hil para pedir",
+      ask ? h("button", { type: "button", class: "z-btn z-btn--sm", disabled: !ask.allowed, title: ask.allowed ? "Abre a janela de pedido com este documento" : "Entre como hil para pedir",
         onclick: () => ask.open({ project: req.project, meta, section: doc.whole ? null : doc.section, sectionTitle: current ? current.title : null }) }, "Pedir a um agente") : null,
       bar ? writeBar({ ...bar, only: ["edit"] }) : null,
       h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"),

@@ -43,3 +43,15 @@ test("lastError: the last 'Error:' line, never the truncated tail's first piece"
   assert.equal(lastError(null), "");
   assert.ok(lastError("x".repeat(900)).length <= 200);
 });
+
+test("progress: a scheduled run says when and can be cancelled; cancelled says so", () => {
+  const now = Date.parse("2026-12-08T12:00:00Z");
+  const job = { id: 1, state: "approved", not_before: "2026-12-09T11:00:00Z" };
+  const p = progress({ job, now });
+  assert.equal(p.title, "Agendada");
+  assert.match(p.text, /09\/12/);
+  assert.deepEqual(p.actions, ["cancel"]);
+  assert.equal(p.final, false);
+  assert.equal(progress({ job: { ...job, not_before: "2026-12-08T11:00:00Z" }, now }).title, "Na fila");
+  assert.equal(progress({ job: { ...job, state: "rejected" }, now }).title, "Agendamento cancelado");
+});

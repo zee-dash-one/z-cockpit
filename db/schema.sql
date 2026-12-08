@@ -300,7 +300,7 @@ CREATE TABLE IF NOT EXISTS agent_runs (
     id            INTEGER PRIMARY KEY,
     project_id    INTEGER REFERENCES projects(id) ON DELETE SET NULL,
     job_id        INTEGER REFERENCES jobs(id) ON DELETE SET NULL,
-    agent         TEXT    NOT NULL,                  -- claude|codex|gemini|opencode|agy
+    agent         TEXT    NOT NULL,                  -- claude|codex|gemini|opencode|agy|malice
     model         TEXT,
     task          TEXT,
     status        TEXT    NOT NULL,                  -- queued|running|success|failed|awaiting_approval
@@ -339,6 +339,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     confirm_expires_at TEXT,
     routine_run_id INTEGER,                          -- disparo de rotina que criou o job (NULL = manual)
     heartbeat_at TEXT,                               -- último batimento do runner enquanto `running`
+    not_before   TEXT,                               -- agendamento: o runner só pega a partir daqui (UTC)
     CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup', 'docs_write')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );

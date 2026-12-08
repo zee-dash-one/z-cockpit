@@ -34,8 +34,23 @@ No leitor do Conhecimento (`#/conhecimento/<id>?projeto=<slug>`), dois caminhos,
 
 - **Editar**: você mesmo, pela gestão dos docs. Vale para qualquer projeto cadastrado (`COCKPIT_DOCS_WRITE_REPOS=*`,
   desde 08/12/2026).
-- **Pedir a um agente**: escolha o agente (OpenCode por padrão), escreva o pedido. Vira tarefa do projeto com o arquivo e
-  a seção, é despachada e, com "Aprovar e executar agora" marcado, aprovada no mesmo clique. O agente edita e faz o commit.
+- **Pedir a um agente**: abre o módulo abaixo, já com o documento e a seção no contexto.
+
+## Pedir a um agente (módulo)
+
+Janela no canto inferior direito, sem travar a tela, aberta pelo leitor do Conhecimento e pelo Próximo passo do projeto.
+Leva o contexto de onde foi chamada (itens removíveis), o agente e o texto do pedido. Três modos: **aprovar e executar
+agora** (padrão), **só registrar a tarefa** ou **agendar** (até 90 dias; agendar já aprova). Código: `lib/agent-ask.js`
+(contexto e tarefa, puro) e `lib/ask-panel.js` (janela). Novo lugar que chama: uma função `*Context()` e `askAgent()`.
+
+Agendamento: `jobs.not_before` (`POST /api/tasks/{id}/dispatch` com `not_before` em UTC); o executor só pega a partir
+da hora, e `POST /api/jobs/{id}/reject` cancela um agendado que não começou.
+
+## MALICE como executora
+
+`docker exec malice-hermes ... hermes chat --oneshot`. O container não vê os arquivos: o pedido leva o texto da tarefa
+e ela trabalha no servidor por SSH, faz commit e `git push`. Sucesso só com a última linha `RESULTADO: OK`.
+Só roda a pedido do Hil: fora de rotinas, regras de aviso e permissão automática (`jobs_core.AGENTS`).
 
 ## Acompanhar uma execução
 
@@ -65,6 +80,9 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
   Falhou ou foi interrompido: a tarefa volta para `aberta`.
 
 ## Pendências de segurança (para a fase seguinte)
+
+- A MALICE entra no servidor por SSH como `melchior`, com `sudo` sem senha e chave sem restrição; as regras de não
+  reiniciar nem apagar vão só no texto do pedido. Investigação de alertas espera decidir como limitar isso.
 
 - `--auto` aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell.
 - O token do OpenCode tem permissão de criar tarefas em qualquer projeto (por isso o plano entra como `aberta`, não proposta).

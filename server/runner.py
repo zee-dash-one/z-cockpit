@@ -79,8 +79,9 @@ def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Option
         agent_of = "CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.agent') END"
         sql = ("SELECT id FROM jobs WHERE state = 'approved' AND kind IN (" + ",".join("?" * len(allowed)) + ") "
                f"AND NOT (kind = 'run_agent' AND COALESCE({agent_of}, '') IN "
-               f"(SELECT COALESCE({agent_of}, '') FROM jobs WHERE state = 'running' AND kind = 'run_agent'))")
-        row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", allowed).fetchone()
+               f"(SELECT COALESCE({agent_of}, '') FROM jobs WHERE state = 'running' AND kind = 'run_agent'))"
+               " AND (not_before IS NULL OR julianday(not_before) <= julianday(?))")
+        row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", (*allowed, iso(jc.utcnow()))).fetchone()
         if row is None:
             conn.rollback()
             return None

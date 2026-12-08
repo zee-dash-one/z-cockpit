@@ -63,6 +63,10 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       const b = button("Aprovar execução", { kind: "primary", onclick: () => run(b, item, () => approve(item.jobId)) });
       return b;
     }
+    if (kind === "cancel") {
+      const b = button("Cancelar agendamento", { onclick: () => run(b, item, () => api(`jobs/${item.jobId}/reject`, { method: "POST" })) });
+      return b;
+    }
     if (kind === "retry") {
       const b = button("Executar de novo", { kind: "primary", onclick: () => run(b, item, () => again(item)) });
       return b;

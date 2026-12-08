@@ -15,7 +15,7 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_path, repos_base
+from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -35,6 +35,11 @@ def task_type(agent: str, tier: str) -> str:
 
 def agent_argv(agent: str, tier: str, prompt: str) -> list[str]:
     """Comando do agente. OpenCode roda direto, sem tela (`run`), aprovando as próprias ferramentas dentro da pasta."""
+    if agent == "malice":
+        # roda dentro do container dela; o `timeout` de dentro vence antes, porque matar o `docker exec` não a mata
+        limit = max(1, int(job_timeout("run_agent")) - 30)
+        return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
+                "chat", "-q", prompt, "--oneshot", "-Q", "-t", "file,terminal"]
     if agent == "opencode":
         return [opencode_path(), "run", "--standalone", "--auto", "--archived", prompt]
     return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
@@ -81,6 +86,14 @@ def _tail(text: str) -> str:
     return redact(text)[-ERROR_MAX:]
 
 
+def malice_verdict(output: str) -> str:
+    """'' quando a última linha `RESULTADO:` é OK; senão o motivo. O código de saída dela não diz se a tarefa deu certo."""
+    lines = [l.strip() for l in output.splitlines() if l.strip().startswith("RESULTADO:")]
+    if not lines:
+        return "a MALICE terminou sem a linha RESULTADO (não dá para saber se fez a tarefa)"
+    return "" if lines[-1] == "RESULTADO: OK" else redact(lines[-1])[:500]
+
+
 def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional[int], payload: dict,
                   cwd: Optional[str] = None, task_ref: Optional[str] = None) -> tuple[ExecResult, str]:
     """Executa o job `run_agent`. Devolve (resultado, erro_redigido). `agent_runs` é gravado aqui.
@@ -104,6 +117,9 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
         result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
+        elif agent == "malice":
+            error = malice_verdict(result.output.decode("utf-8", errors="replace"))
+            result.rc = 1 if error else 0
     except ExecTimeout as exc:
         result = exc.result
         error = "timeout: " + _tail(result.output.decode("utf-8", errors="replace"))

@@ -18,7 +18,8 @@ import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js"
 import { docsAccess } from "../lib/kn-edit.js";
 import { startPanel } from "../lib/kn-start.js";
 import { leaveForNavigation } from "../lib/kn-nav.js";
-import { askAgentDialog } from "../lib/agent-ask-ui.js";
+import { askAgent } from "../lib/ask-panel.js";
+import { docContext } from "../lib/agent-ask.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -197,7 +198,7 @@ function readerBlock(r, index, req, write, closeHref, notify) {
       h("p", { class: "app-sub" }, notFound ? "O id ou o caminho não está no índice (o coletor roda a cada hora). Escolha outro nó na árvore." : "Tente de novo em instantes."),
       h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"));
   }
-  const ask = write && req.project ? { allowed: !!write.access.allowed, open: (args) => askAgentDialog(notify || (() => {}), args) } : null;
+  const ask = write && req.project ? { allowed: !!write.access.allowed, open: (args) => askAgent(docContext({ ...args, href: location.hash }), { notify: notify || (() => {}) }) } : null;
   return reader({ doc: r.doc.data, index, req, write, closeHref, ask });
 }
 

@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 101,
- "tokens_total": 161715,
+ "tokens_total": 162046,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4637,8 +4637,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-08",
-   "bytes": 4345,
-   "tokens": 1242,
+   "bytes": 5504,
+   "tokens": 1573,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -4652,8 +4652,22 @@
      "anchor": "mudar-um-documento",
      "title": "Mudar um documento",
      "level": 2,
-     "tokens": 152,
+     "tokens": 107,
      "summary": "No leitor do Conhecimento (#/conhecimento/<id>?projeto=<slug>), dois caminhos, ambos só com a sessão do hil:"
+    },
+    {
+     "anchor": "pedir-a-um-agente-módulo",
+     "title": "Pedir a um agente (módulo)",
+     "level": 2,
+     "tokens": 206,
+     "summary": "Janela no canto inferior direito, sem travar a tela, aberta pelo leitor do Conhecimento e pelo Próximo passo do projeto."
+    },
+    {
+     "anchor": "malice-como-executora",
+     "title": "MALICE como executora",
+     "level": 2,
+     "tokens": 104,
+     "summary": "docker exec malice-hermes ... hermes chat --oneshot. O container não vê os arquivos: o pedido leva o texto da tarefa"
     },
     {
      "anchor": "acompanhar-uma-execução",
@@ -4680,8 +4694,8 @@
      "anchor": "pendências-de-segurança-para-a-fase-seguinte",
      "title": "Pendências de segurança (para a fase seguinte)",
      "level": 2,
-     "tokens": 131,
-     "summary": "--auto aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell."
+     "tokens": 197,
+     "summary": "A MALICE entra no servidor por SSH como melchior, com sudo sem senha e chave sem restrição; as regras de não"
     }
    ]
   },

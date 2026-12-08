@@ -152,7 +152,8 @@ def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: O
 def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: Optional[int], task: Any,
                         summary: str, requested_by: str, require_grant: bool = False,
                         force_requested: bool = False, routine_run_id: Optional[int] = None,
-                        guard: Optional[Callable[[sqlite3.Connection], None]] = None) -> tuple[int, dict]:
+                        guard: Optional[Callable[[sqlite3.Connection], None]] = None,
+                        not_before: Optional[str] = None) -> tuple[int, dict]:
     """Cria o job `run_agent` do despacho, avaliando a permissão na mesma transação. (job_id, aprovação).
 
     `require_grant` (rotina): sem permissão vigente nada é criado (levanta NoGrant, transação desfeita);
@@ -183,7 +184,7 @@ def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: 
 
     job_id = _insert_job(conn, kind="run_agent", payload=payload, project_id=project_id, summary=summary,
                          requested_by=requested_by, template_id=None, decide=decide,
-                         routine_run_id=routine_run_id)
+                         routine_run_id=routine_run_id, not_before=not_before)
     return job_id, info
 
 

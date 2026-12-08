@@ -15,7 +15,12 @@ function elapsed(from, now) {
   return s < 60 ? `há ${s} s` : `há ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
 }
 
-/** { title, text, tone, final, actions: approve|failure|retry|refresh } */
+/** True while an approved run is still waiting for its date and time. */
+export const isScheduled = (job, now = Date.now()) => !!job && job.state === "approved" && Date.parse(job.not_before || "") > now;
+
+const when = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** { title, text, tone, final, actions: approve|cancel|failure|retry|refresh } */
 export function progress({ job = null, sending = false, sendError = null, offline = false, hasDoc = false, now = Date.now() }) {
   const out = (title, text, tone, actions = [], final = false) => ({ title, text, tone, actions, final });
   if (sendError) return out("O pedido não foi enviado", sendError, "fail", [], true);
@@ -24,11 +29,13 @@ export function progress({ job = null, sending = false, sendError = null, offlin
   const retrying = offline && !FINAL.has(job.state) ? " (sem resposta do cockpit, tentando de novo)" : "";
   switch (job.state) {
     case "requested": return out("Aguardando a sua aprovação", `O agente só começa depois que você aprovar.${retrying}`, "warn", ["approve"]);
-    case "approved": return out("Na fila", `O agente começa em até 1 minuto.${retrying}`, "info");
+    case "approved": if (isScheduled(job, now)) return out("Agendada", `O agente começa em ${when(job.not_before)}.${retrying}`, "info", ["cancel"]);
+      return out("Na fila", `O agente começa em até 1 minuto.${retrying}`, "info");
     case "running": return out("Agente trabalhando", `Em execução ${elapsed(job.started_at, now)}`.trim() + `.${retrying}`, "info");
     case "done": return out("Tarefa concluída", "O agente terminou sem erro.", "ok", hasDoc ? ["refresh"] : [], true);
     case "failed": return out("A execução falhou", lastError(job.error) || "Sem detalhe do erro.", "fail", ["failure", "retry"], true);
-    case "rejected": return out("Execução recusada", "A tarefa continua aberta.", "warn", [], true);
+    case "rejected": if (job.not_before) return out("Agendamento cancelado", "A tarefa continua aberta.", "warn", [], true);
+      return out("Execução recusada", "A tarefa continua aberta.", "warn", [], true);
     case "expired": return out("O pedido expirou sem aprovação", "A tarefa continua aberta.", "warn", ["retry"], true);
     default: return out(`Estado: ${job.state}`, "", "info");
   }

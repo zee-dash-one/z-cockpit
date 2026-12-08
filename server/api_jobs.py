@@ -100,7 +100,7 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         "template_id": r["template_id"], "project": slug, "payload": json.loads(r["payload_json"]),
         "requested_by": r["requested_by"], "requested_at": r["requested_at"], "expires_at": expires,
         "approved_by": r["approved_by"], "approved_at": r["approved_at"], "started_at": r["started_at"],
-        "ended_at": r["ended_at"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
+        "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
         "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
     }
 
@@ -118,7 +118,7 @@ async def _json_body(request: Request, limit: int = MAX_BODY) -> Any:
 def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_id: Optional[int],
                 summary: str, requested_by: str, template_id: Optional[str],
                 decide: Optional[Callable[[sqlite3.Connection, Any], Optional[dict]]] = None,
-                routine_run_id: Optional[int] = None) -> int:
+                routine_run_id: Optional[int] = None, not_before: Optional[str] = None) -> int:
     """Grava o job `requested` numa transação BEGIN IMMEDIATE.
 
     `decide(conn, now)` roda DENTRO da mesma transação (permissão de execução, tarefa 40): devolve None
@@ -149,6 +149,8 @@ def _insert_job(conn: sqlite3.Connection, *, kind: str, payload: dict, project_i
                  approval["approved_by"], iso(now), routine_run_id))
             jc.add_event(conn, project_id, f"job #{cur.lastrowid} {kind} pedido por {requested_by}; "
                          + approval["event"])
+        if not_before is not None:
+            conn.execute("UPDATE jobs SET not_before = ? WHERE id = ?", (not_before, cur.lastrowid))
         conn.commit()
     except BaseException:
         if conn.in_transaction:
@@ -331,19 +333,24 @@ async def approve(job_id: int, request: Request, owner: Principal = Depends(requ
     return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())
 
 
-@router.post("/jobs/{job_id}/reject", dependencies=[Depends(require_write)], summary="Rejeita um job requested")
+@router.post("/jobs/{job_id}/reject", dependencies=[Depends(require_write)],
+             summary="Rejeita um job requested, ou cancela um agendado que ainda não começou")
 async def reject(job_id: int, request: Request, owner: Principal = Depends(require_human_owner),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     actor = owner.id
     await _decision_body(request)
-    row = _load_requested(conn, job_id)
+    now = iso(jc.utcnow())
+    row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+    scheduled = row is not None and row["state"] == "approved" and (row["not_before"] or "") > now
+    if not scheduled:
+        row = _load_requested(conn, job_id)
     cur = conn.execute(
         "UPDATE jobs SET state = 'rejected', approved_by = ?, approved_at = ?, ended_at = ?, confirm_hash = NULL, "
-        "confirm_expires_at = NULL WHERE id = ? AND state = 'requested'",
-        (actor, iso(jc.utcnow()), iso(jc.utcnow()), job_id))
+        "confirm_expires_at = NULL WHERE id = ? AND state = ?",
+        (actor, now, now, job_id, "approved" if scheduled else "requested"))
     if cur.rowcount != 1:
         conn.rollback()
-        raise HTTPException(status_code=409, detail="job não está mais 'requested'")
-    jc.add_event(conn, row["project_id"], f"job #{job_id} {row['kind']} rejeitado por {actor}")
+        raise HTTPException(status_code=409, detail="job não está mais aguardando")
+    jc.add_event(conn, row["project_id"], f"job #{job_id} {row['kind']} {'cancelado' if scheduled else 'rejeitado'} por {actor}")
     conn.commit()
     return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())

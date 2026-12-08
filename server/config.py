@@ -107,6 +107,23 @@ def opencode_path() -> str:
     return env_path("COCKPIT_OPENCODE") or OPENCODE_DEFAULT
 
 
+def docker_path() -> str:
+    return env_path("COCKPIT_DOCKER") or "/usr/bin/docker"
+
+
+def malice_container() -> str:
+    return env_path("COCKPIT_MALICE_CONTAINER") or "malice-hermes"
+
+
+def malice_hermes() -> str:
+    return env_path("COCKPIT_MALICE_HERMES") or "/opt/hermes/.venv/bin/hermes"
+
+
+def malice_ssh() -> str:
+    """Como a MALICE, de dentro do container dela, chega ao servidor."""
+    return env_path("COCKPIT_MALICE_SSH") or "melchior@192.168.2.37"
+
+
 def agent_fallback_path() -> str:
     return env_path("COCKPIT_AGENT_FALLBACK") or AGENT_FALLBACK_DEFAULT
 

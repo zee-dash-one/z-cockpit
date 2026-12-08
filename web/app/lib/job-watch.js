@@ -1,8 +1,11 @@
 // Follows agent runs: asks GET jobs/{id} until the run ends and remembers what is on screen across a page reload.
 // Pure (api, storage and timers come from outside).
 
+import { isScheduled } from "./job-progress.js";
+
 export const WATCH_KEY = "cockpit.jobs.watch";
 export const POLL_MS = 3000;
+export const SCHEDULED_POLL_MS = 30_000;
 const FINAL = new Set(["done", "failed", "rejected", "expired"]);
 const KEEP = ["jobId", "taskId", "label", "docHref", "agent"];
 
@@ -26,7 +29,7 @@ export function createWatcher({ api, storage, setTimeout: later = globalThis.set
     if (!alive(item)) return;
     emit();
     if (!item.job || !FINAL.has(item.job.state)) poll(item);
-  }, item.job || item.offline ? POLL_MS : 0);
+  }, isScheduled(item.job) ? SCHEDULED_POLL_MS : item.job || item.offline ? POLL_MS : 0);
 
   const add = (meta) => {
     const item = { key: ++seq, job: null, sending: false, sendError: null, offline: false, ...meta };

@@ -1,0 +1,123 @@
+// The "Pedir a um agente" window: docked at the bottom right (does not block the screen), with the context of where it
+// was opened. On send it hands over to the tracking toast of the same corner.
+import { h } from "./dom.js";
+import { button, nextId } from "./ui.js";
+import { errorMessage } from "./errors.js";
+import { localToIso } from "./forms.js";
+import { ASK_AGENTS, askTask, placeholderFor, validateAsk } from "./agent-ask.js";
+import { jobToasts } from "./job-toast.js";
+
+const MODES = [["now", "Aprovar e executar agora"], ["register", "Só registrar a tarefa"], ["schedule", "Agendar"]];
+const LAST_AGENT = "cockpit.ask.agent";
+
+export function createAskPanel({ container, api, toasts, notify, storage = null, now = () => Date.now() }) {
+  let current = null; // { node, context, request }
+
+  const close = () => { if (current) container.removeChild(current.node); current = null; };
+  const remember = (agent) => { try { storage?.setItem(LAST_AGENT, agent); } catch (_) { /* private mode */ } };
+  const remembered = () => { try { return storage?.getItem(LAST_AGENT); } catch (_) { return null; } };
+
+  function open(context, { notify: say = notify } = {}) {
+    // typed text is never thrown away: the window stays as it was
+    if (current && (current.context.subject === context.subject || String(current.request.value || "").trim())) { current.request.focus?.(); return; }
+    close();
+    let items = [...context.items];
+    const titleId = nextId("ask-t"), agentId = nextId("ask-a"), textId = nextId("ask-r");
+
+    const chips = h("div", { class: "app-ask__chips" });
+    const paintChips = () => chips.replaceChildren(...items.map((i) => h("span", { class: "app-ask__chip", title: i.value },
+      h("span", { class: "app-sub" }, `${i.label}: `), h("span", { class: "app-break" }, i.value),
+      i.key === "projeto" ? null : h("button", { type: "button", class: "app-ask__drop", "aria-label": `Tirar do contexto: ${i.label}`, onclick: () => { items = items.filter((x) => x !== i); paintChips(); } }, "×"))));
+    paintChips();
+
+    const agent = h("select", { id: agentId, name: "agent" }, ASK_AGENTS.map((a) => h("option", { value: a.value }, a.label)));
+    agent.value = ASK_AGENTS.some((a) => a.value === remembered()) ? remembered() : ASK_AGENTS[0].value;
+    const request = h("textarea", { id: textId, name: "request", class: "z-textarea", rows: 5, maxlength: 4000, placeholder: placeholderFor(context) });
+    request.value = "";
+    const when = h("input", { type: "datetime-local", name: "when", "aria-label": "Data e hora" });
+    when.value = "";
+    const radios = MODES.map(([value, label]) => {
+      const radio = h("input", { type: "radio", name: "ask-mode", value });
+      radio.checked = value === "now";
+      return { radio, value, row: h("label", null, radio, h("span", null, label)) };
+    });
+    when.addEventListener("focus", () => { for (const r of radios) r.radio.checked = r.value === "schedule"; });
+    const problem = h("p", { class: "app-ask__error", role: "alert" });
+    const send = button("Enviar", { kind: "primary", onclick: () => submit() });
+
+    async function submit() {
+      const mode = (radios.find((r) => r.radio.checked) || radios[0]).value;
+      const values = { request: request.value, mode, when: when.value };
+      const errors = validateAsk(values, now());
+      problem.textContent = Object.values(errors).join(" ");
+      if (Object.keys(errors).length) return;
+      send.disabled = true;
+      const chosen = agent.value;
+      let task;
+      try {
+        task = await api("tasks", { method: "POST", body: askTask({ context, items, agent: chosen, request: request.value }) });
+      } catch (err) {
+        send.disabled = false;
+        problem.textContent = `Não deu certo: ${errorMessage(err)}`;
+        return;
+      }
+      remember(chosen);
+      close();
+      // from here on the task exists: never send it twice, problems go to the toast
+      if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${task.code} para ${chosen}: execute quando quiser pelo painel Próximo passo.`); return; }
+      await dispatch(task, chosen, mode === "schedule" ? localToIso(values.when) : null, say);
+    }
+
+    async function dispatch(task, chosen, notBefore, say) {
+      const watcher = toasts();
+      const handle = watcher && watcher.start({ label: `Tarefa ${task.code}: ${task.title || ""}`, agent: chosen, taskId: task.id, docHref: context.docHref });
+      let job;
+      try {
+        ({ job } = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent: chosen, tier: "light", ...(notBefore ? { not_before: notBefore } : {}) } }));
+      } catch (err) {
+        const why = `A tarefa ${task.code} foi criada, mas a execução não foi pedida. ${errorMessage(err)}`;
+        if (handle) handle.failed(why); else say("fail", "Pedido não enviado", why);
+        return;
+      }
+      try {
+        if (job.state === "requested") await api(`jobs/${job.id}/approve`, { method: "POST" });
+      } catch (err) {
+        say("fail", "A aprovação não passou", errorMessage(err)); // the toast keeps offering to approve
+      }
+      if (handle) handle.sent({ jobId: job.id, taskId: task.id });
+    }
+
+    const node = h("section", { class: "z-panel app-ask", role: "dialog", "aria-labelledby": titleId, "aria-live": "off" });
+    const body = h("div", { class: "app-ask__body" },
+      chips,
+      h("label", { class: "z-field__label", for: agentId }, "Agente"), h("span", { class: "z-input z-select" }, agent),
+      h("label", { class: "z-field__label", for: textId }, "O que fazer"), request,
+      h("div", { class: "app-ask__modes", role: "radiogroup", "aria-label": "Quando" }, radios.map((r) => r.row), h("span", { class: "z-input" }, when)),
+      problem,
+      h("div", { class: "app-actions app-ask__actions" }, button("Cancelar", { onclick: close }), send));
+    const fold = h("button", { type: "button", class: "z-btn z-btn--sm", "aria-label": "Minimizar", "aria-expanded": "true", onclick: () => {
+      body.hidden = !body.hidden;
+      fold.setAttribute("aria-expanded", String(!body.hidden));
+    } }, "_");
+    node.appendChild(h("div", { class: "app-ask__head" }, h("strong", { id: titleId, class: "app-grow" }, "Pedir a um agente"), fold,
+      h("button", { type: "button", class: "z-btn z-btn--sm", "aria-label": "Fechar", onclick: close }, "×")));
+    node.appendChild(body);
+    node.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!request.value.trim()) close(); } });
+    container.appendChild(node);
+    current = { node, context, request };
+    request.focus?.();
+  }
+
+  return { open, close };
+}
+
+let shared = null;
+/** Opens the window from any screen. `notify` is the screen's toast. */
+export function askAgent(context, { notify = () => {} } = {}) {
+  if (!shared) {
+    const container = document.getElementById("toasts");
+    const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
+    shared = createAskPanel({ container, api, toasts: jobToasts, notify, storage: window.localStorage });
+  }
+  shared.open(context, { notify });
+}

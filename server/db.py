@@ -52,6 +52,7 @@ COLUMN_MIGRATIONS = [
     ("secrets", "last_used_at", "TEXT"),
     ("jobs", "routine_run_id", "INTEGER"),
     ("jobs", "heartbeat_at", "TEXT"),
+    ("jobs", "not_before", "TEXT"),
     ("deploys", "env", "TEXT"),
     ("deploys", "commit_sha", "TEXT"),
     ("deploys", "job_id", "INTEGER"),

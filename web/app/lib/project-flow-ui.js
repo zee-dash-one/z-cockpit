@@ -1,7 +1,9 @@
 // Project flow on screen: create a project, activate with a swap (rule of 3) and the "next step" panel
 // (run with OpenCode -> approve -> follow). Logic lives in project-flow.js (pure).
 import { followJob } from "./job-toast.js";
-import { lastError } from "./job-progress.js";
+import { lastError, isScheduled } from "./job-progress.js";
+import { askAgent } from "./ask-panel.js";
+import { projectContext } from "./agent-ask.js";
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "./dom.js";
 import { formDialog, doWrite } from "./crud.js";
@@ -96,7 +98,7 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
     body.push(empty(proposals.length ? "Nada para executar agora: aprove as propostas abaixo." : "Nenhuma tarefa aberta pronta para executar."));
   } else {
     const job = jobOfTask(jobs, task.id);
-    const [word, tone] = job ? JOB_WORD[job.state] || [job.state, null] : ["ainda não executada", null];
+    const [word, tone] = isScheduled(job) ? ["agendada", null] : job ? JOB_WORD[job.state] || [job.state, null] : ["ainda não executada", null];
     body.push(h("div", { class: "app-row" }, h("strong", { class: "app-grow" }, `${task.code} · ${task.title}`), flowState(word, tone)));
     if (job && job.error && job.state === "failed") body.push(alertBox("fail", "A última execução falhou", lastError(job.error)));
     if (job && job.ended_at) body.push(h("p", { class: "app-sub" }, `Última execução ${agoText(job.ended_at)}.`));
@@ -129,6 +131,7 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
         return h("li", null, h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`), ok, no));
       })));
   }
+  body.push(h("div", { class: "app-actions" }, button("Pedir a um agente", { onclick: () => askAgent(projectContext({ slug: p.slug, name: p.name }), { notify: ctx.notify }) })));
   return panel({ title: "Próximo passo", meta: task ? `tarefa ${task.code}` : null }, repoLine, ...body);
 }
 
