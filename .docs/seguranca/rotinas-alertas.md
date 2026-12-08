@@ -6,7 +6,7 @@ kind: reference
 tags: [seguranca, rotinas, alertas, canais]
 parent: cockpit.seguranca
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Segurança: rotinas, portão, alertas e entregas
@@ -18,7 +18,7 @@ Segurança do agendamento v2 (plano 09): quem cria rotinas, o portão de regras,
 ## Rotinas e portão (plano 09, fase 1; substitui o cron de tarefas)
 
 O antigo `server/task_cron.py` virou a ação `despachar_tarefas` (`server/routine_dispatch.py`), disparada por uma
-rotina no relógio único `python -m server.routines --tick` (timer `z-cockpit-tick`, versionado e não instalado; as
+rotina no relógio único `python -m server.routines --tick` (timer `z-cockpit-tick`, instalado e ligado; as
 unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
 
 - **A rotina nunca executa.** O tick só lê e grava SQLite (sem rede, sem agente, sem subprocesso; a unidade tem
@@ -62,7 +62,7 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
   por `redact` e pela troca explícita do valor do segredo. Teste red varre todas as tabelas, o log e todas as leituras
   com um segredo sentinela.
 - **Rede só fora do tick.** O tick (sem rede, sem cofre) roda os detectores e grava entregas `pendente`; quem envia
-  é o passo de entrega (unidade própria, versionada e não instalada). A rota "testar canal" só enfileira (202): o
+  é o passo de entrega (unidade própria `z-cockpit-notify`, instalada e ligada). A rota "testar canal" só enfileira (202): o
   processo HTTP continua sem rede (`IPAddressDeny=any`) e nenhum handler envia.
 - **Canais externos nascem desligados**; o sininho existe sempre (semeado pela migração), não se apaga nem desliga
   (triggers no banco) e é único.

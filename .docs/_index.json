@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 100,
- "tokens_total": 159912,
+ "tokens_total": 159885,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -453,8 +453,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-07",
-   "bytes": 9678,
-   "tokens": 2766,
+   "bytes": 9585,
+   "tokens": 2739,
    "sections": [
     {
      "anchor": "contexto",
@@ -470,12 +470,12 @@
      "tokens": 482,
      "summary": "Código: server/alerts.py (motor, catálogo, configuração, canais, regras, resumo), server/alert_detectors.py"
     },
-    {"anchor": "regras-em-vigor", "title": "Regras em vigor", "level": 2, "tokens": 914, "summary": "Valem hoje (o Hil pode mudar qualquer uma):"},
+    {"anchor": "regras-em-vigor", "title": "Regras em vigor", "level": 2, "tokens": 878, "summary": "Valem hoje (o Hil pode mudar qualquer uma):"},
     {
      "anchor": "openrouter-por-conta-fonte-e-coletor",
      "title": "OpenRouter por conta: fonte e coletor",
      "level": 2,
-     "tokens": 567,
+     "tokens": 576,
      "summary": "Implementado; o exportador ainda não está instalado. O uso real fica no"
     },
     {
@@ -4227,8 +4227,8 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 10247,
+   "updated": "2026-12-07",
+   "bytes": 10248,
    "tokens": 2928,
    "sections": [
     {
@@ -4242,14 +4242,14 @@
      "anchor": "rotinas-e-portão-plano-09-fase-1-substitui-o-cron-de-tarefas",
      "title": "Rotinas e portão (plano 09, fase 1; substitui o cron de tarefas)",
      "level": 2,
-     "tokens": 940,
+     "tokens": 938,
      "summary": "O antigo server/task_cron.py virou a ação despachar_tarefas (server/routine_dispatch.py), disparada por uma"
     },
     {
      "anchor": "alertas-canais-e-entregas-plano-09-fase-2",
      "title": "Alertas, canais e entregas (plano 09, fase 2)",
      "level": 2,
-     "tokens": 992,
+     "tokens": 995,
      "summary": "Segredo de canal nunca no banco. channels guarda só secret_ref (z-vault://<ns>/<env>/<CHAVE>, regex"
     },
     {

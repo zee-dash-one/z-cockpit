@@ -1,6 +1,6 @@
 # Orientações para agentes — z-cockpit
 
-> **Antes de procurar nos docs: use `zk find --q <termos>`, não `grep -r`.** Três comandos: `zk find --q <termos>` → `zk show <id> --toc` → `zk show <id> --section <âncora>`. Custa cerca de 1,5 mil caracteres; `grep -r` custa 7 a 12 mil tokens. Detalhe na regra de documentação em níveis abaixo.
+> **Antes de procurar nos docs: use `python3 zk find --q <termos>` (na raiz do repositório), não `grep -r` nem busca de texto da sua ferramenta.** Três comandos: `python3 zk find --q <termos>` → `python3 zk show <id> --toc` → `python3 zk show <id> --section <âncora>`. Custa cerca de 1,5 mil caracteres; `grep -r` custa 7 a 12 mil tokens. Detalhe na regra de documentação em níveis abaixo.
 
 Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos agentes: tarefas, decisões, memória dos projetos e saúde do servidor. Leia este arquivo antes de mexer em qualquer coisa.
 
@@ -9,10 +9,10 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 1. Faça o que o Hil pedir acima de tudo.
 2. Documentação em português. Código e commits em inglês.
 3. Este projeto **documenta e constrói** o cockpit. Ele não autoriza alterar o host, o nginx ou outros projetos sem pedido explícito.
-4. Trabalhar na `main`, sem branch por tarefa, salvo pedido explícito. Commits por escopo, com motivo, alteração e validação.
+4. **Teste antes do código:** escreva o teste que falha (`tests/blue` para o comportamento, `tests/red` para abuso; `web/app/test` na tela), veja falhar e só então implemente. Trabalhar na `main`, sem branch por tarefa, salvo pedido explícito. Commits por escopo, com motivo, alteração e validação.
 5. Nunca imprimir senha, token, chave ou conteúdo de `.env` em log, commit ou resposta. Valores de rede ficam no `.env` (modelo em [`.env.example`](.env.example)).
 6. Separe, no texto, o que foi **verificado**, a **decisão** e a **pendência**. Documento antigo não reabre decisão já substituída.
-7. **Procure no conhecimento com o `zk`, não com `grep -r`.** Receita de 3 comandos: `zk find --q <termos>` (acha o nó e a seção certos, ~1,5 mil caracteres) → `zk show <id> --toc` → `zk show <id> --section <âncora>`. `grep -r` em `.docs/` gasta 7 a 12 mil tokens por pergunta; o `zk`, menos de 2 mil. Rode de dentro do repositório (`zk` está no PATH; senão `python3 /data/git/z-one/z-cockpit/zk`). Comece por [`.docs/INDEX.md`](.docs/INDEX.md) e leia [`.docs/conhecimento/consumo.md`](.docs/conhecimento/consumo.md) se for a primeira vez; nunca carregue a pasta inteira. Ao escrever ou converter, siga [`.docs/conhecimento/escrita.md`](.docs/conhecimento/escrita.md): mantenha a ideia geral, resolva ponto a ponto, com exemplos, de forma progressiva. Antes do commit, rode `zk validate` e `zk build` e commite `.docs/_index.json` junto. A mesma regra vale no z-vault e no cubu_bot, cada um com o seu id de raiz.
+7. **Procure no conhecimento com o `zk`, não com `grep -r`.** Receita de 3 comandos: `zk find --q <termos>` (acha o nó e a seção certos, ~1,5 mil caracteres) → `zk show <id> --toc` → `zk show <id> --section <âncora>`. `grep -r` em `.docs/` gasta 7 a 12 mil tokens por pergunta; o `zk`, menos de 2 mil. O `zk` vem no repositório: `python3 zk ...` na raiz funciona em qualquer cópia; onde houver o atalho `zk` no PATH, é o mesmo. Comece por [`.docs/INDEX.md`](.docs/INDEX.md) e leia [`.docs/conhecimento/consumo.md`](.docs/conhecimento/consumo.md) se for a primeira vez; nunca carregue a pasta inteira. Ao escrever ou converter, siga [`.docs/conhecimento/escrita.md`](.docs/conhecimento/escrita.md): mantenha a ideia geral, resolva ponto a ponto, com exemplos, de forma progressiva. Antes do commit, rode `zk validate` e `zk build` e commite `.docs/_index.json` junto. A mesma regra vale no z-vault e no cubu_bot, cada um com o seu id de raiz.
 
 ## Ordem de leitura
 

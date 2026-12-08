@@ -59,10 +59,9 @@ Valem hoje (o Hil pode mudar qualquer uma):
 8. **Cota:** vale só a régua do usuário (`thresholds.quota`); janelas por provedor em `quota_alert_windows`.
 9. **OpenRouter por conta (cadastro mínimo):** `quota_contas = {"openrouter": {"unidade": "requests",
    "contas": [{"nome": "a", "limite": 1000}, {"nome": "b", "limite": 1000}]}}` e uma linha de `quotas` por conta com
-   provider `openrouter-<conta>:requests` (cabe na regex do coletor), janela `daily`. O limite é o do cadastro (nunca o
-   total); o total `openrouter:requests` não alerta; conta fora do cadastro não alerta. O coletor `ninerouter`
-   grava essas linhas (ver o item sobre a fonte, abaixo) e conta ATIVA fora do cadastro agora entra, com o limite que o coletor gravou
-   (cadastro `quota_contas` se houver, senão 1000); o total continua sem alertar.
+   provider `openrouter-<conta>:requests` (cabe na regex do coletor), janela `daily`. O coletor `ninerouter`
+   grava essas linhas (ver o item sobre a fonte, abaixo). **Toda conta ativa alerta**, esteja ou não no cadastro: o
+   limite é o de `quota_contas` se houver, senão 1000. O total `openrouter:requests` não alerta.
 10. **Login em série:** 10 falhas em 15 min (proposta, configurável), `critico`, resolve só com o Ciente; o resumo
     traz número de falhas e de IPs, nunca o usuário tentado.
 11. **Tarefa em danger:** "há N dias" é medido por `tasks.updated_at` (última mudança): 3 dias para alta sem
@@ -91,7 +90,7 @@ provedores ficam fora (lista `PROVIDERS` em `server/collectors/ninerouter.py` e 
   ignoram, e o alerta resolve. O nome da conta no cadastro é o nome do 9router em minúsculas (ex.:
   `openrouter_hz`); nome que não cabe na regra do cadastro (24 caracteres) é pulado com aviso.
 - **Alerta:** `detect_quota` só mudou para aceitar conta ativa fora do cadastro nos provedores de
-  `AUTO_ACCOUNT_PROVIDERS` (`openrouter`); 60/85 vêm da régua `thresholds.quota` (nunca fixos). Os demais
+  `AUTO_ACCOUNT_PROVIDERS` (`openrouter`); as faixas vêm da régua `thresholds.quota`, que o Hil ajusta (nunca fixas no código). Os demais
   provedores seguem como antes.
 
 ## Cota, disco e deploys
