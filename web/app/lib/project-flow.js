@@ -1,0 +1,28 @@
+// Project flow logic (pure, no DOM): folder name from a name, the next step of a project and the rule-of-3 swap.
+import { ACTIVE_LIMIT } from "./portfolio-view.js";
+
+/** "Bots do Discord!" -> "bots-do-discord" (lowercase, no accents, words joined by "-"). */
+export function projectSlug(name) {
+  return String(name || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 64);
+}
+
+const byCode = (a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true });
+const OPEN = new Set(["aberta", "em_andamento"]);
+
+/** { task, proposals }: the first open task (by code) whose dependencies are all done; proposals waiting for the Hil. */
+export function nextStep(tasks) {
+  const list = [...(tasks || [])].sort(byCode);
+  const done = new Set(list.filter((t) => t.status === "feita" || t.status === "descartada").map((t) => String(t.code)));
+  const ready = list.filter((t) => OPEN.has(t.status) && (t.depends_on || []).every((d) => done.has(String(d))));
+  return { task: ready[0] || null, proposals: list.filter((t) => t.status === "proposta") };
+}
+
+/** Newest job created for a task (jobs come newest first from the API; we sort anyway). */
+export function jobOfTask(jobs, taskId) {
+  const mine = (jobs || []).filter((j) => j && j.payload && j.payload.task_id === taskId).sort((a, b) => b.id - a.id);
+  return mine[0] || null;
+}
+
+/** True when one more active project would break the rule of 3 (then the screen asks which one leaves). */
+export const needsSwap = (projects) => (projects || []).filter((p) => p.is_active).length >= ACTIVE_LIMIT;

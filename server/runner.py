@@ -24,12 +24,14 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 import threading
 from datetime import timedelta
 from typing import Optional
 
 from server import jobs_core as jc
+from server import scaffold
 from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
@@ -187,6 +189,40 @@ def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[
     conn.commit()
 
 
+def _prepare(conn: sqlite3.Connection, row: sqlite3.Row, slug: str) -> None:
+    """Prepara a pasta do projeto (só o que falta) antes da execução; registra no projeto o que criou."""
+    if not isinstance(slug, str):
+        return                                  # resolve_cwd recusa logo depois
+    p = conn.execute("SELECT name FROM projects WHERE slug = ?", (slug,)).fetchone()
+    if p is None:
+        return                                  # só projeto cadastrado ganha pasta; o resto resolve_cwd recusa
+    try:
+        made = scaffold.ensure_project(slug, p["name"])
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        raise CwdError(f"não preparou a pasta ({type(exc).__name__})") from None
+    if made:
+        jc.add_event(conn, row["project_id"], f"pasta do projeto preparada: {', '.join(made)}")
+        conn.commit()
+
+
+def _task_status(conn: sqlite3.Connection, task_id, from_states: tuple, to: str) -> None:
+    """Move a tarefa despachada (o agente não precisa de permissão de escrita para isso)."""
+    if not isinstance(task_id, int) or isinstance(task_id, bool):
+        return
+    now = iso(jc.utcnow())
+    marks = ", completed_at = ?" if to == "feita" else ""
+    args = (to, now, now) if to == "feita" else (to, now)
+    q = ",".join("?" * len(from_states))
+    cur = conn.execute(f"UPDATE tasks SET status = ?, updated_at = ?{marks} WHERE id = ? AND status IN ({q})",
+                       (*args, task_id, *from_states))
+    if cur.rowcount:
+        conn.execute("INSERT INTO task_events (task_id, task_ref, ts, actor, action, detail_json) "
+                     "VALUES (?, ?, ?, 'cockpit', ?, ?)",
+                     (task_id, _task_ref(conn, task_id) or f"tarefa #{task_id}", now, "complete" if to == "feita" else "update",
+                      json.dumps({"message": f"execução: {to.replace('_', ' ')}", "status": to})))
+    conn.commit()
+
+
 def _task_ref(conn: sqlite3.Connection, task_id) -> Optional[str]:
     """Ref da tarefa despachada (`slug#code` ou `servidor#code`), lida na hora; None se não houver."""
     if not isinstance(task_id, int) or isinstance(task_id, bool):
@@ -249,12 +285,14 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
             refused = ""
             if payload.get("cwd_project") is not None:
                 try:
+                    _prepare(conn, row, payload["cwd_project"])
                     cwd = resolve_cwd(payload["cwd_project"])
                 except CwdError as exc:
                     refused = redact(str(exc))
             if refused:
                 result.rc, error = 1, f"cwd recusado: {refused}"
             else:
+                _task_status(conn, payload.get("task_id"), ("aberta",), "em_andamento")
                 result, error = run_agent_job(conn, job_id=row["id"], project_id=row["project_id"], payload=payload,
                                               cwd=cwd, task_ref=_task_ref(conn, payload.get("task_id")))
         else:
@@ -280,6 +318,8 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         result.rc, error = 1, f"falha ao executar: {type(exc).__name__}"
 
     ok = result.rc == 0
+    if kind == "run_agent" and ok:
+        _task_status(conn, payload.get("task_id"), ("aberta", "em_andamento"), "feita")
     try:
         log_path = _write_log(row["id"], header, result.output, result.dropped,
                               f"# exit={result.rc}" + (f" erro={redact(error)[:200]}" if error else ""))

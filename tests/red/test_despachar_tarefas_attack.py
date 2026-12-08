@@ -238,7 +238,8 @@ def test_payload_identical_to_manual_dispatch(conn, env, client):
     dispatch()
     p1 = jobs(conn, t1)[0][1]
     p2 = jobs(conn, t2)[0][1]
-    assert p2["prompt"] == p1["prompt"].replace("alpha#01", "alpha#02") and p2["cwd_project"] == p1["cwd_project"]
+    same = p1["prompt"].replace("alpha#01", "alpha#02").replace(f"/api/tasks/{t1} ", f"/api/tasks/{t2} ")
+    assert p2["prompt"] == same and p2["cwd_project"] == p1["cwd_project"]
 
 
 def test_body_injection_never_reaches_prompt(conn, env):

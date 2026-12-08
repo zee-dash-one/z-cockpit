@@ -174,11 +174,19 @@ def test_symlink_swapped_after_creation_is_refused(client, conn, env):
     assert runs(env) == []
 
 
-def test_missing_project_dir_is_refused(client, conn, env):
-    t = make_task(client, project="beta")          # beta existe no banco, mas não há pasta
+def test_missing_dir_of_a_registered_project_is_prepared_inside_the_base(client, conn, env):
+    t = make_task(client, project="beta")          # beta existe no banco, mas não há pasta: o executor prepara
     jid = dispatch(client, t["id"]).json()["job"]["id"]
     client.post(f"/api/jobs/{jid}/approve", headers=HIL)
+    assert runner.run_once()[0]["state"] == "done"
+    assert (env["base"] / "beta" / "AGENTS.md").is_file()
+    assert runs(env) == [str((env["base"] / "beta").resolve())]
+
+
+def test_unregistered_cwd_written_in_db_is_never_created(client, conn, env):
+    jid = insert_approved(conn, {"agent": "codex", "tier": "light", "prompt": "x", "cwd_project": "fantasma"})
     assert runner.run_once()[0]["state"] == "failed"
+    assert not (env["base"] / "fantasma").exists()
     assert runs(env) == []
 
 

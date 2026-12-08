@@ -31,6 +31,7 @@ from server.api_knowledge_changes import router as knowledge_changes_router
 from server.api_events import router as events_router
 from server.api_infra import router as infra_router
 from server.api_jobs import router as jobs_router
+from server.api_projects import router as projects_router
 from server.api_memory import router as memory_router
 from server.api_network import router as network_router
 from server.api_run_grants import router as run_grants_router
@@ -77,6 +78,7 @@ async def _lifespan(_app: FastAPI):
 app = FastAPI(title="z-cockpit", version="0.1.0", lifespan=_lifespan, dependencies=[Depends(reads_gate)])
 app.include_router(auth_router)
 app.include_router(tasks_router)
+app.include_router(projects_router)
 app.include_router(memory_router)
 app.include_router(docs_router)
 app.include_router(context_router)
@@ -201,9 +203,8 @@ def patch_project(
 
     if "is_active" in changes:
         changes["is_active"] = 1 if changes["is_active"] else 0
-        if changes["is_active"]:
-            # Ativo sai do parking lot.
-            changes["parking_lot"] = 0
+        # Ativo sai do parking lot; quem deixa de ser ativo volta para ele.
+        changes["parking_lot"] = 0 if changes["is_active"] else 1
 
     sets = ", ".join(f"{k} = ?" for k in changes)
     conn.execute(

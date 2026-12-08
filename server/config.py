@@ -100,6 +100,13 @@ def job_targets_file() -> str:
     return env_path("COCKPIT_JOB_TARGETS_FILE") or JOB_TARGETS_DEFAULT
 
 
+OPENCODE_DEFAULT = "/home/melchior/.opencode/bin/opencode"
+
+
+def opencode_path() -> str:
+    return env_path("COCKPIT_OPENCODE") or OPENCODE_DEFAULT
+
+
 def agent_fallback_path() -> str:
     return env_path("COCKPIT_AGENT_FALLBACK") or AGENT_FALLBACK_DEFAULT
 

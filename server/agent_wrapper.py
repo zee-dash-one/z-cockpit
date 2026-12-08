@@ -15,7 +15,7 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, repos_base
+from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_path, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -31,6 +31,13 @@ def task_type(agent: str, tier: str) -> str:
     if agent == "gemini":
         return "gemini-light" if tier == "light" else "gemini-pro"
     return f"{agent}-{tier}"
+
+
+def agent_argv(agent: str, tier: str, prompt: str) -> list[str]:
+    """Comando do agente. OpenCode roda direto, sem tela (`run`), aprovando as próprias ferramentas dentro da pasta."""
+    if agent == "opencode":
+        return [opencode_path(), "run", "--standalone", "--auto", "--archived", prompt]
+    return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
 
 
 def quota_tokens(agent: str) -> Optional[int]:
@@ -93,7 +100,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     result = ExecResult(rc=-1, output=b"")
     error = ""
     try:
-        argv = [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
+        argv = agent_argv(agent, tier, prompt)
         result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
@@ -103,7 +110,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
         result.rc = 124
     except FileNotFoundError:
         result.rc = 127
-        error = "executável não encontrado (agent-fallback.sh)"
+        error = f"executável não encontrado ({os.path.basename(argv[0]) if argv else 'agente'})"
     except PermissionError:
         result.rc = 126
         error = "sem permissão para executar agent-fallback.sh"

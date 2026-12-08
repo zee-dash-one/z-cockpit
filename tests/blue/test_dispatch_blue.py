@@ -57,9 +57,10 @@ def test_dispatch_creates_requested_job_with_expected_payload(client, conn, env)
     assert (p["agent"], p["tier"], p["project"], p["task_id"], p["cwd_project"]) == \
         ("codex", "light", "alpha", t["id"], "alpha")
     assert p["prompt"] == (
-        f"Você foi designado para a tarefa alpha#{t['code']} do cockpit (Corrigir o login). Antes de editar, leia "
-        "GET /cockpit/api/agent/context?project=alpha e siga o AGENTS.md do projeto. "
-        f"Trabalhe só em {env['base']}/alpha. Ao terminar, registre a mudança e atualize a tarefa.")
+        f"Você foi designado para a tarefa alpha#{t['code']} do cockpit (Corrigir o login). Leia a tarefa em "
+        f"GET http://127.0.0.1:9090/api/tasks/{t['id']} e o contexto em "
+        "GET http://127.0.0.1:9090/api/agent/context?project=alpha, e siga o AGENTS.md do projeto. "
+        f"Trabalhe só em {env['base']}/alpha. Ao terminar, faça commit do que mudou.")
     assert "SEGREDO DO CORPO" not in p["prompt"]
     # responsável preenchido e evento com ator
     assert r.json()["task"]["assigned_to"] == "codex"

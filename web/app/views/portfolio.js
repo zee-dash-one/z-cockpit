@@ -9,6 +9,7 @@ import { REFRESH } from "../lib/config.js";
 import { status, statusOfLevel, flowState, countBadge } from "../lib/status-ui.js";
 import { searchBox, installSlashShortcut, makeViewStore, filterList, queryTokens } from "../lib/smart-search.js";
 import { secretsPanel } from "../lib/secrets-view.js";
+import { newProjectDialog, activateButton, nextStepPanel } from "../lib/project-flow-ui.js";
 import { ACTIVE_LIMIT, OPEN, sortActive, sortParking, projectTerms, listCounters, lastCommitAt, summaryCounters } from "../lib/portfolio-view.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -33,7 +34,7 @@ export default {
   load(route) {
     const slug = route.slug;
     const base = { projects: () => api("projects"), agents: () => api("agents") };
-    if (!slug) return loadAll(base);
+    if (!slug) return loadAll({ ...base, folders: () => api("projects/folders") });
     const q = enc(slug);
     switch (route.section) {
       case "tarefas": return loadAll({ ...base, tasks: () => api(`tasks?project=${q}`) });
@@ -42,14 +43,15 @@ export default {
       case "memoria": return loadAll({ ...base, changes: () => api(`projects/${q}/changes?limit=30`) });
       case "prds": return loadAll({ ...base, docs: () => api(`projects/${q}/docs?status=vigente`) });
       case "saude": return loadAll(base);
-      default: return loadAll({ ...base, databases: () => api("databases"), tasks: () => api(`tasks?project=${q}`) });
+      default: return loadAll({ ...base, databases: () => api("databases"), tasks: () => api(`tasks?project=${q}`),
+        jobs: () => api("jobs?limit=200"), repo: () => api(`projects/${q}/repo`) });
     }
   },
 
   render(r, route, ctx) {
     if (!r.projects.ok) return h("div", { class: "app-screen" }, blockError("Projetos indisponíveis", r.projects.error));
     const projects = r.projects.data.projects || [];
-    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r))); }
+    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r), r.folders && r.folders.ok ? r.folders.data.folders || [] : [])); }
     installSlashShortcut(null);
     const project = projects.find((p) => p.slug === route.slug);
     if (!project) return h("div", { class: "app-screen" }, link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
@@ -83,7 +85,7 @@ function projectCard(p, ctx, agents) {
     h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { project: p.slug, agents }) })));
 }
 
-function listView(projects, ctx, agents) {
+function listView(projects, ctx, agents, folders = []) {
   const c = listCounters(projects);
   const active = sortActive(projects);
   const parking = sortParking(projects);
@@ -96,12 +98,13 @@ function listView(projects, ctx, agents) {
     const count = h("span", { class: "app-sub", role: "status" }, filtered ? `${rows.length} de ${parking.length}` : `${parking.length} projeto${parking.length === 1 ? "" : "s"}`);
     const body = rows.length ? h("div", { class: "z-table__scroll", role: "region", "aria-label": "Projetos no parking lot", tabindex: "0" },
       h("table", { class: "z-table" },
-        h("thead", null, h("tr", null, ["Projeto", "Estágio", "Próxima ação", "Saúde"].map((t) => h("th", { scope: "col" }, t)))),
+        h("thead", null, h("tr", null, ["Projeto", "Estágio", "Próxima ação", "Saúde", ""].map((t) => h("th", { scope: "col" }, t)))),
         h("tbody", null, rows.map((p) => h("tr", null,
           h("td", null, link(hrefOf(p.slug), p.name || p.slug, { class: "app-link" })),
           h("td", null, stageLabel(p.stage)),
           h("td", null, p.next_action ? h("span", { class: "app-clamp" }, p.next_action) : h("span", { class: "app-sub" }, "sem próxima ação")),
-          h("td", null, healthStatus(p)))))))
+          h("td", null, healthStatus(p)),
+          h("td", null, activateButton(ctx, p, projects)))))))
       : h("div", { class: "z-stack z-gap-2" }, empty(filtered ? "Nenhum projeto combina com a busca." : "Nenhum projeto no parking lot."),
         filtered ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { view.q = ""; viewStore.save(store(), view); if (input) input.value = ""; draw(); } }, "Limpar filtros") : null);
     wrap.replaceChildren(count, body);
@@ -111,7 +114,8 @@ function listView(projects, ctx, agents) {
   installSlashShortcut(() => input);
   draw();
   return h("div", { class: "app-screen" },
-    h("div", { class: "app-head" }, h("h2", null, "Projetos")),
+    h("div", { class: "app-head" }, h("h2", { class: "app-grow" }, "Projetos"),
+      button("Novo projeto", { kind: "primary", small: false, onclick: () => newProjectDialog(ctx, { projects, folders }) })),
     h("div", { class: "app-stats" },
       statNum("Ativos", c.active, c.overLimit ? `acima da regra: no máximo ${ACTIVE_LIMIT}` : `regra: no máximo ${ACTIVE_LIMIT}`, c.overLimit ? "warn" : null),
       statNum("Parking lot", c.parking),
@@ -150,6 +154,7 @@ function summaryView(p, r, ctx) {
       counterLink("Mudanças recentes", "ver", hrefOf(p.slug, "memoria"))),
     !r.tasks.ok ? blockError("Tarefas indisponíveis", r.tasks.error) : null,
     !r.databases.ok ? blockError("Bancos indisponíveis", r.databases.error) : null,
+    tasks ? nextStepPanel(ctx, p, { tasks, jobs: r.jobs && r.jobs.ok ? r.jobs.data.jobs || [] : [], repo: r.repo && r.repo.ok ? r.repo.data : null }) : null,
     h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { project: p.slug, tasks, agents: activeAgents(r) }) })),
     nextActionPanel(p, r, ctx),
     tabBar(p.slug, null));

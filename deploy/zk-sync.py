@@ -8,16 +8,30 @@
 The single file is a zipapp, so `python3 zk ...` works in any clone, in a container, with no install.
 """
 import argparse
-import io
 import os
 import shutil
 import sys
-import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 BASE = REPO.parent
-REPOS = [BASE / "z-vault" / "zk", BASE / "cubu_bot" / "zk"]
+sys.path.insert(0, str(REPO))
+from server.scaffold import ZK_SHEBANG, zk_bundle  # noqa: E402  (one source for the bundle: also used by new projects)
+
+
+def _repo_targets() -> list:
+    """Every `<base>/*/zk` that is a bundle (starts with the shebang), plus the ones we always keep."""
+    found = {BASE / "z-vault" / "zk", BASE / "cubu_bot" / "zk"}
+    for d in BASE.iterdir() if BASE.is_dir() else []:
+        f = d / "zk"
+        if d.name != REPO.name and f.is_file():
+            try:
+                with open(f, "rb") as fh:
+                    if fh.read(len(ZK_SHEBANG)) == ZK_SHEBANG:
+                        found.add(f)
+            except OSError:
+                pass
+    return sorted(found)
 HOST_BIN = Path("/usr/local/bin/zk")
 APP = Path("/opt/z-cockpit/app/zk")
 MODULES = ("__init__.py", "cli.py", "core.py")
@@ -35,15 +49,7 @@ def bundle_sources() -> set:
 
 
 def bundle() -> bytes:
-    """Deterministic zipapp: fixed dates and order, so equal sources give equal bytes."""
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in _entries():
-            info = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
-            info.compress_type = zipfile.ZIP_DEFLATED
-            info.external_attr = 0o644 << 16
-            z.writestr(info, data)
-    return b"#!/usr/bin/env python3\n" + buf.getvalue()
+    return zk_bundle()
 
 
 def stale(targets) -> list:
@@ -71,7 +77,7 @@ def main() -> int:
     ap.add_argument("--apply", action="store_true", help="atualiza as cópias nos outros repositórios")
     ap.add_argument("--host", action="store_true", help="também /usr/local/bin/zk e a cópia implantada (root)")
     a = ap.parse_args()
-    repos = [t for t in REPOS if t.parent.is_dir()]
+    repos = [t for t in _repo_targets() if t.parent.is_dir()]
     if a.apply or a.host:
         apply(repos)
     if a.host:

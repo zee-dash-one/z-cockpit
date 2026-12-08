@@ -346,9 +346,10 @@ def approve_task(
 
 # Texto fixo do prompt. Só entram ref, título (redigido, até 200), slug e pasta, todos do servidor.
 # O corpo da tarefa não entra: o agente lê pela API de contexto.
-DISPATCH_PROMPT = ("Você foi designado para a tarefa {ref} do cockpit ({title}). Antes de editar, leia "
-                   "GET /cockpit/api/agent/context?project={slug} e siga o AGENTS.md do projeto. "
-                   "Trabalhe só em {repo}. Ao terminar, registre a mudança e atualize a tarefa.")
+DISPATCH_PROMPT = ("Você foi designado para a tarefa {ref} do cockpit ({title}). Leia a tarefa em "
+                   "GET http://127.0.0.1:9090/api/tasks/{task_id} e o contexto em "
+                   "GET http://127.0.0.1:9090/api/agent/context?project={slug}, e siga o AGENTS.md do projeto. "
+                   "Trabalhe só em {repo}. Ao terminar, faça commit do que mudou.")
 # Tarefa de servidor não tem projeto nem pasta: o contexto vem do z-cockpit e o job roda sem cwd.
 DISPATCH_SERVER_SLUG = "z-cockpit"
 DISPATCH_SERVER_REPO = "o servidor (tarefa sem repositório; mudança em projeto exige tarefa do projeto)"
@@ -378,11 +379,12 @@ def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier:
         if not jc.valid_slug(slug):
             raise HTTPException(status_code=409, detail="slug do projeto fora do padrão; despacho recusado")
         repo = repos_base().rstrip("/") + "/" + slug
-        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo)
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo, task_id=task_id)
         raw = {"agent": agent, "tier": tier, "prompt": prompt, "project": slug,
                "task_id": task_id, "cwd_project": slug}
     else:
-        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO)
+        prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO,
+                                        task_id=task_id)
         raw = {"agent": agent, "tier": tier, "prompt": prompt, "task_id": task_id}
     try:
         payload, project_id = jc.validate_payload("run_agent", raw, conn)
