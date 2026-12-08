@@ -33,12 +33,13 @@
 .app-ask__head { display: flex; align-items: center; gap: var(--z-space-2); }
 .app-ask__body { display: flex; flex-direction: column; gap: var(--z-space-2); }
 .app-ask__body[hidden] { display: none; }
-.app-ask textarea { width: 100%; box-sizing: border-box; resize: vertical; }
+.app-ask textarea { resize: vertical; }
 .app-ask__chips { display: flex; flex-wrap: wrap; gap: var(--z-space-2); }
 .app-ask__chip { display: inline-flex; align-items: center; gap: var(--z-space-1); max-width: 100%; padding: 2px var(--z-space-2); border: 1px solid var(--z-border); border-radius: 4px; font-size: var(--z-fs-caption); }
 .app-ask__drop { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 2px; }
 .app-ask__modes { display: flex; flex-direction: column; gap: var(--z-space-2); }
 .app-ask__actions { justify-content: flex-end; }
+.app-ask__modes .z-input:has(input:disabled), .app-ask__modes:has(input[name="when"]:disabled) .app-ask__when { opacity: .35; filter: grayscale(1); }
 .app-ask__error { margin: 0; color: var(--z-danger, #e5534b); }
 .app-ask__error:empty { display: none; }
 

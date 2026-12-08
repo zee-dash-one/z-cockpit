@@ -40,6 +40,7 @@ from typing import Optional
 from server import knowledge_ops as ko
 from server.collectors import iso
 from server.collectors._util import redact
+from server.collectors import knowledge
 from server.config import job_log_dir, job_timeout
 from server.db import connect, migrate
 from zk import core as zk
@@ -673,6 +674,8 @@ def execute(conn: sqlite3.Connection, job: sqlite3.Row) -> dict:
         if conn.in_transaction:
             conn.rollback()
         raise
+    if ok and row is not None:
+        knowledge.refresh_project(conn, row["project_id"], utcnow())   # a tela vê o texto novo na hora
     return {"id": job["id"], "state": "done" if ok else "failed", "result_code": code}
 
 

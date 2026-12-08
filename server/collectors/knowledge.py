@@ -151,10 +151,13 @@ def _doc_entries(root: Path) -> tuple[Optional[list[tuple[str, Path]]], int]:
     return files, skipped
 
 
-def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
+def run(conn: sqlite3.Connection, *, now: datetime, sources: dict, only: Optional[int] = None) -> CollectResult:
+    """`only` = id de um projeto: usado logo após uma gravação, para o índice não esperar a coleta."""
     ts = iso(now)
     res = CollectResult()
     for r in projects_with_path(conn):
+        if only is not None and r["id"] != only:
+            continue
         root = project_dir(r["local_path"])
         if root is None:
             continue
@@ -244,3 +247,16 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
     conn.commit()
     res.warnings = res.warnings[:20]
     return res
+
+
+def refresh_project(conn: sqlite3.Connection, project_id: Optional[int], now: datetime) -> str:
+    """Atualiza o índice de um projeto sem nunca derrubar quem gravou; a coleta periódica continua valendo."""
+    if project_id is None:
+        return ""
+    try:
+        run(conn, now=now, sources={}, only=project_id)
+    except Exception as exc:  # noqa: BLE001
+        if conn.in_transaction:
+            conn.rollback()
+        return f"índice não atualizado agora ({type(exc).__name__}); fica para a coleta"
+    return ""

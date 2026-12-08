@@ -32,17 +32,23 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
 
     const agent = h("select", { id: agentId, name: "agent" }, ASK_AGENTS.map((a) => h("option", { value: a.value }, a.label)));
     agent.value = ASK_AGENTS.some((a) => a.value === remembered()) ? remembered() : ASK_AGENTS[0]?.value ?? "";
-    const request = h("textarea", { id: textId, name: "request", class: "z-textarea", rows: 5, maxlength: 4000, placeholder: placeholderFor(context) });
+    const request = h("textarea", { id: textId, name: "request", rows: 5, maxlength: 4000, placeholder: placeholderFor(context) });
     request.value = "";
-    const when = h("input", { type: "datetime-local", name: "when", "aria-label": "Data e hora" });
+    const whenId = nextId("ask-w");
+    const when = h("input", { id: whenId, type: "datetime-local", name: "when" });
     when.value = "";
+    when.disabled = true; // date and time only make sense when "Agendar" is chosen
     const radios = MODES.map(([value, label]) => {
       const radio = h("input", { type: "radio", name: "ask-mode", value });
       radio.checked = value === "now";
       return { radio, value, row: h("label", null, radio, h("span", null, label)) };
     });
-    when.addEventListener("focus", () => { for (const r of radios) r.radio.checked = r.value === "schedule"; });
     const problem = h("p", { class: "app-ask__error", role: "alert" });
+    for (const r of radios) r.radio.addEventListener("change", () => {
+      when.disabled = r.value !== "schedule";
+      problem.textContent = "";
+      if (!when.disabled) when.focus?.();
+    });
     const send = button("Enviar", { kind: "primary", onclick: () => submit() });
 
     async function submit() {
@@ -91,8 +97,9 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
     const body = h("div", { class: "app-ask__body" },
       chips,
       h("label", { class: "z-field__label", for: agentId }, "Agente"), h("span", { class: "z-input z-select" }, agent),
-      h("label", { class: "z-field__label", for: textId }, "O que fazer"), request,
-      h("div", { class: "app-ask__modes", role: "radiogroup", "aria-label": "Quando" }, radios.map((r) => r.row), h("span", { class: "z-input" }, when)),
+      h("label", { class: "z-field__label", for: textId }, "O que fazer"), h("div", { class: "z-textarea" }, request),
+      h("div", { class: "app-ask__modes", role: "radiogroup", "aria-label": "Quando" }, radios.map((r) => r.row),
+        h("label", { class: "z-field__label app-ask__when", for: whenId }, "Data e hora do agendamento"), h("span", { class: "z-input" }, when)),
       problem,
       h("div", { class: "app-actions app-ask__actions" }, button("Cancelar", { onclick: close }), send));
     const fold = h("button", { type: "button", class: "z-btn z-btn--sm", "aria-label": "Minimizar", "aria-expanded": "true", onclick: () => {

@@ -99,7 +99,7 @@ export function changeCard(change, { idle = false, note = null } = {}) {
     lines.push(`Para instalar e ligar: ${WRITER_DOC}, seção "Gestão dos docs: executor z-cockpit-docs-writer".`);
     if (idle) lines.push("Parei de consultar sozinho depois de algumas tentativas; use \"Verificar de novo\".");
   } else if (change.state === "approved") lines.push("O executor pegou o job e está gravando.");
-  else if (st.written) lines.push(`Gravada no commit ${shortCommit(change.commit) || change.commit}. A árvore e a busca só mostram o novo texto depois da próxima coleta do índice (até 1 h).`);
+  else if (st.written) lines.push(`Gravada no commit ${shortCommit(change.commit) || change.commit}. Documento, árvore e busca já estão atualizados.`);
   else if (change.state === "applied") lines.push("Está como gravada, mas sem commit no registro: confira com git log antes de confiar.");
   else if (change.state === "failed") lines.push(`Não gravou: ${failureText(change) || "sem detalhe"}. O texto não está nos docs.`);
   else if (change.state === "rejected") lines.push("Rejeitada: o conteúdo foi apagado do pedido e nada foi gravado.");
@@ -174,6 +174,7 @@ export function changesPanel({ project, deps }) {
     if (!ok) return;
     const r = await (what === "approve" ? approveChange : rejectChange)(deps.api, c.id);
     if (r.ok) deps.notify?.("ok", what === "approve" ? "Mudança aprovada" : "Mudança rejeitada", `#${c.id}`);
+    if (r.ok && what === "approve") deps.onApproved?.(c);
     else deps.notify?.("fail", "Não foi possível", r.mapped.text);
     load();
   }
@@ -598,7 +599,8 @@ export function openWorkbench(opts) {
     const r = await approveChange(api, change.id);
     if (disposed) return;
     if (r.ok) {
-      notify("ok", "Mudança aprovada", `#${change.id}: aguardando o executor gravar.`);
+      notify("ok", "Mudança aprovada", `#${change.id}: a tela atualiza sozinha quando for gravada.`);
+      opts.onApproved?.(change);
       showChange(r.change && r.change.state ? r.change : { ...change, state: "approved", job: { state: "approved" } });
       track(change);
       return;

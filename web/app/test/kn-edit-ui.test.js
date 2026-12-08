@@ -747,3 +747,14 @@ test("unsaved(): only typed and unsent text counts", async () => {
   assert.equal(wb.unsaved(), false);
   wb.dispose();
 });
+
+test("approving a save tells the screen, which keeps following it even if the editor is closed", async () => {
+  const t = make();
+  const approved = [];
+  const wb = await open(t, "update", { onApproved: (c) => approved.push(c.id) });
+  await edited(t, wb);
+  btn(wb.node, "Salvar").dispatch("click");
+  await settle();
+  assert.deepEqual(approved, [7]);
+  wb.dispose();
+});

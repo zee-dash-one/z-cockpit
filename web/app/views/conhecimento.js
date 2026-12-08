@@ -18,6 +18,7 @@ import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js"
 import { docsAccess } from "../lib/kn-edit.js";
 import { startPanel } from "../lib/kn-start.js";
 import { leaveForNavigation } from "../lib/kn-nav.js";
+import { followSave, refreshKnowledge } from "../lib/kn-saved.js";
 import { askAgent } from "../lib/ask-panel.js";
 import { docContext } from "../lib/agent-ask.js";
 import { REFRESH } from "../lib/config.js";
@@ -151,6 +152,13 @@ export function docsTab(r, deps = {}) {
   const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
   const hasNode = !!(req.id || req.path);
   const closeHref = docHash({ project });
+  // HOT: after "Salvar" the change is followed here, with or without the editor on screen
+  io.onApproved = (change) => followSave({ get: io.api, change, timers: io.timers, ui: {
+    notify: (...a) => io.notify?.(...a),
+    closeEditor: (id) => { if (active && active.changeId() === id) { active.dispose(); active = null; repaintCurrent?.(); } },
+    refresh: () => refreshKnowledge(),
+    leave: () => { location.hash = closeHref; },
+  } });
   const windowBox = h("div", null);
   const stage = h("div", null, side, windowBox);
   const paint = () => {
@@ -171,7 +179,7 @@ export function docsTab(r, deps = {}) {
       // saved: read the document and the tree again
       if (saved && typeof window !== "undefined" && window.dispatchEvent) window.dispatchEvent(new Event("hashchange"));
     } });
-    active = { key, node: wb.node, dispose: wb.dispose, unsaved: wb.unsaved };
+    active = { key, node: wb.node, dispose: wb.dispose, unsaved: wb.unsaved, changeId: () => wb.state.change?.id };
     paint();
   };
   const meta = r.doc && r.doc.ok ? r.doc.data.meta : null;

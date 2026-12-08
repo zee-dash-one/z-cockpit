@@ -154,3 +154,14 @@ def test_abandoned_run_puts_the_task_back_as_open(client, conn, env):
     conn.commit()
     assert runner.reap_abandoned(conn) == 1
     assert client.get(f"/api/tasks/{t01['id']}").json()["status"] == "aberta"
+
+
+def test_docs_written_by_an_agent_are_indexed_when_the_run_ends(client, conn, env):
+    env["opencode"].write_text("#!/bin/sh\nmkdir -p .docs && printf '# Nota do agente\\n' > .docs/nota.md\n")
+    assert create(client).status_code == 201
+    t01 = tasks_of(client, "bots-discord")[0]
+    job = client.post(f"/api/tasks/{t01['id']}/dispatch", json={"agent": "opencode", "tier": "light"},
+                      headers=HIL).json()["job"]
+    client.post(f"/api/jobs/{job['id']}/approve", headers=HIL)
+    runner.run_once(kinds=["run_agent"])
+    assert conn.execute("SELECT 1 FROM knowledge_docs WHERE path = '.docs/nota.md'").fetchone() is not None

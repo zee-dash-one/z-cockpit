@@ -35,6 +35,7 @@ from server import scaffold
 from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
+from server.collectors import knowledge
 from server.config import job_log_dir, job_timeout, systemctl_path
 from server.db import connect, migrate
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
@@ -341,6 +342,8 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     except OSError as exc:
         log_path, error = None, (error + f" | log não gravado ({type(exc).__name__})").strip(" |")
     _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error, output=result.output)
+    if kind == "run_agent" and payload.get("cwd_project"):   # o que o agente escreveu nos docs já aparece na busca
+        knowledge.refresh_project(conn, row["project_id"], jc.utcnow())
     return {"id": row["id"], "state": "done" if ok else "failed", "exit_code": result.rc}
 
 

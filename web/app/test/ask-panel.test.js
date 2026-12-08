@@ -106,3 +106,26 @@ test("panel: opening it again keeps what was already typed", () => {
   assert.equal(s.container.children.length, 1);
   assert.equal(control(s.container, "request").value, "meu texto");
 });
+
+test("panel: date and time are only enabled while Agendar is chosen", async () => {
+  const s = setup();
+  s.panel.open(CTX());
+  const when = control(s.container, "when");
+  const choose = async (value) => { s.mode(value); for (const r of walk(s.container).filter((n) => n.getAttribute("name") === "ask-mode" && n.checked)) await fire(r, "change"); };
+  assert.equal(when.disabled, true);
+  await choose("schedule");
+  assert.equal(when.disabled, false);
+  when.value = "2026-12-09T08:00";
+  await choose("now");
+  assert.equal(when.disabled, true);
+  await choose("register");
+  assert.equal(when.disabled, true);
+});
+
+test("panel: the text box sits inside the design system frame, like every other field", () => {
+  const s = setup();
+  s.panel.open(CTX());
+  const box = control(s.container, "request");
+  assert.equal(box.getAttribute("class"), null);
+  assert.equal(box.parentNode.getAttribute("class"), "z-textarea");
+});

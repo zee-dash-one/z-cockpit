@@ -303,3 +303,11 @@ def test_old_jobs_table_is_rebuilt_to_accept_docs_write(tmp_path):
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master")}
     assert {"knowledge_changes", "trg_jobs_terminal_state", "trg_jobs_payload_immutable", "idx_jobs_state"} <= names
     c.close()
+
+
+def test_the_index_is_current_as_soon_as_the_change_is_written(client, conn, docs_env, hil):
+    repo = docs_env["repo"]
+    text = read(repo, ".docs/seguranca/auth.md").replace("Texto do detalhe.", "Sessão de 12 h.")
+    flow(client, hil, [update_op(repo, ".docs/seguranca/auth.md", text)])
+    row = conn.execute("SELECT sha256 FROM knowledge_docs WHERE path = ?", (".docs/seguranca/auth.md",)).fetchone()
+    assert row is not None and row["sha256"] == sha(text)
