@@ -204,17 +204,23 @@ class RepoError(ValueError):
     """Repositório recusado; mensagem segura (sem caminho vindo do cliente)."""
 
 
-def writable_repos() -> set[str]:
+def writable_repos(conn: Optional[sqlite3.Connection] = None) -> set[str]:
     """Slugs graváveis (COCKPIT_DOCS_WRITE_REPOS, separados por vírgula). Sem a variável: nenhum (falha fechada).
 
-    Tem de bater com os `ReadWritePaths` da unidade `z-cockpit-docs-writer` (lista fixa, mudada só pelo Hil)."""
+    `*` = todo projeto cadastrado (fase de conceito, decisão do Hil em 08/12/2026); as outras checagens continuam
+    (pasta cadastrada, direto na base, repositório limpo). Tem de bater com os `ReadWritePaths` da unidade
+    `z-cockpit-docs-writer`."""
     raw = env_path("COCKPIT_DOCS_WRITE_REPOS") or ""
-    return {s.strip() for s in raw.split(",") if SLUG_RE.match(s.strip())}
+    items = {s.strip() for s in raw.split(",")}
+    out = {s for s in items if SLUG_RE.match(s)}
+    if "*" in items and conn is not None:
+        out |= {r[0] for r in conn.execute("SELECT slug FROM projects")}
+    return out
 
 
 def repo_root(conn: sqlite3.Connection, project_id: int, slug: str) -> Path:
     """Pasta real do repositório do projeto, se puder ser gravada pela gestão. Levanta RepoError."""
-    if slug not in writable_repos():
+    if slug not in writable_repos(conn):
         raise RepoError("projeto fora da lista de repositórios graváveis (COCKPIT_DOCS_WRITE_REPOS)")
     acc = conn.execute("SELECT local_path FROM project_access WHERE project_id = ?", (project_id,)).fetchone()
     root = project_dir(acc["local_path"]) if acc and acc["local_path"] else None

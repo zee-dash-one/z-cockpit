@@ -229,7 +229,7 @@ function sectionNav(doc, req) {
  * the only part that scrolls. `doc` = result of kn-data.loadDoc; `index` = indexTree of the project; `req` = requestOf(route);
  * `write` = { access, actions } for the management buttons (kn-edit-ui.writeBar), omitted = read only; `closeHref` = the list.
  */
-export function reader({ doc, index, req, write = null, closeHref = "#/conhecimento" }) {
+export function reader({ doc, index, req, write = null, closeHref = "#/conhecimento", ask = null }) {
   const meta = doc.meta;
   const node = meta.id ? index.byId.get(meta.id) : null;
   const linkCtx = { index, project: req.project, fromPath: meta.path, fromId: meta.id };
@@ -256,6 +256,8 @@ export function reader({ doc, index, req, write = null, closeHref = "#/conhecime
     h("header", { class: "app-kn-bar" },
       h("h2", { id: "kn-title", class: "app-kn-doc-title app-break" }, meta.title || meta.id || meta.path), statusMark(meta),
       h("span", { class: "app-grow" }),
+      ask ? h("button", { type: "button", class: "z-btn z-btn--sm", disabled: !ask.allowed, title: ask.allowed ? "O agente edita e faz o commit" : "Entre como hil para pedir",
+        onclick: () => ask.open({ project: req.project, meta, section: doc.whole ? null : doc.section, sectionTitle: current ? current.title : null }) }, "Pedir a um agente") : null,
       bar ? writeBar({ ...bar, only: ["edit"] }) : null,
       h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"),
       more),

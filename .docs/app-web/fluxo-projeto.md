@@ -27,6 +27,15 @@ Tudo pela tela `#/portfolio`, sem shell. Segurança deliberadamente simples nest
    mesmo. O executor pega em até 1 minuto.
 4. Propostas de tarefa feitas por agente sem permissão de criar aparecem no mesmo painel, com **Aprovar** e **Descartar**.
 
+## Mudar um documento
+
+No leitor do Conhecimento (`#/conhecimento/<id>?projeto=<slug>`), dois caminhos, ambos só com a sessão do `hil`:
+
+- **Editar**: você mesmo, pela gestão dos docs. Vale para qualquer projeto cadastrado (`COCKPIT_DOCS_WRITE_REPOS=*`,
+  desde 08/12/2026).
+- **Pedir a um agente**: escolha o agente (OpenCode por padrão), escreva o pedido. Vira tarefa do projeto com o arquivo e
+  a seção, é despachada e, com "Aprovar e executar agora" marcado, aprovada no mesmo clique. O agente edita e faz o commit.
+
 ## Sequência padrão
 
 Todo projeto novo nasce com `01 Brainstorming` → `02 PRD` → `03 Plano de tarefas` (`api_projects.SEQUENCE`).
@@ -47,3 +56,4 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
 - `--auto` aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell.
 - O token do OpenCode tem permissão de criar tarefas em qualquer projeto (por isso o plano entra como `aberta`, não proposta).
 - Aprovação ainda é uma a uma pelo Hil; não há permissão automática ligada.
+- O executor de docs pode gravar em toda a base `/data/git/z-one` (drop-in `todos-projetos.conf`).

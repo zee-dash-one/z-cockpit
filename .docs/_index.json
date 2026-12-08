@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 101,
- "tokens_total": 161284,
+ "tokens_total": 161464,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4637,8 +4637,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-07",
-   "bytes": 2838,
-   "tokens": 811,
+   "bytes": 3467,
+   "tokens": 991,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -4647,6 +4647,13 @@
      "level": 2,
      "tokens": 230,
      "summary": "Novo projeto (botão no topo do Portfólio): nome (a pasta nova sai dele) ou uma pasta existente sem cadastro;"
+    },
+    {
+     "anchor": "mudar-um-documento",
+     "title": "Mudar um documento",
+     "level": 2,
+     "tokens": 152,
+     "summary": "No leitor do Conhecimento (#/conhecimento/<id>?projeto=<slug>), dois caminhos, ambos só com a sessão do hil:"
     },
     {
      "anchor": "sequência-padrão",
@@ -4666,7 +4673,7 @@
      "anchor": "pendências-de-segurança-para-a-fase-seguinte",
      "title": "Pendências de segurança (para a fase seguinte)",
      "level": 2,
-     "tokens": 102,
+     "tokens": 131,
      "summary": "--auto aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell."
     }
    ]

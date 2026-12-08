@@ -18,6 +18,7 @@ import { openWorkbench, newDocButton, changesPanel } from "../lib/kn-edit-ui.js"
 import { docsAccess } from "../lib/kn-edit.js";
 import { startPanel } from "../lib/kn-start.js";
 import { leaveForNavigation } from "../lib/kn-nav.js";
+import { askAgentDialog } from "../lib/agent-ask-ui.js";
 import { REFRESH } from "../lib/config.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -152,7 +153,7 @@ export function docsTab(r, deps = {}) {
   const windowBox = h("div", null);
   const stage = h("div", null, side, windowBox);
   const paint = () => {
-    const content = active ? active.node : hasNode ? readerBlock(r, index, req, write, closeHref) : null;
+    const content = active ? active.node : hasNode ? readerBlock(r, index, req, write, closeHref, io.notify) : null;
     windowBox.replaceChildren(content ? h("div", { class: "app-kn-window", role: "dialog", "aria-modal": "true", "aria-label": "Documento" }, content) : null);
   };
   // the list keeps its place: remember where it was when something is opened
@@ -188,7 +189,7 @@ export function docsTab(r, deps = {}) {
   return h("div", { class: "z-stack z-gap-3" }, stage, changesCache.panel.node);
 }
 
-function readerBlock(r, index, req, write, closeHref) {
+function readerBlock(r, index, req, write, closeHref, notify) {
   if (!r.doc || !r.doc.ok) {
     const err = r.doc && r.doc.error;
     const notFound = err && err.status === 404;
@@ -196,7 +197,8 @@ function readerBlock(r, index, req, write, closeHref) {
       h("p", { class: "app-sub" }, notFound ? "O id ou o caminho não está no índice (o coletor roda a cada hora). Escolha outro nó na árvore." : "Tente de novo em instantes."),
       h("a", { class: "z-btn z-btn--sm", href: closeHref }, "Fechar"));
   }
-  return reader({ doc: r.doc.data, index, req, write, closeHref });
+  const ask = write && req.project ? { allowed: !!write.access.allowed, open: (args) => askAgentDialog(notify || (() => {}), args) } : null;
+  return reader({ doc: r.doc.data, index, req, write, closeHref, ask });
 }
 
 function incidentsTab(r, ctx) {

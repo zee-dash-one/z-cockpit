@@ -607,3 +607,13 @@ def test_writer_start_also_closes_orphaned_changes(client, conn, docs_env, hil):
     assert run_writer() == []
     row = change(conn, cid)
     assert row["state"] == "failed" and row["content_json"] is None
+
+
+def test_star_makes_every_registered_project_writable_but_keeps_the_other_checks(client, conn, docs_env, hil, monkeypatch, pid):
+    monkeypatch.setenv("COCKPIT_DOCS_WRITE_REPOS", "*")
+    from server.knowledge_ops import writable_repos  # noqa: PLC0415
+
+    assert {"alpha", "beta", "gamma"} <= writable_repos(conn)
+    r = propose(client, hil, good_ops(docs_env["repo"]))
+    assert r.status_code == 201, r.text
+    assert propose(client, hil, good_ops(docs_env["repo"]), project="beta").status_code == 422   # sem pasta cadastrada
