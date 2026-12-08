@@ -19,8 +19,8 @@ def test_grok_runs_headless_in_the_project_folder_when_hil_asks(client, env, mon
     client.post(f"/api/jobs/{r.json()['job']['id']}/approve", headers=HIL)
     assert runner.run_once(kinds=["run_agent"])[0]["state"] == "done"
     sent = args.read_text().splitlines()
-    assert sent[:2] == ["--always-approve", "-p"]
-    assert "Você foi designado para a tarefa" in sent[2]
+    assert sent[:4] == ["--always-approve", "--sandbox", "enabled", "-p"]
+    assert "Você foi designado para a tarefa" in sent[4]
     assert pwd.read_text().strip() == str(env["base"] / "bots-discord")
 
 
