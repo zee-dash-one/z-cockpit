@@ -99,7 +99,7 @@ export function changeCard(change, { idle = false, note = null } = {}) {
     lines.push(`Para instalar e ligar: ${WRITER_DOC}, seção "Gestão dos docs: executor z-cockpit-docs-writer".`);
     if (idle) lines.push("Parei de consultar sozinho depois de algumas tentativas; use \"Verificar de novo\".");
   } else if (change.state === "approved") lines.push("O executor pegou o job e está gravando.");
-  else if (st.written) lines.push(`Gravada no commit ${shortCommit(change.commit) || change.commit}. Documento, árvore e busca já estão atualizados.`);
+  else if (st.written) lines.push(`Gravada no commit ${shortCommit(change.commit) || change.commit}. A tela atualiza sozinha; árvore e busca podem levar até um minuto.`);
   else if (change.state === "applied") lines.push("Está como gravada, mas sem commit no registro: confira com git log antes de confiar.");
   else if (change.state === "failed") lines.push(`Não gravou: ${failureText(change) || "sem detalhe"}. O texto não está nos docs.`);
   else if (change.state === "rejected") lines.push("Rejeitada: o conteúdo foi apagado do pedido e nada foi gravado.");

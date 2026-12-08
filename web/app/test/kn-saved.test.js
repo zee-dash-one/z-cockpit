@@ -39,5 +39,15 @@ test("only the knowledge screen is read again", () => {
   const win = { dispatchEvent: (e) => sent.push(e.type) };
   refreshKnowledge({ hash: "#/agentes" }, win);
   refreshKnowledge({ hash: "#/conhecimento/x?projeto=a" }, win);
-  assert.deepEqual(sent, ["hashchange"]);
+  assert.deepEqual(sent, ["cockpit:knowledge-changed"]);   // soft re-read: no blank screen, scroll stays
+});
+
+test("the screen is read again only for a run seen working and then done", async () => {
+  const { createDoneGate } = await import("../lib/kn-saved.js");
+  const gate = createDoneGate();
+  assert.equal(gate({ key: 1, job: { state: "done" } }), false);        // already finished when the page opened
+  assert.equal(gate({ key: 2, job: null }), false);
+  assert.equal(gate({ key: 2, job: { state: "running" } }), false);
+  assert.equal(gate({ key: 2, job: { state: "done" } }), true);
+  assert.equal(gate({ key: 2, job: { state: "done" } }), false);        // once
 });

@@ -1,6 +1,6 @@
 // Toasts of agent runs: stay until closed, follow the run live, link to the task and to what to do next.
 import { h } from "./dom.js";
-import { refreshKnowledge } from "./kn-saved.js";
+import { refreshKnowledge, createDoneGate } from "./kn-saved.js";
 import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { progress } from "./job-progress.js";
@@ -36,7 +36,7 @@ async function taskDialog(api, item) {
 }
 
 export function createJobToasts({ container, api, storage, setTimeout: later, go = goTo, now = () => Date.now(), onDone = () => refreshKnowledge() }) {
-  const finished = new Set(); // runs whose documents were already read again
+  const justDone = createDoneGate();
   const nodes = new Map(); // key -> { node, signature }
   let watcher = null;
 
@@ -92,7 +92,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
   function paint(items) {
     for (const [key, n] of nodes) if (!items.some((i) => i.key === key)) { container.removeChild(n.node); nodes.delete(key); }
     for (const item of items) {
-      if (item.job?.state === "done" && !finished.has(item.key)) { finished.add(item.key); onDone(item); }
+      if (justDone(item)) onDone(item);
       const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now() });
       const signature = [p.title, p.tone, p.actions.join(), item.taskId].join("|");
       const old = nodes.get(item.key);

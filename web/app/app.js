@@ -21,6 +21,7 @@ import { REFRESH } from "./lib/config.js";
 import { installFetchSignal, setReadSignal, clearReadSignal } from "./lib/net.js";
 import { jobToasts } from "./lib/job-toast.js";
 import { loadExecutors } from "./lib/executors.js";
+import { CHANGED_EVENT } from "./lib/kn-saved.js";
 
 installFetchSignal();
 
@@ -278,6 +279,7 @@ window.addEventListener("hashchange", () => {
   if (route.notFound) history.replaceState(null, "", "#/hoje");
   onRoute();
 });
+window.addEventListener(CHANGED_EVENT, () => reload()); // a document was written: read again in place
 document.addEventListener("visibilitychange", onEnvChange);
 window.addEventListener("online", onEnvChange);
 window.addEventListener("offline", onEnvChange);
