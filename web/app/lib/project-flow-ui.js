@@ -1,10 +1,12 @@
 // Project flow on screen: create a project, activate with a swap (rule of 3) and the "next step" panel
 // (run with OpenCode -> approve -> follow). Logic lives in project-flow.js (pure).
+import { followJob } from "./job-toast.js";
+import { lastError } from "./job-progress.js";
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "./dom.js";
 import { formDialog, doWrite } from "./crud.js";
 import { errorMessage } from "./errors.js";
-import { alertBox, button, panel, empty } from "./ui.js";
+import { alertBox, button, panel, empty, withBusy } from "./ui.js";
 import { flowState } from "./status-ui.js";
 import { agoText } from "./format.js";
 import { projectSlug, nextStep, jobOfTask, needsSwap } from "./project-flow.js";
@@ -79,9 +81,14 @@ export function activateButton(ctx, p, projects) {
 const JOB_WORD = { requested: ["aguarda sua aprovação", "warn"], approved: ["na fila", "active"], running: ["executando", "active"],
   done: ["terminou", null], failed: ["falhou", "fail"], rejected: ["recusada", null], expired: ["expirou sem aprovação", null] };
 
+/** A write whose news is the run toast: busy button, error toast, screen reload. */
+const tracked = (ctx, btn, work) => withBusy(btn, async () => {
+  try { await work(); ctx.reload(); } catch (err) { ctx.notify("fail", "Não deu certo", errorMessage(err)); }
+});
+
 /** The project's next step: one task, one button. Approve inline; follow the state; proposals to approve below. */
 export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
-  const { task, proposals } = nextStep(tasks);
+  const { task, proposals } = nextStep(tasks, jobs);
   const repoLine = repo ? h("p", { class: "app-sub" }, repo.ready ? "Pasta do projeto: pronta."
     : `Pasta do projeto: será preparada na primeira execução (falta: ${(repo.missing || []).join(", ")}).`) : null;
   const body = [];
@@ -91,18 +98,24 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
     const job = jobOfTask(jobs, task.id);
     const [word, tone] = job ? JOB_WORD[job.state] || [job.state, null] : ["ainda não executada", null];
     body.push(h("div", { class: "app-row" }, h("strong", { class: "app-grow" }, `${task.code} · ${task.title}`), flowState(word, tone)));
-    if (job && job.error && job.state === "failed") body.push(alertBox("fail", "A última execução falhou", job.error));
+    if (job && job.error && job.state === "failed") body.push(alertBox("fail", "A última execução falhou", lastError(job.error)));
     if (job && job.ended_at) body.push(h("p", { class: "app-sub" }, `Última execução ${agoText(job.ended_at)}.`));
     const actions = [];
     if (!job || ["done", "failed", "rejected", "expired"].includes(job.state)) {
+      const agent = (job && job.payload && job.payload.agent) || "opencode";
       const run = button(job && job.state === "failed" ? "Executar de novo" : "Executar com OpenCode", { kind: "primary", onclick: () =>
-        doWrite(ctx, run, () => api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent: "opencode", tier: "light" } }),
-          "Execução pedida", "Agora é só aprovar aqui mesmo.") });
+        tracked(ctx, run, async () => {
+          const out = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent, tier: "light" } });
+          followJob(out.job, { taskId: task.id, agent, label: `Tarefa ${task.code}: ${task.title}` });
+        }) });
       actions.push(run);
     }
     if (job && job.state === "requested") {
       const ok = button("Aprovar execução", { kind: "primary", onclick: () =>
-        doWrite(ctx, ok, () => api(`jobs/${job.id}/approve`, { method: "POST" }), "Aprovada", "O OpenCode começa em até 1 minuto.") });
+        tracked(ctx, ok, async () => {
+          await api(`jobs/${job.id}/approve`, { method: "POST" });
+          followJob(job, { taskId: task.id, label: `Tarefa ${task.code}: ${task.title}` });
+        }) });
       const no = button("Recusar", { onclick: () => doWrite(ctx, no, () => api(`jobs/${job.id}/reject`, { method: "POST" }), "Recusada", "A tarefa continua aberta.") });
       actions.push(ok, no);
     }

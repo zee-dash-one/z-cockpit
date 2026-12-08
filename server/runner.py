@@ -139,6 +139,7 @@ def reap_abandoned(conn: sqlite3.Connection) -> int:
             jc.add_event(conn, r["project_id"], f"job #{r['id']} abandonado (runner interrompido); não será reexecutado",
                          "warning")
             record_deploy(conn, r, ok=False)          # publicação interrompida conta como falha
+            _release_task(conn, r)
             n += 1
     if rows:
         conn.commit()
@@ -221,6 +222,17 @@ def _task_status(conn: sqlite3.Connection, task_id, from_states: tuple, to: str)
                      (task_id, _task_ref(conn, task_id) or f"tarefa #{task_id}", now, "complete" if to == "feita" else "update",
                       json.dumps({"message": f"execução: {to.replace('_', ' ')}", "status": to})))
     conn.commit()
+
+
+def _release_task(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
+    """Run interrompido: a tarefa despachada volta para `aberta`."""
+    if row["kind"] != "run_agent":
+        return
+    try:
+        task_id = json.loads(row["payload_json"]).get("task_id")
+    except (ValueError, AttributeError):
+        return
+    _task_status(conn, task_id, ("em_andamento",), "aberta")
 
 
 def _task_ref(conn: sqlite3.Connection, task_id) -> Optional[str]:
@@ -320,6 +332,8 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     ok = result.rc == 0
     if kind == "run_agent" and ok:
         _task_status(conn, payload.get("task_id"), ("aberta", "em_andamento"), "feita")
+    elif kind == "run_agent":
+        _task_status(conn, payload.get("task_id"), ("em_andamento",), "aberta")   # ninguém está trabalhando nela
     try:
         log_path = _write_log(row["id"], header, result.output, result.dropped,
                               f"# exit={result.rc}" + (f" erro={redact(error)[:200]}" if error else ""))

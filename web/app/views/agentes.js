@@ -12,6 +12,8 @@ import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
 import { rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
+import { followJob, runTask } from "../lib/job-toast.js";
+import { jobOfTask } from "../lib/project-flow.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
@@ -158,6 +160,21 @@ function assignedList(r, agent, ctx) {
 }
 
 // ---- jobs
+/** A failed run that is still the last one of its task can be run again from the queue. */
+const canRunAgain = (j, jobs) => j.kind === "run_agent" && j.state === "failed" && !!(j.payload && j.payload.task_id) && jobOfTask(jobs, j.payload.task_id).id === j.id;
+
+function runAgain(job, ctx, btn) {
+  return withBusy(btn, async () => {
+    try {
+      const next = await runTask(api, job.payload.task_id, { agent: job.payload.agent, tier: job.payload.tier || "light" });
+      followJob({ ...next, payload: next.payload || job.payload }, { label: next.summary || job.summary });
+      ctx.reload();
+    } catch (err) {
+      ctx.notify("fail", "Não deu certo", errorMessage(err));
+    }
+  });
+}
+
 function jobAction(kind, job, ctx, btn) {
   return withBusy(btn, async () => {
     try {
@@ -173,7 +190,7 @@ function jobAction(kind, job, ctx, btn) {
         res = await rawPost(`jobs/${job.id}/approve`, { confirm_token: res.data.confirm_token });
       }
       if (!res.ok) throw res.error;
-      ctx.notify("ok", kind === "approve" ? "Job aprovado" : "Job rejeitado", `#${job.id} ${job.summary || job.kind}`);
+      if (!(kind === "approve" && job.kind === "run_agent" && followJob(job))) ctx.notify("ok", kind === "approve" ? "Job aprovado" : "Job rejeitado", `#${job.id} ${job.summary || job.kind}`);
       ctx.reload();
     } catch (err) {
       ctx.notify("fail", "Não deu certo", errorMessage(err));
@@ -194,7 +211,8 @@ function jobsTable(res, ctx, { title, keep }) {
       { label: "Pedido", value: (j) => j.requested_at || "", cell: (j) => h("span", { class: "app-sub" }, `${j.requested_by || "?"} · ${agoText(j.requested_at)}`) },
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
-        button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) })) : "") },
+        button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) }))
+        : canRunAgain(j, jobs) ? button("Executar de novo", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : "") },
     ],
   });
 }

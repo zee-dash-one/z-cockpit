@@ -34,3 +34,12 @@ test("needsSwap: only when activating would pass the limit", () => {
   assert.equal(needsSwap(ps(2)), false);
   assert.equal(needsSwap(ps(3)), true);
 });
+
+test("nextStep: a task being run, or whose last run failed, comes before the lowest code", () => {
+  const tasks = [T("10", "aberta"), T("16", "aberta")];
+  const job = (id, task_id, state) => ({ id, state, payload: { task_id } });
+  assert.equal(nextStep(tasks, [job(1, 16, "failed")]).task.code, "16");
+  assert.equal(nextStep(tasks, [job(1, 16, "running")]).task.code, "16");
+  assert.equal(nextStep(tasks, [job(2, 10, "running"), job(1, 16, "failed")]).task.code, "10");
+  assert.equal(nextStep(tasks, [job(2, 16, "done"), job(1, 16, "failed")]).task.code, "10");
+});

@@ -10,12 +10,19 @@ export function projectSlug(name) {
 const byCode = (a, b) => String(a.code).localeCompare(String(b.code), undefined, { numeric: true });
 const OPEN = new Set(["aberta", "em_andamento"]);
 
-/** { task, proposals }: the first open task (by code) whose dependencies are all done; proposals waiting for the Hil. */
-export function nextStep(tasks) {
+const ACTIVE = new Set(["running", "approved", "requested"]);
+
+/**
+ * { task, proposals }: among the open tasks whose dependencies are done, the one being run (or whose last run failed)
+ * comes first, then code order. `proposals` wait for the Hil.
+ */
+export function nextStep(tasks, jobs = []) {
   const list = [...(tasks || [])].sort(byCode);
   const done = new Set(list.filter((t) => t.status === "feita" || t.status === "descartada").map((t) => String(t.code)));
   const ready = list.filter((t) => OPEN.has(t.status) && (t.depends_on || []).every((d) => done.has(String(d))));
-  return { task: ready[0] || null, proposals: list.filter((t) => t.status === "proposta") };
+  const last = ready.map((t) => ({ t, job: jobOfTask(jobs, t.id) })).filter((x) => x.job).sort((a, b) => b.job.id - a.job.id);
+  const pick = last.find((x) => ACTIVE.has(x.job.state)) || last.find((x) => x.job.state === "failed");
+  return { task: pick ? pick.t : ready[0] || null, proposals: list.filter((t) => t.status === "proposta") };
 }
 
 /** Newest job created for a task (jobs come newest first from the API; we sort anyway). */

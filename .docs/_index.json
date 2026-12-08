@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 101,
- "tokens_total": 161464,
+ "tokens_total": 161715,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4636,16 +4636,16 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 3467,
-   "tokens": 991,
+   "updated": "2026-12-08",
+   "bytes": 4345,
+   "tokens": 1242,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
      "anchor": "passo-a-passo-do-hil",
      "title": "Passo a passo do Hil",
      "level": 2,
-     "tokens": 230,
+     "tokens": 254,
      "summary": "Novo projeto (botão no topo do Portfólio): nome (a pasta nova sai dele) ou uma pasta existente sem cadastro;"
     },
     {
@@ -4654,6 +4654,13 @@
      "level": 2,
      "tokens": 152,
      "summary": "No leitor do Conhecimento (#/conhecimento/<id>?projeto=<slug>), dois caminhos, ambos só com a sessão do hil:"
+    },
+    {
+     "anchor": "acompanhar-uma-execução",
+     "title": "Acompanhar uma execução",
+     "level": 2,
+     "tokens": 230,
+     "summary": "Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um aviso que não some sozinho e"
     },
     {
      "anchor": "sequência-padrão",
@@ -4666,7 +4673,7 @@
      "anchor": "o-que-o-executor-faz",
      "title": "O que o executor faz",
      "level": 2,
-     "tokens": 180,
+     "tokens": 177,
      "summary": "Antes da primeira execução de um projeto cadastrado, scaffold.ensure_project cria o que falta: pasta, git init,"
     },
     {

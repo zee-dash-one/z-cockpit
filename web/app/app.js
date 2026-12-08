@@ -19,6 +19,7 @@ import { captureFocus, restoreFocus } from "./lib/focus.js";
 import { createScheduler, browserEnv } from "./lib/refresh.js";
 import { REFRESH } from "./lib/config.js";
 import { installFetchSignal, setReadSignal, clearReadSignal } from "./lib/net.js";
+import { jobToasts } from "./lib/job-toast.js";
 
 installFetchSignal();
 
@@ -292,6 +293,7 @@ mountSession(document.getElementById("session"));
   }
 }
 startTicker();
+jobToasts()?.restore(); // runs still being followed come back after a reload
 {
   const route = parseHash(location.hash);
   if (route.notFound) history.replaceState(null, "", "#/hoje");

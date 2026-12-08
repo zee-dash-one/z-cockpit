@@ -1,6 +1,7 @@
 // Assign a task to an agent: inline menu and short dialog. The menu only WRITES the assignee (PATCH/POST tasks with assigned_to).
 // The dialog may also ASK for a run (opt-in box): that creates a job that is born "requested"; approval happens only in Agentes > Fila.
 // Everything from the API enters the page through h().
+import { followJob } from "./job-toast.js";
 import { h } from "./dom.js";
 import { errorMessage } from "./errors.js";
 import { button, withBusy } from "./ui.js";
@@ -89,8 +90,8 @@ export const dispatchBody = (agent, tier) => ({ agent, tier: tier === "heavy" ? 
 export async function requestDispatch(ctx, api, taskId, v) {
   if (!v || !v.dispatch || !dispatchOffered(v.agent)) return false;
   try {
-    await api(`tasks/${encodeURIComponent(taskId)}/dispatch`, { method: "POST", body: dispatchBody(v.agent, v.tier) });
-    ctx.notify("ok", "Pedido enviado.", h("span", null, "Aprove em ", h("a", { href: "#/agentes/fila" }, "Agentes › Fila"), "."));
+    const out = await api(`tasks/${encodeURIComponent(taskId)}/dispatch`, { method: "POST", body: dispatchBody(v.agent, v.tier) });
+    if (!followJob(out && out.job, { taskId: Number(taskId), agent: v.agent })) ctx.notify("ok", "Pedido enviado.", h("span", null, "Aprove em ", h("a", { href: "#/agentes/fila" }, "Agentes › Fila"), "."));
   } catch (err) {
     ctx.notify("fail", "Pedido de execução não enviado", `A atribuição já foi gravada e continua valendo. ${errorMessage(err)}`);
   }

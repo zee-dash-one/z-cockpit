@@ -130,7 +130,7 @@ def test_scaffold_never_overwrites(client, env):
     assert ensure_project("alpha") == []
 
 
-def test_failed_run_leaves_the_task_in_progress(client, conn, env):
+def test_failed_run_puts_the_task_back_as_open(client, conn, env):
     env["opencode"].write_text("#!/bin/sh\nexit 2\n")
     assert create(client).status_code == 201
     t01 = tasks_of(client, "bots-discord")[0]
@@ -138,6 +138,19 @@ def test_failed_run_leaves_the_task_in_progress(client, conn, env):
                       headers=HIL).json()["job"]
     client.post(f"/api/jobs/{job['id']}/approve", headers=HIL)
     assert runner.run_once(kinds=["run_agent"])[0]["state"] == "failed"
-    assert client.get(f"/api/tasks/{t01['id']}").json()["status"] == "em_andamento"
+    assert client.get(f"/api/tasks/{t01['id']}").json()["status"] == "aberta"
     row = conn.execute("SELECT payload_json FROM jobs WHERE id = ?", (job["id"],)).fetchone()
     assert json.loads(row["payload_json"])["agent"] == "opencode"
+
+
+def test_abandoned_run_puts_the_task_back_as_open(client, conn, env):
+    assert create(client).status_code == 201
+    t01 = tasks_of(client, "bots-discord")[0]
+    job = client.post(f"/api/tasks/{t01['id']}/dispatch", json={"agent": "opencode", "tier": "light"},
+                      headers=HIL).json()["job"]
+    client.post(f"/api/jobs/{job['id']}/approve", headers=HIL)
+    conn.execute("UPDATE jobs SET state = 'running', started_at = '2000-01-01T00:00:00Z' WHERE id = ?", (job["id"],))
+    conn.execute("UPDATE tasks SET status = 'em_andamento' WHERE id = ?", (t01["id"],))
+    conn.commit()
+    assert runner.reap_abandoned(conn) == 1
+    assert client.get(f"/api/tasks/{t01['id']}").json()["status"] == "aberta"

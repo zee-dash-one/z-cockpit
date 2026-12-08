@@ -1,0 +1,35 @@
+// What the toast says about an agent run (pure). Only the states the API can tell apart: there is no live agent output.
+
+const FINAL = new Set(["done", "failed", "rejected", "expired"]);
+
+/** The line of a job error worth reading: the last "Error:" line, else the last line (the field is a cut tail). */
+export function lastError(text) {
+  const lines = String(text || "").split("\n").map((l) => l.trim()).filter(Boolean);
+  const line = [...lines].reverse().find((l) => /^error\b/i.test(l)) || lines.at(-1) || "";
+  return line.length > 200 ? `${line.slice(0, 197)}...` : line;
+}
+
+function elapsed(from, now) {
+  const s = Math.floor((now - Date.parse(from)) / 1000);
+  if (!Number.isFinite(s) || s < 0) return "";
+  return s < 60 ? `há ${s} s` : `há ${Math.floor(s / 60)} min ${String(s % 60).padStart(2, "0")} s`;
+}
+
+/** { title, text, tone, final, actions: approve|failure|retry|refresh } */
+export function progress({ job = null, sending = false, sendError = null, offline = false, hasDoc = false, now = Date.now() }) {
+  const out = (title, text, tone, actions = [], final = false) => ({ title, text, tone, actions, final });
+  if (sendError) return out("O pedido não foi enviado", sendError, "fail", [], true);
+  if (sending) return out("Enviando tarefa…", "", "info");
+  if (!job) return out("Consultando a tarefa…", offline ? "Sem resposta do cockpit, tentando de novo." : "", "info");
+  const retrying = offline && !FINAL.has(job.state) ? " (sem resposta do cockpit, tentando de novo)" : "";
+  switch (job.state) {
+    case "requested": return out("Aguardando a sua aprovação", `O agente só começa depois que você aprovar.${retrying}`, "warn", ["approve"]);
+    case "approved": return out("Na fila", `O agente começa em até 1 minuto.${retrying}`, "info");
+    case "running": return out("Agente trabalhando", `Em execução ${elapsed(job.started_at, now)}`.trim() + `.${retrying}`, "info");
+    case "done": return out("Tarefa concluída", "O agente terminou sem erro.", "ok", hasDoc ? ["refresh"] : [], true);
+    case "failed": return out("A execução falhou", lastError(job.error) || "Sem detalhe do erro.", "fail", ["failure", "retry"], true);
+    case "rejected": return out("Execução recusada", "A tarefa continua aberta.", "warn", [], true);
+    case "expired": return out("O pedido expirou sem aprovação", "A tarefa continua aberta.", "warn", ["retry"], true);
+    default: return out(`Estado: ${job.state}`, "", "info");
+  }
+}

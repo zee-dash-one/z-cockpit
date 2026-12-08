@@ -1,0 +1,45 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { progress, lastError } from "../lib/job-progress.js";
+
+const J = (state, extra = {}) => ({ id: 7, state, ...extra });
+
+test("progress: one sentence per state the API can tell apart", () => {
+  assert.equal(progress({ sending: true }).title, "Enviando tarefa…");
+  assert.equal(progress({ job: J("requested") }).title, "Aguardando a sua aprovação");
+  assert.equal(progress({ job: J("approved") }).title, "Na fila");
+  assert.equal(progress({ job: J("running") }).title, "Agente trabalhando");
+  assert.equal(progress({ job: J("done") }).title, "Tarefa concluída");
+  assert.equal(progress({ job: J("failed") }).title, "A execução falhou");
+  assert.equal(progress({ job: J("rejected") }).title, "Execução recusada");
+  assert.equal(progress({ job: J("expired") }).title, "O pedido expirou sem aprovação");
+});
+
+test("progress: only the end states are final, each with its actions", () => {
+  for (const s of ["requested", "approved", "running"]) assert.equal(progress({ job: J(s) }).final, false, s);
+  for (const s of ["done", "failed", "rejected", "expired"]) assert.equal(progress({ job: J(s) }).final, true, s);
+  assert.deepEqual(progress({ job: J("requested") }).actions, ["approve"]);
+  assert.deepEqual(progress({ job: J("failed") }).actions, ["failure", "retry"]);
+  assert.deepEqual(progress({ job: J("done"), hasDoc: true }).actions, ["refresh"]);
+  assert.deepEqual(progress({ job: J("done") }).actions, []);
+});
+
+test("progress: a request that never reached the queue is a failure with its message", () => {
+  const p = progress({ sendError: "Sem permissão" });
+  assert.equal(p.final, true);
+  assert.equal(p.tone, "fail");
+  assert.match(p.text, /Sem permissão/);
+});
+
+test("progress: running shows for how long", () => {
+  const p = progress({ job: J("running", { started_at: "2026-12-08T14:00:00Z" }), now: Date.parse("2026-12-08T14:02:05Z") });
+  assert.match(p.text, /2 min 05 s/);
+});
+
+test("lastError: the last 'Error:' line, never the truncated tail's first piece", () => {
+  const tail = "g4p.example/v1)\n! retrying (attempt 11): HTTP 530\nError: Provider request failed with HTTP 530\n";
+  assert.equal(lastError(tail), "Error: Provider request failed with HTTP 530");
+  assert.equal(lastError("timeout após 600s"), "timeout após 600s");
+  assert.equal(lastError(null), "");
+  assert.ok(lastError("x".repeat(900)).length <= 200);
+});

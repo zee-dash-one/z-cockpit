@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, projetos, opencode, tarefas]
 parent: cockpit.web
 status: stable
-updated: 2026-12-07
+updated: 2026-12-08
 ---
 
 # App web: fluxo de projeto (criar, executar, aprovar)
@@ -22,7 +22,8 @@ Tudo pela tela `#/portfolio`, sem shell. Segurança deliberadamente simples nest
    tipo; "Já deixar ativo" e, com 3 ativos, qual sai. `POST /api/projects` (só o `hil`).
 2. **Ativar** um projeto do parking lot: botão na linha. Com 3 ativos, uma escolha de qual sai (duas `PATCH`).
    Desativar sempre devolve ao parking lot.
-3. **Próximo passo** (painel na página do projeto): mostra a tarefa da vez (aberta, dependências feitas, menor código),
+3. **Próximo passo** (painel na página do projeto): mostra a tarefa da vez (aberta e com dependências feitas: primeiro a que está rodando ou cuja
+   última execução falhou, senão a de menor código),
    o estado da pasta e o da última execução. **Executar com OpenCode** cria o job; **Aprovar execução** aparece ali
    mesmo. O executor pega em até 1 minuto.
 4. Propostas de tarefa feitas por agente sem permissão de criar aparecem no mesmo painel, com **Aprovar** e **Descartar**.
@@ -35,6 +36,18 @@ No leitor do Conhecimento (`#/conhecimento/<id>?projeto=<slug>`), dois caminhos,
   desde 08/12/2026).
 - **Pedir a um agente**: escolha o agente (OpenCode por padrão), escreva o pedido. Vira tarefa do projeto com o arquivo e
   a seção, é despachada e, com "Aprovar e executar agora" marcado, aprovada no mesmo clique. O agente edita e faz o commit.
+
+## Acompanhar uma execução
+
+Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um aviso que **não some sozinho** e
+se atualiza a cada 3 s por `GET /api/jobs/{id}`: enviando → aguardando aprovação → na fila → agente trabalhando →
+concluída ou falhou. Tem **Fechar**, **Ver tarefa** (texto, situação e fim do erro) e, conforme o estado, **Aprovar
+execução**, **Executar de novo** (o clique já aprova) ou **Atualizar documento**. Volta depois de recarregar a página
+(`localStorage`, chave `cockpit.jobs.watch`). Código: `lib/job-progress.js`, `job-watch.js`, `job-toast.js`.
+
+Em `#/agentes/fila`, a última execução falha de cada tarefa tem **Executar de novo**.
+
+Limite: não há saída do agente ao vivo (o log só é gravado no fim e é `0600`).
 
 ## Sequência padrão
 
@@ -49,7 +62,7 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
   Slug não cadastrado nunca ganha pasta.
 - OpenCode roda sem tela: `opencode run --standalone --auto --archived "<pedido>"` na pasta do projeto, 15 minutos no máximo.
 - Ao começar, a tarefa vira `em_andamento`; ao terminar sem erro, `feita` (o agente não precisa de permissão para isso).
-  Falhou: fica em andamento e o painel oferece **Executar de novo**.
+  Falhou ou foi interrompido: a tarefa volta para `aberta`.
 
 ## Pendências de segurança (para a fase seguinte)
 
