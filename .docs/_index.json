@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 100,
- "tokens_total": 160414,
+ "count": 101,
+ "tokens_total": 161284,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -74,6 +74,7 @@
    "cockpit.web.conhecimento",
    "cockpit.web.crud",
    "cockpit.web.endpoints",
+   "cockpit.web.fluxo-projeto",
    "cockpit.web.infra",
    "cockpit.web.infra-grafico",
    "cockpit.web.libs",
@@ -227,7 +228,7 @@
   "nivel": ["cockpit.infra-rede.estado"],
   "notificacoes": ["cockpit.web.notificacoes"],
   "ondas": ["cockpit.design.plano.execucao"],
-  "opencode": ["cockpit.design.plano.tarefas-quotas", "cockpit.opencode-quotas"],
+  "opencode": ["cockpit.design.plano.tarefas-quotas", "cockpit.opencode-quotas", "cockpit.web.fluxo-projeto"],
   "orbit": ["cockpit.zui.estado-revisao", "cockpit.zui.orbit", "cockpit.zui.orbit.anatomia", "cockpit.zui.orbit.construcao", "cockpit.zui.orbit.dados", "cockpit.zui.orbit.desenho"],
   "papeis": ["cockpit.seguranca.base"],
   "pendencias": ["cockpit.design.prd.decisoes", "cockpit.zui.estado", "cockpit.zui.estado-revisao"],
@@ -240,7 +241,7 @@
   "principios": ["cockpit.design.prd.visao", "cockpit.design.principios"],
   "prioridade": ["cockpit.design.prd.telas"],
   "produto": ["cockpit.visoes"],
-  "projetos": ["cockpit.api.configuracoes", "cockpit.api.projetos"],
+  "projetos": ["cockpit.api.configuracoes", "cockpit.api.projetos", "cockpit.web.fluxo-projeto"],
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
@@ -288,7 +289,7 @@
   "systemd": ["cockpit.arquitetura"],
   "tabelas": ["cockpit.modelo-dados.tabelas"],
   "tailscale": ["cockpit.infra-rede.rede"],
-  "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa"],
+  "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa", "cockpit.web.fluxo-projeto"],
   "telas": ["cockpit.design.casca", "cockpit.design.plano.telas", "cockpit.design.prd.telas"],
   "termos": ["cockpit.glossario"],
   "testes": ["cockpit.web.testes"],
@@ -307,6 +308,7 @@
    "cockpit.web.conhecimento",
    "cockpit.web.crud",
    "cockpit.web.endpoints",
+   "cockpit.web.fluxo-projeto",
    "cockpit.web.infra",
    "cockpit.web.infra-grafico",
    "cockpit.web.libs",
@@ -4386,6 +4388,7 @@
     "cockpit.web.infra",
     "cockpit.web.infra-grafico",
     "cockpit.web.conhecimento",
+    "cockpit.web.fluxo-projeto",
     "cockpit.web.rotinas",
     "cockpit.web.notificacoes",
     "cockpit.web.sininho",
@@ -4395,8 +4398,8 @@
     "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 2768,
-   "tokens": 791,
+   "bytes": 2973,
+   "tokens": 850,
    "sections": [
     {
      "anchor": "contexto",
@@ -4405,7 +4408,7 @@
      "tokens": 122,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 426, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 484, "summary": "Nó O que tem Quando ler"},
     {"anchor": "exemplo-ler-só-uma-tela", "title": "Exemplo: ler só uma tela", "level": 2, "tokens": 128, "summary": "Tarefa: \"mudar a coluna X da tela de Rotinas\"."}
    ]
   },
@@ -4615,6 +4618,57 @@
      "summary": "Tabela única: para cada tela, as leituras (GET) e as escritas (que exigem sessão), mais o mapa do z-orbit do Hoje. Leia…"
     },
     {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1401, "summary": "Tela Leitura Escrita (exige sessão)"}
+   ]
+  },
+  {
+   "id": "cockpit.web.fluxo-projeto",
+   "path": ".docs/app-web/fluxo-projeto.md",
+   "title": "App web: fluxo de projeto (criar, executar, aprovar)",
+   "summary": "Projeto pelo Portfólio: Novo projeto, sequência 01-03, pasta preparada pelo executor, Executar com OpenCode e Aprovar. Leia ao mexer em api_projects, scaffold ou runner.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "web",
+    "app",
+    "projetos",
+    "opencode",
+    "tarefas"
+   ],
+   "parent": "cockpit.web",
+   "children": [],
+   "updated": "2026-12-07",
+   "bytes": 2838,
+   "tokens": 811,
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
+    {
+     "anchor": "passo-a-passo-do-hil",
+     "title": "Passo a passo do Hil",
+     "level": 2,
+     "tokens": 230,
+     "summary": "Novo projeto (botão no topo do Portfólio): nome (a pasta nova sai dele) ou uma pasta existente sem cadastro;"
+    },
+    {
+     "anchor": "sequência-padrão",
+     "title": "Sequência padrão",
+     "level": 2,
+     "tokens": 107,
+     "summary": "Todo projeto novo nasce com 01 Brainstorming → 02 PRD → 03 Plano de tarefas (api_projects.SEQUENCE)."
+    },
+    {
+     "anchor": "o-que-o-executor-faz",
+     "title": "O que o executor faz",
+     "level": 2,
+     "tokens": 180,
+     "summary": "Antes da primeira execução de um projeto cadastrado, scaffold.ensure_project cria o que falta: pasta, git init,"
+    },
+    {
+     "anchor": "pendências-de-segurança-para-a-fase-seguinte",
+     "title": "Pendências de segurança (para a fase seguinte)",
+     "level": 2,
+     "tokens": 102,
+     "summary": "--auto aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell."
+    }
    ]
   },
   {

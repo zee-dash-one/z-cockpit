@@ -1,0 +1,49 @@
+---
+id: cockpit.web.fluxo-projeto
+title: "App web: fluxo de projeto (criar, executar, aprovar)"
+summary: "Projeto pelo Portfólio: Novo projeto, sequência 01-03, pasta preparada pelo executor, Executar com OpenCode e Aprovar. Leia ao mexer em api_projects, scaffold ou runner."
+kind: reference
+tags: [web, app, projetos, opencode, tarefas]
+parent: cockpit.web
+status: stable
+updated: 2026-12-07
+---
+
+# App web: fluxo de projeto (criar, executar, aprovar)
+
+## Contexto
+
+Tudo pela tela `#/portfolio`, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em
+07/12/2026: primeiro confirmar conceito e uso; endurecer depois). Pendências de segurança no fim.
+
+## Passo a passo do Hil
+
+1. **Novo projeto** (botão no topo do Portfólio): nome (a pasta nova sai dele) ou uma pasta existente sem cadastro;
+   tipo; "Já deixar ativo" e, com 3 ativos, qual sai. `POST /api/projects` (só o `hil`).
+2. **Ativar** um projeto do parking lot: botão na linha. Com 3 ativos, uma escolha de qual sai (duas `PATCH`).
+   Desativar sempre devolve ao parking lot.
+3. **Próximo passo** (painel na página do projeto): mostra a tarefa da vez (aberta, dependências feitas, menor código),
+   o estado da pasta e o da última execução. **Executar com OpenCode** cria o job; **Aprovar execução** aparece ali
+   mesmo. O executor pega em até 1 minuto.
+4. Propostas de tarefa feitas por agente sem permissão de criar aparecem no mesmo painel, com **Aprovar** e **Descartar**.
+
+## Sequência padrão
+
+Todo projeto novo nasce com `01 Brainstorming` → `02 PRD` → `03 Plano de tarefas` (`api_projects.SEQUENCE`).
+O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com `depends_on`). Se a pasta já tem
+`.todo/`, o 03 converte esses arquivos em tarefas e arquiva a pasta em `.todo/.done/`: o cockpit fica como lista única.
+
+## O que o executor faz
+
+- Antes da primeira execução de um projeto **cadastrado**, `scaffold.ensure_project` cria o que falta: pasta, `git init`,
+  `AGENTS.md` (como trabalhar e como falar com a API), `.gitignore`, `.docs/INDEX.md` e o `zk`. Nunca sobrescreve.
+  Slug não cadastrado nunca ganha pasta.
+- OpenCode roda sem tela: `opencode run --standalone --auto --archived "<pedido>"` na pasta do projeto, 15 minutos no máximo.
+- Ao começar, a tarefa vira `em_andamento`; ao terminar sem erro, `feita` (o agente não precisa de permissão para isso).
+  Falhou: fica em andamento e o painel oferece **Executar de novo**.
+
+## Pendências de segurança (para a fase seguinte)
+
+- `--auto` aprova toda ferramenta do OpenCode dentro da pasta, inclusive comandos de shell.
+- O token do OpenCode tem permissão de criar tarefas em qualquer projeto (por isso o plano entra como `aberta`, não proposta).
+- Aprovação ainda é uma a uma pelo Hil; não há permissão automática ligada.

@@ -29,6 +29,7 @@ Cada tela e cada assunto tem o seu nó: leia só o da tela que vai mexer.
 | [infra.md](app-web/infra.md) | Infra & Quotas, InfraPulse, Turbo Watcher | ao mexer em `#/infra` |
 | [infra-grafico.md](app-web/infra-grafico.md) | gráfico de tráfego e padrão espelhado | ao mexer em gráfico |
 | [conhecimento.md](app-web/conhecimento.md) | tela de Conhecimento: árvore em níveis, busca, leitor, Markdown seguro e gestão dos docs (editor, Salvar) | ao mexer em `#/conhecimento` |
+| [fluxo-projeto.md](app-web/fluxo-projeto.md) | fluxo de projeto: Novo projeto, sequência padrão, Executar com OpenCode, Aprovar | ao mexer no Portfólio, em `api_projects`, `scaffold` ou no executor |
 | [rotinas.md](app-web/rotinas.md) | tela de Rotinas | ao mexer em `#/rotinas` |
 | [notificacoes.md](app-web/notificacoes.md) | tela de Notificações | ao mexer em alertas, canais, regras |
 | [sininho.md](app-web/sininho.md) | sininho do topo | ao mexer em `lib/bell.js` |

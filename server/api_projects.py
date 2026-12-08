@@ -45,6 +45,7 @@ SEQUENCE = (
      "- [ ] Primeira tarefa de construção: estrutura do projeto e testes rodando\n"
      "- [ ] Registre a lista em `.docs/plano.md`\n- [ ] Commit"),
 )
+NEXT_ACTION = "Seguir o painel Próximo passo (executar e aprovar a tarefa da vez)"
 TODO_NOTE = ("\n\n**A pasta já tem `.todo/`:** converta cada arquivo de `.todo/` em tarefa do cockpit (mesma ordem e "
              "dependências) em vez de inventar outras, e depois mova `.todo/` para `.todo/.done/`. O cockpit passa a ser a "
              "única lista.")
@@ -110,8 +111,11 @@ def create_project(body: ProjectIn, principal: Principal = Depends(require_human
         "INSERT INTO projects (slug, name, category, is_active, parking_lot, next_action, next_action_at) "
         "VALUES (?, ?, ?, ?, ?, ?, ?)",
         (slug, (body.name or slug).strip() or slug, body.category, active, 1 - active,
-         "Executar a tarefa 01 (brainstorming)", _now()))
+         NEXT_ACTION, _now()))
     project_id = cur.lastrowid
+    # a pasta é o repositório do projeto: o coletor de git passa a acompanhar commits (saúde "último commit")
+    conn.execute("INSERT OR IGNORE INTO project_access (project_id, local_path, is_git) VALUES (?, ?, 1)",
+                 (project_id, scaffold.project_dir(slug)))
     if active and body.replaces:
         conn.execute("UPDATE projects SET is_active = 0, parking_lot = 1, updated_at = datetime('now') WHERE slug = ?",
                      (body.replaces,))

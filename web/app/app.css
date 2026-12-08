@@ -75,6 +75,7 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 /* forms and dialogs */
 .app-dialog { width: min(640px, calc(100vw - 2 * var(--z-space-5))); max-height: calc(100vh - 2 * var(--z-space-5)); overflow: auto; }
 .app-form .z-field { display: flex; flex-direction: column; gap: var(--z-space-2); }
+.app-form .z-field[hidden] { display: none; } /* fields with show(): flex above would keep them visible */
 .app-form textarea { width: 100%; box-sizing: border-box; }
 .app-nav__group { margin: var(--z-space-4) var(--z-space-3) var(--z-space-1); color: var(--z-text-3); font-size: var(--z-fs-micro); text-transform: uppercase; letter-spacing: .08em; }
 .app-toolbar { display: flex; flex-wrap: wrap; gap: var(--z-space-3); align-items: end; }

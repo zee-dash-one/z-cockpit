@@ -46,6 +46,12 @@ def test_create_project_registers_it_with_the_standard_sequence(client, env):
     p = r.json()["project"]
     assert (p["slug"], p["name"], p["category"], p["is_active"]) == ("bots-discord", "Bots do Discord", "bot", 0)
     assert r.json()["repo"]["ready"] is False
+    assert "Próximo passo" in p["next_action"]
+    from server.db import connect  # noqa: PLC0415
+
+    c = connect()
+    row = c.execute("SELECT local_path, is_git FROM project_access WHERE project_id = ?", (p["id"],)).fetchone()
+    assert row["local_path"].endswith("/bots-discord") and row["is_git"] == 1
     ts = tasks_of(client, "bots-discord")
     assert [(t["code"], t["status"]) for t in ts] == [("01", "aberta"), ("02", "aberta"), ("03", "aberta")]
     assert [t["depends_on"] for t in ts] == [[], ["01"], ["02"]]
