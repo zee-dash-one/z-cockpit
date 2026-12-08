@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 101,
- "tokens_total": 162046,
+ "count": 102,
+ "tokens_total": 162825,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -32,6 +32,7 @@
    "cockpit.conhecimento.escrita",
    "cockpit.glossario",
    "cockpit.opencode-quotas",
+   "cockpit.web.gestao-agentes",
    "cockpit.web.permissoes"
   ],
   "alertas": [
@@ -75,6 +76,7 @@
    "cockpit.web.crud",
    "cockpit.web.endpoints",
    "cockpit.web.fluxo-projeto",
+   "cockpit.web.gestao-agentes",
    "cockpit.web.infra",
    "cockpit.web.infra-grafico",
    "cockpit.web.libs",
@@ -130,7 +132,7 @@
   "decisao": ["cockpit.conhecimento.decisoes"],
   "decisoes": ["cockpit.cerebro", "cockpit.design.plano.decisoes", "cockpit.design.prd.decisoes", "cockpit.zui.decisoes", "cockpit.zui.orbit.construcao"],
   "derivacao": ["cockpit.modelo-dados.conhecimento-derivacao"],
-  "desenho": ["cockpit.cofre.desenho"],
+  "desenho": ["cockpit.cofre.desenho", "cockpit.web.gestao-agentes"],
   "design": [
    "cockpit.design",
    "cockpit.design.casca",
@@ -309,6 +311,7 @@
    "cockpit.web.crud",
    "cockpit.web.endpoints",
    "cockpit.web.fluxo-projeto",
+   "cockpit.web.gestao-agentes",
    "cockpit.web.infra",
    "cockpit.web.infra-grafico",
    "cockpit.web.libs",
@@ -4395,7 +4398,8 @@
     "cockpit.web.permissoes",
     "cockpit.web.atribuir-tarefa",
     "cockpit.web.crud",
-    "cockpit.web.testes"
+    "cockpit.web.testes",
+    "cockpit.web.gestao-agentes"
    ],
    "updated": "2026-12-06",
    "bytes": 2973,
@@ -4637,8 +4641,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-08",
-   "bytes": 5504,
-   "tokens": 1573,
+   "bytes": 6072,
+   "tokens": 1735,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -4687,7 +4691,7 @@
      "anchor": "o-que-o-executor-faz",
      "title": "O que o executor faz",
      "level": 2,
-     "tokens": 177,
+     "tokens": 339,
      "summary": "Antes da primeira execução de um projeto cadastrado, scaffold.ensure_project cria o que falta: pasta, git init,"
     },
     {
@@ -4697,6 +4701,39 @@
      "tokens": 197,
      "summary": "A MALICE entra no servidor por SSH como melchior, com sudo sem senha e chave sem restrição; as regras de não"
     }
+   ]
+  },
+  {
+   "id": "cockpit.web.gestao-agentes",
+   "path": ".docs/app-web/gestao-agentes.md",
+   "title": "App web: gestão de agentes (desenho, aguardando aprovação)",
+   "summary": "Desenho para adicionar e gerenciar agentes pela tela Agentes usando só tipos conhecidos no código. Ainda não construído.",
+   "kind": "reference",
+   "status": "draft",
+   "tags": [
+    "web",
+    "app",
+    "agentes",
+    "desenho"
+   ],
+   "parent": "cockpit.web",
+   "children": [],
+   "updated": "2026-12-08",
+   "bytes": 2159,
+   "tokens": 617,
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 32, "summary": "O Hil adiciona e gerencia agentes pela tela Agentes, sem pedir mudança de código a cada um."},
+    {"anchor": "caminhos-considerados", "title": "Caminhos considerados", "level": 2, "tokens": 105, "summary": "Caminho Ganho e custo"},
+    {
+     "anchor": "como-funciona",
+     "title": "Como funciona",
+     "level": 2,
+     "tokens": 205,
+     "summary": "Tipo fica no código: OpenCode, Claude, Codex, Gemini, Antigravity, Grok Build, MALICE. Ele define o comando."
+    },
+    {"anchor": "regras", "title": "Regras", "level": 2, "tokens": 114, "summary": "Só o Hil, com sessão local, adiciona ou altera."},
+    {"anchor": "fora", "title": "Fora", "level": 2, "tokens": 27, "summary": "Comando livre, instalar programas pela tela, medição de quota de agentes novos."},
+    {"anchor": "para-publicar", "title": "Para publicar", "level": 2, "tokens": 24, "summary": "Um reinício do z-cockpit.service, com autorização na hora."}
    ]
   },
   {
