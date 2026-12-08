@@ -29,6 +29,7 @@ from urllib.parse import quote
 from server import thresholds as thr
 from server.collectors import CollectResult, clip, iso, parse_iso
 from server.config import host_snapshot_dir
+from server.db import db_path
 from server.collectors._util import read_snapshot as read_snapshot,  redact
 
 BUSY_MS = 1500
@@ -55,8 +56,30 @@ def valid_path(path: object) -> Optional[str]:
     return None
 
 
+def is_own_database(path: str) -> bool:
+    """True se `path` é o banco do próprio cockpit (ou seu -wal/-shm), por qualquer nome.
+
+    NUNCA abrir esses arquivos por fora do SQLite: fechar qualquer descritor derruba todas as travas POSIX do processo
+    sobre o arquivo, e outro processo apaga o WAL em uso (corrompeu o cockpit.db em 06 e 07/12/2026). Só `stat`.
+    """
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    base = db_path()
+    for own in (base, f"{base}-wal", f"{base}-shm"):
+        try:
+            if os.path.samestat(st, os.stat(own)):
+                return True
+        except OSError:
+            continue
+    return False
+
+
 def has_sqlite_header(path: str) -> bool:
     """Lê os 16 primeiros bytes sem seguir symlink nem bloquear em FIFO."""
+    if is_own_database(path):
+        return True
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
     except OSError:
@@ -88,6 +111,8 @@ def _mtime(path: str) -> Optional[float]:
 
 def is_wal_header(path: str) -> bool:
     """Bytes 18 e 19 do cabeçalho valem 2 em banco WAL."""
+    if is_own_database(path):
+        return True  # `server.db.connect` sempre liga o WAL
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
     except OSError:
