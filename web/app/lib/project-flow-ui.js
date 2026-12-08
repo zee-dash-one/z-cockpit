@@ -12,10 +12,11 @@ import { projectSlug, nextStep, jobOfTask, needsSwap } from "./project-flow.js";
 const enc = encodeURIComponent;
 const CATEGORIES = [["outro", "Outro"], ["bot", "Bot"], ["saas", "SaaS"], ["game", "Jogo"], ["infra", "Infra"], ["devocional", "Devocional"]];
 const NEW = "__nova__";
+const OPEN = "__abrir__:";
 const activeOf = (projects) => (projects || []).filter((p) => p.is_active);
 
 /** "Novo projeto": a name (folder made from it) or an existing folder; optional activation with a swap. */
-export async function newProjectDialog(ctx, { projects, folders }) {
+export async function newProjectDialog(ctx, { projects, folders, registered = [], base = "/data/git/z-one" }) {
   const swap = needsSwap(projects);
   const active = activeOf(projects);
   const res = await formDialog({
@@ -24,23 +25,29 @@ export async function newProjectDialog(ctx, { projects, folders }) {
     submitLabel: "Criar projeto",
     values: { folder: NEW, name: "", category: "outro", activate: false, replaces: active[0] ? active[0].slug : "" },
     fields: [
-      { name: "folder", label: "Pasta", type: "select", options: [{ value: NEW, label: "Criar uma pasta nova" }, ...(folders || []).map((f) => ({ value: f, label: `Usar a pasta existente ${f}` }))] },
-      { name: "name", label: "Nome do projeto", maxlength: 80, placeholder: "Ex.: Bots do Discord", hint: "A pasta nova leva este nome em minúsculas, com hífens." },
-      { name: "category", label: "Tipo", type: "select", options: CATEGORIES.map(([value, label]) => ({ value, label })) },
-      { name: "activate", label: "Já deixar ativo", type: "checkbox" },
-      { name: "replaces", label: "Qual ativo vai para o parking lot?", type: "select", options: active.map((p) => ({ value: p.slug, label: p.name || p.slug })), show: (v) => swap && v.activate },
+      { name: "folder", label: `Pasta (em ${base})`, type: "select", hint: "Pastas já no cockpit abrem o projeto, sem criar outro.",
+        options: [{ value: NEW, label: "Criar uma pasta nova" },
+          ...(folders || []).map((f) => ({ value: f, label: `${base}/${f}` })),
+          ...(registered || []).map((f) => ({ value: `${OPEN}${f}`, label: `${base}/${f}  (já no cockpit: abrir)` }))] },
+      { name: "name", label: "Nome do projeto", show: (v) => !v.folder.startsWith(OPEN), maxlength: 80, placeholder: "Ex.: Bots do Discord", hint: "A pasta nova leva este nome em minúsculas, com hífens." },
+      { name: "category", label: "Tipo", show: (v) => !v.folder.startsWith(OPEN), type: "select", options: CATEGORIES.map(([value, label]) => ({ value, label })) },
+      { name: "activate", label: "Já deixar ativo", type: "checkbox", show: (v) => !v.folder.startsWith(OPEN) },
+      { name: "replaces", label: "Qual ativo vai para o parking lot?", type: "select", options: active.map((p) => ({ value: p.slug, label: p.name || p.slug })), show: (v) => swap && v.activate && !v.folder.startsWith(OPEN) },
     ],
     validate: (v) => {
+      if (v.folder.startsWith(OPEN)) return {};
       if (v.folder === NEW && !projectSlug(v.name)) return { name: "Escreva o nome do projeto." };
       return {};
     },
     onSubmit: (v) => {
+      if (v.folder.startsWith(OPEN)) return { open: v.folder.slice(OPEN.length) };
       const slug = v.folder === NEW ? projectSlug(v.name) : v.folder;
       const body = { slug, name: (v.name || "").trim() || slug, category: v.category, activate: !!v.activate };
       if (v.activate && swap) body.replaces = v.replaces;
       return api("projects", { method: "POST", body });
     },
   });
+  if (res && res.open) { location.hash = `#/portfolio/${enc(res.open)}`; return; }
   if (res && res.project) {
     ctx.notify("ok", "Projeto criado", `${res.project.name}: a tarefa 01 já está pronta para executar.`);
     location.hash = `#/portfolio/${enc(res.project.slug)}`;

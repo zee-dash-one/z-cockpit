@@ -79,7 +79,9 @@ def create_sequence(conn: sqlite3.Connection, project_id: int, slug: str, actor:
 @router.get("/folders", summary="Pastas na base dos repositórios que ainda não são projeto")
 def folders(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     known = {r["slug"] for r in conn.execute("SELECT slug FROM projects")}
-    return {"folders": scaffold.unregistered_folders(known)}
+    every = scaffold.unregistered_folders(set())
+    return {"base": scaffold.repos_base(), "folders": [f for f in every if f not in known],
+            "registered": [f for f in every if f in known]}
 
 
 @router.get("/{slug}/repo", summary="Estado da pasta do projeto (preparada ou não)")

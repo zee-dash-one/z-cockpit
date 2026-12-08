@@ -51,7 +51,7 @@ export default {
   render(r, route, ctx) {
     if (!r.projects.ok) return h("div", { class: "app-screen" }, blockError("Projetos indisponíveis", r.projects.error));
     const projects = r.projects.data.projects || [];
-    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r), r.folders && r.folders.ok ? r.folders.data.folders || [] : [])); }
+    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r), r.folders && r.folders.ok ? r.folders.data : {})); }
     installSlashShortcut(null);
     const project = projects.find((p) => p.slug === route.slug);
     if (!project) return h("div", { class: "app-screen" }, link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
@@ -85,7 +85,7 @@ function projectCard(p, ctx, agents) {
     h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { project: p.slug, agents }) })));
 }
 
-function listView(projects, ctx, agents, folders = []) {
+function listView(projects, ctx, agents, folderInfo = {}) {
   const c = listCounters(projects);
   const active = sortActive(projects);
   const parking = sortParking(projects);
@@ -115,7 +115,7 @@ function listView(projects, ctx, agents, folders = []) {
   draw();
   return h("div", { class: "app-screen" },
     h("div", { class: "app-head" }, h("h2", { class: "app-grow" }, "Projetos"),
-      button("Novo projeto", { kind: "primary", small: false, onclick: () => newProjectDialog(ctx, { projects, folders }) })),
+      button("Novo projeto", { kind: "primary", small: false, onclick: () => newProjectDialog(ctx, { projects, folders: folderInfo.folders || [], registered: folderInfo.registered || [], base: folderInfo.base }) })),
     h("div", { class: "app-stats" },
       statNum("Ativos", c.active, c.overLimit ? `acima da regra: no máximo ${ACTIVE_LIMIT}` : `regra: no máximo ${ACTIVE_LIMIT}`, c.overLimit ? "warn" : null),
       statNum("Parking lot", c.parking),

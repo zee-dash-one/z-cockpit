@@ -71,7 +71,9 @@ def test_existing_folder_with_todo_gets_a_conversion_task(client, env):
     assert "velho" in client.get("/api/projects/folders").json()["folders"]
     r = create(client, slug="velho", name="velho")
     assert r.status_code == 201
-    assert "velho" not in client.get("/api/projects/folders").json()["folders"]
+    after = client.get("/api/projects/folders").json()
+    assert "velho" not in after["folders"] and "velho" in after["registered"]
+    assert after["base"] == str(env["base"])
     t03 = tasks_of(client, "velho")[2]
     assert ".todo" in client.get(f"/api/tasks/{t03['id']}").json()["body"]
 
