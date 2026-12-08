@@ -11,6 +11,9 @@ export const isExecAgent = (slug) => EXEC_AGENTS.includes(slug);
 export const ON_REQUEST_AGENTS = ["malice", "grok"];
 /** Everyone with a card and a page. */
 export const SCREEN_AGENTS = [...EXEC_AGENTS, ...ON_REQUEST_AGENTS];
+/** Filled by lib/executors.js from the registry: switched-off agents, and name/model text per agent. */
+export const DISABLED = new Set();
+export const CARD_INFO = new Map();
 export const isScreenAgent = (slug) => SCREEN_AGENTS.includes(slug);
 export const runsUnattended = isExecAgent;
 const FAILED = new Set(["failure", "failed"]);
@@ -61,7 +64,7 @@ export function agentCards({ runs, overview, th }) {
   return SCREEN_AGENTS.map((agent) => {
     const g = quotaGroupOf(groups, agent);
     return {
-      agent, provider: AGENT_PROVIDER[agent] || "", last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
+      agent, provider: AGENT_PROVIDER[agent] || "", name: CARD_INFO.get(agent)?.name || agent, setup: CARD_INFO.get(agent)?.setup || "", off: DISABLED.has(agent), last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
       meters: g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
       numbers: g ? unlimitedNumbers(g) : null,
     };
@@ -86,7 +89,7 @@ export function buildAlerts({ jobs, runs, overview, th }) {
   const out = [];
   const requested = (jobs || []).filter((j) => j.state === "requested");
   if (requested.length) out.push({ id: "jobs", tone: "warn", label: `${requested.length} job${requested.length === 1 ? "" : "s"} aguardando aprovação`, reason: "precisa da sua decisão", href: "#/agentes/fila" });
-  for (const agent of SCREEN_AGENTS) {
+  for (const agent of SCREEN_AGENTS.filter((a) => !DISABLED.has(a))) {
     const s = lastStatus(runs, agent);
     if (s && s.kind === "fail") out.push({ id: `run-${agent}`, tone: "fail", label: `${agent}: a última execução falhou`, reason: (s.run.error || "").slice(0, 120), href: `#/agentes/agente/${agent}` });
   }

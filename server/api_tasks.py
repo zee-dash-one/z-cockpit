@@ -21,6 +21,7 @@ from typing import Literal, Optional
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
+from server import executors
 from server import jobs_core as jc
 from server import run_grants
 from server.api_jobs import _job_out
@@ -71,7 +72,7 @@ def _clean_assignee(conn: sqlite3.Connection, value: Optional[str]) -> Optional[
     if value is None or value == "":
         return None
     if not ACTOR_RE.match(value) or not (
-        value in JOB_AGENTS or value in jc.ON_REQUEST_AGENTS
+        value in JOB_AGENTS or executors.enabled(conn, value)
         or conn.execute("SELECT 1 FROM agents WHERE slug = ? AND revoked_at IS NULL", (value,)).fetchone()
     ):
         raise HTTPException(status_code=422, detail="agente desconhecido")
@@ -370,7 +371,7 @@ CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 class DispatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice", "grok"]
+    agent: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
     tier: Literal["light", "heavy"]
     not_before: Optional[str] = Field(default=None, max_length=32)   # agendamento (UTC); o executor espera
 
@@ -408,6 +409,8 @@ def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier:
     task_id = row["id"]
     ref = _ref(row["scope"], row["project_slug"], row["code"])
     title = " ".join(redact(row["title"] or "").split())[:200]
+    chosen = executors.enabled(conn, agent)
+    is_malice = chosen is not None and chosen["type"] == "malice"
     if row["scope"] == "projeto":
         slug = row["project_slug"]
         if not jc.valid_slug(slug):
@@ -416,13 +419,13 @@ def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier:
         prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=slug, repo=repo, task_id=task_id)
         raw = {"agent": agent, "tier": tier, "prompt": prompt, "project": slug,
                "task_id": task_id, "cwd_project": slug}
-        if agent == "malice":
+        if is_malice:
             raw["prompt"] = _malice_prompt(row, ref, title, repo)
     else:
         prompt = DISPATCH_PROMPT.format(ref=ref, title=title, slug=DISPATCH_SERVER_SLUG, repo=DISPATCH_SERVER_REPO,
                                         task_id=task_id)
         raw = {"agent": agent, "tier": tier, "prompt": prompt, "task_id": task_id}
-        if agent == "malice":
+        if is_malice:
             raw["prompt"] = _malice_prompt(row, ref, title, DISPATCH_SERVER_REPO)
     try:
         payload, project_id = jc.validate_payload("run_agent", raw, conn)

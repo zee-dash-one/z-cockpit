@@ -31,7 +31,7 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
     paintChips();
 
     const agent = h("select", { id: agentId, name: "agent" }, ASK_AGENTS.map((a) => h("option", { value: a.value }, a.label)));
-    agent.value = ASK_AGENTS.some((a) => a.value === remembered()) ? remembered() : ASK_AGENTS[0].value;
+    agent.value = ASK_AGENTS.some((a) => a.value === remembered()) ? remembered() : ASK_AGENTS[0]?.value ?? "";
     const request = h("textarea", { id: textId, name: "request", class: "z-textarea", rows: 5, maxlength: 4000, placeholder: placeholderFor(context) });
     request.value = "";
     const when = h("input", { type: "datetime-local", name: "when", "aria-label": "Data e hora" });

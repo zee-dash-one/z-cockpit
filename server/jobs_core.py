@@ -14,6 +14,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from server import executors
 from server.collectors import iso
 from server.config import job_targets_file
 
@@ -115,7 +116,7 @@ def deploy_target_meta(name: str) -> Optional[dict]:
 class RunAgentPayload(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice", "grok"]
+    agent: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")   # precisa estar ligado no cadastro `executors`
     tier: Literal["light", "heavy"]
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
     project: Optional[str] = Field(default=None, max_length=80)
@@ -186,6 +187,9 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
     data = parsed.model_dump()
     project_id = None
     if kind == "run_agent":
+        if executors.enabled(conn, data["agent"]) is None:
+            raise PayloadError([{"loc": ["payload", "agent"], "msg": "agente não cadastrado ou desligado",
+                                 "type": "value_error"}])
         # campos opcionais do despacho só entram quando presentes: payloads antigos ficam idênticos
         for key in ("task_id", "cwd_project"):
             if data[key] is None:

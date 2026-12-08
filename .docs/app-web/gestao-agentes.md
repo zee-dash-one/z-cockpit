@@ -1,15 +1,15 @@
 ---
 id: cockpit.web.gestao-agentes
-title: "App web: gestão de agentes (desenho, aguardando aprovação)"
-summary: "Desenho para adicionar e gerenciar agentes pela tela Agentes usando só tipos conhecidos no código. Ainda não construído."
+title: "App web: gestão de agentes (tipos, modelo e esforço)"
+summary: "Adicionar e gerenciar agentes pela tela Agentes: tipos fechados no código, modelo e esforço configuráveis. Leia ao mexer em executors ou agent_wrapper."
 kind: reference
-tags: [web, app, agentes, desenho]
+tags: [web, app, agentes, executores]
 parent: cockpit.web
-status: draft
+status: stable
 updated: 2026-12-08
 ---
 
-# App web: gestão de agentes (desenho)
+# App web: gestão de agentes
 
 ## Contexto
 
@@ -31,7 +31,24 @@ O Hil adiciona e gerencia agentes pela tela **Agentes**, sem pedir mudança de c
 - Na tela: **Adicionar agente** (tipo, nome, modelo) e, em cada cartão, editar, desligar e religar.
 - Exemplo: "Grok Opus" é o tipo Grok Build com o modelo `claude-opus-5-5-high`.
 - O cadastro alimenta o painel, a janela "Pedir a um agente", a atribuição de tarefa e a execução.
-- Modelo só nos tipos que aceitam (propostos: OpenCode, com reserva, e Grok Build).
+- Modelo e esforço são configuráveis em todos os tipos que aceitam (aprovado pelo Hil em 08/12/2026). Vazio = como era.
+
+## Modelo e esforço por tipo
+
+| Tipo | Modelo vai como | Esforço aceito |
+|---|---|---|
+| OpenCode | `-m provedor/modelo#esforço`; vários separados por vírgula = reservas | low, medium, high |
+| Grok Build | `-m` | low, medium, high, xhigh |
+| MALICE | `-m` | none, minimal, low, medium, high, xhigh, max, ultra |
+| Claude | `--model` | low, medium, high, xhigh, max |
+| Antigravity | `--model` | low, medium, high, xhigh, max |
+| Codex | `-m` | low, medium, high, xhigh (`-c model_reasoning_effort=`) |
+| Gemini | `-m` | não tem |
+
+- OpenCode sem modelo usa DeepSeek com reserva Hy4. Com modelo preenchido, usa só os que você escrever.
+- Claude, Codex, Gemini e Antigravity sem modelo nem esforço seguem pelo `agent-fallback.sh`. Com um deles
+  preenchido, o programa roda direto, com a mesma checagem de cota, **sem trocar para outro agente**.
+- Pendência conhecida: pelo script, o `claude` não está no PATH do executor (sai 127) e o pedido cai no `agy`.
 
 ## Regras
 

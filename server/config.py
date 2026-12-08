@@ -120,6 +120,12 @@ def docker_path() -> str:
     return env_path("COCKPIT_DOCKER") or "/usr/bin/docker"
 
 
+def program_path(name: str) -> str:
+    """Programa chamado direto quando o agente tem modelo ou esforço (COCKPIT_CLAUDE, COCKPIT_CODEX etc.)."""
+    default = "/usr/local/bin/codex" if name == "codex" else f"/home/melchior/.local/bin/{name}"
+    return env_path(f"COCKPIT_{name.upper()}") or default
+
+
 def grok_path() -> str:
     return env_path("COCKPIT_GROK") or "/home/melchior/.local/bin/grok"
 

@@ -20,6 +20,7 @@ from pydantic import BaseModel, ConfigDict
 
 from server import derive
 from server.api_agent_runs import router as agent_runs_router
+from server.api_executors import router as executors_router
 from server.api_alerts import router as alerts_router
 from server.api_agents import router as agents_router
 from server.api_collect import router as collect_router
@@ -84,6 +85,7 @@ app.include_router(docs_router)
 app.include_router(context_router)
 # agent_runs antes de agents: /api/agents/runs e /overview não podem cair em /api/agents/{slug}.
 app.include_router(agent_runs_router)
+app.include_router(executors_router)
 app.include_router(run_grants_router)
 app.include_router(routines_router)
 app.include_router(alerts_router)

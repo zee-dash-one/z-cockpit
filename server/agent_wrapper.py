@@ -13,11 +13,12 @@ import sqlite3
 import time
 from typing import Any, Optional
 
+from server import executors
 from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, grok_path, opencode_models, opencode_path, docker_path, malice_container, malice_hermes, repos_base
+from server.config import agent_control_path, agent_fallback_path, job_timeout, grok_path, opencode_models, opencode_path, program_path, rate_limiter_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -35,18 +36,73 @@ def task_type(agent: str, tier: str) -> str:
     return f"{agent}-{tier}"
 
 
-def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None) -> list[str]:
-    """Comando do agente. OpenCode roda direto, sem tela (`run`), aprovando as próprias ferramentas dentro da pasta."""
+def _flag(name: str, value: Optional[str]) -> list[str]:
+    return [name, value] if value else []
+
+
+def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None,
+               effort: Optional[str] = None) -> list[str]:
+    """Comando por TIPO de agente. Sem modelo nem esforço, o comando é o de sempre."""
     if agent == "malice":
         # roda dentro do container dela; o `timeout` de dentro vence antes, porque matar o `docker exec` não a mata
         limit = max(1, int(job_timeout("run_agent")) - 30)
         return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
-                "chat", "-q", prompt, "--oneshot", "-Q", "-t", "file,terminal"]
-    if agent == "grok":
-        return [grok_path(), "--always-approve", "--sandbox", "enabled", "-p", prompt]   # grava só na pasta de trabalho; falha sai com código diferente de 0
+                "chat", "-q", prompt, *_flag("-m", model), *_flag("--reasoning", effort),
+                "--oneshot", "-Q", "-t", "file,terminal"]
+    if agent == "grok":   # grava só na pasta de trabalho; falha sai com código diferente de 0
+        return [grok_path(), "--always-approve", "--sandbox", "enabled", *_flag("-m", model),
+                *_flag("--reasoning-effort", effort), "-p", prompt]
     if agent == "opencode":
-        return [opencode_path(), "run", "--standalone", "--auto", "--archived", "-m", model or opencode_models()[0], prompt]
-    return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
+        chosen = model or opencode_models()[0]
+        return [opencode_path(), "run", "--standalone", "--auto", "--archived", "-m",
+                f"{chosen}#{effort}" if effort else chosen, prompt]
+    if not model and not effort:
+        return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
+    if agent == "codex":
+        return [program_path("codex"), "exec", "--skip-git-repo-check", *_flag("-m", model),
+                *(["-c", f"model_reasoning_effort={effort}"] if effort else []), prompt]
+    if agent == "claude":
+        return [program_path("claude"), *_flag("--model", model), *_flag("--effort", effort), "-p", prompt]
+    if agent == "gemini":
+        return [program_path("gemini"), *_flag("-m", model), "-p", prompt]
+    return [program_path("agy"), f"--print={prompt}", *_flag("--model", model), *_flag("--effort", effort)]
+
+
+def _gate(script: str, *args: str) -> bool:
+    try:
+        return run_limited([script, *args], timeout=STATUS_TIMEOUT, env=minimal_env(with_home=True)).rc == 0
+    except (ExecTimeout, OSError):
+        return False
+
+
+class QuotaRefused(Exception):
+    pass
+
+
+def run_direct(kind: str, tier: str, argv: list[str], *, cwd: Optional[str], timeout: float) -> ExecResult:
+    """Programa chamado sem o agent-fallback.sh, repetindo a regra de cota dele (checar, reservar, devolver)."""
+    tokens = str(TOKENS_ESTIMATE[tier])
+    wanted = [("tokens", tokens)] + ([("requests", "1")] if kind == "codex" else [])
+    for metric, n in wanted:
+        if not _gate(agent_control_path(), "check", kind, metric, n):
+            raise QuotaRefused()
+    for metric, n in (("requests", "1"), ("tokens", tokens)):
+        if not _gate(rate_limiter_path(), "check", kind, metric, n):
+            raise QuotaRefused()
+    for metric, n in wanted:
+        _gate(agent_control_path(), "reserve", kind, metric, n)
+    ok = False
+    try:
+        result = run_limited(argv, timeout=timeout, env=minimal_env(with_home=True), cwd=cwd)
+        ok = result.rc == 0
+        return result
+    finally:
+        if ok:
+            for metric, n in (("requests", "1"), ("tokens", tokens)):
+                _gate(rate_limiter_path(), "record", kind, metric, n)
+        else:
+            for metric, n in wanted:
+                _gate(agent_control_path(), "release", kind, metric, n)
 
 
 def _opencode_error(result: ExecResult) -> bool:
@@ -56,14 +112,15 @@ def _opencode_error(result: ExecResult) -> bool:
     return result.rc != 0 and bool(lines) and lines[-1].startswith("Error:")
 
 
-def run_opencode(prompt: str, *, cwd: Optional[str], timeout: float) -> ExecResult:
+def run_opencode(prompt: str, *, cwd: Optional[str], timeout: float, models: Optional[list[str]] = None,
+                 effort: Optional[str] = None) -> ExecResult:
     """Tenta os modelos em ordem. Só passa ao próximo em erro do OpenCode; o tempo total é um só."""
     deadline = time.monotonic() + timeout
     log = b""
-    models = opencode_models()
+    models = models or opencode_models()
     for i, model in enumerate(models):
         try:
-            result = run_limited(agent_argv("opencode", "light", prompt, model),
+            result = run_limited(agent_argv("opencode", "light", prompt, model, effort),
                                  timeout=max(0.1, deadline - time.monotonic()),
                                  env=minimal_env(with_home=True), cwd=cwd)
         except ExecTimeout as exc:
@@ -133,42 +190,58 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     `agent_runs.task` no lugar do prompt quando o job veio de um despacho de tarefa.
     """
     agent, tier, prompt = payload["agent"], payload["tier"], payload["prompt"]
-    before = quota_tokens(agent)
+    # tipo, modelo, esforço e ligado vêm do cadastro na hora de rodar, nunca do payload
+    chosen = executors.enabled(conn, agent)
+    kind = chosen["type"] if chosen else agent
+    model, effort = (chosen["model"], chosen["effort"]) if chosen else (None, None)
+    before = quota_tokens(kind)
     cur = conn.execute(
-        "INSERT INTO agent_runs (project_id, job_id, agent, task, status, started_at, quota_before) "
-        "VALUES (?, ?, ?, ?, 'running', ?, ?)",
-        (project_id, job_id, agent, redact(task_ref or prompt)[:200], iso(jc.utcnow()), before))
+        "INSERT INTO agent_runs (project_id, job_id, agent, model, task, status, started_at, quota_before) "
+        "VALUES (?, ?, ?, ?, ?, 'running', ?, ?)",
+        (project_id, job_id, agent, model, redact(task_ref or prompt)[:200], iso(jc.utcnow()), before))
     run_id = cur.lastrowid
     conn.commit()
 
     result = ExecResult(rc=-1, output=b"")
     error = ""
+    argv: list[str] = []
     try:
-        argv = agent_argv(agent, tier, prompt)
-        if agent == "opencode":
-            result = run_opencode(prompt, cwd=cwd, timeout=job_timeout("run_agent"))
+        if chosen is None:
+            raise LookupError()
+        argv = agent_argv(kind, tier, prompt, model if kind != "opencode" else None, effort)
+        if kind == "opencode":
+            result = run_opencode(prompt, cwd=cwd, timeout=job_timeout("run_agent"),
+                                  models=executors.models_of(model), effort=effort)
+        elif kind in ("claude", "codex", "gemini", "agy") and (model or effort):
+            result = run_direct(kind, tier, argv, cwd=cwd, timeout=job_timeout("run_agent"))
         else:
             result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
-        elif agent == "malice":
+        elif kind == "malice":
             error = malice_verdict(result.tail.decode("utf-8", errors="replace"))
             result.rc = 1 if error else 0
     except ExecTimeout as exc:
         result = exc.result
         error = "timeout: " + _tail(result.output.decode("utf-8", errors="replace"))
         result.rc = 124
+    except LookupError:
+        result.rc = 1
+        error = "agente não cadastrado ou desligado; nada foi executado"
+    except QuotaRefused:
+        result.rc = 1
+        error = f"cota ou limite de uso de {kind} não permite executar agora"
     except FileNotFoundError:
         result.rc = 127
         error = f"executável não encontrado ({os.path.basename(argv[0]) if argv else 'agente'})"
     except PermissionError:
         result.rc = 126
-        error = "sem permissão para executar agent-fallback.sh"
+        error = "sem permissão para executar o programa do agente"
     except Exception as exc:  # noqa: BLE001
         result.rc = 1
         error = f"falha ao executar: {type(exc).__name__}"
     finally:
-        after = quota_tokens(agent)
+        after = quota_tokens(kind)
         conn.execute(
             "UPDATE agent_runs SET status = ?, ended_at = ?, quota_after = ?, error = ? WHERE id = ?",
             ("success" if result.rc == 0 else "failed", iso(jc.utcnow()), after, error[:ERROR_MAX] or None, run_id))

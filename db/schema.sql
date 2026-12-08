@@ -984,3 +984,20 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 );
 CREATE INDEX IF NOT EXISTS idx_login_attempts_user ON login_attempts(username, at);
 CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts(ip, at);
+
+-- Agentes executáveis (gestão pela tela Agentes). O tipo define o comando no código (server/executors.py).
+CREATE TABLE IF NOT EXISTS executors (
+    slug        TEXT    PRIMARY KEY,
+    name        TEXT    NOT NULL,
+    type        TEXT    NOT NULL,
+    model       TEXT,                                -- NULL = padrão do tipo
+    effort      TEXT,                                -- NULL = padrão do tipo
+    enabled     INTEGER NOT NULL DEFAULT 1,
+    position    INTEGER NOT NULL DEFAULT 0,
+    updated_at  TEXT,
+    CHECK (enabled IN (0, 1))
+);
+INSERT OR IGNORE INTO executors (slug, name, type, position) VALUES
+    ('claude', 'Claude', 'claude', 1), ('codex', 'Codex', 'codex', 2), ('gemini', 'Gemini', 'gemini', 3),
+    ('opencode', 'OpenCode', 'opencode', 4), ('agy', 'Antigravity', 'agy', 5),
+    ('malice', 'MALICE', 'malice', 6), ('grok', 'Grok Build', 'grok', 7);

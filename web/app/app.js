@@ -20,6 +20,7 @@ import { createScheduler, browserEnv } from "./lib/refresh.js";
 import { REFRESH } from "./lib/config.js";
 import { installFetchSignal, setReadSignal, clearReadSignal } from "./lib/net.js";
 import { jobToasts } from "./lib/job-toast.js";
+import { loadExecutors } from "./lib/executors.js";
 
 installFetchSignal();
 
@@ -293,6 +294,7 @@ mountSession(document.getElementById("session"));
   }
 }
 startTicker();
+loadExecutors(api); // the agent lists of every screen follow the registry
 jobToasts()?.restore(); // runs still being followed come back after a reload
 {
   const route = parseHash(location.hash);

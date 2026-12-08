@@ -15,6 +15,8 @@ import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { followJob, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
 import { isScheduled } from "../lib/job-progress.js";
+import { loadExecutors } from "../lib/executors.js";
+import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS } from "../lib/agents-view.js";
 
@@ -43,10 +45,11 @@ export default {
   title: "Agentes",
   titleFor: (route) => (agentOf(route) ? `Agentes · ${agentOf(route)}` : tabOf(route) ? `Agentes · ${TAB_LABEL[tabOf(route)]}` : "Agentes"),
 
-  load(route) {
+  async load(route) {
+    const registry = await loadExecutors(api);   // first: a new agent's page only exists after this
     const agent = agentOf(route);
-    if (agent) return loadAll(agentLoader(agent));
-    return loadAll(LOADERS[tabOf(route) || "dashboard"]());
+    const r = await loadAll(agent ? agentLoader(agent) : LOADERS[tabOf(route) || "dashboard"]());
+    return { ...r, registry: { ok: true, data: registry } };
   },
 
   render(r, route, ctx) {
@@ -96,6 +99,7 @@ function dashboard(r, ctx) {
     alerts.length ? panel({ title: "Em alerta", meta: countBadge(alerts.length, alerts.some((a) => a.tone === "fail") ? "fail" : "warn") },
       h("ul", { class: "app-items", "data-alerts": true }, alerts.map((a) => h("li", null,
         h("div", { class: "app-row" }, status({ kind: a.tone, showAge: false }), link(a.href, a.label, { class: "app-link" }), h("span", { class: "app-sub app-grow" }, a.reason)))))) : null,
+    registryOf(r) ? h("div", { class: "app-row" }, h("span", { class: "app-grow" }), button("Adicionar agente", { onclick: () => addAgent({ api, ...ctx }, registryOf(r).types) })) : null,
     h("div", { class: "app-grid-cards" }, agentCards({ runs, overview: o, th }).map((c) => agentCard(c, ctx, r))),
     !r.runs.ok ? blockError("Execuções indisponíveis", r.runs.error) : null,
   ];
@@ -129,12 +133,19 @@ function numbersBlock(n) {
     h("span", { class: "app-sub" }, "Sem teto de uso."));
 }
 
+const registryOf = (r) => (r.registry && r.registry.ok ? r.registry.data : null);
+
 function agentCard(c, ctx, r) {
+  const registry = registryOf(r);
+  const executor = registry && registry.executors.find((x) => x.slug === c.agent);
   return h("section", { class: "z-panel app-agent-card", "data-agent": c.agent },
-    h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, link(c.href, c.agent, { class: "app-link" })), h("span", { class: "z-panel__meta" }, c.provider)),
-    c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
+    h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, link(c.href, c.name, { class: "app-link" })), h("span", { class: "z-panel__meta" }, c.provider)),
+    c.off ? status({ kind: "unknown", showAge: false, words: "desligado" }) : c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
+    c.setup ? h("span", { class: "app-sub app-break" }, c.setup) : null,
     c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c.numbers ? numbersBlock(c.numbers) : h("span", { class: "app-sub" }, "Sem medição de quota."),
-    h("div", { "data-slot": "assign" }, button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) })));
+    h("div", { "data-slot": "assign", class: "app-actions" },
+      c.off ? null : button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) }),
+      executor ? button("Configurar", { onclick: () => configureAgent({ api, ...ctx }, executor, registry.types) }) : null));
 }
 
 // ---- agent page

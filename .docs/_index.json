@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 102,
- "tokens_total": 162873,
+ "tokens_total": 163166,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -132,7 +132,7 @@
   "decisao": ["cockpit.conhecimento.decisoes"],
   "decisoes": ["cockpit.cerebro", "cockpit.design.plano.decisoes", "cockpit.design.prd.decisoes", "cockpit.zui.decisoes", "cockpit.zui.orbit.construcao"],
   "derivacao": ["cockpit.modelo-dados.conhecimento-derivacao"],
-  "desenho": ["cockpit.cofre.desenho", "cockpit.web.gestao-agentes"],
+  "desenho": ["cockpit.cofre.desenho"],
   "design": [
    "cockpit.design",
    "cockpit.design.casca",
@@ -172,6 +172,7 @@
   "estado": ["cockpit.infra-rede.estado", "cockpit.zui.estado", "cockpit.zui.estado-revisao"],
   "estados": ["cockpit.design.prd.estados-acessibilidade"],
   "eventos": ["cockpit.agendamento.desenho", "cockpit.api.infra", "cockpit.api.rotinas"],
+  "executores": ["cockpit.web.gestao-agentes"],
   "falhas": ["cockpit.agendamento.operacao"],
   "fontes": ["cockpit.design.prd.prototipo"],
   "formularios": ["cockpit.web.crud"],
@@ -4706,21 +4707,21 @@
   {
    "id": "cockpit.web.gestao-agentes",
    "path": ".docs/app-web/gestao-agentes.md",
-   "title": "App web: gestão de agentes (desenho, aguardando aprovação)",
-   "summary": "Desenho para adicionar e gerenciar agentes pela tela Agentes usando só tipos conhecidos no código. Ainda não construído.",
+   "title": "App web: gestão de agentes (tipos, modelo e esforço)",
+   "summary": "Adicionar e gerenciar agentes pela tela Agentes: tipos fechados no código, modelo e esforço configuráveis. Leia ao mexer em executors ou agent_wrapper.",
    "kind": "reference",
-   "status": "draft",
+   "status": "stable",
    "tags": [
     "web",
     "app",
     "agentes",
-    "desenho"
+    "executores"
    ],
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-08",
-   "bytes": 2159,
-   "tokens": 617,
+   "bytes": 3184,
+   "tokens": 910,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 32, "summary": "O Hil adiciona e gerencia agentes pela tela Agentes, sem pedir mudança de código a cada um."},
     {"anchor": "caminhos-considerados", "title": "Caminhos considerados", "level": 2, "tokens": 105, "summary": "Caminho Ganho e custo"},
@@ -4728,9 +4729,10 @@
      "anchor": "como-funciona",
      "title": "Como funciona",
      "level": 2,
-     "tokens": 205,
+     "tokens": 216,
      "summary": "Tipo fica no código: OpenCode, Claude, Codex, Gemini, Antigravity, Grok Build, MALICE. Ele define o comando."
     },
+    {"anchor": "modelo-e-esforço-por-tipo", "title": "Modelo e esforço por tipo", "level": 2, "tokens": 278, "summary": "Tipo Modelo vai como Esforço aceito"},
     {"anchor": "regras", "title": "Regras", "level": 2, "tokens": 114, "summary": "Só o Hil, com sessão local, adiciona ou altera."},
     {"anchor": "fora", "title": "Fora", "level": 2, "tokens": 27, "summary": "Comando livre, instalar programas pela tela, medição de quota de agentes novos."},
     {"anchor": "para-publicar", "title": "Para publicar", "level": 2, "tokens": 24, "summary": "Um reinício do z-cockpit.service, com autorização na hora."}
