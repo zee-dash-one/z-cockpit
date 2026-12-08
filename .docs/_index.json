@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 102,
- "tokens_total": 162825,
+ "tokens_total": 162873,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4392,18 +4392,18 @@
     "cockpit.web.infra-grafico",
     "cockpit.web.conhecimento",
     "cockpit.web.fluxo-projeto",
+    "cockpit.web.gestao-agentes",
     "cockpit.web.rotinas",
     "cockpit.web.notificacoes",
     "cockpit.web.sininho",
     "cockpit.web.permissoes",
     "cockpit.web.atribuir-tarefa",
     "cockpit.web.crud",
-    "cockpit.web.testes",
-    "cockpit.web.gestao-agentes"
+    "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 2973,
-   "tokens": 850,
+   "bytes": 3142,
+   "tokens": 898,
    "sections": [
     {
      "anchor": "contexto",
@@ -4412,7 +4412,7 @@
      "tokens": 122,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 484, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 532, "summary": "Nó O que tem Quando ler"},
     {"anchor": "exemplo-ler-só-uma-tela", "title": "Exemplo: ler só uma tela", "level": 2, "tokens": 128, "summary": "Tarefa: \"mudar a coluna X da tela de Rotinas\"."}
    ]
   },
