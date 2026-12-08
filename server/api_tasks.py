@@ -71,7 +71,7 @@ def _clean_assignee(conn: sqlite3.Connection, value: Optional[str]) -> Optional[
     if value is None or value == "":
         return None
     if not ACTOR_RE.match(value) or not (
-        value in JOB_AGENTS
+        value in JOB_AGENTS or value in jc.ON_REQUEST_AGENTS
         or conn.execute("SELECT 1 FROM agents WHERE slug = ? AND revoked_at IS NULL", (value,)).fetchone()
     ):
         raise HTTPException(status_code=422, detail="agente desconhecido")
@@ -370,7 +370,7 @@ CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 class DispatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice"]
+    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice", "grok"]
     tier: Literal["light", "heavy"]
     not_before: Optional[str] = Field(default=None, max_length=32)   # agendamento (UTC); o executor espera
 

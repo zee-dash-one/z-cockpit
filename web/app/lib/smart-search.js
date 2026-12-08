@@ -7,10 +7,12 @@ export const AGENT_ALIASES = {
   claude: ["anthropic"],
   codex: ["openai", "chatgpt", "gpt"],
   gemini: ["google"],
+  grok: ["grok build", "cursor", "xai"],
+  malice: ["hermes"],
   opencode: ["zen", "opencode zen", "opencode go", "free", "gratis"],
 };
 /** Nice provider name shown under the agent title. */
-export const AGENT_PROVIDER = { agy: "Google Antigravity", claude: "Anthropic", codex: "OpenAI", gemini: "Google", opencode: "OpenCode" };
+export const AGENT_PROVIDER = { agy: "Google Antigravity", claude: "Anthropic", codex: "OpenAI", gemini: "Google", opencode: "OpenCode", malice: "Hermes", grok: "Grok Build (Cursor)" };
 
 /** meter state -> state words. */
 export const STATE_TERMS = {

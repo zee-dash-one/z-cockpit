@@ -16,8 +16,8 @@ const walk = (n, out = []) => { out.push(n); for (const c of n.childNodes || [])
 const labels = (menu) => walk(menu).filter((n) => n.tagName === "BUTTON").map((b) => b.textContent);
 
 test("agentSlugs: executable agents plus active ones, no duplicates, revoked skipped", () => {
-  assert.deepEqual(agentSlugs([{ slug: "codex" }, { slug: "zeta" }, { slug: "old", revoked_at: "2026-01-01" }]), ["claude", "codex", "gemini", "opencode", "agy", "zeta"]);
-  assert.deepEqual(agentSlugs(), ["claude", "codex", "gemini", "opencode", "agy"]);
+  assert.deepEqual(agentSlugs([{ slug: "codex" }, { slug: "zeta" }, { slug: "old", revoked_at: "2026-01-01" }]), ["claude", "codex", "gemini", "opencode", "agy", "malice", "grok", "zeta"]);
+  assert.deepEqual(agentSlugs(), ["claude", "codex", "gemini", "opencode", "agy", "malice", "grok"]);
 });
 
 test("orderAgents: last used first, no duplicates, unknown last ignored", () => {

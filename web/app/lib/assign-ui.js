@@ -5,7 +5,7 @@ import { followJob } from "./job-toast.js";
 import { h } from "./dom.js";
 import { errorMessage } from "./errors.js";
 import { button, withBusy } from "./ui.js";
-import { EXEC_AGENTS, isExecAgent } from "./agents-view.js";
+import { SCREEN_AGENTS, isScreenAgent } from "./agents-view.js";
 import { taskCreateBody } from "./forms.js";
 import { TASK_TEMPLATES, templateLabel, templateById } from "./task-templates.js";
 
@@ -20,7 +20,7 @@ async function apiOf(ctx) { return ctx && ctx.api ? ctx.api : (await import("/co
 
 /** Executable agents + active agents of `GET /api/agents` (revoked ones skipped), without duplicates. Accepts slugs or agent objects. */
 export function agentSlugs(active = []) {
-  const out = [...EXEC_AGENTS];
+  const out = [...SCREEN_AGENTS];
   for (const a of active || []) {
     const slug = typeof a === "string" ? a : a && !a.revoked_at ? a.slug : null;
     if (slug && !out.includes(slug)) out.push(slug);
@@ -81,7 +81,7 @@ export function assignInline(ctx, task, agents) {
 export const DISPATCH_TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
 
 /** The "also ask for a run" box only makes sense for an executable agent. */
-export const dispatchOffered = (agent) => isExecAgent(agent) || agent === "malice"; // MALICE runs on request only
+export const dispatchOffered = (agent) => isScreenAgent(agent);
 
 /** Body of POST tasks/{id}/dispatch: exactly { agent, tier }, nothing else. */
 export const dispatchBody = (agent, tier) => ({ agent, tier: tier === "heavy" ? "heavy" : "light" });

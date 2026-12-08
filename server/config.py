@@ -120,6 +120,10 @@ def docker_path() -> str:
     return env_path("COCKPIT_DOCKER") or "/usr/bin/docker"
 
 
+def grok_path() -> str:
+    return env_path("COCKPIT_GROK") or "/home/melchior/.local/bin/grok"
+
+
 def malice_container() -> str:
     return env_path("COCKPIT_MALICE_CONTAINER") or "malice-hermes"
 

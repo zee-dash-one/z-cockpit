@@ -3,7 +3,7 @@
 import { localToIso } from "./forms.js";
 
 export const ASK_AGENTS = [
-  { value: "opencode", label: "OpenCode" }, { value: "malice", label: "MALICE" }, { value: "codex", label: "Codex" },
+  { value: "opencode", label: "OpenCode" }, { value: "malice", label: "MALICE" }, { value: "grok", label: "Grok Build" }, { value: "codex", label: "Codex" },
   { value: "claude", label: "Claude" }, { value: "gemini", label: "Gemini" }, { value: "agy", label: "Antigravity" },
 ];
 export const SCHEDULE_MAX_DAYS = 90;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { EXEC_AGENTS, isExecAgent, lastStatus, buildAlerts, agentCards, topQuota, runTerms, quotaRows } from "../lib/agents-view.js";
+import { EXEC_AGENTS, SCREEN_AGENTS, isExecAgent, lastStatus, buildAlerts, agentCards, topQuota, runTerms, quotaRows } from "../lib/agents-view.js";
 
 const TH = { warn_pct: 70, danger_pct: 90, enabled: true };
 const run = (agent, status, at, extra = {}) => ({ agent, status, started_at: at, ended_at: at, ...extra });
@@ -30,7 +30,7 @@ test("quota in danger only with the user's band", () => {
 test("cards: one per executable agent, meters from quota, unknown agent", () => {
   const overview = { quota: [quota("claude", 80, 100), quota("claude", 10, 100, "monthly")] };
   const cards = agentCards({ runs: [], overview, th: TH });
-  assert.deepEqual(cards.map((c) => c.agent), EXEC_AGENTS);
+  assert.deepEqual(cards.map((c) => c.agent), SCREEN_AGENTS);
   const c = cards[0];
   assert.equal(c.provider, "Anthropic");
   assert.equal(c.meters[0].state, "warn");

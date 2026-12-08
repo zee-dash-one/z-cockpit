@@ -16,7 +16,7 @@ import { followJob, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
 import { isScheduled } from "../lib/job-progress.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
-import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
+import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS } from "../lib/agents-view.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -27,7 +27,7 @@ const thOf = (r) => (r.thresholds && r.thresholds.ok ? (r.thresholds.data.effect
 let runsQuery = "";
 
 const tabOf = (route) => (route && route.section && SECTIONS.agentes.includes(route.section) ? route.section : null);
-const agentOf = (route) => (route && route.section === "agente" && isExecAgent(route.slug) ? route.slug : null);
+const agentOf = (route) => (route && route.section === "agente" && isScreenAgent(route.slug) ? route.slug : null);
 
 const LOADERS = {
   dashboard: () => ({ overview: () => api("agents/overview"), runs: () => api("agents/runs?limit=50"), thresholds: () => api("settings/thresholds"), requested: () => api("jobs?state=requested"), agents: () => api("agents") }),
@@ -37,7 +37,7 @@ const LOADERS = {
   acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
 };
 const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents"),
-  runGrant: () => api(`agents/${encodeURIComponent(agent)}/run-grant`), session: () => api("auth/me", { redirectOn401: false }) });
+  runGrant: () => (runsUnattended(agent) ? api(`agents/${encodeURIComponent(agent)}/run-grant`) : Promise.resolve(null)), session: () => api("auth/me", { redirectOn401: false }) });
 
 export default {
   title: "Agentes",
@@ -60,7 +60,7 @@ export default {
     else if (tab === "propostas") body = proposalsPanel(r, ctx);
     else if (tab === "acessos") body = accessPanel(r);
     else body = dashboard(r, ctx);
-    return h("div", { class: "app-screen" }, tabBar(agent ? null : tab), unknown ? alertBox("warn", "Agente não encontrado", `"${unknown}" não é um agente executável (${EXEC_AGENTS.join(", ")}).`) : null,
+    return h("div", { class: "app-screen" }, tabBar(agent ? null : tab), unknown ? alertBox("warn", "Agente não encontrado", `"${unknown}" não é um agente executável (${SCREEN_AGENTS.join(", ")}).`) : null,
       h("div", { class: "z-stack z-gap-3", "data-tab": agent ? "agente" : tab || "dashboard" }, body));
   },
 };
@@ -144,7 +144,8 @@ function agentPage(r, agent, ctx) {
   return [
     h("div", { class: "app-row" }, link("#/agentes", "Voltar para os agentes", { class: "app-link" }), h("span", { class: "app-grow" }), link(`#/infra/quotas/${agent}`, "Ver quota", { class: "app-link" })),
     h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
-    runGrantPanel(r.runGrant, agent, r.session, ctx),
+    runsUnattended(agent) ? runGrantPanel(r.runGrant, agent, r.session, ctx)
+      : panel({ title: "Permissões" }, h("p", { class: "app-sub" }, "Só executa quando você pede: não entra em rotina nem em permissão automática.")),
     runsPanel(r.runs, { title: `Execuções de ${agent}`, search: false }),
     r.jobs.ok ? jobsTable({ ok: true, data: { jobs: jobsOfAgent(r.jobs.data.jobs, agent) } }, ctx, { title: `Jobs de ${agent}`, keep: "agent-jobs" }) : panel({ title: "Jobs" }, blockError("Jobs indisponíveis", r.jobs.error)),
     h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" }, assignedList(r, agent, ctx))),

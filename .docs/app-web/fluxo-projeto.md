@@ -76,6 +76,8 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
   `AGENTS.md` (como trabalhar e como falar com a API), `.gitignore`, `.docs/INDEX.md` e o `zk`. Nunca sobrescreve.
   Slug não cadastrado nunca ganha pasta.
 - OpenCode roda sem tela: `opencode run --standalone --auto --archived -m <modelo> "<pedido>"` na pasta do projeto, 15 minutos no máximo.
+- Grok Build roda sem tela: `grok --always-approve -p "<pedido>"` (`COCKPIT_GROK`), com as mesmas restrições do
+  executor (sem `sudo`). Como a MALICE, só executa quando o Hil pede.
 - Modelos (gratuitos do OpenCode): `opencode/deepseek-v4.1-flash-free` e, de reserva, `opencode/hy4-flash-free`
   (`COCKPIT_OPENCODE_MODELS`, separados por vírgula). A reserva só entra quando o OpenCode termina em `Error:`; os dois
   dividem os 15 minutos. O que o primeiro modelo já tiver gravado na pasta permanece.

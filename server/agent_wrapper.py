@@ -17,7 +17,7 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_models, opencode_path, docker_path, malice_container, malice_hermes, repos_base
+from server.config import agent_control_path, agent_fallback_path, job_timeout, grok_path, opencode_models, opencode_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -42,6 +42,8 @@ def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None) 
         limit = max(1, int(job_timeout("run_agent")) - 30)
         return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
                 "chat", "-q", prompt, "--oneshot", "-Q", "-t", "file,terminal"]
+    if agent == "grok":
+        return [grok_path(), "--always-approve", "-p", prompt]   # sem tela; falha sai com código diferente de 0
     if agent == "opencode":
         return [opencode_path(), "run", "--standalone", "--auto", "--archived", "-m", model or opencode_models()[0], prompt]
     return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]

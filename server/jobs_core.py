@@ -26,6 +26,7 @@ RUNNER_KINDS = tuple(k for k in KINDS if k not in KNOWLEDGE_ONLY_KINDS)
 STATES = ("requested", "approved", "rejected", "running", "done", "failed", "expired")
 DOUBLE_CONFIRM_KINDS = ("deploy", "restart_service")
 AGENTS = ("claude", "codex", "gemini", "opencode", "agy")   # podem rodar sozinhos (rotina, permissão automática)
+ON_REQUEST_AGENTS = ("malice", "grok")   # só quando o Hil pede; não entram em rotina nem permissão automática
 # a MALICE só roda a pedido do Hil: ela chega ao servidor com acesso total, então fica fora das listas acima
 TIERS = ("light", "heavy")
 
@@ -114,7 +115,7 @@ def deploy_target_meta(name: str) -> Optional[dict]:
 class RunAgentPayload(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice"]
+    agent: Literal["claude", "codex", "gemini", "opencode", "agy", "malice", "grok"]
     tier: Literal["light", "heavy"]
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
     project: Optional[str] = Field(default=None, max_length=80)

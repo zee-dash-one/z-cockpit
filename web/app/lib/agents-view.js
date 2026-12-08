@@ -7,6 +7,12 @@ import { parseTs } from "./format.js";
 /** Executable agents, in display order. */
 export const EXEC_AGENTS = ["claude", "codex", "gemini", "opencode", "agy"];
 export const isExecAgent = (slug) => EXEC_AGENTS.includes(slug);
+/** Run only when the user asks: never by routine or automatic permission. */
+export const ON_REQUEST_AGENTS = ["malice", "grok"];
+/** Everyone with a card and a page. */
+export const SCREEN_AGENTS = [...EXEC_AGENTS, ...ON_REQUEST_AGENTS];
+export const isScreenAgent = (slug) => SCREEN_AGENTS.includes(slug);
+export const runsUnattended = isExecAgent;
 const FAILED = new Set(["failure", "failed"]);
 const FINISHED = new Set(["success", "failure", "failed"]);
 
@@ -52,7 +58,7 @@ export function unlimitedNumbers(g) {
 /** One card per executable agent: name, provider, last status, up to 3 top meters with their state. */
 export function agentCards({ runs, overview, th }) {
   const groups = groupQuotas(quotaRows(overview));
-  return EXEC_AGENTS.map((agent) => {
+  return SCREEN_AGENTS.map((agent) => {
     const g = quotaGroupOf(groups, agent);
     return {
       agent, provider: AGENT_PROVIDER[agent] || "", last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
@@ -80,7 +86,7 @@ export function buildAlerts({ jobs, runs, overview, th }) {
   const out = [];
   const requested = (jobs || []).filter((j) => j.state === "requested");
   if (requested.length) out.push({ id: "jobs", tone: "warn", label: `${requested.length} job${requested.length === 1 ? "" : "s"} aguardando aprovação`, reason: "precisa da sua decisão", href: "#/agentes/fila" });
-  for (const agent of EXEC_AGENTS) {
+  for (const agent of SCREEN_AGENTS) {
     const s = lastStatus(runs, agent);
     if (s && s.kind === "fail") out.push({ id: `run-${agent}`, tone: "fail", label: `${agent}: a última execução falhou`, reason: (s.run.error || "").slice(0, 120), href: `#/agentes/agente/${agent}` });
   }
