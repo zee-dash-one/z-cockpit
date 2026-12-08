@@ -107,6 +107,15 @@ def opencode_path() -> str:
     return env_path("COCKPIT_OPENCODE") or OPENCODE_DEFAULT
 
 
+# modelos gratuitos do próprio OpenCode: o primeiro é o padrão, os seguintes são reserva, nesta ordem
+OPENCODE_MODELS_DEFAULT = "opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free"
+
+
+def opencode_models() -> list[str]:
+    raw = env_path("COCKPIT_OPENCODE_MODELS") or OPENCODE_MODELS_DEFAULT
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
 def docker_path() -> str:
     return env_path("COCKPIT_DOCKER") or "/usr/bin/docker"
 

@@ -8,14 +8,16 @@ O prompt vai como argumento único; nada passa por shell.
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
+import time
 from typing import Any, Optional
 
 from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_path, docker_path, malice_container, malice_hermes, repos_base
+from server.config import agent_control_path, agent_fallback_path, job_timeout, opencode_models, opencode_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
@@ -33,7 +35,7 @@ def task_type(agent: str, tier: str) -> str:
     return f"{agent}-{tier}"
 
 
-def agent_argv(agent: str, tier: str, prompt: str) -> list[str]:
+def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None) -> list[str]:
     """Comando do agente. OpenCode roda direto, sem tela (`run`), aprovando as próprias ferramentas dentro da pasta."""
     if agent == "malice":
         # roda dentro do container dela; o `timeout` de dentro vence antes, porque matar o `docker exec` não a mata
@@ -41,8 +43,35 @@ def agent_argv(agent: str, tier: str, prompt: str) -> list[str]:
         return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
                 "chat", "-q", prompt, "--oneshot", "-Q", "-t", "file,terminal"]
     if agent == "opencode":
-        return [opencode_path(), "run", "--standalone", "--auto", "--archived", prompt]
+        return [opencode_path(), "run", "--standalone", "--auto", "--archived", "-m", model or opencode_models()[0], prompt]
     return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
+
+
+def _opencode_error(result: ExecResult) -> bool:
+    """O OpenCode desistiu (provedor, limite, modelo): a última linha escrita começa com `Error:`."""
+    text = re.sub(r"\x1b\[[0-9;]*m", "", result.tail.decode("utf-8", errors="replace"))
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    return result.rc != 0 and bool(lines) and lines[-1].startswith("Error:")
+
+
+def run_opencode(prompt: str, *, cwd: Optional[str], timeout: float) -> ExecResult:
+    """Tenta os modelos em ordem. Só passa ao próximo em erro do OpenCode; o tempo total é um só."""
+    deadline = time.monotonic() + timeout
+    log = b""
+    models = opencode_models()
+    for i, model in enumerate(models):
+        try:
+            result = run_limited(agent_argv("opencode", "light", prompt, model),
+                                 timeout=max(0.1, deadline - time.monotonic()),
+                                 env=minimal_env(with_home=True), cwd=cwd)
+        except ExecTimeout as exc:
+            exc.result.output = log + exc.result.output
+            raise
+        result.output = log + result.output
+        if i + 1 == len(models) or not _opencode_error(result):
+            break
+        log = result.output + f"\n[cockpit] {model} falhou; tentando {models[i + 1]}\n".encode()
+    return result
 
 
 def quota_tokens(agent: str) -> Optional[int]:
@@ -114,7 +143,10 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     error = ""
     try:
         argv = agent_argv(agent, tier, prompt)
-        result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
+        if agent == "opencode":
+            result = run_opencode(prompt, cwd=cwd, timeout=job_timeout("run_agent"))
+        else:
+            result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
         elif agent == "malice":

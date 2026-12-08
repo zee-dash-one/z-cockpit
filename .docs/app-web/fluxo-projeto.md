@@ -75,7 +75,10 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
 - Antes da primeira execução de um projeto **cadastrado**, `scaffold.ensure_project` cria o que falta: pasta, `git init`,
   `AGENTS.md` (como trabalhar e como falar com a API), `.gitignore`, `.docs/INDEX.md` e o `zk`. Nunca sobrescreve.
   Slug não cadastrado nunca ganha pasta.
-- OpenCode roda sem tela: `opencode run --standalone --auto --archived "<pedido>"` na pasta do projeto, 15 minutos no máximo.
+- OpenCode roda sem tela: `opencode run --standalone --auto --archived -m <modelo> "<pedido>"` na pasta do projeto, 15 minutos no máximo.
+- Modelos (gratuitos do OpenCode): `opencode/deepseek-v4.1-flash-free` e, de reserva, `opencode/hy4-flash-free`
+  (`COCKPIT_OPENCODE_MODELS`, separados por vírgula). A reserva só entra quando o OpenCode termina em `Error:`; os dois
+  dividem os 15 minutos. O que o primeiro modelo já tiver gravado na pasta permanece.
 - Ao começar, a tarefa vira `em_andamento`; ao terminar sem erro, `feita` (o agente não precisa de permissão para isso).
   Falhou ou foi interrompido: a tarefa volta para `aberta`.
 

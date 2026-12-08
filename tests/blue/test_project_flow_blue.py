@@ -115,7 +115,7 @@ def test_first_run_prepares_the_folder_runs_opencode_and_closes_the_task(client,
         assert (folder / rel).exists(), rel
     assert (env["tmp"] / "pwd.txt").read_text().strip() == str(folder.resolve())
     args = env["args"].read_text().splitlines()
-    assert args[:4] == ["run", "--standalone", "--auto", "--archived"]
+    assert args[:6] == ["run", "--standalone", "--auto", "--archived", "-m", "opencode/deepseek-v4.1-flash-free"]
     assert client.get(f"/api/tasks/{t01['id']}").json()["status"] == "feita"
     assert client.get("/api/projects").json()["projects"][0] is not None
 
