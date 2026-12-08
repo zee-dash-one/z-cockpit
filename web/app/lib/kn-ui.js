@@ -264,7 +264,7 @@ export function reader({ doc, index, req, write = null, closeHref = "#/conhecime
     sectionNav(doc, req),
     h("div", { class: "app-kn-scroll" },
       crumbs(index, doc, req),
-      meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo mudou desde a última coleta; o conteúdo mostrado é o do disco, os metadados podem estar atrasados.") : null,
+      meta.stale_index ? alertBox("warn", "Índice desatualizado", "O arquivo acabou de mudar. O texto já é o atual; título, árvore e busca se atualizam sozinhos em cerca de um minuto.") : null,
       meta.summary ? h("p", { class: "app-kn-lead" }, meta.summary) : null,
       h("section", { class: "app-kn-content" }, body),
       childrenList(node, req)));

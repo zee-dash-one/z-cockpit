@@ -246,6 +246,12 @@ def run_cycle(now: Optional[datetime] = None, *, only: Optional[list[str]] = Non
     try:
         summary["retention"] = apply_retention(conn, now)
         summary["requests"] = process_requests(conn, now, sources, timeout)
+        if not only:
+            from server.collectors import knowledge
+            changed = knowledge.changed_projects(conn)
+            for project_id in changed:
+                knowledge.refresh_project(conn, project_id, now)
+            summary["changed_docs"] = len(changed)
         for name in NAMES:
             if only and name not in only:
                 continue

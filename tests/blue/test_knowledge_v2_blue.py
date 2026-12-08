@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
+from datetime import timedelta
 
 import pytest
 
@@ -205,3 +207,43 @@ def test_doc_marks_stale_index_when_file_changed(client, conn, repo, now):
     f.write_text(f.read_text(encoding="utf-8") + "\nnovo\n", encoding="utf-8")
     d = client.get("/api/knowledge/doc/demo.seguranca.auth", params={"project": "alpha"}).json()
     assert d["stale_index"] is True and "novo" in d["content"]
+
+
+def leaf_doc(repo):
+    return sorted((repo / ".docs").rglob("*.md"), key=lambda p: (len(p.parts), p.name))[-1]
+
+
+# ------------------------------------------------------------------ mudança fora do cockpit: o coletor percebe no próximo minuto
+
+def test_changed_projects_sees_edits_new_files_and_removals_only(conn, repo, pid, now):
+    collect(conn, now)
+    def at(path, delta):
+        stamp = (now + timedelta(seconds=delta)).timestamp()
+        os.utime(path, (stamp, stamp))
+    for p in (repo / ".docs").rglob("*.md"):
+        at(p, -3600)
+    assert knowledge.changed_projects(conn) == []
+    doc = leaf_doc(repo)
+    at(doc, 60)
+    assert knowledge.changed_projects(conn) == [pid["alpha"]]
+    at(doc, -3600)
+    new = repo / ".docs/novo.md"
+    new.write_text("# Novo\n")
+    at(new, 60)
+    assert knowledge.changed_projects(conn) == [pid["alpha"]]
+    new.unlink()
+    doc.unlink()
+    assert knowledge.changed_projects(conn) == [pid["alpha"]]
+
+
+def test_the_minute_cycle_reindexes_a_changed_doc_without_waiting_for_the_hour(conn, repo, now):
+    from server import collect as cycle
+    cycle.run_cycle(now, only=["knowledge"])
+    doc = leaf_doc(repo)
+    doc.write_text(doc.read_text().replace("title: ", "title: Novo ", 1))
+    later = now + timedelta(seconds=90)
+    os.utime(doc, (later.timestamp(), later.timestamp()))
+    out = cycle.run_cycle(later + timedelta(seconds=1))
+    assert out["changed_docs"] == 1
+    title = conn.execute("SELECT title FROM knowledge_docs WHERE path = ?", (doc.relative_to(repo).as_posix(),)).fetchone()["title"]
+    assert title.startswith("Novo ")

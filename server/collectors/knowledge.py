@@ -260,3 +260,26 @@ def refresh_project(conn: sqlite3.Connection, project_id: Optional[int], now: da
             conn.rollback()
         return f"índice não atualizado agora ({type(exc).__name__}); fica para a coleta"
     return ""
+
+
+def changed_projects(conn: sqlite3.Connection) -> list[int]:
+    """Projetos cujo `.docs/` mudou depois da última indexação (agente, terminal, git pull). Só olha datas e
+    existência, para caber no ciclo de um minuto; a coleta completa continua conferindo o resto."""
+    changed: list[int] = []
+    for r in projects_with_path(conn):
+        root = project_dir(r["local_path"])
+        if root is None:
+            continue
+        rows = conn.execute("SELECT path, seen_at FROM knowledge_docs WHERE project_id = ? AND kind = 'doc'",
+                            (r["id"],)).fetchall()
+        seen = max((row["seen_at"] or "" for row in rows), default="")
+        try:
+            entries, _ = _doc_entries(root)
+            if entries is None:
+                continue
+            present = {rel for rel, _p in entries}
+            if any(row["path"] not in present for row in rows) or any((_mtime(p.stat()) or "") >= seen for _r, p in entries):
+                changed.append(r["id"])
+        except OSError:
+            continue
+    return changed
