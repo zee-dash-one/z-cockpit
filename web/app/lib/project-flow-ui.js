@@ -11,7 +11,7 @@ import { errorMessage } from "./errors.js";
 import { alertBox, button, panel, empty, withBusy } from "./ui.js";
 import { flowState } from "./status-ui.js";
 import { agoText } from "./format.js";
-import { projectSlug, nextStep, jobOfTask, needsSwap } from "./project-flow.js";
+import { projectSlug, nextStep, jobOfTask, needsSwap, runAgentFor } from "./project-flow.js";
 
 const enc = encodeURIComponent;
 const CATEGORIES = [["outro", "Outro"], ["bot", "Bot"], ["saas", "SaaS"], ["game", "Jogo"], ["infra", "Infra"], ["devocional", "Devocional"]];
@@ -104,8 +104,8 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
     if (job && job.ended_at) body.push(h("p", { class: "app-sub" }, `Última execução ${agoText(job.ended_at)}.`));
     const actions = [];
     if (!job || ["done", "failed", "rejected", "expired"].includes(job.state)) {
-      const agent = (job && job.payload && job.payload.agent) || "opencode";
-      const run = button(job && job.state === "failed" ? "Executar de novo" : "Executar com OpenCode", { kind: "primary", onclick: () =>
+      const { value: agent, label: agentName } = runAgentFor(task, job);
+      const run = button(job && job.state === "failed" ? "Executar de novo" : `Executar com ${agentName}`, { kind: "primary", onclick: () =>
         tracked(ctx, run, async () => {
           const out = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent, tier: "light" } });
           followJob(out.job, { taskId: task.id, agent, label: `Tarefa ${task.code}: ${task.title}` });

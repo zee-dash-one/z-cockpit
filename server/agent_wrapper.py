@@ -118,7 +118,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
         elif agent == "malice":
-            error = malice_verdict(result.output.decode("utf-8", errors="replace"))
+            error = malice_verdict(result.tail.decode("utf-8", errors="replace"))
             result.rc = 1 if error else 0
     except ExecTimeout as exc:
         result = exc.result

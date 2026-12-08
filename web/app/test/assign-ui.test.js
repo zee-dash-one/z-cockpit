@@ -124,3 +124,9 @@ test("dispatch: server error becomes a fail alert that says the assignment stays
   assert.match(c.notes[0][2], /atribuição já foi gravada/);
   assert.match(c.notes[0][2], /tarefa proposta/);
 });
+
+test("dispatchOffered: MALICE can be asked to run too", async () => {
+  const { dispatchOffered } = await import("../lib/assign-ui.js");
+  assert.equal(dispatchOffered("malice"), true);
+  assert.equal(dispatchOffered("zeta"), false);
+});

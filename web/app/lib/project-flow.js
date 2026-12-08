@@ -1,5 +1,6 @@
 // Project flow logic (pure, no DOM): folder name from a name, the next step of a project and the rule-of-3 swap.
 import { ACTIVE_LIMIT } from "./portfolio-view.js";
+import { ASK_AGENTS } from "./agent-ask.js";
 
 /** "Bots do Discord!" -> "bots-do-discord" (lowercase, no accents, words joined by "-"). */
 export function projectSlug(name) {
@@ -33,3 +34,9 @@ export function jobOfTask(jobs, taskId) {
 
 /** True when one more active project would break the rule of 3 (then the screen asks which one leaves). */
 export const needsSwap = (projects) => (projects || []).filter((p) => p.is_active).length >= ACTIVE_LIMIT;
+
+/** Who "Executar" asks: the agent of the last run, else who the task is assigned to, else the first of the list. */
+export function runAgentFor(task, job) {
+  const slug = (job && job.payload && job.payload.agent) || (task && task.assigned_to);
+  return ASK_AGENTS.find((a) => a.value === slug) || ASK_AGENTS[0];
+}

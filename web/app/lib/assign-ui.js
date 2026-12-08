@@ -81,7 +81,7 @@ export function assignInline(ctx, task, agents) {
 export const DISPATCH_TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
 
 /** The "also ask for a run" box only makes sense for an executable agent. */
-export const dispatchOffered = (agent) => isExecAgent(agent);
+export const dispatchOffered = (agent) => isExecAgent(agent) || agent === "malice"; // MALICE runs on request only
 
 /** Body of POST tasks/{id}/dispatch: exactly { agent, tier }, nothing else. */
 export const dispatchBody = (agent, tier) => ({ agent, tier: tier === "heavy" ? "heavy" : "light" });

@@ -14,6 +14,7 @@ import { rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-vi
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { followJob, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
+import { isScheduled } from "../lib/job-progress.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isExecAgent, lastStatus, EXEC_AGENTS } from "../lib/agents-view.js";
 
@@ -212,6 +213,7 @@ function jobsTable(res, ctx, { title, keep }) {
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
         button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) }))
+        : isScheduled(j) ? button("Cancelar agendamento", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) })
         : canRunAgain(j, jobs) ? button("Executar de novo", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : "") },
     ],
   });

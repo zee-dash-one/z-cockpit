@@ -64,7 +64,7 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
       remember(chosen);
       close();
       // from here on the task exists: never send it twice, problems go to the toast
-      if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${task.code} para ${chosen}: execute quando quiser pelo painel Próximo passo.`); return; }
+      if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${task.code} para ${chosen}: para executar depois: página do projeto, Atribuir tarefa, tarefa existente, pedir execução.`); return; }
       await dispatch(task, chosen, mode === "schedule" ? localToIso(values.when) : null, say);
     }
 

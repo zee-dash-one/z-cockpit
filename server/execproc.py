@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 MAX_OUTPUT = 1_000_000      # bytes guardados da saída; o resto é descartado (e contado)
+TAIL = 4096
 
 
 class ExecTimeout(TimeoutError):
@@ -26,6 +27,7 @@ class ExecResult:
     rc: int
     output: bytes
     dropped: int = 0
+    tail: bytes = b""          # últimos TAIL bytes, mesmo quando o começo estoura o limite
 
 
 def minimal_env(*, with_home: bool = False) -> dict[str, str]:
@@ -50,7 +52,7 @@ def run_limited(argv: list[str], *, timeout: float, env: dict[str, str], max_out
         start_new_session=True, close_fds=True, cwd=cwd,
     )
     chunks: list[bytes] = []
-    state = {"kept": 0, "dropped": 0}
+    state = {"kept": 0, "dropped": 0, "tail": b""}
 
     def drain() -> None:
         assert proc.stdout is not None
@@ -58,6 +60,7 @@ def run_limited(argv: list[str], *, timeout: float, env: dict[str, str], max_out
             data = proc.stdout.read(65536)
             if not data:
                 return
+            state["tail"] = (state["tail"] + data)[-TAIL:]
             room = max_output - state["kept"]
             if room > 0:
                 chunks.append(data[:room])
@@ -88,7 +91,7 @@ def run_limited(argv: list[str], *, timeout: float, env: dict[str, str], max_out
         reader.join(timeout=2)
     if proc.stdout:
         proc.stdout.close()
-    result = ExecResult(rc=proc.returncode, output=b"".join(chunks), dropped=state["dropped"])
+    result = ExecResult(rc=proc.returncode, output=b"".join(chunks), dropped=state["dropped"], tail=state["tail"])
     if timed_out:
         raise ExecTimeout(timeout, result)
     return result

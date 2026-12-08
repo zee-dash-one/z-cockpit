@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { projectSlug, nextStep, jobOfTask, needsSwap } from "../lib/project-flow.js";
+import { projectSlug, nextStep, jobOfTask, needsSwap, runAgentFor } from "../lib/project-flow.js";
 
 test("projectSlug: name becomes a folder name", () => {
   assert.equal(projectSlug("Bots do Discord!"), "bots-do-discord");
@@ -42,4 +42,11 @@ test("nextStep: a task being run, or whose last run failed, comes before the low
   assert.equal(nextStep(tasks, [job(1, 16, "running")]).task.code, "16");
   assert.equal(nextStep(tasks, [job(2, 10, "running"), job(1, 16, "failed")]).task.code, "10");
   assert.equal(nextStep(tasks, [job(2, 16, "done"), job(1, 16, "failed")]).task.code, "10");
+});
+
+test("runAgentFor: the last run's agent, else who the task is assigned to, else opencode", () => {
+  assert.deepEqual(runAgentFor({ assigned_to: "malice" }, null), { value: "malice", label: "MALICE" });
+  assert.equal(runAgentFor({ assigned_to: "malice" }, { payload: { agent: "codex" } }).value, "codex");
+  assert.equal(runAgentFor({ assigned_to: "alguem" }, null).value, "opencode");
+  assert.equal(runAgentFor({}, null).label, "OpenCode");
 });

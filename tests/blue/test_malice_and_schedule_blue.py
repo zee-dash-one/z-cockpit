@@ -118,3 +118,11 @@ def test_malice_never_gets_automatic_approval_nor_a_routine(client, env, docker)
     assert "malice" not in routines.OWNERS
     t = task01(client)
     assert dispatch(client, t["id"]).json()["job"]["state"] == "requested"
+
+
+def test_the_verdict_is_read_even_after_a_very_long_output(client, env, docker):
+    docker["out"].write_text("linha de saida\n" * 100_000 + "RESULTADO: OK\n\nsession_id: x\n")   # passa de 1 MB
+    t = task01(client)
+    job = dispatch(client, t["id"]).json()["job"]
+    client.post(f"/api/jobs/{job['id']}/approve", headers=HIL)
+    assert runner.run_once(kinds=["run_agent"])[0]["state"] == "done"
