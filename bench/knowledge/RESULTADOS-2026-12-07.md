@@ -100,3 +100,30 @@ python3 bench/knowledge/run.py codex      # ou opencode, malice
 python3 bench/knowledge/report.py /var/tmp/zkbench-out
 ```
 O OpenCode precisa de um `opencode.json` de somente leitura no clone, e a MALICE de uma cópia em `/opt/data/zkbench-tmp`.
+
+## Segunda rodada, depois das correções (mesmo dia)
+
+Correções aplicadas antes: `python3 zk` relativo no AGENTS.md, regra de teste antes do código, regra contraditória do OpenRouter, faixa 60/85 e "não instalado".
+
+```
+                    texto do repositório (mil tokens)      acerto
+                    antes     depois                    antes    depois
+Codex                  58         49                   21,5/22   22/22
+OpenCode Hy4           51         52                   21,5/22   22/22
+MALICE                134        101                     19/22   17/22
+total                 243        202  (-17%)             62/66   61/66
+
+por nível, média dos três (mil tokens)
+nível 1               5,9        1,1
+nível 2               8,8        3,9
+nível 3               5,4        3,7
+nível 4              16,2       16,2
+nível 5              44,6       42,5
+```
+
+- A MALICE passou a usar o `zk` em 2 de 5 (antes 0); nesses dois, carregou de 9 a 11 vezes menos que na primeira rodada.
+- Ela **errou o nível 1**: abriu a tabela de faixas de fábrica em `visoes.md`, que não listava o disco, e respondeu com a linha da cota. Linha do disco acrescentada depois desta rodada (não remedido).
+- A regra de teste antes do código passou a ser citada pelos três.
+- Níveis 4 e 5 não mudaram: o custo ali é ler código, e falta o guia "como estender".
+- O OpenCode apontou mais um texto velho: `arquitetura.md` ainda lista o 9router como "sem coletor".
+- Continua valendo: uma amostra por caso. A variação entre rodadas pode explicar parte das diferenças.

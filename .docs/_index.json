@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 100,
- "tokens_total": 159885,
+ "tokens_total": 159968,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1751,8 +1751,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-07",
-   "bytes": 9473,
-   "tokens": 2707,
+   "bytes": 9598,
+   "tokens": 2743,
    "sections": [
     {
      "anchor": "contexto",
@@ -1767,7 +1767,7 @@
     {"anchor": "componentes", "title": "Componentes", "level": 2, "tokens": 249, "summary": "Componente Responsabilidade"},
     {"anchor": "fluxo-de-leitura", "title": "Fluxo de leitura", "level": 2, "tokens": 121, "summary": "Coletor escreve linhas append-only (checks, deploys, agent_runs…)."},
     {"anchor": "fluxo-de-escrita-e-aprovação-duas-fases", "title": "Fluxo de escrita e aprovação (duas fases)", "level": 2, "tokens": 453, "summary": "produtor (agente/script) UI (você) runner"},
-    {"anchor": "coletores", "title": "Coletores", "level": 2, "tokens": 427, "summary": "Coletor Cada Fonte"},
+    {"anchor": "coletores", "title": "Coletores", "level": 2, "tokens": 463, "summary": "Coletor Cada Fonte"},
     {"anchor": "integração-com-o-portal", "title": "Integração com o portal", "level": 2, "tokens": 96, "summary": "O index.html do homelab tem os cards hardcoded num array apps. O caminho é:"},
     {"anchor": "degradação", "title": "Degradação", "level": 2, "tokens": 170, "summary": "Falha Comportamento"},
     {"anchor": "fora-do-escopo", "title": "Fora do escopo", "level": 2, "tokens": 63, "summary": "webhook do GitHub (polling local basta; os repositórios são locais)"},
@@ -4323,18 +4323,18 @@
    ],
    "parent": "cockpit",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 10180,
-   "tokens": 2909,
+   "updated": "2026-12-07",
+   "bytes": 10345,
+   "tokens": 2956,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 130, "summary": "Um cockpit, não um painel único. Cinco visões sobre a mesma base, cada uma com um público e um momento de uso."},
     {"anchor": "as-cinco-visões", "title": "As cinco visões", "level": 2, "tokens": 194, "summary": "Visão Quando você usa Objetivo"},
-    {"anchor": "1-hoje", "title": "1. Hoje", "level": 2, "tokens": 1350, "summary": "A tela mais importante. Layout em duas faixas:"},
+    {"anchor": "1-hoje", "title": "1. Hoje", "level": 2, "tokens": 1398, "summary": "A tela mais importante. Layout em duas faixas:"},
     {
      "anchor": "regras-de-saúde-rag-calculado",
      "title": "Regras de saúde (RAG calculado)",
      "level": 3,
-     "tokens": 934,
+     "tokens": 981,
      "summary": "Dois eixos, porque \"saudável e parado\" é o estado mais comum e um RAG único o esconde."
     },
     {"anchor": "carga-cognitiva", "title": "Carga cognitiva", "level": 3, "tokens": 58, "summary": "load = ativos + aprovações pendentes + incidentes abertos + ativos sem próxima ação"},

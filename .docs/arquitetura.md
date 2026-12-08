@@ -131,7 +131,7 @@ Todos são **pull**. O push existe só para deploy e agente, via `POST /api/jobs
 
 **Coleta sob demanda:** `POST /api/sync` e `POST /api/databases/{id}/check` só gravam uma linha em `collect_requests`. O timer de coletores pega os pedidos pendentes no próximo ciclo, executa e registra o resultado na mesma linha.
 
-**Sem coletor ("não monitorado", fora do MVP):** 9router, free tiers, DNS, terminal web e drift de `.env`.
+**Sem coletor ("não monitorado"):** free tiers, DNS, terminal web e drift de `.env`. O 9router tem coletor para o OpenRouter por conta (o exportador ainda não está instalado): ver [motor-alertas.md](agendamento/motor-alertas.md).
 
 O coletor de banco só lê: abre cada `databases.path` com `mode=ro` e `query_only`, mede tamanho/páginas/WAL e roda `quick_check` na janela definida. Nunca escreve, nunca faz `VACUUM`, nunca abre `mode=rw`. Regras completas em [bancos.md](bancos.md).
 

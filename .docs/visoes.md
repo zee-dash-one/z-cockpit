@@ -6,7 +6,7 @@ kind: reference
 tags: [visoes, produto, rag, kpis, ui]
 parent: cockpit
 status: stable
-updated: 2026-12-06
+updated: 2026-12-07
 ---
 
 # Visões — o produto
@@ -56,7 +56,7 @@ Dois eixos, porque "saudável e parado" é o estado mais comum e um RAG único o
 
 **As faixas abaixo são padrões de fábrica, não regras fixas.** Quem define o que é aviso (amarelo) e perigo (vermelho) é o usuário: a régua é única, fica no servidor (`ui_settings`, chave `signal_thresholds`, só o que difere do padrão), é editada em `/cockpit/config/` ou por `PUT /api/settings/thresholds` (só o dono humano) e vale igualmente para o RAG dos projetos e para a tela Infra. Cada sinal pode ser desligado: sai do RAG e aparece como "desligado" no motivo. O motivo de cada sinal diz a faixa usada (ex.: "92% do limite (perigo acima de 90%)").
 
-Bordas exatas: nos sinais crescentes (cota, commit, backup, banco, rotação), valor menor que o aviso é verde, do aviso ao perigo (inclusive) é amarelo e acima do perigo é vermelho. No certificado (invertido), mais dias que o aviso é verde, do perigo ao aviso (inclusive) é amarelo e menos que o perigo é vermelho. No uptime, falhas seguidas iguais ou acima do aviso são amarelo e iguais ou acima do perigo, vermelho. No deploy, mais dias que o limite é amarelo (o vermelho continua sendo "último deploy falhou").
+Bordas exatas: nos sinais crescentes (cota, disco, commit, backup, banco, rotação), valor menor que o aviso é verde, do aviso ao perigo (inclusive) é amarelo e acima do perigo é vermelho. No certificado (invertido), mais dias que o aviso é verde, do perigo ao aviso (inclusive) é amarelo e menos que o perigo é vermelho. No uptime, falhas seguidas iguais ou acima do aviso são amarelo e iguais ou acima do perigo, vermelho. No deploy, mais dias que o limite é amarelo (o vermelho continua sendo "último deploy falhou").
 
 | Sinal | Verde | Amarelo | Vermelho |
 | --- | --- | --- | --- |
@@ -66,7 +66,8 @@ Bordas exatas: nos sinais crescentes (cota, commit, backup, banco, rotação), v
 | banco de dados | `quick_check` ok, <80% do orçamento | 80–100%, WAL alto, fragmentação | corrompido, sem backup, não abre |
 | segredos (fase 2) | obrigatórios presentes, rotação em dia | rotação a 80% do prazo, cofre trancado | ausente, rotação vencida |
 | certificado | >14 dias | 7–14 dias | <7 dias |
-| quota | <70% | 70–90% | >90% (a tela Infra usa a mesma régua) |
+| quota (cota de agente) | <70% | 70–90% | >90% (a tela Infra usa a mesma régua) |
+| disco do servidor (`disk`) | <80% de uso | 80–90% | >90% (sinal do servidor, usado pelos alertas; não entra na conta de cada projeto) |
 | rede (sonda) | responde, <300 ms | 1 falha seguida, ou latência 300–2500 ms | 3 falhas seguidas, ou >2500 ms |
 | commit | <7 dias | 7–14 dias | >14 dias |
 | próxima ação | definida | vazia, projeto no parking lot | vazia, projeto ativo (`is_active=1`) |
