@@ -120,7 +120,7 @@ def run_opencode(prompt: str, *, cwd: Optional[str], timeout: float, models: Opt
     models = models or opencode_models()
     for i, model in enumerate(models):
         try:
-            result = run_limited(agent_argv("opencode", "light", prompt, model, effort),
+            result = run_limited(agent_argv("opencode", "light", prompt, model, effort if i == 0 else None),   # a reserva pode não ter essa variante
                                  timeout=max(0.1, deadline - time.monotonic()),
                                  env=minimal_env(with_home=True), cwd=cwd)
         except ExecTimeout as exc:

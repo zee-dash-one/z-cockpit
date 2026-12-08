@@ -62,3 +62,10 @@ def test_models_come_from_the_environment(fake, monkeypatch):
     calls = fake('echo "Error: x"\nexit 1\n')
     run()
     assert calls() == ["a/um", "b/dois"]
+
+
+def test_effort_goes_only_to_the_first_model_so_the_spare_still_works(fake):
+    calls = fake(f'[ "$6" = "{MAIN}#medium" ] && {{ echo "Error: Variant unavailable for x: medium"; exit 1; }}\necho feito\n')
+    result = aw.run_opencode("faça", cwd=None, timeout=20, effort="medium")
+    assert result.rc == 0
+    assert calls() == [f"{MAIN}#medium", SPARE]

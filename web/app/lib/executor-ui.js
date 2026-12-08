@@ -11,7 +11,7 @@ export async function configureAgent({ api, notify = () => {}, reload = () => {}
     { name: "name", label: "Nome", type: "text", maxlength: 40 },
     { name: "model", label: "Modelo", type: "text", maxlength: 320, placeholder: "vazio = padrão",
       hint: [many ? "Até 3, separados por vírgula: o primeiro e as reservas." : "", type.suggestions.length ? `Exemplos: ${type.suggestions.join(", ")}.` : ""].filter(Boolean).join(" ") || null },
-    ...(type.efforts.length ? [{ name: "effort", label: "Esforço", type: "select", hint: many ? "Nem todo modelo aceita todo esforço. Nos gratuitos: DeepSeek aceita low e high; Hy4 só high. Deixe padrão para a reserva funcionar sempre." : null, options: [{ value: "", label: "padrão" }, ...type.efforts.map((e) => ({ value: e, label: e }))] }] : []),
+    ...(type.efforts.length ? [{ name: "effort", label: "Esforço", type: "select", hint: many ? "Vale só para o primeiro modelo; a reserva roda no padrão. O DeepSeek gratuito aceita low e high." : null, options: [{ value: "", label: "padrão" }, ...type.efforts.map((e) => ({ value: e, label: e }))] }] : []),
     { name: "position", label: "Ordem no painel", type: "number" },
     { name: "enabled", label: "Ligado (aparece nas listas e pode executar)", type: "checkbox" },
   ];
