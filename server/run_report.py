@@ -20,9 +20,9 @@ START = re.compile(r"^RELAT[OÓ]RIO\s*:?\s*$", re.I)
 END = re.compile(r"^FIM\s*$", re.I)
 
 # Texto que os prompts de despacho acrescentam; o parser acima lê exatamente esse formato.
-PROMPT_TAIL = ("\nAo terminar, escreva no fim da resposta o relatório neste formato exato, cada item em uma linha "
-               "começando por \"- \" (use \"- nada\" quando não houver):\nRELATORIO\nFEITO:\n- ...\nNAO FEITO:\n- ...\n"
-               "PRECISA DE VOCE:\n- ...\nFIM\nSeja honesto: o que falhou ou ficou pela metade vai em NAO FEITO.")
+PROMPT_TAIL = (" Ao terminar, escreva no fim da resposta um relatório em linhas separadas: a linha RELATORIO, a linha FEITO: "
+               "seguida de itens começando por \"- \", a linha NAO FEITO: com itens, a linha PRECISA DE VOCE: com itens e a "
+               "linha FIM (use \"- nada\" onde não houver). Seja honesto: o que falhou ou ficou pela metade vai em NAO FEITO.")
 
 
 def _item(line: str) -> str:
