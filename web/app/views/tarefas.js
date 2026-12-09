@@ -9,7 +9,8 @@ import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY
 import { agoText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
-import { assignInline, agentSlugs } from "../lib/assign-ui.js";
+import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DISPATCH_TIERS, LAST_KEY } from "../lib/assign-ui.js";
+import { runTask, followJob } from "../lib/job-toast.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -73,6 +74,7 @@ export default {
             { label: "Origem", value: (t) => t.origin || "", cell: originCell },
             { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
             { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
+              canRun(t) ? button("Executar", { kind: "primary", onclick: () => runDialog(ctx, t, agents) }) : null,
               button("Editar", { onclick: () => editTask(ctx, t) }),
               taskMenu(ctx, t, agents)) },
           ],
@@ -113,11 +115,29 @@ function taskMenu(ctx, t, agents) {
   const write = (fn, okTitle) => (e) => doWrite(ctx, e.currentTarget, fn, okTitle, `${taskRef(t)} ${t.title}`);
   const setStatus = (status) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, { title: t.title, body: t.body || "", status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") }) });
   const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
-  return h("details", { class: "app-menu" }, h("summary", { class: "z-btn z-btn--sm" }, "Mais"),
+  return h("details", { class: "app-menu" }, h("summary", { class: "z-btn z-btn--sm", "aria-label": "Mais ações", title: "Mais ações" }, "..."),
     h("div", { class: "app-menu__list" },
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") })),
       h("div", { "data-slot": "assign" }, assignInline(ctx, t, agents))));
+}
+
+/** "Executar": asks an agent to work on the task and approves it right away (the click is the human approval); the toast follows the run. */
+async function runDialog(ctx, t, agents) {
+  const last = (() => { try { return sessionStorage.getItem(LAST_KEY) || ""; } catch (_) { return ""; } })();
+  const slugs = orderAgents(agentSlugs(agents), last).filter(dispatchOffered);
+  let job = null, chosen = "";
+  const result = await runForm(ctx, {
+    title: `Executar ${taskRef(t)}`, intro: `${t.title}. O agente começa em até 1 minuto e você acompanha no robô ao lado do sino.`, submitLabel: "Executar agora",
+    values: { agent: runAgentDefault(t, slugs, last), tier: "light" },
+    fields: [
+      { name: "agent", label: "Agente", type: "select", options: slugs.map((s) => ({ value: s, label: s })) },
+      { name: "tier", label: "Peso", type: "select", options: DISPATCH_TIERS },
+    ],
+    validate: (v) => (v.agent ? {} : { agent: "Escolha o agente." }),
+    onSubmit: async (v) => { chosen = v.agent; job = await runTask(api, t.id, { agent: v.agent, tier: v.tier }); return job; },
+  }, "Execução pedida", () => `${taskRef(t)} entrou na fila.`);
+  if (result !== null && job) followJob(job, { taskId: t.id, agent: chosen });
 }
 
 function createTask(ctx, slugs) {

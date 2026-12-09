@@ -130,3 +130,12 @@ test("dispatchOffered: MALICE can be asked to run too", async () => {
   assert.equal(dispatchOffered("malice"), true);
   assert.equal(dispatchOffered("zeta"), false);
 });
+
+import { canRun, runAgentDefault } from "../lib/assign-ui.js";
+test("canRun: only open tasks; runAgentDefault prefers the assignee, then the last one", () => {
+  assert.equal(canRun({ status: "aberta" }), true);
+  assert.equal(canRun({ status: "feita" }), false);
+  assert.equal(runAgentDefault({ assigned_to: "claude" }, ["opencode", "claude"], "opencode"), "claude");
+  assert.equal(runAgentDefault({ assigned_to: "ninguem" }, ["opencode", "claude"], "claude"), "claude");
+  assert.equal(runAgentDefault({}, ["opencode", "claude"]), "opencode");
+});

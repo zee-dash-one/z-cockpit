@@ -78,6 +78,12 @@ export function assignInline(ctx, task, agents) {
   });
 }
 
+/** The "Executar" button is for tasks that are still open. */
+export const canRun = (t) => !!t && OPEN_STATUS.includes(t.status);
+
+/** Agent preselected in the run dialog: the task's assignee when it can run, else the last one used, else the first. */
+export const runAgentDefault = (t, slugs, last = "") => [t && t.assigned_to, last].find((a) => a && slugs.includes(a)) || slugs[0] || "";
+
 export const DISPATCH_TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
 
 /** The "also ask for a run" box only makes sense for an executable agent. */
