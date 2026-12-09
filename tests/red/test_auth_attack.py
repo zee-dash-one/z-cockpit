@@ -228,8 +228,6 @@ def test_grant_for_project_a_cannot_write_project_b(client, conn):
     assert client.patch("/api/projects/beta", json={"next_action": "x"}, headers=h).status_code == 403
     assert client.post("/api/projects/beta/changes", headers=h, json={
         "env": "repo", "kind": "merge", "what_changed": "abc"}).status_code == 403
-    assert client.post("/api/projects/beta/docs", headers=h, json={
-        "kind": "prd", "title": "PRD B", "body": "texto bem longo"}).status_code == 403
     assert client.post("/api/events", json={"kind": "note", "body": "x"}, headers=h).status_code == 403   # servidor
     assert client.post("/api/tasks", json=SYSTEM_TASK, headers=h).json()["status"] == "proposta"
 

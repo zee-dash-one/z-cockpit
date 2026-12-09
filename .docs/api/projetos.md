@@ -96,22 +96,10 @@ Devolve `full_count`, `full_limit` (30), `needs_summary`, `summaries` (mais novo
 
 Corpo: `{ "body": "resumo…" }`. Resume todos os registros completos fora dos 30 mais recentes e guarda o período e a quantidade cobertos. **409** se não houver o que resumir.
 
-## PRDs e especificações
+## PRDs
 
-O conteúdo de uma versão não muda: mudar o texto é criar uma nova versão. Só uma versão vigente por projeto e tipo.
+Um PRD é um doc do `.docs/` do projeto com a tag `prd` no cabeçalho (fonte única; ver [fonte-unica.md](../fonte-unica.md)). As seções de um PRD são filhos dele e não contam como PRDs à parte (um doc cujo pai também tem a tag `prd`). O texto e o histórico são os do doc e do git; ler e editar na tela Conhecimento. As rotas antigas `projects/{slug}/docs` e a tabela `project_docs` não existem mais.
 
-### `GET /api/projects/{slug}/docs?kind=&status=`
+### `GET /api/projects/{slug}/prds`
 
-Lista as versões, sem o corpo.
-
-### `GET /api/projects/{slug}/docs/{id}`
-
-Uma versão, com o corpo em markdown.
-
-### `POST /api/projects/{slug}/docs` (escrita)
-
-Corpo: `{ "kind": "prd" | "spec", "title": "…", "body": "…", "status": "rascunho" | "vigente" }`. A versão é numerada automaticamente. Criar como `vigente` marca a vigente anterior como `substituido`, com `superseded_by` apontando para a nova.
-
-### `PATCH /api/projects/{slug}/docs/{id}` (escrita)
-
-Corpo: `{ "status": "vigente" | "substituido" }`. Só a versão vigente pode ser marcada como substituída (senão **409**).
+Lista os PRDs, sem o corpo: `{ "sampled_at", "project", "prds": [{ "id", "title", "summary", "status", "updated", "tokens", "path", "sections" }] }`. `id` é o id do doc (abre em `GET /api/knowledge/doc/{id}`); `status` é o do cabeçalho (`draft`, `stable`…); `sections` é o número de filhos diretos. Vem do índice do `zk`, que o coletor atualiza a cada hora e a gestão de docs atualiza ao gravar. Em `GET /api/agent/context`, o campo `prds` traz a mesma lista.

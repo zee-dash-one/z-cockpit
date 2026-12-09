@@ -34,7 +34,7 @@ SEQUENCE = (
      "- [ ] Duas ou três formas de fazer, com prós e contras, e a recomendada\n- [ ] Riscos e perguntas abertas para o Hil\n"
      "- [ ] Use o que já existir na pasta (README, `.todo/`, `.docs/`) como ponto de partida\n- [ ] Commit"),
     ("02", "PRD: o que o MVP entrega",
-     "**Objetivo:** transformar o brainstorming em requisitos.\n\nEscreva `.docs/prd.md` (link no INDEX):\n\n"
+     "**Objetivo:** transformar o brainstorming em requisitos.\n\nEscreva `.docs/prd.md` (link no INDEX; ponha a tag `prd` no cabeçalho, é ela que faz o doc aparecer como PRD no cockpit):\n\n"
      "- [ ] Escopo do MVP e critérios de pronto\n- [ ] Requisitos funcionais numerados\n"
      "- [ ] Requisitos de segurança e de dados (sem segredos no repositório)\n- [ ] Arquitetura proposta em poucas linhas\n"
      "- [ ] Decisões que dependem do Hil, separadas\n- [ ] Commit"),

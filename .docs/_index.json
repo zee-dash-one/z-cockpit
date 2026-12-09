@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 165652,
+ "tokens_total": 165732,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1459,8 +1459,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5455,
-   "tokens": 1559,
+   "bytes": 5586,
+   "tokens": 1596,
    "sections": [
     {
      "anchor": "contexto",
@@ -1509,27 +1509,18 @@
      "summary": "Corpo: { \"body\": \"resumo…\" }. Resume todos os registros completos fora dos 30 mais recentes e guarda o período e a quan…"
     },
     {
-     "anchor": "prds-e-especificações",
-     "title": "PRDs e especificações",
+     "anchor": "prds",
+     "title": "PRDs",
      "level": 2,
-     "tokens": 228,
-     "summary": "O conteúdo de uma versão não muda: mudar o texto é criar uma nova versão. Só uma versão vigente por projeto e tipo."
-    },
-    {"anchor": "get-apiprojectsslugdocskindstatus", "title": "`GET /api/projects/{slug}/docs?kind=&status=`", "level": 3, "tokens": 24, "summary": "Lista as versões, sem o corpo."},
-    {"anchor": "get-apiprojectsslugdocsid", "title": "`GET /api/projects/{slug}/docs/{id}`", "level": 3, "tokens": 24, "summary": "Uma versão, com o corpo em markdown."},
-    {
-     "anchor": "post-apiprojectsslugdocs-escrita",
-     "title": "`POST /api/projects/{slug}/docs` (escrita)",
-     "level": 3,
-     "tokens": 86,
-     "summary": "Corpo: { \"kind\": \"prd\" \"spec\", \"title\": \"…\", \"body\": \"…\", \"status\": \"rascunho\" \"vigente\" }. A versão é numerada automat…"
+     "tokens": 265,
+     "summary": "Um PRD é um doc do .docs/ do projeto com a tag prd no cabeçalho (fonte única; ver fonte-unica.md). As seções de um PRD…"
     },
     {
-     "anchor": "patch-apiprojectsslugdocsid-escrita",
-     "title": "`PATCH /api/projects/{slug}/docs/{id}` (escrita)",
+     "anchor": "get-apiprojectsslugprds",
+     "title": "`GET /api/projects/{slug}/prds`",
      "level": 3,
-     "tokens": 52,
-     "summary": "Corpo: { \"status\": \"vigente\" \"substituido\" }. Só a versão vigente pode ser marcada como substituída (senão 409)."
+     "tokens": 145,
+     "summary": "Lista os PRDs, sem o corpo: { \"sampled_at\", \"project\", \"prds\": [{ \"id\", \"title\", \"summary\", \"status\", \"updated\", \"token…"
     }
    ]
   },
@@ -1867,8 +1858,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 10459,
-   "tokens": 2989,
+   "bytes": 10523,
+   "tokens": 3007,
    "sections": [
     {
      "anchor": "contexto",
@@ -1909,8 +1900,8 @@
      "anchor": "documentos-de-produto",
      "title": "Documentos de produto",
      "level": 2,
-     "tokens": 92,
-     "summary": "PRD e especificações ficam no cockpit (tabela project_docs) e são preservados. Têm versão e status (rascunho, vigente,…"
+     "tokens": 110,
+     "summary": "PRD e especificações são docs do .docs/ de cada projeto, com a tag prd no cabeçalho (fonte única, decisão de 09/12/2026…"
     },
     {
      "anchor": "regra-que-vai-no-agentsmd-de-cada-projeto",
@@ -3596,8 +3587,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-09",
-   "bytes": 4266,
-   "tokens": 1219,
+   "bytes": 4306,
+   "tokens": 1231,
    "sections": [
     {
      "anchor": "contexto",
@@ -3613,12 +3604,12 @@
      "tokens": 217,
      "summary": "Um dado, um dono. Antes de guardar ou mostrar um dado, descubra onde ele já nasce. Se existe, leia dali. Se não existe,…"
     },
-    {"anchor": "fontes-definidas", "title": "Fontes definidas", "level": 2, "tokens": 202, "summary": "Dado Fonte única Quem lê"},
+    {"anchor": "fontes-definidas", "title": "Fontes definidas", "level": 2, "tokens": 218, "summary": "Dado Fonte única Quem lê"},
     {
      "anchor": "estado-do-levantamento-09122026",
      "title": "Estado do levantamento (09/12/2026)",
      "level": 2,
-     "tokens": 532,
+     "tokens": 527,
      "summary": "Resolvido (código e testes prontos; falta instalar a API e publicar a tela, com o \"sim\" do Hil):"
     }
    ]
@@ -3638,8 +3629,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 3432,
-   "tokens": 981,
+   "bytes": 3479,
+   "tokens": 994,
    "sections": [
     {
      "anchor": "contexto",
@@ -3649,7 +3640,7 @@
      "summary": "Termos usados nas regras dos agentes e na tela; quando um termo aparecer nas regras, o sentido é o deste arquivo. Doc p…"
     },
     {"anchor": "como-ler-só-uma-parte", "title": "Como ler só uma parte", "level": 2, "tokens": 34, "summary": "python3 zk show cockpit.glossario --toc"},
-    {"anchor": "termos", "title": "Termos", "level": 2, "tokens": 766, "summary": "Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas regras, o sentido é o deste arquivo."}
+    {"anchor": "termos", "title": "Termos", "level": 2, "tokens": 779, "summary": "Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas regras, o sentido é o deste arquivo."}
    ]
   },
   {

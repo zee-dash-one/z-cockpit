@@ -26,7 +26,7 @@ from server.api_agents import router as agents_router
 from server.api_collect import router as collect_router
 from server.api_databases import router as databases_router
 from server.api_context import router as context_router
-from server.api_docs import router as docs_router
+from server.api_prds import router as prds_router
 from server.api_knowledge import router as knowledge_router
 from server.api_knowledge_changes import router as knowledge_changes_router
 from server.api_events import router as events_router
@@ -81,7 +81,7 @@ app.include_router(auth_router)
 app.include_router(tasks_router)
 app.include_router(projects_router)
 app.include_router(memory_router)
-app.include_router(docs_router)
+app.include_router(prds_router)
 app.include_router(context_router)
 # agent_runs antes de agents: /api/agents/runs e /overview não podem cair em /api/agents/{slug}.
 app.include_router(agent_runs_router)

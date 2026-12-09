@@ -18,7 +18,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, Query
 
 from server import derive
-from server.api_docs import current_docs
+from server.api_prds import prd_list
 from server.api_memory import memory_snapshot
 from server.auth import Principal, optional_principal
 from server.auth.core import permissions_for
@@ -91,7 +91,7 @@ def agent_context(
         },
         "tasks": {"project": _tasks(conn, p["id"]), "servidor": _tasks(conn, None)},
         "decisions": [dict(d) for d in decisions],
-        "docs": current_docs(conn, p["id"]),
+        "prds": prd_list(conn, p["id"]),   # PRDs = docs do .docs/ com a tag `prd` (fonte única)
         "memory": {
             "latest_summary": memory["summaries"][0] if memory["summaries"] else None,
             "recent_changes": memory["changes"],

@@ -9,6 +9,7 @@ import { REFRESH } from "../lib/config.js";
 import { status, statusOfLevel, flowState, countBadge } from "../lib/status-ui.js";
 import { searchBox, installSlashShortcut, makeViewStore, filterList, queryTokens } from "../lib/smart-search.js";
 import { secretsPanel } from "../lib/secrets-view.js";
+import { prdTable, prdRows, PRD_RULE } from "../lib/prd-ui.js";
 import { newProjectDialog, activateButton, nextStepPanel } from "../lib/project-flow-ui.js";
 import { ACTIVE_LIMIT, OPEN, sortActive, sortParking, projectTerms, listCounters, lastCommitAt, summaryCounters } from "../lib/portfolio-view.js";
 
@@ -41,7 +42,7 @@ export default {
       case "bancos": return loadAll({ ...base, databases: () => api("databases") });
       case "segredos": return loadAll({ ...base, secrets: () => api(`projects/${q}/secrets`) });
       case "memoria": return loadAll({ ...base, changes: () => api(`projects/${q}/changes?limit=30`) });
-      case "prds": return loadAll({ ...base, docs: () => api(`projects/${q}/docs?status=vigente`) });
+      case "prds": return loadAll({ ...base, prds: () => api(`projects/${q}/prds`) });
       case "saude": return loadAll(base);
       default: return loadAll({ ...base, databases: () => api("databases"), tasks: () => api(`tasks?project=${q}`),
         jobs: () => api("jobs?limit=200"), repo: () => api(`projects/${q}/repo`) });
@@ -150,7 +151,7 @@ function summaryView(p, r, ctx) {
       counterLink("Tarefas abertas", n.openTasks, hrefOf(p.slug, "tarefas")),
       counterLink("Propostas", n.proposals, hrefOf(p.slug, "tarefas"), n.proposals ? "warn" : null),
       counterLink("Bancos com problema", n.dbProblems, hrefOf(p.slug, "bancos"), n.dbProblems ? "warn" : null),
-      counterLink("PRDs vigentes", "ver", hrefOf(p.slug, "prds")),
+      counterLink("PRDs", "ver", hrefOf(p.slug, "prds")),
       counterLink("Mudanças recentes", "ver", hrefOf(p.slug, "memoria"))),
     !r.tasks.ok ? blockError("Tarefas indisponíveis", r.tasks.error) : null,
     !r.databases.ok ? blockError("Bancos indisponíveis", r.databases.error) : null,
@@ -175,7 +176,7 @@ function tabPage(p, tab, r) {
   else if (tab === "bancos") body = databasesPanel(r.databases, p);
   else if (tab === "segredos") body = secretsPanel(r.secrets, p.slug, { api });
   else if (tab === "memoria") body = memoryPanel(r.changes, p.slug);
-  else body = docsPanel(r.docs, p.slug);
+  else body = prdsPanel(r.prds, p.slug);
   return h("div", { class: "app-screen" },
     link(hrefOf(p.slug), "Voltar para o projeto", { class: "app-back" }),
     h("div", { class: "app-head" }, h("h2", { tabindex: "-1" }, `${p.name || p.slug}: ${label}`)),
@@ -317,13 +318,11 @@ function memoryPanel(res, slug) {
     h("p", { class: "app-sub" }, link(`#/memoria/${encodeURIComponent(slug)}`, "Registrar mudança", { class: "app-link" })));
 }
 
-function docsPanel(res, slug) {
-  if (!res.ok) return panel({ title: "PRDs vigentes" }, blockError("Documentos indisponíveis", res.error));
-  const docs = res.data.docs || res.data.versions || (Array.isArray(res.data) ? res.data : []);
-  return panel({ title: "PRDs e especificações vigentes", meta: String(docs.length) },
-    docs.length ? h("ul", { class: "app-items" }, docs.map((d) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, d.title), flowState(`${d.kind || "doc"} v${d.version}${d.status ? ` · ${d.status}` : ""}`)),
-      h("span", { class: "app-sub" }, `criado ${agoText(d.created_at)} por ${d.created_by || "?"}`)))) : empty("Nenhum PRD ou especificação vigente."),
-    h("p", { class: "app-sub" }, link(`#/prds/${encodeURIComponent(slug)}`, "Gerir versões", { class: "app-link" })));
+function prdsPanel(res, slug) {
+  if (!res.ok) return panel({ title: "PRDs" }, blockError("PRDs indisponíveis", res.error));
+  const prds = prdRows(res.data);
+  return panel({ title: "PRDs do projeto", meta: String(prds.length) },
+    prdTable(prds, slug, { compact: true }),
+    h("p", { class: "app-sub" }, PRD_RULE, " ", link(`#/prds/${encodeURIComponent(slug)}`, "Ver a lista completa", { class: "app-link" })));
 }
 

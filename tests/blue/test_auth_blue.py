@@ -160,13 +160,12 @@ def test_server_scope_task_needs_servidor_grant(client, conn):
     assert client.post("/api/tasks", json=body, headers=bearer(both)).json()["status"] == "aberta"
 
 
-def test_memory_docs_and_project_need_editar(client, conn):
+def test_memory_and_project_need_editar(client, conn):
     ok = add_agent(conn, "codex", [("projetos", "alpha", ["editar"])])
     no = add_agent(conn, "gemini", [("projetos", "alpha", ["criar", "concluir"])])
     change = {"env": "repo", "kind": "merge", "what_changed": "xyz", "why": "y"}
     for path, body, method in (
         ("/api/projects/alpha/changes", change, "post"),
-        ("/api/projects/alpha/docs", {"kind": "prd", "title": "PRD", "body": "texto longo o bastante"}, "post"),
         ("/api/projects/alpha", {"next_action": "fazer y"}, "patch"),
     ):
         assert getattr(client, method)(path, json=body, headers=bearer(ok)).status_code in (200, 201), path

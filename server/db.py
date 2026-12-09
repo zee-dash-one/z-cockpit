@@ -87,6 +87,9 @@ def _empty(conn: sqlite3.Connection, table: str) -> bool:
 
 
 def _drop_old_tables(conn: sqlite3.Connection) -> None:
+    # PRDs agora são docs do `.docs/` (fonte única): a tabela das versões antigas sai se estiver vazia; com dado, fica.
+    if _columns(conn, "project_docs") and _empty(conn, "project_docs"):
+        conn.execute("DROP TABLE project_docs")
     alerts = _columns(conn, "alerts")
     if "schedule_id" in alerts and _empty(conn, "alerts"):
         conn.execute("DROP TABLE alerts")

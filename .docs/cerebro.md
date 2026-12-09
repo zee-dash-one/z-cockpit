@@ -127,8 +127,8 @@ Decisões de 01/12/2026:
 
 ## Documentos de produto
 
-- **PRD e especificações** ficam no cockpit (tabela `project_docs`) e são preservados. Têm versão e status (`rascunho`, `vigente`, `substituido`).
-- **`.docs/` dos repos** são auxiliares de criação e melhoria. Podem ser descartados quando não servirem mais, e não entram no cockpit.
+- **PRD e especificações** são docs do `.docs/` de cada projeto, com a tag `prd` no cabeçalho (fonte única, decisão de 09/12/2026). O histórico é o do git; o estado é o `status` do cabeçalho. A tabela `project_docs` foi descartada.
+- Ler e editar na tela Conhecimento; a tela PRDs lista os PRDs de cada projeto e o contexto do agente traz `prds`.
 
 ## Regra que vai no AGENTS.md de cada projeto
 

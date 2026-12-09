@@ -106,21 +106,6 @@ export function validateSummary(v) {
 }
 export const summaryBody = (v) => ({ body: trim(v.body) });
 
-// ------------------------------------------------------------------ docs (PRD / spec)
-
-export const DOC_KIND = ["prd", "spec"];
-export const DOC_STATUS_CREATE = ["rascunho", "vigente"];
-
-export function validateDoc(v) {
-  const e = {};
-  if (!DOC_KIND.includes(v.kind)) e.kind = "Escolha PRD ou especificação.";
-  range(e, "title", trim(v.title), 3, 200, "Título");
-  range(e, "body", trim(v.body), 10, 500_000, "Conteúdo");
-  if (!DOC_STATUS_CREATE.includes(v.status)) e.status = "Na criação, use rascunho ou vigente.";
-  return e;
-}
-export const docBody = (v) => ({ kind: v.kind, title: trim(v.title), body: text(v.body), status: v.status });
-
 // ------------------------------------------------------------------ databases
 
 export const DB_ENGINE = ["sqlite", "d1", "convex", "supabase", "postgres", "outro"];

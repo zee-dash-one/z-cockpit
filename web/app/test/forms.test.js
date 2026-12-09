@@ -40,15 +40,6 @@ test("change validation and body", () => {
   assert.ok(f.validateSummary({ body: "curto" }).body);
 });
 
-test("doc validation and body", () => {
-  const ok = { kind: "prd", title: "PRD do app", body: "conteúdo longo", status: "rascunho" };
-  assert.deepEqual(f.validateDoc(ok), {});
-  assert.ok(f.validateDoc({ ...ok, body: "curto" }).body);
-  assert.ok(f.validateDoc({ ...ok, body: "x".repeat(500_001) }).body);
-  assert.ok(f.validateDoc({ ...ok, status: "substituido" }).status);
-  assert.deepEqual(f.docBody({ ...ok, title: " PRD do app " }), ok);
-});
-
 test("database validation follows the registry rules", () => {
   const ok = { engine: "sqlite", path: "/data/x/app.sqlite", scope: "local", monitor: "full" };
   assert.deepEqual(f.validateDatabase(ok), {});

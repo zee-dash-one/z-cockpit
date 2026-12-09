@@ -30,7 +30,7 @@ Decisão do Hil em 09/12/2026. Qualquer dado ou informação do cockpit, **princ
 | Lista de agentes e tipos | cadastro de executores (`server/executors.py`: tipos; tabela `executors`: agentes ligados) | rotas e telas, pelo `GET /api/executors` |
 | Limite e uso de cada agente | tabela `quotas` (um coletor por provedor, um limite por provedor) | Quotas, Agentes, ícone de agentes, alertas |
 | Faixas de aviso e perigo | `settings/thresholds` (do usuário) | todas as telas |
-| Docs de conhecimento dos projetos | arquivos `.docs/` de cada repositório, indexados pelo `zk` | tela Conhecimento, agentes, busca |
+| Docs de conhecimento dos projetos e PRDs | arquivos `.docs/` de cada repositório, indexados pelo `zk` (PRD = doc com a tag `prd`) | tela Conhecimento, tela PRDs, contexto dos agentes, busca |
 | Saúde e status do servidor | coletores gravando no banco do cockpit | Hoje, Infra, alertas |
 
 ## Estado do levantamento (09/12/2026)
@@ -41,7 +41,7 @@ Decisão do Hil em 09/12/2026. Qualquer dado ou informação do cockpit, **princ
 - **Estado do 9router:** vem do coletor `ninerouter`, não de uma palavra fixa.
 - **Coletor `ninerouter`:** exportador instalado no host e timer ligado em 09/12/2026 (ver `deploy/README.md`).
 
-**Pendência verificada: PRDs.** Há dois caminhos: a tabela `project_docs` (alimenta a tela PRDs, o contexto dos agentes e o contador "PRDs vigentes"; **0 linhas**) e os arquivos `.docs/prd*.md` (onde os PRDs de fato moram: 4 em reserva-em-dia-bots, 9 em z-cockpit; o modelo de projeto novo manda escrever `.docs/prd.md`). Fonte única proposta: `.docs/`; a tela, o contexto e o contador passam a ler o índice do `zk`, e `project_docs` deixa de ser usada.
+**Resolvido: PRDs.** Havia dois caminhos (a tabela `project_docs`, com 0 linhas, e os `.docs/prd*.md`). Fonte única: o `.docs/` do projeto. Um PRD é um doc com a tag `prd` no cabeçalho (`server/api_prds.py`; `GET /api/projects/{slug}/prds`); a tela PRDs, o Portfólio e o campo `prds` do contexto do agente leem dali. A tabela e as rotas de versão foram removidas (a tabela sai sozinha na migração se estiver vazia; com dado, fica).
 
 **Ainda não levantado:** saúde e status do servidor (se algum dado chega à tela por dois caminhos) e a régua de aviso/perigo.
 
