@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeRuns, activeCount, limitOf, tone, taskRef } from "../lib/active-agents.js";
+import "./registry-fixture.js"; // the registry says the 9router accounts are the MALICE's
+import { activeRuns, activeCount, limitOf, tone, taskRef, workingList } from "../lib/active-agents.js";
 
 const J = (id, state, extra = {}) => ({ id, kind: "run_agent", state, summary: `Tarefa proj#${id} → claude`, payload: { agent: "claude" }, project: "proj", ...extra });
 const NOW = Date.parse("2026-12-09T12:00:00Z");
@@ -64,4 +65,21 @@ test("progress: a finished run with leftovers says so and offers the report", ()
   assert.equal(clean.title, "Tarefa concluída");
   assert.deepEqual(clean.actions, ["report"]);
   assert.deepEqual(progress({ job: J(7, "done") }).actions, []);
+});
+
+test("limitOf: the MALICE limit is the fullest of its 9router accounts, measured and not invented", () => {
+  const rows = [{ provider: "openrouter-hz:requests", window: "daily", used: 40, lim: 1000 }, { provider: "openrouter-zc:requests", window: "daily", used: 115, lim: 1000 }];
+  const m = limitOf("malice", rows);
+  assert.equal(Math.round(m.pct * 10), 115);
+  assert.equal(m.metric, "zc · requests");
+  assert.equal(limitOf("malice", []), null, "no row, no number");
+});
+
+test("workingList: working and queued runs with their limit; runs waiting for you stay out", () => {
+  const jobs = [J(1, "running", { payload: { agent: "malice" }, started_at: "2026-12-09T11:55:00Z" }), J(2, "requested"), J(3, "approved")];
+  const rows = [{ provider: "openrouter-zc:requests", window: "daily", used: 100, lim: 1000 }];
+  const w = workingList(jobs, rows, NOW);
+  assert.deepEqual(w.map((x) => [x.agent, x.group]), [["malice", "running"], ["claude", "queued"]]);
+  assert.equal(Math.round(w[0].limit.pct), 10);
+  assert.equal(w[1].limit, null);
 });

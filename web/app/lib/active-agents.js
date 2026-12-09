@@ -1,6 +1,7 @@
 // What the agents are doing right now (pure): which runs count as active, which task each one has and how much of its
 // limit is left. Fed by GET jobs and GET agents/overview (quota rows). No DOM here.
 import { parseTs, ageSince } from "./format.js";
+import { splitProvider } from "./pulse.js";
 
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with huge limits
 export const ACTIVE_STATES = ["running", "approved", "requested"];
@@ -33,12 +34,17 @@ export function taskRef(job) {
 export function limitOf(agent, rows) {
   let best = null;
   for (const q of Array.isArray(rows) ? rows : []) {
-    const [who, metric] = String(q.provider || "").split(":");
+    const { agent: who, metric } = splitProvider(q.provider);   // the registry says which rows are the agent's own (the MALICE: its 9router accounts)
     if (who !== agent || !(q.lim > 0) || q.lim >= NO_CEILING || typeof q.used !== "number") continue;
     const pct = Math.min(100, (q.used / q.lim) * 100);
     if (!best || pct > best.pct) best = { pct, metric, window: q.window, used: q.used, limit: q.lim };
   }
   return best;
+}
+
+/** What the Hoje card shows: the runs working or about to start, each with its measured limit (or null). */
+export function workingList(jobs, quotaRows, now = Date.now()) {
+  return activeRuns(jobs, now).filter((r) => r.group !== "waiting").map((r) => ({ ...r, limit: limitOf(r.agent, quotaRows) }));
 }
 
 /** "gasto" tone from the user's thresholds when known, else by plain bands. */

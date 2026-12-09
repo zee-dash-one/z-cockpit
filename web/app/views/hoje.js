@@ -5,7 +5,8 @@ import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
 import { alertBox, panel, blockError, empty, link } from "../lib/ui.js";
 import { status, statusOfLevel, countBadge } from "../lib/status-ui.js";
-import { agoText } from "../lib/format.js";
+import { agoText, pctText } from "../lib/format.js";
+import { workingList, sinceText } from "../lib/active-agents.js";
 import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
 
@@ -23,6 +24,8 @@ export default {
       infra: () => api("infra"),
       pulse: () => api("infra/summary"),
       jobs: () => api("jobs?state=requested"),
+      agentJobs: () => api("jobs?limit=100"),
+      agentQuota: () => api("agents/overview"),
       proposals: () => api("tasks?status=proposta"),
       events: () => api("events?open=1&limit=200"),
     });
@@ -35,7 +38,7 @@ export default {
     return h("div", { class: "app-screen" },
       warningsBlock(r),
       hero,
-      h("div", { class: "app-cols" }, pulseCard(r.pulse), attentionPanel(r), approvalsPanel(r), loadPanel(r), incidentsPanel(r)));
+      h("div", { class: "app-cols" }, pulseCard(r.pulse), attentionPanel(r), approvalsPanel(r), agentsPanel(r), loadPanel(r), incidentsPanel(r)));
   },
 };
 
@@ -115,6 +118,24 @@ function approvalsPanel(r) {
   return panel({ title: "Aprovações pendentes", meta: countBadge(total) },
     err, total ? h("ul", { class: "app-items" }, rows) : (err ? null : empty("Nada esperando aprovação.")),
     total ? h("p", { class: "app-sub" }, link("#/agentes/fila", "Abrir a fila", { class: "app-link" }), " · ", link("#/agentes/propostas", "Ver propostas", { class: "app-link" })) : null);
+}
+
+const WORK_WORD = { running: "Trabalhando", queued: "Na fila" };
+const WINDOW_WORD = { daily: "diário", weekly: "semanal", monthly: "mensal" };
+
+/** Agents working right now, across every project (same source as the robot button in the header). */
+function agentsPanel(r) {
+  if (!r.agentJobs.ok) return panel({ title: "Agentes trabalhando" }, blockError("Jobs indisponíveis", r.agentJobs.error));
+  const rows = workingList(r.agentJobs.data.jobs || [], r.agentQuota.ok ? r.agentQuota.data.quota || [] : []);
+  const items = rows.slice(0, 4).map((x) => h("li", null,
+    h("div", { class: "app-row" }, h("strong", null, x.agent), h("span", { class: "app-sub" }, WORK_WORD[x.group] || x.group), h("span", { class: "app-grow" }),
+      x.group === "running" ? h("span", { class: "app-sub" }, `há ${sinceText(x.since, Date.now())}`) : null),
+    link("#/agentes/fila", `Tarefa ${x.task}`, { class: "app-link app-break" }),
+    h("span", { class: "app-sub" }, x.limit ? `Limite: ${pctText(x.limit.pct)} usado (${x.limit.metric}, ${WINDOW_WORD[x.limit.window] || x.limit.window})` : "Limite: sem medição para este agente")));
+  return panel({ title: "Agentes trabalhando", meta: countBadge(rows.length) },
+    rows.length ? h("ul", { class: "app-items" }, items) : empty("Nenhum agente trabalhando agora."),
+    rows.length > items.length ? h("p", { class: "app-sub" }, `… e mais ${rows.length - items.length}`) : null,
+    h("p", { class: "app-sub" }, link("#/agentes/fila", "Abrir a fila", { class: "app-link" })));
 }
 
 function loadPanel(r) {
