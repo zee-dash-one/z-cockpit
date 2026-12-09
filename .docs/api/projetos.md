@@ -3,7 +3,7 @@ id: cockpit.api.projetos
 title: "API: leitura básica, projetos, mudanças e PRDs"
 summary: "Saúde, Hoje, lista de projetos, layout, memória de mudanças e PRDs/especificações versionados. Leia ao consumir dados de projeto."
 kind: reference
-tags: [api, projetos, hoje, mudancas, prd]
+tags: [api, projetos, hoje, mudancas, prds]
 parent: cockpit.api
 status: stable
 updated: 2026-12-06
@@ -98,7 +98,7 @@ Corpo: `{ "body": "resumo…" }`. Resume todos os registros completos fora dos 3
 
 ## PRDs
 
-Um PRD é um doc do `.docs/` do projeto com a tag `prd` no cabeçalho (fonte única; ver [fonte-unica.md](../fonte-unica.md)). As seções de um PRD são filhos dele e não contam como PRDs à parte (um doc cujo pai também tem a tag `prd`). O texto e o histórico são os do doc e do git; ler e editar na tela Conhecimento. As rotas antigas `projects/{slug}/docs` e a tabela `project_docs` não existem mais.
+Um PRD é um doc do `.docs/` do projeto com a tag `prd` no cabeçalho (fonte única; ver [fonte-unica.md](../fonte-unica.md)). A tag `prd` é reservada para PRDs: não a use como assunto de outro doc (aí ele apareceria na lista de PRDs). As seções de um PRD são filhos dele e não contam como PRDs à parte (um doc cujo pai também tem a tag `prd`). O texto e o histórico são os do doc e do git; ler e editar na tela Conhecimento. As rotas antigas `projects/{slug}/docs` e a tabela `project_docs` não existem mais.
 
 ### `GET /api/projects/{slug}/prds`
 

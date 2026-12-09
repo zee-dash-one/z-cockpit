@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 165732,
+ "tokens_total": 165765,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -248,8 +248,8 @@
   "planejado": ["cockpit.api.erros"],
   "plano": ["cockpit.design.plano", "cockpit.design.plano.decisoes", "cockpit.design.plano.execucao", "cockpit.design.plano.telas", "cockpit.design.plano.zvault"],
   "portao": ["cockpit.agendamento.nucleo", "cockpit.agendamento.regras-alertas", "cockpit.api.rotinas"],
-  "prd": ["cockpit.api.projetos", "cockpit.design.prd", "cockpit.design.prd.visao"],
-  "prds": ["cockpit.fonte-unica"],
+  "prd": ["cockpit.design.prd", "cockpit.design.prd.visao"],
+  "prds": ["cockpit.api.projetos", "cockpit.fonte-unica"],
   "principios": ["cockpit.design.prd.visao", "cockpit.design.principios"],
   "prioridade": ["cockpit.design.prd.telas"],
   "produto": ["cockpit.visoes"],
@@ -1454,13 +1454,13 @@
     "projetos",
     "hoje",
     "mudancas",
-    "prd"
+    "prds"
    ],
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5586,
-   "tokens": 1596,
+   "bytes": 5699,
+   "tokens": 1629,
    "sections": [
     {
      "anchor": "contexto",
@@ -1512,8 +1512,8 @@
      "anchor": "prds",
      "title": "PRDs",
      "level": 2,
-     "tokens": 265,
-     "summary": "Um PRD é um doc do .docs/ do projeto com a tag prd no cabeçalho (fonte única; ver fonte-unica.md). As seções de um PRD…"
+     "tokens": 297,
+     "summary": "Um PRD é um doc do .docs/ do projeto com a tag prd no cabeçalho (fonte única; ver fonte-unica.md). A tag prd é reservad…"
     },
     {
      "anchor": "get-apiprojectsslugprds",
