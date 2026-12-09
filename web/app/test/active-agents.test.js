@@ -36,3 +36,32 @@ test("tone follows the user's thresholds, default bands otherwise", () => {
   assert.equal(tone(95, null), "fail");
   assert.equal(tone(10, null), "ok");
 });
+
+import { recentRuns } from "../lib/active-agents.js";
+import { reportLine, needsAttention } from "../lib/run-report-ui.js";
+import { progress } from "../lib/job-progress.js";
+
+test("recentRuns: finished agent runs of the last 24 h, newest first", () => {
+  const ended = (id, state, at) => J(id, state, { ended_at: at, report: { structured: true } });
+  const r = recentRuns([ended(1, "done", "2026-12-09T11:00:00Z"), ended(2, "failed", "2026-12-09T10:00:00Z"), ended(3, "done", "2026-12-07T10:00:00Z"), J(4, "running")], NOW);
+  assert.deepEqual(r.map((x) => x.id), [2, 1]);
+});
+
+test("report line and attention flag", () => {
+  assert.equal(reportLine({ structured: true, feito: ["a", "b"], nao_feito: ["c"], precisa: [] }), "2 feitos · 1 não feito");
+  assert.equal(reportLine({ structured: false }), "Sem relatório no formato pedido");
+  assert.equal(needsAttention({ structured: true, nao_feito: ["x"] }), true);
+  assert.equal(needsAttention({ structured: true, feito: ["x"], nao_feito: [], precisa: [] }), false);
+  assert.equal(needsAttention({ structured: true, attention: true }), true);
+});
+
+test("progress: a finished run with leftovers says so and offers the report", () => {
+  const p = progress({ job: J(7, "done", { report: { structured: true, attention: true, nao_feito: ["x"] } }) });
+  assert.equal(p.title, "Concluída, mas com pendências");
+  assert.equal(p.tone, "warn");
+  assert.deepEqual(p.actions, ["report"]);
+  const clean = progress({ job: J(7, "done", { report: { structured: true, attention: false } }) });
+  assert.equal(clean.title, "Tarefa concluída");
+  assert.deepEqual(clean.actions, ["report"]);
+  assert.deepEqual(progress({ job: J(7, "done") }).actions, []);
+});

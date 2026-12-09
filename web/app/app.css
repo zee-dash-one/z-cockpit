@@ -567,3 +567,8 @@ body:has(.app-kn-window) { overflow: hidden; }
 .agbell__full .agbell__list { width: 100%; box-sizing: border-box; }
 .agbell__full .z-dialog__actions { justify-content: flex-end; }
 .agbell__full .z-dialog__body { padding-bottom: var(--z-space-2); }
+
+/* ---- final report of an agent run (lib/run-report-ui.js) ---- */
+.rr__head { margin: 0 0 var(--z-space-1); font-size: var(--z-fs-caption); text-transform: uppercase; letter-spacing: .04em; color: var(--z-text-2); }
+.rr__list { margin: 0; padding-left: var(--z-space-4); display: flex; flex-direction: column; gap: var(--z-space-1); overflow-wrap: anywhere; }
+.rr__sec[data-sec="nao_feito"] .rr__head, .rr__sec[data-sec="precisa"] .rr__head { color: var(--z-warn); }

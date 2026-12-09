@@ -1,0 +1,46 @@
+// The final report of an agent run: what it did, what it did not do, what it needs from the user, and what git shows.
+// Shared by the toast, the agents panel and the task dialog. API text enters only through h().
+import { h } from "./dom.js";
+
+const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"]];
+
+/** True when the run ended but is not clean: something left, no report in the format, or git disagrees. Server flag first. */
+export const needsAttention = (report) => !!report && (report.attention !== undefined ? !!report.attention : !report.structured || (report.nao_feito || []).length > 0 || (report.precisa || []).length > 0);
+
+/** One-line summary for lists: "3 feitos · 1 não feito · 1 precisa de você". */
+export function reportLine(report) {
+  if (!report) return "";
+  if (!report.structured) return "Sem relatório no formato pedido";
+  const n = (k) => (report[k] || []).length;
+  return [`${n("feito")} ${n("feito") === 1 ? "feito" : "feitos"}`, n("nao_feito") ? `${n("nao_feito")} não feito` : "", n("precisa") ? `${n("precisa")} precisa de você` : ""].filter(Boolean).join(" · ");
+}
+
+/** The git facts as short sentences, or [] when unknown. */
+export function gitLines(report) {
+  const g = report && report.git;
+  if (!g) return [];
+  const out = [g.commits.length ? `${g.commits.length} ${g.commits.length === 1 ? "commit novo" : "commits novos"}: ${g.commits.slice(0, 3).join("; ")}` : "Nenhum commit novo"];
+  if (g.dirty > 0) out.push(`${g.dirty} ${g.dirty === 1 ? "arquivo" : "arquivos"} alterado(s) sem commit`);
+  return out;
+}
+
+/** DOM of the report. `title` is optional ("Execução #7 · claude"). */
+export function reportView(report, { title = "" } = {}) {
+  if (!report) return h("p", { class: "app-sub" }, "Esta execução não deixou relatório.");
+  const kids = [];
+  if (title) kids.push(h("strong", null, title));
+  if (!report.structured) {
+    kids.push(h("p", { class: "app-sub" }, "O agente não usou o formato pedido. Este é o fim da resposta dele:"));
+    kids.push(h("pre", { class: "app-job-log" }, report.text || "(sem texto)"));
+  } else {
+    for (const [key, label] of SECTIONS) {
+      const items = report[key] || [];
+      if (!items.length) continue;
+      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, i)))));
+    }
+    if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
+  }
+  const git = gitLines(report);
+  if (git.length) kids.push(h("section", { class: "rr__sec", "data-sec": "git" }, h("h5", { class: "rr__head" }, "No git (conferido pelo cockpit)"), h("ul", { class: "rr__list" }, git.map((l) => h("li", null, l)))));
+  return h("div", { class: "rr z-stack z-gap-3" }, kids);
+}

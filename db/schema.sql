@@ -340,6 +340,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     routine_run_id INTEGER,                          -- disparo de rotina que criou o job (NULL = manual)
     heartbeat_at TEXT,                               -- último batimento do runner enquanto `running`
     not_before   TEXT,                               -- agendamento: o runner só pega a partir daqui (UTC)
+    report_json  TEXT,                               -- relatório final do agente: feito, não feito, precisa do Hil, git
     CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup', 'docs_write')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );

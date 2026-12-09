@@ -31,7 +31,7 @@ from datetime import timedelta
 from typing import Optional
 
 from server import jobs_core as jc
-from server import scaffold
+from server import run_report, scaffold
 from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
@@ -173,10 +173,12 @@ def _build(kind: str, payload: dict) -> list[str]:
 
 
 def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[str], error: str,
-            output: bytes = b"") -> None:
+            output: bytes = b"", report: Optional[dict] = None) -> None:
     cur = conn.execute(
-        "UPDATE jobs SET state = ?, ended_at = ?, exit_code = ?, log_path = ?, error = ? WHERE id = ? AND state = 'running'",
-        (state, iso(jc.utcnow()), exit_code, log_path, error[:ERROR_MAX] or None, row["id"]))
+        "UPDATE jobs SET state = ?, ended_at = ?, exit_code = ?, log_path = ?, error = ?, report_json = ? "
+        "WHERE id = ? AND state = 'running'",
+        (state, iso(jc.utcnow()), exit_code, log_path, error[:ERROR_MAX] or None,
+         json.dumps(report, ensure_ascii=False) if report else None, row["id"]))
     if cur.rowcount != 1:
         conn.commit()                 # outro processo já fechou o job: não registra de novo
         return
@@ -289,6 +291,7 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         return {"id": row["id"], "state": "failed"}
 
     header = f"# job {row['id']} kind={kind} target={payload.get('target', payload.get('agent', '-'))}\n"
+    cwd_path = None
     result = ExecResult(rc=1, output=b"")
     error = ""
     try:
@@ -306,6 +309,7 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
             if refused:
                 result.rc, error = 1, f"cwd recusado: {refused}"
             else:
+                cwd_path = str(cwd) if cwd else None
                 _task_status(conn, payload.get("task_id"), ("aberta",), "em_andamento")
                 result, error = run_agent_job(conn, job_id=row["id"], project_id=row["project_id"], payload=payload,
                                               cwd=cwd, task_ref=_task_ref(conn, payload.get("task_id")))
@@ -332,6 +336,12 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         result.rc, error = 1, f"falha ao executar: {type(exc).__name__}"
 
     ok = result.rc == 0
+    report = None
+    if kind == "run_agent":
+        report = run_report.extract(result.output.decode("utf-8", errors="replace"))
+        if cwd_path:
+            report["git"] = run_report.git_facts(cwd_path, row["started_at"] or iso(jc.utcnow()))
+        report["attention"] = run_report.needs_attention(report)
     if kind == "run_agent" and ok:
         _task_status(conn, payload.get("task_id"), ("aberta", "em_andamento"), "feita")
     elif kind == "run_agent":
@@ -341,7 +351,7 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
                               f"# exit={result.rc}" + (f" erro={redact(error)[:200]}" if error else ""))
     except OSError as exc:
         log_path, error = None, (error + f" | log não gravado ({type(exc).__name__})").strip(" |")
-    _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error, output=result.output)
+    _finish(conn, row, "done" if ok else "failed", result.rc, log_path, error, output=result.output, report=report)
     if kind == "run_agent" and payload.get("cwd_project"):   # o que o agente escreveu nos docs já aparece na busca
         knowledge.refresh_project(conn, row["project_id"], jc.utcnow())
     return {"id": row["id"], "state": "done" if ok else "failed", "exit_code": result.rc}

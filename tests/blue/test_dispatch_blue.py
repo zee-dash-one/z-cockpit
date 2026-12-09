@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from server import runner
+from server import run_report, runner
 
 HIL = {"X-Actor": "hil"}
 
@@ -60,7 +60,7 @@ def test_dispatch_creates_requested_job_with_expected_payload(client, conn, env)
         f"Você foi designado para a tarefa alpha#{t['code']} do cockpit (Corrigir o login). Leia a tarefa em "
         f"GET http://127.0.0.1:9090/api/tasks/{t['id']} e o contexto em "
         "GET http://127.0.0.1:9090/api/agent/context?project=alpha, e siga o AGENTS.md do projeto. "
-        f"Trabalhe só em {env['base']}/alpha. Ao terminar, faça commit do que mudou.")
+        f"Trabalhe só em {env['base']}/alpha. Ao terminar, faça commit do que mudou." + run_report.PROMPT_TAIL)
     assert "SEGREDO DO CORPO" not in p["prompt"]
     # responsável preenchido e evento com ator
     assert r.json()["task"]["assigned_to"] == "codex"
@@ -128,3 +128,27 @@ def test_payload_is_stored_sorted_and_parsable(client, conn, env):
     jid = dispatch(client, t["id"]).json()["job"]["id"]
     raw = conn.execute("SELECT payload_json FROM jobs WHERE id = ?", (jid,)).fetchone()[0]
     assert json.loads(raw)["cwd_project"] == "alpha"
+
+
+def test_final_report_reaches_the_job_and_the_task(client, conn, env, tmp_path, monkeypatch):
+    fake = _script(tmp_path / "report-fallback.sh",
+                   "printf 'RELATORIO\\nFEITO:\\n- botao novo\\nNAO FEITO:\\n- tela de config\\nPRECISA DE VOCE:\\n- nada\\nFIM\\n'\n")
+    monkeypatch.setenv("COCKPIT_AGENT_FALLBACK", str(fake))
+    t = make_task(client)
+    jid = dispatch(client, t["id"]).json()["job"]["id"]
+    client.post(f"/api/jobs/{jid}/approve", headers=HIL)
+    runner.run_once(kinds=["run_agent"])
+    rep = client.get(f"/api/jobs/{jid}").json()["report"]
+    assert rep["structured"] is True and rep["feito"] == ["botao novo"] and rep["nao_feito"] == ["tela de config"]
+    assert rep["attention"] is True                      # sobrou "não feito"
+    listed = client.get(f"/api/tasks/{t['id']}/reports").json()["reports"]
+    assert [r["job_id"] for r in listed] == [jid] and listed[0]["agent"] == "codex" and listed[0]["report"]["feito"] == ["botao novo"]
+
+
+def test_a_run_without_the_format_keeps_its_tail_and_asks_for_attention(client, conn, env):
+    t = make_task(client)
+    jid = dispatch(client, t["id"]).json()["job"]["id"]
+    client.post(f"/api/jobs/{jid}/approve", headers=HIL)
+    runner.run_once(kinds=["run_agent"])
+    rep = client.get(f"/api/jobs/{jid}").json()["report"]
+    assert rep["structured"] is False and rep["text"] == "ok" and rep["attention"] is True

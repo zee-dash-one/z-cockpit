@@ -32,8 +32,12 @@ export function progress({ job = null, sending = false, sendError = null, offlin
     case "approved": if (isScheduled(job, now)) return out("Agendada", `O agente começa em ${when(job.not_before)}.${retrying}`, "info", ["cancel"]);
       return out("Na fila", `O agente começa em até 1 minuto.${retrying}`, "info");
     case "running": return out("Agente trabalhando", `Em execução ${elapsed(job.started_at, now)}`.trim() + `.${retrying}`, "info");
-    case "done": return out("Tarefa concluída", "O agente terminou sem erro.", "ok", hasDoc ? ["refresh"] : [], true);
-    case "failed": return out("A execução falhou", lastError(job.error) || "Sem detalhe do erro.", "fail", ["failure", "retry"], true);
+    case "done": {
+      const rep = job.report ? ["report"] : [];
+      if (job.report && (job.report.attention || !job.report.structured)) return out("Concluída, mas com pendências", "O agente terminou, mas deixou algo por fazer ou sem relatório claro. Leia o relatório.", "warn", [...rep, ...(hasDoc ? ["refresh"] : [])], true);
+      return out("Tarefa concluída", "O agente terminou sem erro.", "ok", [...rep, ...(hasDoc ? ["refresh"] : [])], true);
+    }
+    case "failed": return out("A execução falhou", lastError(job.error) || "Sem detalhe do erro.", "fail", ["failure", ...(job.report && job.report.structured ? ["report"] : []), "retry"], true);
     case "rejected": if (job.not_before) return out("Agendamento cancelado", "A tarefa continua aberta.", "warn", [], true);
       return out("Execução recusada", "A tarefa continua aberta.", "warn", [], true);
     case "expired": return out("O pedido expirou sem aprovação", "A tarefa continua aberta.", "warn", ["retry"], true);

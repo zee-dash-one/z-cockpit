@@ -53,6 +53,7 @@ COLUMN_MIGRATIONS = [
     ("jobs", "routine_run_id", "INTEGER"),
     ("jobs", "heartbeat_at", "TEXT"),
     ("jobs", "not_before", "TEXT"),
+    ("jobs", "report_json", "TEXT"),                 # relatório final do agente (run_report.py)
     ("deploys", "env", "TEXT"),
     ("deploys", "commit_sha", "TEXT"),
     ("deploys", "job_id", "INTEGER"),

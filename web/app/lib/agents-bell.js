@@ -2,7 +2,9 @@
 // on click and a full-screen view with one bar of the used limit per agent. Reads only (GET jobs, agents/overview, thresholds);
 // it does not depend on what this browser started, so it survives a reload. API text enters the page through h() only.
 import { h, icon } from "./dom.js";
-import { activeRuns, activeCount, limitOf, tone, sinceText } from "./active-agents.js";
+import { activeRuns, activeCount, limitOf, tone, sinceText, recentRuns } from "./active-agents.js";
+import { reportLine, needsAttention } from "./run-report-ui.js";
+import { reportDialog } from "./job-toast.js";
 import { pctText, dateTimeText } from "./format.js";
 
 const ICON_BOT = "M8 4h8a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 4V2M9.5 10v1M14.5 10v1M9 20h6M3 9v3M21 9v3";
@@ -10,7 +12,7 @@ const GROUP_WORD = { running: "Trabalhando", queued: "Na fila", waiting: "Espera
 const WHY = { requested: "aguardando aprovação", approved: "na fila" };
 
 export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 5000, doc = globalThis.document } = {}) {
-  const st = { runs: [], quota: [], th: null, failed: false, open: false, timer: null, inflight: null };
+  const st = { runs: [], recent: [], quota: [], th: null, failed: false, open: false, timer: null, inflight: null };
   const countEl = h("span", { class: "bell__count", hidden: true }, "");
   const btn = h("button", { type: "button", class: "bell__btn", "aria-expanded": "false", "aria-controls": "agents-panel", onclick: () => (st.open ? close(true) : open()) }, icon(ICON_BOT), countEl);
   const panel = h("div", { class: "bell__panel agbell__panel", id: "agents-panel", role: "region", "aria-label": "Agentes em execução", tabindex: "-1", hidden: true });
@@ -32,6 +34,19 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
       h("a", { class: "bell__title", href: "#/agentes/fila", onclick: () => { close(false); dlg && dlg.close(); } }, `Tarefa ${run.task}`),
       h("span", { class: "bell__meta" }, [full && run.project ? `Projeto ${run.project} · ` : "", when].join("")),
       bar(run));
+  }
+
+  function recentList() {
+    if (!st.recent.length) return "";
+    return h("section", { class: "agbell__recent" }, h("h5", { class: "rr__head" }, "Terminaram há pouco"),
+      h("ul", { class: "bell__list agbell__list" }, st.recent.map((r) => {
+        const warn = r.state === "failed" || needsAttention(r.report);
+        return h("li", { class: "agbell__item", "data-group": "ended", "data-state": r.state },
+          h("div", { class: "bell__row" }, h("strong", null, r.agent), h("span", { class: "bell__meta" }, r.state === "failed" ? "Falhou" : warn ? "Concluída, com pendências" : "Concluída")),
+          h("span", { class: "bell__title" }, `Tarefa ${r.task}`),
+          h("span", { class: "bell__meta" }, `${sinceText(r.endedAt, now())} atrás${r.report ? ` · ${reportLine(r.report)}` : ""}`),
+          r.report ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { close(false); dlg && dlg.close(); reportDialog(r.job, { agent: r.agent }); } }, "Ver relatório") : null);
+      })));
   }
 
   function list(full) {
@@ -66,9 +81,9 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
       h("div", { class: "bell__head" }, h("strong", null, "Agentes"), h("button", { type: "button", class: "z-btn", onclick: openFull }, "Tela cheia")),
       h("p", { class: "bell__sum" }, n ? `${n} ${n === 1 ? "em execução ou na fila" : "em execução ou na fila"}${waiting ? ` · ${waiting} esperando você` : ""}` : waiting ? `${waiting} esperando você` : "Nenhum trabalhando agora"),
       st.failed ? h("p", { class: "bell__note", role: "status" }, "Desatualizado: não deu para atualizar agora.") : "",
-      list(false));
+      list(false), recentList());
     const body = dlg && dlg.querySelector("#agbell-body");
-    if (body) body.replaceChildren(h("p", { class: "bell__sum" }, `${n} em execução ou na fila, em todos os projetos.`), list(true));
+    if (body) body.replaceChildren(h("p", { class: "bell__sum" }, `${n} em execução ou na fila, em todos os projetos.`), list(true), recentList());
   }
 
   function refresh() {
@@ -77,6 +92,7 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
       try {
         const [jobs, ov, th] = await Promise.all([api("jobs?limit=100"), api("agents/overview").catch(() => null), api("settings/thresholds").catch(() => null)]);
         st.runs = activeRuns(jobs && jobs.jobs, now());
+        st.recent = recentRuns(jobs && jobs.jobs, now());
         if (ov && Array.isArray(ov.quota)) st.quota = ov.quota;
         if (th && th.effective) st.th = th.effective.quota || null;
         st.failed = false;

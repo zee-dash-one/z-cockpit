@@ -85,6 +85,13 @@ def require_producer(authorization: Optional[str] = None) -> None:
 
 # ---------------------------------------------------------------- saída
 
+def _report_of(r: sqlite3.Row) -> Optional[dict]:
+    try:
+        return json.loads(r["report_json"]) if r["report_json"] else None
+    except (ValueError, TypeError):
+        return None
+
+
 def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     slug = None
     if r["project_id"] is not None:
@@ -102,6 +109,7 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         "approved_by": r["approved_by"], "approved_at": r["approved_at"], "started_at": r["started_at"],
         "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
         "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
+        "report": _report_of(r),
     }
 
 

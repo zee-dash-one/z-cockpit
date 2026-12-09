@@ -53,3 +53,15 @@ export const sinceText = (iso, now = Date.now()) => {
   if (s === null) return "";
   return s < 60 ? `${Math.floor(s)} s` : s < 3600 ? `${Math.floor(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 };
+
+/** Agent runs that ended in the last 24 h (newest first, up to `max`), to read their report after they leave the active list. */
+export function recentRuns(jobs, now = Date.now(), max = 5) {
+  const out = [];
+  for (const j of Array.isArray(jobs) ? jobs : []) {
+    if (!j || j.kind !== "run_agent" || !["done", "failed"].includes(j.state)) continue;
+    const end = parseTs(j.ended_at);
+    if (end === null || now - end > 24 * 3600 * 1000) continue;
+    out.push({ id: j.id, agent: (j.payload && j.payload.agent) || "agente", project: j.project || null, task: taskRef(j), state: j.state, endedAt: j.ended_at, report: j.report || null, job: j });
+  }
+  return out.sort((a, b) => b.id - a.id).slice(0, max);
+}
