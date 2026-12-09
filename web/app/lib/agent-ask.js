@@ -22,6 +22,15 @@ export function docContext({ project, meta, section = null, sectionTitle = null,
   };
 }
 
+/** Context of the task editor: the agent improves, summarizes or rewrites the TEXT of the task; it does not carry the task out. */
+export function taskTextContext({ task, ref }) {
+  return {
+    origin: "tarefa", project: task.project || null, subject: `texto da tarefa ${ref}`, docHref: null,
+    items: [item("tela", "Tela", "Tarefas"), ...(task.project ? [item("projeto", "Projeto", task.project)] : []), item("tarefa", "Tarefa", `${ref} ${task.title}`),
+      item("alvo", "O que mexer", `só o texto desta tarefa (id ${task.id}), pelo PATCH /api/tasks/${task.id}; não execute a tarefa`)],
+  };
+}
+
 /** Context of a project page. */
 export function projectContext({ slug, name = null }) {
   return { origin: "projeto", project: slug, subject: name || slug, docHref: null,
@@ -31,6 +40,7 @@ export function projectContext({ slug, name = null }) {
 const PLACEHOLDER = {
   documento: "Ex.: completar os objetivos com metas mensuráveis para o MVP",
   projeto: "Ex.: revisar o plano e criar as tarefas que faltam para o MVP",
+  tarefa: "Ex.: resumir o texto e agrupar os itens por tela",
 };
 export const placeholderFor = (context) => PLACEHOLDER[context.origin] || "Ex.: investigar e explicar o que está acontecendo";
 

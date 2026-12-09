@@ -359,13 +359,14 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-mrow--warn { color: var(--z-warn, inherit); }
 
 /* Tarefas: table widths. Title keeps room (words stay whole); short columns do not wrap; the table scrolls sideways on narrow screens. */
-.app-tasks-table .z-table { min-width: 880px; }
+.app-tasks-table .z-table { min-width: 760px; }
+.app-tasks-table .z-table td:nth-child(1) { white-space: normal; overflow-wrap: anywhere; max-width: 18ch; }
 .app-tasks-table .z-table td { max-width: none; white-space: nowrap; }
-.app-tasks-table .z-table td:nth-child(2) { min-width: 22ch; white-space: normal; word-break: normal; overflow-wrap: break-word; }
+.app-tasks-table .z-table td:nth-child(2) { min-width: 16ch; white-space: normal; word-break: normal; overflow-wrap: break-word; }
 .app-tasks-table .z-table td:nth-child(2) .app-break { overflow-wrap: break-word; }
 .app-tasks-table .z-table th { white-space: nowrap; }
-.app-tasks-table .z-table th, .app-tasks-table .z-table td { padding-inline: 10px; }
-.app-tasks-table .z-table td:nth-child(6) { white-space: normal; min-width: 20ch; max-width: 24ch; }
+.app-tasks-table .z-table th, .app-tasks-table .z-table td { padding-inline: 8px; }
+.app-tasks-table .z-table td:nth-child(6) { white-space: normal; min-width: 12ch; max-width: 16ch; }
 .app-tasks-table .z-table td:nth-child(6) .app-nowrap { white-space: normal; overflow-wrap: anywhere; }
 .app-tasks-table .z-table td:nth-child(8) { white-space: nowrap; }
 .app-tasks-table .z-table td:nth-child(7) { white-space: nowrap; }
@@ -572,3 +573,27 @@ body:has(.app-kn-window) { overflow: hidden; }
 .rr__head { margin: 0 0 var(--z-space-1); font-size: var(--z-fs-caption); text-transform: uppercase; letter-spacing: .04em; color: var(--z-text-2); }
 .rr__list { margin: 0; padding-left: var(--z-space-4); display: flex; flex-direction: column; gap: var(--z-space-1); overflow-wrap: anywhere; }
 .rr__sec[data-sec="nao_feito"] .rr__head, .rr__sec[data-sec="precisa"] .rr__head { color: var(--z-warn); }
+
+/* ---- document window (lib/doc-window.js): the Conhecimento reader look, as a full-screen editor ---- */
+.app-docwin { box-sizing: border-box; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--z-bg, var(--z-surface)); color: var(--z-text); }
+.app-docwin[open] { display: flex; flex-direction: column; }
+.app-docwin .app-kn-bar { flex: none; }
+.app-docwin__scroll { max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.app-docwin__panel { display: flex; flex-direction: column; gap: var(--z-space-3); flex: 1; min-height: 0; }
+.app-docwin__panel[hidden] { display: none; }
+.app-docwin__tab { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--z-text-2); padding: 4px 0; font: inherit; cursor: pointer; }
+.app-docwin__tab[aria-selected="true"] { color: var(--z-text); border-bottom-color: var(--z-accent, var(--z-text)); font-weight: 600; }
+.app-docwin__tab:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+.app-docwin__title-input { flex: 1 1 320px; min-width: 0; font: inherit; font-size: var(--z-fs-h2, 1.5rem); font-weight: 600; color: var(--z-text); background: transparent; border: 1px solid transparent; border-radius: var(--z-radius, 6px); padding: 2px var(--z-space-2); }
+.app-docwin__title-input:hover { border-color: var(--z-border-subtle); }
+.app-docwin__title-input:focus { outline: 2px solid var(--z-focus); border-color: transparent; }
+.app-docwin__crumbs { color: var(--z-text-2); font-size: var(--z-fs-caption); }
+.app-docwin__props { display: flex; flex-wrap: wrap; gap: var(--z-space-3); align-items: end; }
+.app-docwin__editor { flex: 1; min-height: 50vh; width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--z-font-mono, monospace); line-height: 1.55; padding: var(--z-space-4); background: var(--z-surface); color: var(--z-text); border: 1px solid var(--z-border-subtle); border-radius: var(--z-radius, 6px); }
+.app-docwin__editor:focus { outline: 2px solid var(--z-focus); }
+.app-docwin__meta { display: flex; justify-content: space-between; gap: var(--z-space-3); color: var(--z-text-2); font-size: var(--z-fs-caption); }
+.app-docwin > .app-kn-bar, .app-docwin > .app-kn-sections { width: 100%; max-width: none; margin: 0; box-sizing: border-box; justify-content: flex-start; }
+.app-docwin > .app-kn-bar { flex-wrap: nowrap; }
+.app-docwin .app-docwin__title-input { flex: 1 1 auto; }
+.app-docwin .app-kn-doc-title { flex: 0 1 auto; margin: 0; }
+.app-docwin .app-docwin__scroll { flex: 1; }

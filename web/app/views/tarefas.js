@@ -11,6 +11,8 @@ import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
 import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DISPATCH_TIERS, LAST_KEY } from "../lib/assign-ui.js";
 import { runTask, followJob } from "../lib/job-toast.js";
+import { openTaskEditor } from "../lib/task-editor.js";
+import { askAgent } from "../lib/ask-panel.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -159,21 +161,5 @@ function createTask(ctx, slugs) {
 }
 
 function editTask(ctx, t) {
-  return runForm(ctx, {
-    title: `Editar ${taskRef(t)}`, intro: `${t.scope === "servidor" ? "Tarefa de servidor" : `Projeto ${t.project}`} · origem ${t.origin || "sem dado"}`, submitLabel: "Salvar",
-    values: { title: t.title, body: t.body || "", status: t.status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") },
-    fields: [
-      { name: "title", label: "Título", type: "text", maxlength: 200 },
-      { name: "body", label: "Objetivo e checklist (markdown)", type: "textarea", rows: 8, counter: true },
-      { name: "status", label: "Estado", type: "select", options: statusOptions(TASK_STATUS) },
-      { name: "priority", label: "Prioridade", type: "select", options: priorityOptions },
-      { name: "depends_on", label: "Depende dos códigos (vírgula)", type: "text" },
-    ],
-    validate: (v) => {
-      const e = validateTask(v, { editing: true });
-      if (!Object.keys(e).length && !Object.keys(taskPatchBody(t, v)).length) e.title = "Nada mudou.";
-      return e;
-    },
-    onSubmit: (v) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, v) }),
-  }, "Tarefa salva", () => `${taskRef(t)} ${t.title}`);
+  openTaskEditor(t, { api, notify: ctx.notify, reload: ctx.reload, askAgent });
 }

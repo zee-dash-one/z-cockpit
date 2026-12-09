@@ -3,14 +3,15 @@
 import { h } from "./dom.js";
 import { mapApiErrors } from "./forms.js";
 import { errorMessage } from "./errors.js";
-import { alertBox, nextId, button } from "./ui.js";
+import { alertBox, nextId, button, confirmDialog } from "./ui.js";
+import { docWindow } from "./doc-window.js";
 
 /**
  * field: { name, label, type: text|textarea|select|checkbox|checkboxes|number|datetime-local,
  *          options?: [{ value, label }], hint?, maxlength?, rows?, counter?, readonly?, placeholder?, show?(values) }
  * Resolves with onSubmit's result after a successful save, or null when the dialog is cancelled.
  */
-export function formDialog({ title, intro, fields, values = {}, submitLabel = "Salvar", validate, onSubmit, danger = false, mapError = mapApiErrors }) {
+export function formDialog({ title, intro, fields, values = {}, submitLabel = "Salvar", validate, onSubmit, danger = false, mapError = mapApiErrors, crumbs = [] }) {
   return new Promise((resolve) => {
     const tid = nextId("frm-t");
     const wrappers = new Map();
@@ -81,42 +82,39 @@ export function formDialog({ title, intro, fields, values = {}, submitLabel = "S
       control.addEventListener("input", () => { if (control.getAttribute("aria-invalid")) { control.removeAttribute("aria-invalid"); const e = errorEls.get(f.name); e.hidden = true; e.textContent = ""; } });
     }
 
-    const submit = h("button", { type: "submit", class: `z-btn ${danger ? "z-btn--danger" : "z-btn--primary"}` }, submitLabel);
-    const cancel = h("button", { type: "button", class: "z-btn", onclick: () => dlg.close() }, "Cancelar");
-    const form = h("form", { class: "z-dialog__form app-form", novalidate: true },
-      h("h4", { class: "z-dialog__title", id: tid }, title),
-      h("div", { class: "z-dialog__body z-stack z-gap-3" }, intro ? h("p", { class: "app-sub" }, intro) : null, general, [...wrappers.values()]),
-      h("div", { class: "z-dialog__actions" }, cancel, submit));
-    const dlg = h("dialog", { class: `z-dialog app-dialog app-dialog--full${danger ? " z-dialog--danger" : ""}`, "aria-labelledby": tid }, form);
+    const form = h("form", { class: "app-form z-stack z-gap-3", novalidate: true }, intro ? h("p", { class: "app-sub" }, intro) : null, general, [...wrappers.values()]);
     let result = null;
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
+    let win = null;
+    const initial = JSON.stringify(read());
+    const submit = async () => {
       general.replaceChildren();
       const v = read();
       const errors = validate ? validate(v) : {};
       showErrors(errors);
       const first = fields.find((f) => errors[f.name]);
       if (first) { const c = controls.get(first.name); (c.matches("input,select,textarea") ? c : c.querySelector("input"))?.focus(); return; }
-      submit.setAttribute("aria-busy", "true");
-      submit.disabled = true;
+      win.setPrimary({ disabled: true });
       try {
         result = await onSubmit(v);
-        dlg.close();
+        win.close();
       } catch (err) {
         const { fields: fe0, general: ge } = mapError(err, fields.map((f) => f.name));
         const known = new Set(fields.map((f) => f.name));
         const fe = Object.fromEntries(Object.entries(fe0).filter(([k]) => known.has(k)));
         showErrors(fe);
         if (ge || !Object.keys(fe).length) general.replaceChildren(alertBox("fail", "Não foi possível salvar", ge || errorMessage(err)));
-      } finally {
-        submit.removeAttribute("aria-busy");
-        submit.disabled = false;
+        win.setPrimary({ disabled: false });
       }
+    };
+    form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+    win = docWindow({
+      title, crumbs, body: form, danger, closeLabel: "Cancelar",
+      primary: { label: submitLabel, onclick: submit },
+      isDirty: () => result === null && JSON.stringify(read()) !== initial,
+      confirmClose: () => confirmDialog({ title: "Descartar o que você escreveu?", body: "Há campos alterados que ainda não foram salvos.", confirmLabel: "Descartar", danger: true }),
+      onClose: () => resolve(result),
     });
-    dlg.addEventListener("close", () => { dlg.remove(); resolve(result); });
-    document.body.appendChild(dlg);
     applyShow();
-    if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
     const firstControl = [...controls.values()].find((c) => c.matches?.("input:not([readonly]),select,textarea"));
     firstControl?.focus();
   });
