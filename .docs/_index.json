@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 103,
- "tokens_total": 164375,
+ "count": 104,
+ "tokens_total": 165407,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -30,6 +30,7 @@
    "cockpit.conhecimento",
    "cockpit.conhecimento.consumo",
    "cockpit.conhecimento.escrita",
+   "cockpit.fonte-unica",
    "cockpit.glossario",
    "cockpit.opencode-quotas",
    "cockpit.web.gestao-agentes",
@@ -163,6 +164,7 @@
    "cockpit.api.conhecimento",
    "cockpit.conhecimento",
    "cockpit.conhecimento.escrita",
+   "cockpit.fonte-unica",
    "cockpit.web.conhecimento"
   ],
   "editor": ["cockpit.web.editor-documento"],
@@ -177,6 +179,7 @@
   "eventos": ["cockpit.agendamento.desenho", "cockpit.api.infra", "cockpit.api.rotinas"],
   "executores": ["cockpit.web.gestao-agentes"],
   "falhas": ["cockpit.agendamento.operacao"],
+  "fonte-unica": ["cockpit.fonte-unica"],
   "fontes": ["cockpit.design.prd.prototipo"],
   "formularios": ["cockpit.web.crud"],
   "front": ["cockpit.web"],
@@ -204,6 +207,7 @@
   "layout": ["cockpit.design.prd.geometria"],
   "lib": ["cockpit.web.libs"],
   "limiares": ["cockpit.api.configuracoes"],
+  "limites": ["cockpit.fonte-unica"],
   "mapa": [
    "cockpit",
    "cockpit.agendamento",
@@ -245,6 +249,7 @@
   "plano": ["cockpit.design.plano", "cockpit.design.plano.decisoes", "cockpit.design.plano.execucao", "cockpit.design.plano.telas", "cockpit.design.plano.zvault"],
   "portao": ["cockpit.agendamento.nucleo", "cockpit.agendamento.regras-alertas", "cockpit.api.rotinas"],
   "prd": ["cockpit.api.projetos", "cockpit.design.prd", "cockpit.design.prd.visao"],
+  "prds": ["cockpit.fonte-unica"],
   "principios": ["cockpit.design.prd.visao", "cockpit.design.principios"],
   "prioridade": ["cockpit.design.prd.telas"],
   "produto": ["cockpit.visoes"],
@@ -257,6 +262,7 @@
   "rede": ["cockpit.api.rede", "cockpit.infra-rede", "cockpit.infra-rede.rede", "cockpit.web.infra-grafico"],
   "referencia": ["cockpit.api"],
   "refresh": ["cockpit.web.libs"],
+  "regra": ["cockpit.fonte-unica"],
   "retencao": ["cockpit.modelo-dados.retencao"],
   "reveal": ["cockpit.api.cofre", "cockpit.cofre.integracao"],
   "riscos": ["cockpit.design.plano.execucao"],
@@ -272,7 +278,7 @@
    "cockpit.web.rotinas"
   ],
   "runner": ["cockpit.api.jobs", "cockpit.seguranca.execucao"],
-  "saude": ["cockpit.bancos"],
+  "saude": ["cockpit.bancos", "cockpit.fonte-unica"],
   "segredos": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "seguranca": [
    "cockpit.agendamento.operacao",
@@ -369,14 +375,15 @@
     "cockpit.seguranca",
     "cockpit.cofre",
     "cockpit.agendamento",
+    "cockpit.fonte-unica",
     "cockpit.design",
     "cockpit.web",
     "cockpit.zui",
     "cockpit.opencode-quotas"
    ],
    "updated": "2026-12-06",
-   "bytes": 2409,
-   "tokens": 689,
+   "bytes": 2612,
+   "tokens": 747,
    "sections": [
     {
      "anchor": "contexto",
@@ -385,7 +392,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 385, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 443, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -3567,6 +3574,52 @@
      "level": 2,
      "tokens": 568,
      "summary": "109 ocorrências em 15 arquivos. Classificação e destino:"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.fonte-unica",
+   "path": ".docs/fonte-unica.md",
+   "title": "Regra: uma única fonte de verdade para cada dado",
+   "summary": "Todo dado do cockpit, principalmente o externo, tem uma só fonte; o resto lê dela. Fontes definidas e cópias a eliminar. Leia antes de criar lista, constante ou tabela nova.",
+   "kind": "decision",
+   "status": "stable",
+   "tags": [
+    "regra",
+    "fonte-unica",
+    "agentes",
+    "limites",
+    "prds",
+    "docs",
+    "saude"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-09",
+   "bytes": 3408,
+   "tokens": 974,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 137,
+     "summary": "Decisão do Hil em 09/12/2026. Qualquer dado ou informação do cockpit, principalmente a que vem de fora (agentes, limite…"
+    },
+    {
+     "anchor": "a-regra",
+     "title": "A regra",
+     "level": 2,
+     "tokens": 217,
+     "summary": "Um dado, um dono. Antes de guardar ou mostrar um dado, descubra onde ele já nasce. Se existe, leia dali. Se não existe,…"
+    },
+    {"anchor": "fontes-definidas", "title": "Fontes definidas", "level": 2, "tokens": 202, "summary": "Dado Fonte única Quem lê"},
+    {
+     "anchor": "cópias-que-ainda-existem-levantamento-de-09122026",
+     "title": "Cópias que ainda existem (levantamento de 09/12/2026)",
+     "level": 2,
+     "tokens": 287,
+     "summary": "Verificado no código: a lista de agentes aparece repetida à mão em server/jobs_core.py (ON_REQUEST_AGENTS), web/app/lib…"
     }
    ]
   },

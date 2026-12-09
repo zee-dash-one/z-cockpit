@@ -26,5 +26,6 @@ Exemplo: tarefa "mudar a tela de Notificações" → `zk show cockpit.web --toc`
 | [API](api.md) (`cockpit.api`) | endpoint, payload ou código de erro (16 filhos por tema: use `--toc`) |
 | [Segurança](seguranca.md) (`cockpit.seguranca`) · [cofre](cofre.md) (`cockpit.cofre`) | autenticação, aprovação, allowlist de jobs; segredos, `zvault`, reveal |
 | [Automação](agendamento.md) (`cockpit.agendamento`) | rotinas, portão de regras, eventos, alertas, canais e entregas |
+| [Fonte única](fonte-unica.md) (`cockpit.fonte-unica`) | regra: cada dado tem uma só fonte; fontes definidas e cópias a eliminar | ao criar lista, constante, tabela ou tela com dado que já existe |
 | [Interface](design.md) (`cockpit.design`) · [app web](app-web.md) (`cockpit.web`) · [zui](zui.md) (`cockpit.zui`) | casca visual, PRD do design system, plano UI v2; telas e `lib/*`; framework e z-orbit |
 | [Cotas do OpenCode](opencode-quotas.md) (`cockpit.opencode-quotas`) | pesquisa e modelo das cotas dos agentes |
