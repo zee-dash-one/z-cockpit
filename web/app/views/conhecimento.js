@@ -149,7 +149,7 @@ export function docsTab(r, deps = {}) {
   const key = `${project}|${req.id || req.path || ""}`;
   // typed and unsent text is never dropped by navigating (back button, links): the editor stays on top until closed
   if (active && active.key !== key && !active.unsaved()) { active.dispose(); active = null; }
-  const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access };
+  const io = { api: deps.api || api, confirm: deps.confirm, timers: deps.timers, notify: deps.notify, access, askAgent: (context) => askAgent(context, { notify: deps.notify || (() => {}) }) };
   const hasNode = !!(req.id || req.path);
   const closeHref = docHash({ project });
   // HOT: after "Salvar" the change is followed here, with or without the editor on screen

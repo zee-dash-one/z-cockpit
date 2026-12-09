@@ -36,7 +36,8 @@ Mapa de `web/app/lib/`: cada módulo e o que ele faz, mais o agendador de atuali
 | `lib/portfolio-view.js` | ordenação, contadores e termos de busca do Portfólio (regra dos 3 ativos) |
 | `lib/agents-view.js` | cartões, alertas, última execução e termos de busca da tela Agentes |
 | `lib/forms.js` | validadores que espelham os modelos Pydantic (`extra="forbid"`), montagem dos corpos (só campos do modelo; PATCH só o que mudou) e mapeamento de erros 422 para campos (puro, testado) |
-| `lib/crud.js` | formulário em `z-dialog` guiado por campos, diálogo de segredo de uso único, filtros e seletor de projeto |
+| `lib/crud.js` | formulário guiado por campos (na janela do editor de documento), diálogo de segredo de uso único, filtros e seletor de projeto |
+| `lib/doc-shell.js`, `lib/doc-window.js`, `lib/doc-editor.js`, `lib/rich-editor.js`, `lib/rich-md.js`, `lib/md-edit-ops.js` | editor de documento: layout, janela, abas Markdown/Prévia, conversão Markdown e texto renderizado; ver [editor-documento.md](editor-documento.md) |
 | `lib/kn-data.js`, `lib/kn-ui.js`, `lib/md.js` | tela Conhecimento: ajudas puras (tokens, árvore, links, carga por seção), construtores de DOM e Markdown seguro; ver [conhecimento.md](conhecimento.md) |
 | `lib/tablestate.js` | preserva busca, ordenação, tamanho e página das tabelas entre atualizações |
 | `lib/pulse.js` / `lib/pulse-ui.js` | InfraPulse: estado -> selo e tom (invariante: nunca verde sem `state=ok`), pior nível, links das linhas, agrupamento de quotas; o card reaproveitado por Hoje e Infra & Quotas |

@@ -6,8 +6,10 @@ import { h } from "./dom.js";
 import { alertBox, button, confirmDialog, meter, withBusy, empty } from "./ui.js";
 import { flowState } from "./status-ui.js";
 import { agoText } from "./format.js";
-import { renderMarkdown } from "./md.js";
-import { docPath, resolveDocLink, collectTags, tokensText } from "./kn-data.js";
+import { docShell } from "./doc-shell.js";
+import { docEditor } from "./doc-editor.js";
+import { docPath, collectTags, tokensText } from "./kn-data.js";
+import { docTextContext } from "./agent-ask.js";
 import {
   MAX_CONTENT_BYTES, KINDS, TIPS, WRITER_DOC, ACCESS_CMD, byteLength, estimateTokens, budgetFor, normalizeText, stamp,
   composeFile, splitFrontMatter, bodyOf, localCheck, hasError, lineRange, validateReason, slugify, suggestId, childPath, relPath,
@@ -207,7 +209,6 @@ export function openWorkbench(opts) {
   let vtimer = null;
   let valid = null; // { stamp, resp, error }
   let tracker = null;
-  let previewOn = false;
   let dirty = false;
   let busy = false;
   const before = {};
@@ -221,10 +222,12 @@ export function openWorkbench(opts) {
   const filesSlot = slot("files", "z-stack z-gap-3");
   const extrasSlot = slot("extras", "z-stack z-gap-3");
   const problemsSlot = slot("problems");
-  const previewSlot = slot("preview");
   const cardSlot = slot("card");
   const reasonErr = h("span", { class: "z-field__error", id: nid("kn-re"), hidden: true });
-  const root = h("section", { class: "app-kn-edit z-stack z-gap-3", "aria-label": OP_TITLE[mode], "data-mode": mode });
+  // create and update edit a text: they use the shared document editor (same screen as the task editor); move and delete keep the form
+  const docMode = mode === "create" || mode === "update";
+  let shell = null;
+  const root = h("section", { class: docMode ? "z-docedit app-kn-doc" : "app-kn-edit z-stack z-gap-3", "aria-label": OP_TITLE[mode], "data-mode": mode });
 
   const lock = (notice) => {
     locked = true;
@@ -288,6 +291,7 @@ export function openWorkbench(opts) {
     const f = st.files.find((x) => x.path === path) || primary();
     const ta = f && f.ta;
     if (!ta) return;
+    if (shell && f === primary()) shell.selectTab("md");
     const r = lineRange(ta.value, line);
     if (ta.focus) ta.focus();
     if (ta.setSelectionRange) ta.setSelectionRange(r.start, r.end);
@@ -310,7 +314,7 @@ export function openWorkbench(opts) {
     else if (!ops().length) head = h("p", { class: "app-sub" }, "Sem mudança ainda: a validação começa quando o texto mudar.");
     else if (!valid && !hasError(local)) head = h("p", { class: "app-sub", role: "status" }, "Validando...");
     else head = h("p", { class: "app-sub", role: "status" }, `${list.filter((p) => levelWord(p.level) === "erro").length} erro(s), ${list.filter((p) => levelWord(p.level) === "aviso").length} aviso(s)${valid && valid.resp && valid.resp.ok && !hasError(local) ? " · o servidor aceitou este texto" : ""}`);
-    problemsSlot.replaceChildren(head, items.length ? h("ul", { class: "app-items", "data-slot": "problem-list" }, items) : null);
+    problemsSlot.replaceChildren(...[head, items.length ? h("ul", { class: "app-items", "data-slot": "problem-list" }, items) : null].filter(Boolean)); // null would be drawn as the word "null"
   }
 
   // ---- files and meters
@@ -320,6 +324,22 @@ export function openWorkbench(opts) {
     const budget = withBudget ? Math.min(budgetFor(kind), MAX_CONTENT_BYTES) : MAX_CONTENT_BYTES;
     const label = kind ? `orçamento ${kind === "index" ? "do índice" : "do nó"}` : "limite do arquivo";
     return meter({ label: `Tamanho de ${f.path}`, pct: (bytes / budget) * 100, state: bytes > budget ? "fail" : "ok", text: `${bytes} de ${budget} bytes · ~${tokensText(estimateTokens(bytes))} · ${label}` });
+  }
+  /** The main text of create/update: the shared editor; the size meter goes under it. */
+  function mountEditor(f) {
+    const ed = docEditor({ text: f.text, label: `Texto de ${f.path || "novo documento"} em markdown`, placeholder: "Escreva o documento", onText: (t) => { f.text = t; dirty = true; f.paintMeter(); scheduleValidate(); paintSections(); } });
+    f.ed = ed; f.ta = ed.textarea;
+    f.meterBox = h("div", { "data-slot": "meter" });
+    f.paintMeter = () => f.meterBox.replaceChildren(meterFor(f, true));
+    ed.meta.replaceChildren(f.meterBox, h("span", null, "Ctrl+S salva"));
+    f.paintMeter();
+    reg({ setAttribute: () => ed.setReadonly(true), removeAttribute: () => ed.setReadonly(false) });
+    return ed;
+  }
+  /** Puts f.text on screen (after a conflict reload or a regenerated template). */
+  function pushText(f) {
+    if (f.ed) f.ed.setText(f.text); else if (f.ta) f.ta.value = f.text;
+    f.paintMeter?.();
   }
   function fileBlock(f, i) {
     const id = nid("kn-ta");
@@ -333,7 +353,7 @@ export function openWorkbench(opts) {
     ta.addEventListener("input", () => {
       f.text = ta.value;
       if (i === 0) dirty = true;
-      paintMeter(); scheduleValidate(); paintPreview(); paintSections();
+      paintMeter(); scheduleValidate(); paintSections();
     });
     paintMeter();
     const head = h("div", { class: "app-row" }, h("label", { class: "z-field__label", for: id }, i === 0 ? `Arquivo ${f.path}` : `Também nesta mudança: ${f.path}`),
@@ -361,7 +381,7 @@ export function openWorkbench(opts) {
   }
   function paintFiles() {
     paintSections();
-    const showMain = st.op === "create" || st.op === "update" || (st.op === "move" && st.moveEdit);
+    const showMain = !docMode && (st.op === "move" && st.moveEdit);
     filesSlot.replaceChildren(...(showMain && primary() ? [fileBlock(primary(), 0)] : []));
     extrasSlot.replaceChildren(...st.files.slice(1).map((f, k) => fileBlock(f, k + 1)));
   }
@@ -392,14 +412,6 @@ export function openWorkbench(opts) {
     } catch (err) { errorSlot.replaceChildren(alertBox("fail", "Não abriu o pai", err.legacy ? err.message : mapChangeError(err).text)); }
   }
 
-  // ---- preview
-  function paintPreview() {
-    if (!previewOn || !primary()) { previewSlot.replaceChildren(); return; }
-    const f = primary();
-    const ctx = { index, project, fromPath: f.path, fromId: (splitFrontMatter(normalizeText(f.text)).fm || {}).id };
-    previewSlot.replaceChildren(h("div", { class: "app-kn-preview", "data-slot": "preview-body" }, renderMarkdown(bodyOf(normalizeText(f.text)), { link: (href) => resolveDocLink(href, ctx) })));
-  }
-
   // ---- create assistant
   function syncForm() {
     if (!form.idEdited) form.id = suggestId(form.parent, slugify(form.title));
@@ -407,8 +419,8 @@ export function openWorkbench(opts) {
     if (!form.pathEdited) form.path = childPath(parent && parent.path, slugify(form.title));
     for (const [el, v] of [[inputs.id, form.id], [inputs.path, form.path]]) el.value = v;
     primary().path = form.path;
-    if (!dirty) { primary().text = newDocTemplate({ id: form.id, title: form.title, summary: form.summary, kind: form.kind, tags: form.tags, parent: form.parent }); if (primary().ta) { primary().ta.value = primary().text; primary().paintMeter(); } }
-    scheduleValidate(); paintPreview();
+    if (!dirty) { primary().text = newDocTemplate({ id: form.id, title: form.title, summary: form.summary, kind: form.kind, tags: form.tags, parent: form.parent }); pushText(primary()); }
+    scheduleValidate();
   }
   const inputs = {};
   function createPanel() {
@@ -482,7 +494,7 @@ export function openWorkbench(opts) {
   // ---- actions (propose, approve, close)
   const reasonIn = reg(h("input", { id: nid("kn-reason"), type: "text", maxlength: String(REASON_MAX), autocomplete: "off", placeholder: "por que esta mudança (uma linha, 3 a 200 caracteres)", "aria-describedby": reasonErr.getAttribute("id") }));
   reasonIn.addEventListener("input", () => { st.reason = reasonIn.value; reasonErr.hidden = true; paintActions(); });
-  const proposeBtn = reg(button("Salvar", { kind: "primary", small: false, onclick: () => propose() }));
+  const proposeBtn = reg(button("Salvar", { kind: "primary", onclick: () => propose() }));
   const closeBtn = button("Fechar", { onclick: () => askClose() });
   const hintSlot = h("p", { class: "app-sub", "data-slot": "why-off", role: "status" });
   function paintActions() {
@@ -497,7 +509,7 @@ export function openWorkbench(opts) {
 
   function showError(m) {
     const items = m.problems.map((p) => h("li", { class: "app-break" }, `${p.field ? `${p.field}: ` : ""}${p.code ? `${p.code} · ` : ""}${p.path ? `${p.path}${p.line ? `:${p.line}` : ""} · ` : ""}${p.msg}`));
-    errorSlot.replaceChildren(alertBox("fail", "Não foi possível", m.text), items.length ? h("ul", { class: "app-sub", "data-slot": "error-list" }, items) : null);
+    errorSlot.replaceChildren(...[alertBox("fail", "Não foi possível", m.text), items.length ? h("ul", { class: "app-sub", "data-slot": "error-list" }, items) : null].filter(Boolean));
     if (m.fields && m.fields.reason) { reasonErr.textContent = m.fields.reason; reasonErr.hidden = false; }
   }
   async function handle(m) {
@@ -516,14 +528,14 @@ export function openWorkbench(opts) {
         const got = await fetchFile(api, project, { id: f.id });
         if (f.text !== f.loaded && f.text !== got.text) { f.mine = f.text; kept.push(f); }
         f.baseSha = got.sha256; f.loaded = got.text; f.text = got.text; before[got.path] = got.tokens;
-        if (f.ta) { f.ta.value = f.text; f.paintMeter?.(); }
+        pushText(f);
       } catch (err) { kept.push({ path: f.path, gone: true, text: "" }); }
     }
     paintFiles();
     conflictSlot.replaceChildren(...kept.map((f) => {
       const mine = reg(h("textarea", { class: "z-textarea app-kn-ta", rows: 10, readonly: true, spellcheck: "false", "aria-label": `Seu texto de ${f.path} (preservado)` }));
       mine.value = f.mine || "";
-      const useIt = f.gone ? null : reg(button("Usar o meu texto sobre a versão nova", { onclick: () => { f.text = f.mine; if (f.ta) { f.ta.value = f.text; f.paintMeter?.(); } scheduleValidate(); } }));
+      const useIt = f.gone ? null : reg(button("Usar o meu texto sobre a versão nova", { onclick: () => { f.text = f.mine; pushText(f); scheduleValidate(); } }));
       const copy = f.gone ? null : button("Copiar o meu texto", { onclick: () => { try { navigator.clipboard.writeText(f.mine); notify("ok", "Copiado", "O seu texto está na área de transferência."); } catch (_) { mine.focus?.(); mine.select?.(); } } });
       return h("div", { class: "z-stack z-gap-2", "data-slot": "mine" }, h("strong", null, f.gone ? `${f.path} não existe mais` : `Seu texto de ${f.path} (preservado)`), f.gone ? null : mine, h("div", { class: "app-actions" }, useIt, copy));
     }));
@@ -571,14 +583,14 @@ export function openWorkbench(opts) {
     st.change = null;
     if (tracker) tracker.stop();
     if (!locked) {
-      for (const f of st.files) if (f.ta) f.ta.removeAttribute("disabled");
+      for (const f of st.files) if (f.ed) f.ed.setReadonly(false); else if (f.ta) f.ta.removeAttribute("disabled");
       reasonIn.removeAttribute("disabled");
     }
     scheduleValidate();
     paintActions();
   }
   function freezeEditor() {
-    for (const f of st.files) if (f.ta) lockAttr(f.ta);
+    for (const f of st.files) if (f.ed) f.ed.setReadonly(true); else if (f.ta) lockAttr(f.ta);
     for (const el of [reasonIn, proposeBtn]) lockAttr(el);
   }
 
@@ -637,11 +649,16 @@ export function openWorkbench(opts) {
   }
 
   // ---- layout
-  const previewBtn = button("Pré-visualizar", { onclick: () => { previewOn = !previewOn; previewBtn.setAttribute("aria-pressed", previewOn ? "true" : "false"); paintPreview(); } });
-  previewBtn.setAttribute("aria-pressed", "false");
-  const tips = h("aside", { class: "app-kn-tips z-stack z-gap-1", "aria-label": "Guia de escrita" },
-    h("h3", { class: "app-kn-h" }, "Como escrever um bom nó"), TIPS.map(([t, d]) => h("p", { class: "app-sub" }, h("strong", null, `${t}: `), d)),
-    h("p", { class: "app-sub" }, "Guia completo em conhecimento/escrita.md. Segredos nunca entram em doc."));
+  const tipNodes = () => [h("h3", { class: "z-docedit__aside-title" }, "Como escrever um bom nó"), TIPS.map(([t, d]) => h("p", null, h("strong", null, `${t}: `), d)),
+    h("p", null, "Guia completo em conhecimento/escrita.md. Segredos nunca entram em doc.")];
+  const askBtn = reg(button("Pedir a um agente", { onclick: () => askText() }));
+  /** The agent edits THIS document's text (as a proposal task), it does not run anything. */
+  function askText() {
+    const f = primary();
+    if (!opts.askAgent || !f || !f.id) return;
+    const node = index.byId.get(f.id) || {};
+    opts.askAgent(docTextContext({ project, meta: { id: f.id, title: node.title || f.id, path: f.path }, href: typeof location !== "undefined" ? location.hash : null }));
+  }
 
   async function init() {
     root.replaceChildren(h("p", { class: "app-sub", role: "status" }, "Carregando o arquivo..."));
@@ -671,19 +688,38 @@ export function openWorkbench(opts) {
     const title = mode === "create" ? OP_TITLE.create : `${OP_TITLE[mode]}: ${primary().id}`;
     const reasonField = h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: reasonIn.getAttribute("id") }, "Motivo da mudança (opcional)"), h("span", { class: "z-input" }, reasonIn), reasonErr);
     paintFiles();
-    root.replaceChildren(
-      h("div", { class: "app-row app-kn-editbar" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), mode === "create" || mode === "update" ? previewBtn : null, proposeBtn, closeBtn),
-      mode === "create" || mode === "update" ? sectionsNav : null,
-      noticeSlot,
-      mode === "create" ? createPanel() : mode === "move" ? movePanel() : mode === "delete" ? deletePanel() : null,
-      h("div", { class: mode === "create" || mode === "update" ? "app-kn-edit__grid" : "z-stack z-gap-3" }, h("div", { class: "z-stack z-gap-3 app-kn-edit__main" }, filesSlot, previewSlot), mode === "create" || mode === "update" ? tips : null),
-      conflictSlot, extrasSlot,
-      h("section", { class: "z-stack z-gap-2" }, h("h3", { class: "app-kn-h" }, "Validação"), problemsSlot),
-      errorSlot,
-      reasonField,
-      hintSlot, cardSlot,
-      h("p", { class: "app-sub", "data-slot": "agents-note" }, "Agentes não gravam docs: só sugerem, abrindo uma tarefa `proposta` com o caminho, o motivo e o texto. Quem propõe e aprova aqui é o hil, com sessão local."),
-      h("p", { class: "app-sub" }, "Nada é gravado até o executor rodar; o texto do editor só sai por estas rotas e não fica guardado no navegador."));
+    const notes = [
+      h("p", { "data-slot": "agents-note" }, "Agentes não gravam docs: só sugerem, abrindo uma tarefa `proposta` com o caminho, o motivo e o texto. Quem propõe e aprova aqui é o hil, com sessão local."),
+      h("p", null, "Nada é gravado até o executor rodar; o texto do editor só sai por estas rotas e não fica guardado no navegador.")];
+    if (docMode) {
+      const ed = mountEditor(primary());
+      const canAsk = !!opts.askAgent && mode === "update" && opts.access.allowed;
+      askBtn.disabled = !canAsk;
+      askBtn.title = mode === "create" ? "Disponível depois de salvar o documento" : !opts.access.allowed ? "Exige a sessão local do hil" : "Pede a um agente para melhorar, resumir ou trocar o texto deste documento (a versão salva); ele não executa tarefas";
+      shell = docShell({
+        host: root, closeNode: closeBtn, title, crumbs: [{ label: "Conhecimento" }, { label: project }, { label: mode === "create" ? "Novo documento" : primary().id }],
+        ask: { node: askBtn }, primary: { node: proposeBtn }, tabs: ed.tabs, onTab: ed.onTab, toolbar: ed.toolbar,
+        notice: h("div", { class: "z-docedit__notice" }, noticeSlot, errorSlot, cardSlot),
+        footer: [ed.meta, conflictSlot, extrasSlot],
+        aside: [h("h3", { class: "z-docedit__aside-title" }, "Validação"), problemsSlot, hintSlot, reasonField,
+          mode === "create" ? createPanel() : null,
+          h("h3", { class: "z-docedit__aside-title" }, "Seções do texto"), sectionsNav,
+          ...tipNodes(), ...notes],
+      });
+      root.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === "s") { e.preventDefault(); if (canPropose()) propose(); } else if (e.key === "Escape") { e.preventDefault(); askClose(); }
+      });
+      if (ed.textarea.focus) ed.textarea.focus();
+    } else {
+      root.replaceChildren(
+        h("div", { class: "app-row app-kn-editbar" }, h("h2", { class: "app-kn-doc-title app-break" }, title), h("span", { class: "app-grow" }), proposeBtn, closeBtn),
+        noticeSlot,
+        mode === "move" ? movePanel() : mode === "delete" ? deletePanel() : null,
+        h("div", { class: "z-stack z-gap-3" }, h("div", { class: "z-stack z-gap-3 app-kn-edit__main" }, filesSlot)),
+        conflictSlot, extrasSlot,
+        h("section", { class: "z-stack z-gap-2" }, h("h3", { class: "app-kn-h" }, "Validação"), problemsSlot),
+        errorSlot, reasonField, hintSlot, cardSlot, ...notes.map((n) => { n.classList?.add?.("app-sub"); return n; }));
+    }
     if (mode === "create") syncForm(); else { paintProblems(); scheduleValidate(); }
     paintProblems(); paintActions();
   }

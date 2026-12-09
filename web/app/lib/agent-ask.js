@@ -22,6 +22,17 @@ export function docContext({ project, meta, section = null, sectionTitle = null,
   };
 }
 
+/** Context of the knowledge editor: the agent improves, summarizes or rewrites the TEXT of this document; it does not run tasks.
+ *  Agents never write docs: the change comes back as a `proposta` task with the new text. */
+export function docTextContext({ project, meta, href = null }) {
+  const name = meta.title || meta.id || meta.path;
+  return {
+    origin: "documento", project, subject: `texto do documento ${name}`, docHref: href,
+    items: [item("tela", "Tela", "Conhecimento (edição)"), item("projeto", "Projeto", project), item("documento", "Documento", name), item("caminho", "Caminho", meta.path),
+      item("alvo", "O que mexer", "só o texto deste documento (a versão salva); não execute tarefas nem grave em .docs: proponha a mudança numa tarefa `proposta` com o texto novo")],
+  };
+}
+
 /** Context of the task editor: the agent improves, summarizes or rewrites the TEXT of the task; it does not carry the task out. */
 export function taskTextContext({ task, ref }) {
   return {

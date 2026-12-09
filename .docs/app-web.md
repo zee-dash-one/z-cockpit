@@ -37,6 +37,7 @@ Cada tela e cada assunto tem o seu nó: leia só o da tela que vai mexer.
 | [permissoes.md](app-web/permissoes.md) | painel de permissões do agente | ao mexer em run-grant |
 | [atribuir-tarefa.md](app-web/atribuir-tarefa.md) | menu e modal de atribuição | ao mexer em atribuir tarefa |
 | [crud.md](app-web/crud.md) | regras de gravação e formulários | ao criar formulário |
+| [editor-documento.md](app-web/editor-documento.md) | tela padrão de edição de texto (z-docedit): abas Markdown e Prévia editável | ao criar ou mudar tela que edita texto |
 | [testes.md](app-web/testes.md) | testes e publicação | antes de testar ou publicar |
 
 ## Exemplo: ler só uma tela

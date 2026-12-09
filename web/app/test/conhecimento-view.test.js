@@ -124,7 +124,7 @@ test("the root has no move or delete button; 'Novo documento' opens the editor w
   const n = calls.length;
   btnOf(ui, "Novo documento").dispatch("click");
   assert.equal(byClass(ui, "app-kn-window").length, 1);
-  assert.equal(byClass(ui, "app-kn-edit").length, 1);
+  assert.equal(byClass(ui, "app-kn-doc").length, 1);
   assert.equal(calls.length, n, "opening the creation form reads and writes nothing");
   assert.ok(byTag(ui, "textarea")[0].value.includes("status: draft"));
 });
@@ -134,13 +134,13 @@ test("the open editor survives a redraw of the same node and is dropped when the
   const r = await loadDocs(parseHash("#/conhecimento/cockpit.api.alertas"), get);
   const first = docsTab(r);
   btnOf(first, "Novo filho deste documento").dispatch("click");
-  const editor = byClass(first, "app-kn-edit")[0];
+  const editor = byClass(first, "app-kn-doc")[0];
   assert.ok(editor);
   const second = docsTab(r); // what the live refresh does
-  assert.equal(byClass(second, "app-kn-edit")[0], editor);
+  assert.equal(byClass(second, "app-kn-doc")[0], editor);
   const other = docsTab(await loadDocs(parseHash("#/conhecimento/cockpit.api"), get));
-  assert.equal(byClass(other, "app-kn-edit").length, 0);
-  assert.equal(byClass(docsTab(r), "app-kn-edit").length, 0);
+  assert.equal(byClass(other, "app-kn-doc").length, 0);
+  assert.equal(byClass(docsTab(r), "app-kn-doc").length, 0);
 });
 
 test("closing the editor after a redraw repaints the screen that is showing, not the old one", async () => {
@@ -149,9 +149,9 @@ test("closing the editor after a redraw repaints the screen that is showing, not
   const first = docsTab(r);
   btnOf(first, "Novo filho deste documento").dispatch("click");
   const second = docsTab(r); // soft redraw while the editor is open
-  assert.equal(byClass(second, "app-kn-edit").length, 1);
+  assert.equal(byClass(second, "app-kn-doc").length, 1);
   btnOf(second, "Fechar").dispatch("click");
-  assert.equal(byClass(second, "app-kn-edit").length, 0);
+  assert.equal(byClass(second, "app-kn-doc").length, 0);
   assert.ok(second.textContent.includes("Seção “Contexto”"));
 });
 
@@ -162,9 +162,9 @@ test("typed text survives going back or opening another node; it only goes when 
   btnOf(first, "Novo filho deste documento").dispatch("click");
   const ta = byTag(first, "textarea")[0];
   ta.value += "\nrascunho meu\n"; ta.dispatch("input");
-  const editor = byClass(first, "app-kn-edit")[0];
+  const editor = byClass(first, "app-kn-doc")[0];
   const back = docsTab(await loadDocs(parseHash("#/conhecimento"), get));
-  assert.equal(byClass(back, "app-kn-edit")[0], editor);
+  assert.equal(byClass(back, "app-kn-doc")[0], editor);
   assert.ok(byTag(editor, "textarea")[0].value.includes("rascunho meu"));
   resetEditor();
 });

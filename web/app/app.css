@@ -575,25 +575,5 @@ body:has(.app-kn-window) { overflow: hidden; }
 .rr__sec[data-sec="nao_feito"] .rr__head, .rr__sec[data-sec="precisa"] .rr__head { color: var(--z-warn); }
 
 /* ---- document window (lib/doc-window.js): the Conhecimento reader look, as a full-screen editor ---- */
-.app-docwin { box-sizing: border-box; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: var(--z-bg, var(--z-surface)); color: var(--z-text); }
-.app-docwin[open] { display: flex; flex-direction: column; }
-.app-docwin .app-kn-bar { flex: none; }
-.app-docwin__scroll { max-width: 1100px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-.app-docwin__panel { display: flex; flex-direction: column; gap: var(--z-space-3); flex: 1; min-height: 0; }
-.app-docwin__panel[hidden] { display: none; }
-.app-docwin__tab { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--z-text-2); padding: 4px 0; font: inherit; cursor: pointer; }
-.app-docwin__tab[aria-selected="true"] { color: var(--z-text); border-bottom-color: var(--z-accent, var(--z-text)); font-weight: 600; }
-.app-docwin__tab:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
-.app-docwin__title-input { flex: 1 1 320px; min-width: 0; font: inherit; font-size: var(--z-fs-h2, 1.5rem); font-weight: 600; color: var(--z-text); background: transparent; border: 1px solid transparent; border-radius: var(--z-radius, 6px); padding: 2px var(--z-space-2); }
-.app-docwin__title-input:hover { border-color: var(--z-border-subtle); }
-.app-docwin__title-input:focus { outline: 2px solid var(--z-focus); border-color: transparent; }
-.app-docwin__crumbs { color: var(--z-text-2); font-size: var(--z-fs-caption); }
-.app-docwin__props { display: flex; flex-wrap: wrap; gap: var(--z-space-3); align-items: end; }
-.app-docwin__editor { flex: 1; min-height: 50vh; width: 100%; box-sizing: border-box; resize: vertical; font-family: var(--z-font-mono, monospace); line-height: 1.55; padding: var(--z-space-4); background: var(--z-surface); color: var(--z-text); border: 1px solid var(--z-border-subtle); border-radius: var(--z-radius, 6px); }
-.app-docwin__editor:focus { outline: 2px solid var(--z-focus); }
-.app-docwin__meta { display: flex; justify-content: space-between; gap: var(--z-space-3); color: var(--z-text-2); font-size: var(--z-fs-caption); }
-.app-docwin > .app-kn-bar, .app-docwin > .app-kn-sections { width: 100%; max-width: none; margin: 0; box-sizing: border-box; justify-content: flex-start; }
-.app-docwin > .app-kn-bar { flex-wrap: nowrap; }
-.app-docwin .app-docwin__title-input { flex: 1 1 auto; }
-.app-docwin .app-kn-doc-title { flex: 0 1 auto; margin: 0; }
-.app-docwin .app-docwin__scroll { flex: 1; }
+/* the Conhecimento editor is the shared zui document editor (z-docedit) inside the full-screen window */
+.app-kn-window > .app-kn-doc { overflow: hidden; }

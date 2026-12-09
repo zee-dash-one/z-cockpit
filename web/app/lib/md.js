@@ -117,7 +117,9 @@ export function inline(text, opts = {}, depth = 0) {
           const label = s.slice(i + 1, close);
           const kids = depth < LIMITS.inlineDepth ? inline(label, opts, depth + 1) : [label];
           const res = typeof opts.link === "function" ? opts.link(dest.url) : null;
-          if (res && res.href) {
+          if (opts.rawLinks) {
+            out.push(h("a", { class: "app-md__int", "data-dest": dest.url }, kids)); // editing view: keeps the destination as typed, no navigation
+          } else if (res && res.href) {
             const attrs = { href: res.href, class: res.external ? "app-md__ext" : "app-md__int" };
             if (res.external) { attrs.target = "_blank"; attrs.rel = "noopener noreferrer nofollow"; }
             out.push(h("a", attrs, kids));
@@ -142,6 +144,7 @@ export function inline(text, opts = {}, depth = 0) {
         i = end + token.length; continue;
       }
     }
+    if (c === "\n" && opts.rawLinks) { flush(); out.push(h("br")); i += 1; continue; }
     buf += c; i += 1;
   }
   flush();
@@ -210,9 +213,14 @@ function blocks(lines, opts, depth, note) {
   const out = [];
   let i = 0;
   const offset = Number.isInteger(opts.headingOffset) ? opts.headingOffset : 1;
+  const spans = depth === 0 && Array.isArray(opts.spans) ? opts.spans : null;
+  let open = null; // top-level block being collected: { start, node }
+  const closeSpan = () => { if (open) { spans.push({ start: open.start, end: i, node: out[out.length - 1] }); open = null; } };
   while (i < lines.length) {
+    if (spans) closeSpan();
     const line = lines[i];
     if (line.trim() === "") { i += 1; continue; }
+    if (spans) open = { start: i };
     const fence = FENCE.exec(line);
     if (fence) {
       const mark = fence[1];
@@ -250,8 +258,9 @@ function blocks(lines, opts, depth, note) {
     i += 1;
     while (i < lines.length && lines[i].trim() !== "" && !FENCE.test(lines[i]) && !HEADING.test(lines[i]) && !HR.test(lines[i]) && !QUOTE.test(lines[i]) && !ITEM.test(lines[i])
       && !(hasPipe(lines[i]) && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]))) { para.push(lines[i].trim()); i += 1; }
-    out.push(h("p", null, inline(para.join(" "), opts)));
+    out.push(h("p", null, inline(para.join(opts.rawLinks ? "\n" : " "), opts))); // editing view keeps the line breaks the person typed
   }
+  if (spans) closeSpan();
   return out;
 }
 
@@ -265,4 +274,18 @@ export function renderMarkdown(text, opts = {}) {
   const root = h("div", { class: "app-md" }, blocks(lines, opts, 0, note));
   for (const n of note) root.appendChild(h("p", { class: "app-sub", role: "note" }, `… ${n}.`));
   return root;
+}
+
+/**
+ * The top-level blocks of a text with the lines each one came from, for the editable view: the rendered node of a block and
+ * its exact source, so untouched blocks can be written back byte for byte. Options: headingOffset (0 keeps # as h1) and rawLinks.
+ * -> { tooBig, lines, blocks: [{ start, end, node }] } (lines are the original ones; end is exclusive).
+ */
+export function renderBlocks(text, opts = {}) {
+  const src = String(text ?? "").replace(/\r\n?/g, "\n");
+  const lines = src.split("\n");
+  if (src.length > LIMITS.chars || lines.length > LIMITS.lines) return { tooBig: true, lines, blocks: [] };
+  const spans = [];
+  blocks(lines.map((l) => l.replace(/\t/g, "    ")), { ...opts, spans }, 0, []);
+  return { tooBig: false, lines, blocks: spans };
 }

@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 102,
- "tokens_total": 163213,
+ "count": 103,
+ "tokens_total": 164375,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -74,6 +74,7 @@
    "cockpit.web.casca",
    "cockpit.web.conhecimento",
    "cockpit.web.crud",
+   "cockpit.web.editor-documento",
    "cockpit.web.endpoints",
    "cockpit.web.fluxo-projeto",
    "cockpit.web.gestao-agentes",
@@ -120,7 +121,8 @@
    "cockpit.conhecimento.ferramentas",
    "cockpit.conhecimento.gestao",
    "cockpit.modelo-dados.conhecimento-derivacao",
-   "cockpit.web.conhecimento"
+   "cockpit.web.conhecimento",
+   "cockpit.web.editor-documento"
   ],
   "consumo": ["cockpit.conhecimento.consumo"],
   "contexto": ["cockpit.api.agentes"],
@@ -163,6 +165,7 @@
    "cockpit.conhecimento.escrita",
    "cockpit.web.conhecimento"
   ],
+  "editor": ["cockpit.web.editor-documento"],
   "endpoints": ["cockpit.web.endpoints"],
   "entregas": ["cockpit.api.alertas"],
   "erros": ["cockpit.api.erros"],
@@ -217,6 +220,7 @@
    "cockpit.zui",
    "cockpit.zui.orbit"
   ],
+  "markdown": ["cockpit.web.editor-documento"],
   "modelo-dados": [
    "cockpit.agendamento.desenho",
    "cockpit.modelo-dados",
@@ -292,7 +296,7 @@
   "systemd": ["cockpit.arquitetura"],
   "tabelas": ["cockpit.modelo-dados.tabelas"],
   "tailscale": ["cockpit.infra-rede.rede"],
-  "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa", "cockpit.web.fluxo-projeto"],
+  "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa", "cockpit.web.editor-documento", "cockpit.web.fluxo-projeto"],
   "telas": ["cockpit.design.casca", "cockpit.design.plano.telas", "cockpit.design.prd.telas"],
   "termos": ["cockpit.glossario"],
   "testes": ["cockpit.web.testes"],
@@ -310,6 +314,7 @@
    "cockpit.web.casca",
    "cockpit.web.conhecimento",
    "cockpit.web.crud",
+   "cockpit.web.editor-documento",
    "cockpit.web.endpoints",
    "cockpit.web.fluxo-projeto",
    "cockpit.web.gestao-agentes",
@@ -324,6 +329,7 @@
   ],
   "zk": ["cockpit.conhecimento", "cockpit.conhecimento.consumo", "cockpit.conhecimento.decisoes", "cockpit.conhecimento.esquema", "cockpit.conhecimento.ferramentas"],
   "zui": [
+   "cockpit.web.editor-documento",
    "cockpit.zui",
    "cockpit.zui.decisoes",
    "cockpit.zui.desenho",
@@ -4400,11 +4406,12 @@
     "cockpit.web.permissoes",
     "cockpit.web.atribuir-tarefa",
     "cockpit.web.crud",
+    "cockpit.web.editor-documento",
     "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 3142,
-   "tokens": 898,
+   "bytes": 3321,
+   "tokens": 949,
    "sections": [
     {
      "anchor": "contexto",
@@ -4413,7 +4420,7 @@
      "tokens": 122,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 532, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 584, "summary": "Nó O que tem Quando ler"},
     {"anchor": "exemplo-ler-só-uma-tela", "title": "Exemplo: ler só uma tela", "level": 2, "tokens": 128, "summary": "Tarefa: \"mudar a coluna X da tela de Rotinas\"."}
    ]
   },
@@ -4597,6 +4604,52 @@
    ]
   },
   {
+   "id": "cockpit.web.editor-documento",
+   "path": ".docs/app-web/editor-documento.md",
+   "title": "App web: editor de documento (z-docedit)",
+   "summary": "Padrão de toda tela que edita texto: barra com título e 3 botões, abas Markdown e Prévia editável, texto à esquerda e ajuda com campos à direita. Leia ao criar ou mudar tela de edição.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "web",
+    "app",
+    "editor",
+    "zui",
+    "markdown",
+    "conhecimento",
+    "tarefas"
+   ],
+   "parent": "cockpit.web",
+   "children": [],
+   "updated": "2026-12-09",
+   "bytes": 3528,
+   "tokens": 1008,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 151,
+     "summary": "Toda edição de texto do cockpit usa a mesma tela: o componente z-docedit do zui (CSS em zui/src/components/docedit.css,…"
+    },
+    {
+     "anchor": "estrutura",
+     "title": "Estrutura",
+     "level": 2,
+     "tokens": 246,
+     "summary": "Barra: título (editável ou não) e até três botões: Pedir a um agente (mexer neste texto, nunca executar a tarefa), Salv…"
+    },
+    {
+     "anchor": "regras-da-prévia-editável",
+     "title": "Regras da Prévia editável",
+     "level": 2,
+     "tokens": 314,
+     "summary": "O Markdown é a única fonte da verdade. A Prévia desenha blocos e escreve de volta o Markdown (lib/rich-md.js):"
+    },
+    {"anchor": "como-usar-numa-tela-nova", "title": "Como usar numa tela nova", "level": 2, "tokens": 163, "summary": "const ed = docEditor({ text, onText: (t) => { draft.body = t; } });"}
+   ]
+  },
+  {
    "id": "cockpit.web.endpoints",
    "path": ".docs/app-web/endpoints.md",
    "title": "App web: telas e endpoints",
@@ -4720,8 +4773,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-08",
-   "bytes": 3349,
-   "tokens": 957,
+   "bytes": 3412,
+   "tokens": 975,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 32, "summary": "O Hil adiciona e gerencia agentes pela tela Agentes, sem pedir mudança de código a cada um."},
     {"anchor": "caminhos-considerados", "title": "Caminhos considerados", "level": 2, "tokens": 105, "summary": "Caminho Ganho e custo"},
@@ -4732,7 +4785,7 @@
      "tokens": 216,
      "summary": "Tipo fica no código: OpenCode, Claude, Codex, Gemini, Antigravity, Grok Build, MALICE. Ele define o comando."
     },
-    {"anchor": "modelo-e-esforço-por-tipo", "title": "Modelo e esforço por tipo", "level": 2, "tokens": 325, "summary": "Tipo Modelo vai como Esforço aceito"},
+    {"anchor": "modelo-e-esforço-por-tipo", "title": "Modelo e esforço por tipo", "level": 2, "tokens": 343, "summary": "Tipo Modelo vai como Esforço aceito"},
     {"anchor": "regras", "title": "Regras", "level": 2, "tokens": 114, "summary": "Só o Hil, com sessão local, adiciona ou altera."},
     {"anchor": "fora", "title": "Fora", "level": 2, "tokens": 27, "summary": "Comando livre, instalar programas pela tela, medição de quota de agentes novos."},
     {"anchor": "para-publicar", "title": "Para publicar", "level": 2, "tokens": 24, "summary": "Um reinício do z-cockpit.service, com autorização na hora."}
@@ -4861,8 +4914,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7643,
-   "tokens": 2184,
+   "bytes": 7941,
+   "tokens": 2269,
    "sections": [
     {
      "anchor": "contexto",
@@ -4871,7 +4924,7 @@
      "tokens": 91,
      "summary": "Mapa de web/app/lib/: cada módulo e o que ele faz, mais o agendador de atualização ao vivo (lib/refresh.js, números em…"
     },
-    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 814, "summary": "Arquivo Papel"},
+    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 899, "summary": "Arquivo Papel"},
     {
      "anchor": "atualização-ao-vivo",
      "title": "Atualização ao vivo",

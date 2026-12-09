@@ -442,7 +442,7 @@ test("409 conflict.base: reloads the new version and keeps the user's text to co
   const mine = byTag(wb.node, "textarea")[0].value;
   btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.ok(slot(wb.node, "errors").textContent.includes("O arquivo mudou"));
-  assert.ok(byTag(slot(wb.node, "files"), "textarea")[0].value.includes("Texto de OUTRA pessoa."));
+  assert.ok(byTag(wb.node, "textarea")[0].value.includes("Texto de OUTRA pessoa."));
   assert.equal(wb.state.files[0].baseSha, "sha-novo");
   const kept = slot(wb.node, "conflict");
   const keptTa = byTag(kept, "textarea")[0];
@@ -450,7 +450,7 @@ test("409 conflict.base: reloads the new version and keeps the user's text to co
   assert.ok(keptTa.attributes.has("readonly"));
   assert.ok(kept.textContent.includes("preservado"));
   btn(kept, "Usar o meu texto sobre a versão nova").dispatch("click");
-  assert.equal(byTag(slot(wb.node, "files"), "textarea")[0].value, mine);
+  assert.equal(byTag(wb.node, "textarea")[0].value, mine);
   assert.equal(wb.state.files[0].text, mine);
   await t.timers.flush();
   assert.equal(t.calls.filter((c) => c.path === "knowledge/validate").pop().body.ops[0].base_sha256, "sha-novo");
@@ -574,26 +574,32 @@ test("hostile text from the API stays text: titles, problems, reasons, previews"
   const t = make({ docs, validate: () => ({ ok: false, errors: [{ level: "error", code: evil, path: ".docs/api/alertas.md", msg: evil, line: 2 }], warnings: [] }), changes: () => { throw E(422, [{ field: "reason", message: evil }]); } });
   const wb = await open(t, "update");
   await edited(t, wb);
-  const preview = Array.from(byTag(wb.node, "button")).find((b) => b.textContent === "Pré-visualizar");
-  preview.dispatch("click");
+  Array.from(byTag(wb.node, "button")).find((b) => b.textContent === "Prévia").dispatch("click"); // the rendered, editable tab
   const bad = (n) => byTag(n, "img").length + byTag(n, "script").length;
   assert.equal(bad(wb.node), 0);
   assert.ok(slot(wb.node, "problems").textContent.includes(evil));
   assert.ok(!all(wb.node, (n) => n.getAttribute && n.getAttribute("href") && /javascript/i.test(n.getAttribute("href"))).length);
-  assert.ok(slot(wb.node, "preview").textContent.includes("<img src=x"));
+  assert.ok(all(wb.node, (n) => n.getAttribute && n.getAttribute("role") === "textbox")[0].textContent.includes("<img src=x"), "the rendered tab shows it as text");
   const card = changeCard({ id: 1, state: "failed", result_code: "git", error: evil, reason: evil, warnings: [evil] });
   assert.equal(bad(card), 0);
   assert.ok(card.textContent.includes(evil));
   wb.dispose();
 });
 
-test("preview renders the body with the safe Markdown, off by default", async () => {
+test("the rendered tab edits the body only: front matter stays out of it and comes back untouched", async () => {
   const t = make();
   const wb = await open(t, "update");
-  assert.equal(slot(wb.node, "preview").childNodes.length, 0);
-  btn(wb.node, "Pré-visualizar").dispatch("click");
-  assert.ok(slot(wb.node, "preview").textContent.includes("Texto original."));
-  assert.ok(!slot(wb.node, "preview").textContent.includes("id: cockpit.api.alertas"), "front matter is not part of the preview");
+  assert.ok(!byTag(wb.node, "button").some((b) => b.textContent === "Pré-visualizar"), "no separate preview button any more");
+  const before = wb.state.files[0].text;
+  Array.from(byTag(wb.node, "button")).find((b) => b.textContent === "Prévia").dispatch("click");
+  const rich = all(wb.node, (n) => n.getAttribute && n.getAttribute("role") === "textbox")[0];
+  assert.ok(rich.textContent.includes("Texto original."));
+  assert.ok(!rich.textContent.includes("id: cockpit.api.alertas"), "front matter is not part of the rendered text");
+  assert.equal(wb.state.files[0].text, before, "looking at it changes nothing");
+  const p = all(rich, (n) => n.tagName === "P")[0];
+  p.childNodes[0].data = "Texto novo.";
+  rich.dispatch("input");
+  assert.equal(wb.state.files[0].text, before.replace("Texto original.", "Texto novo."), "only that paragraph changed");
   wb.dispose();
 });
 
@@ -660,7 +666,7 @@ test("after a 409 at approval, rejecting the old proposal frees the editor: the 
   const mine = wb.state.files[0].text;
   btn(wb.node, "Salvar").dispatch("click"); await settle();
   assert.equal(wb.state.change, null);
-  assert.ok(!off(reasonOf(wb)) && !off(byTag(slot(wb.node, "files"), "textarea")[0]));
+  assert.ok(!off(reasonOf(wb)) && !off(byTag(wb.node, "textarea")[0]));
   btn(wb.node, "Rejeitar").dispatch("click"); await settle();
   assert.equal(t.posts().filter((c) => c.path.endsWith("/reject")).length, 1);
   btn(slot(wb.node, "conflict"), "Usar o meu texto sobre a versão nova").dispatch("click");
@@ -699,7 +705,7 @@ test("saving without a reason sends the default one", async () => {
 test("the editor keeps Salvar and Fechar together in a bar that stays visible", async () => {
   const t = make();
   const wb = await open(t, "update");
-  const bar = all(wb.node, (n) => (n.getAttribute("class") || "").includes("app-kn-editbar"))[0];
+  const bar = all(wb.node, (n) => (n.getAttribute("class") || "").includes("z-docedit__bar"))[0];
   assert.ok(bar && btn(bar, "Salvar") && btn(bar, "Fechar"));
   wb.dispose();
 });
