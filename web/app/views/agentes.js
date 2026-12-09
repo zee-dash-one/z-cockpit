@@ -38,7 +38,7 @@ const LOADERS = {
   propostas: () => ({ proposals: () => api("tasks?status=proposta") }),
   acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
 };
-const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents"),
+const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents"), overview: () => api("agents/overview"), thresholds: () => api("settings/thresholds"),
   runGrant: () => (runsUnattended(agent) ? api(`agents/${encodeURIComponent(agent)}/run-grant`) : Promise.resolve(null)), session: () => api("auth/me", { redirectOn401: false }) });
 
 export default {
@@ -155,12 +155,22 @@ function agentPage(r, agent, ctx) {
   return [
     h("div", { class: "app-row" }, link("#/agentes", "Voltar para os agentes", { class: "app-link" }), h("span", { class: "app-grow" }), link(`#/infra/quotas/${agent}`, "Ver quota", { class: "app-link" })),
     h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
+    limitsPanel(r, agent),
     runsUnattended(agent) ? runGrantPanel(r.runGrant, agent, r.session, ctx)
       : panel({ title: "Permissões" }, h("p", { class: "app-sub" }, "Só executa quando você pede: não entra em rotina nem em permissão automática.")),
     runsPanel(r.runs, { title: `Execuções de ${agent}`, search: false }),
     r.jobs.ok ? jobsTable({ ok: true, data: { jobs: jobsOfAgent(r.jobs.data.jobs, agent) } }, ctx, { title: `Jobs de ${agent}`, keep: "agent-jobs" }) : panel({ title: "Jobs" }, blockError("Jobs indisponíveis", r.jobs.error)),
     h("section", { class: "z-panel" }, h("div", { class: "z-panel__head" }, h("h2", { class: "z-panel__title" }, "Tarefas atribuídas")), h("div", { "data-slot": "assigned" }, assignedList(r, agent, ctx))),
   ];
+}
+
+/** The agent's main limits, measured (same rows and thresholds as the Quotas screen); no row, no number. */
+function limitsPanel(r, agent) {
+  if (!r.overview || !r.overview.ok) return panel({ title: "Limites" }, blockError("Quotas indisponíveis", r.overview && r.overview.error));
+  const c = agentCards({ runs: [], overview: r.overview.data, th: thOf(r) }).find((x) => x.agent === agent);
+  return panel({ title: "Limites" },
+    c && c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c && c.numbers ? numbersBlock(c.numbers) : h("p", { class: "app-sub" }, "Sem medição de quota para este agente."),
+    h("p", { class: "app-sub" }, link(`#/infra/quotas/${agent}`, "Ver todas as janelas", { class: "app-link" })));
 }
 
 function assignedList(r, agent, ctx) {
