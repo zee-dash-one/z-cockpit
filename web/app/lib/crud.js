@@ -87,7 +87,7 @@ export function formDialog({ title, intro, fields, values = {}, submitLabel = "S
       h("h4", { class: "z-dialog__title", id: tid }, title),
       h("div", { class: "z-dialog__body z-stack z-gap-3" }, intro ? h("p", { class: "app-sub" }, intro) : null, general, [...wrappers.values()]),
       h("div", { class: "z-dialog__actions" }, cancel, submit));
-    const dlg = h("dialog", { class: `z-dialog app-dialog${danger ? " z-dialog--danger" : ""}`, "aria-labelledby": tid }, form);
+    const dlg = h("dialog", { class: `z-dialog app-dialog app-dialog--full${danger ? " z-dialog--danger" : ""}`, "aria-labelledby": tid }, form);
     let result = null;
     form.addEventListener("submit", async (e) => {
       e.preventDefault();

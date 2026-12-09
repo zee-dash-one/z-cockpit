@@ -96,6 +96,12 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 
 /* forms and dialogs */
 .app-dialog { width: min(640px, calc(100vw - 2 * var(--z-space-5))); max-height: calc(100vh - 2 * var(--z-space-5)); overflow: auto; }
+.app-dialog--full { box-sizing: border-box; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: var(--z-space-4) var(--z-space-5); background: var(--z-surface, Canvas); }
+.app-dialog--full[open] { display: flex; flex-direction: column; }
+.app-dialog--full .z-dialog__form { display: flex; flex-direction: column; flex: 1; min-height: 0; max-width: 960px; width: 100%; margin: 0 auto; }
+.app-dialog--full .z-dialog__body { flex: 1; min-height: 0; overflow: auto; align-content: start; padding-bottom: var(--z-space-3); }
+.app-dialog--full .z-dialog__actions { justify-content: flex-end; padding-top: var(--z-space-3); border-top: 1px solid var(--z-line); }
+.app-dialog--full__head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-space-3); padding-bottom: var(--z-space-3); border-bottom: 1px solid var(--z-line); margin-bottom: var(--z-space-3); }
 .app-form .z-field { display: flex; flex-direction: column; gap: var(--z-space-2); }
 .app-form .z-field[hidden] { display: none; } /* fields with show(): flex above would keep them visible */
 .app-form textarea { width: 100%; box-sizing: border-box; }
@@ -325,7 +331,7 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-menu > summary { list-style: none; cursor: pointer; }
 .app-menu > summary::-webkit-details-marker { display: none; }
 .app-menu > summary:focus-visible, .app-menu button:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
-.app-menu__list { position: absolute; top: 100%; right: 0; z-index: 20; margin-top: var(--z-space-1); display: flex; flex-direction: column; gap: var(--z-space-1); min-width: 180px; padding: var(--z-space-2); background: var(--z-elevated); border: 1px solid var(--z-border); border-radius: var(--z-radius, 6px); }
+.app-menu__list { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: var(--z-space-1); min-width: 180px; padding: var(--z-space-2); background: var(--z-elevated); border: 1px solid var(--z-border); border-radius: var(--z-radius, 6px); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 .app-menu__list > * { text-align: left; }
 
 /* ---- UI v2 closing: number card, agent/project cards, config values, quota glyph ---- */

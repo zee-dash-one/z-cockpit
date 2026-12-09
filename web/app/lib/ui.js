@@ -149,4 +149,42 @@ export function confirmDialog({ title, body, confirmLabel = "Confirmar", danger 
   });
 }
 
+export function fullScreenModal({ title, subtitle = "", body, actions = [], onClose = null } = {}) {
+  const tid = uid("modal");
+  const dlg = h("dialog", { class: "z-dialog app-dialog app-dialog--full", "aria-labelledby": tid },
+    h("form", { method: "dialog", class: "z-dialog__form" },
+      h("div", { class: "app-dialog--full__head" },
+        h("div", { class: "z-stack z-gap-1" },
+          h("h4", { class: "z-dialog__title", id: tid }, title || ""),
+          subtitle ? h("span", { class: "app-sub" }, subtitle) : null),
+        h("button", { type: "submit", class: "z-btn", value: "close" }, "Fechar")),
+      h("div", { class: "z-dialog__body z-stack z-gap-3" }, body),
+      actions.length ? h("div", { class: "z-dialog__actions" }, ...actions) : null));
+  dlg.addEventListener("close", () => { dlg.remove(); if (onClose) onClose(); });
+  document.body.appendChild(dlg);
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  return dlg;
+}
+
+if (typeof document !== "undefined" && typeof window !== "undefined") {
+  document.addEventListener("toggle", (e) => {
+    const details = e.target;
+    if (!details?.matches?.("details.app-menu") || !details.open) return;
+    const summary = details.querySelector("summary");
+    const list = details.querySelector(".app-menu__list");
+    if (!summary || !list) return;
+    const r = summary.getBoundingClientRect();
+    list.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+    list.style.left = "auto";
+    const lh = list.offsetHeight || 160;
+    if (r.bottom + 4 + lh > window.innerHeight && r.top - 4 - lh > 0) {
+      list.style.top = "auto";
+      list.style.bottom = `${window.innerHeight - r.top + 4}px`;
+    } else {
+      list.style.bottom = "auto";
+      list.style.top = `${r.bottom + 4}px`;
+    }
+  }, true);
+}
+
 export { parseTs };

@@ -76,7 +76,7 @@ async function setStatus(ctx, btn, slug, d, status) {
 }
 
 async function readDoc(slug, d) {
-  const dlg = h("dialog", { class: "z-dialog app-dialog", "aria-label": `${d.title} v${d.version}` },
+  const dlg = h("dialog", { class: "z-dialog app-dialog app-dialog--full", "aria-label": `${d.title} v${d.version}` },
     h("form", { method: "dialog", class: "z-dialog__form" }, h("h4", { class: "z-dialog__title" }, `${d.title} · v${d.version}`),
       h("div", { class: "z-dialog__body z-stack z-gap-3" }, h("span", { class: "app-sub" }, `${KIND_WORD[d.kind] || d.kind} · ${STATUS_WORD[d.status] || d.status} · ${dateTimeText(d.created_at)}`), h("pre", { class: "app-change", id: "doc-body" }, "Carregando...")),
       h("div", { class: "z-dialog__actions" }, h("button", { type: "submit", class: "z-btn" }, "Fechar"))));

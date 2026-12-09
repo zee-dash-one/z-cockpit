@@ -2,7 +2,7 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { blockError, dataTable, button, alertBox, confirmDialog } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, confirmDialog, fullScreenModal, searchBox } from "../lib/ui.js";
 import { status, statusOfLevel, flowState } from "../lib/status-ui.js";
 import { runForm, doWrite } from "../lib/crud.js";
 import { validateDatabase, databaseBody, DB_ENGINE, DB_SCOPE, DB_ROLE } from "../lib/forms.js";
@@ -26,7 +26,10 @@ export default {
       dataTable({
         title: "Bancos registrados", label: "Bancos registrados", searchLabel: "Buscar banco", keep: "dbs-admin", rows: dbs, pageSize: 10, emptyText: "Nenhum banco registrado.",
         columns: [
-          { label: "Banco", value: (d) => d.label || "", cell: (d) => h("div", { class: "app-stack-tight" }, h("span", { class: "app-break" }, d.label || `banco ${d.id}`),
+          { label: "Banco", value: (d) => d.label || "", cell: (d) => h("div", { class: "app-stack-tight" },
+            d.engine === "sqlite"
+              ? h("button", { type: "button", class: "z-btn z-btn--sm", style: "align-self:flex-start", onclick: () => openDbReader(ctx, d) }, d.label || `banco ${d.id}`)
+              : h("span", { class: "app-break" }, d.label || `banco ${d.id}`),
             h("span", { class: "app-sub" }, `${d.engine} · ${d.scope}${d.role ? ` · ${d.role}` : ""}${d.critical ? " · crítico" : ""}`), d.path ? h("span", { class: "app-sub app-mono" }, d.path) : null) },
           { label: "Projeto", value: (d) => d.project || "", cell: (d) => d.project || "sem projeto" },
           { label: "Sinal", value: (d) => levelInfo(d.level).word, cell: (d) => sinal(d) },
@@ -93,6 +96,69 @@ async function remove(ctx, d) {
     ctx.reload();
   } catch (err) {
     ctx.notify("fail", "Não removeu", errorMessage(err));
+  }
+}
+
+function shortVal(v) {
+  if (v === null || v === undefined) return "—";
+  const s = typeof v === "string" ? v : JSON.stringify(v);
+  return s.length > 48 ? `${s.slice(0, 45)}...` : s;
+}
+
+function openRowModal(tableName, row) {
+  const items = Object.entries(row).map(([k, v]) =>
+    h("div", { class: "z-stack z-gap-1", style: "padding: var(--z-space-2) 0; border-bottom: 1px solid var(--z-line);" },
+      h("span", { class: "app-sub app-mono" }, k),
+      h("pre", { class: "app-change", style: "margin:0; white-space: pre-wrap; word-break: break-word;" }, v === null || v === undefined ? "null" : String(v))));
+  fullScreenModal({ title: `${tableName}`, subtitle: "Registro completo (somente leitura)", body: h("div", { class: "z-stack z-gap-2" }, ...items) });
+}
+
+async function openDbReader(ctx, d) {
+  const body = h("div", { class: "z-stack z-gap-3" }, h("p", { class: "app-sub" }, "Carregando tabelas..."));
+  fullScreenModal({ title: d.label || `Banco #${d.id}`, subtitle: `${d.engine} · ${d.path || ""}`, body });
+  try {
+    const res = await api(`databases/${d.id}/tables`);
+    const tables = res.tables || [];
+    if (!tables.length) {
+      body.replaceChildren(alertBox("info", "Sem tabelas", "Este banco não possui tabelas de usuário."));
+      return;
+    }
+    let activeTable = tables[0];
+    let filterText = "";
+    let currentData = { columns: [], rows: [] };
+    const tabs = h("div", { class: "z-cluster z-gap-2" });
+    const tableSlot = h("div", { class: "z-stack z-gap-2" });
+    const filter = searchBox({ id: `db-filter-${d.id}`, value: "", placeholder: "Filtrar registros...", onInput: (q) => { filterText = q.toLowerCase(); renderRows(); } });
+
+    const renderRows = () => {
+      const cols = currentData.columns || [];
+      const rows = (currentData.rows || []).filter((r) => !filterText || cols.some((c) => String(r[c] ?? "").toLowerCase().includes(filterText)));
+      if (!rows.length) {
+        tableSlot.replaceChildren(h("p", { class: "app-sub" }, "Nenhum registro encontrado."));
+        return;
+      }
+      const tbl = h("table", { class: "z-table" },
+        h("thead", null, h("tr", null, ...cols.map((c) => h("th", null, c)))),
+        h("tbody", null, ...rows.map((r) => h("tr", { style: "cursor:pointer", onclick: () => openRowModal(activeTable, r) },
+          ...cols.map((c) => h("td", { title: r[c] == null ? "" : String(r[c]) }, shortVal(r[c])))))));
+      tableSlot.replaceChildren(h("div", { class: "z-table-wrap" }, tbl));
+    };
+
+    const loadTable = async (name) => {
+      activeTable = name;
+      for (const b of tabs.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.table === name));
+      tableSlot.replaceChildren(h("p", { class: "app-sub" }, `Carregando ${name}...`));
+      currentData = await api(`databases/${d.id}/tables/${encodeURIComponent(name)}`);
+      renderRows();
+    };
+
+    for (const t of tables) {
+      tabs.appendChild(h("button", { type: "button", class: "z-btn z-btn--sm", "data-table": t, "aria-pressed": String(t === activeTable), onclick: () => loadTable(t) }, t));
+    }
+    body.replaceChildren(tabs, filter, tableSlot);
+    await loadTable(activeTable);
+  } catch (err) {
+    body.replaceChildren(blockError("Não foi possível ler o banco", err));
   }
 }
 

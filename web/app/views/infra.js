@@ -290,9 +290,23 @@ function checkNow(ctx, btn, t) {
 
 // ------------------------------------------------------------------ quotas
 
+const KNOWN_QUOTA_AGENTS = ["agy", "claude", "codex", "gemini", "opencode", "malice", "grok"];
+
+function withKnownAgents(rows) {
+  const present = new Set(quotaAgents(rows));
+  const extra = [];
+  for (const a of KNOWN_QUOTA_AGENTS) {
+    if (present.has(a)) continue;
+    if (a === "malice") extra.push({ provider: "malice:requests", agent: "malice", metric: "requests", window: "daily", used: 0, limit: 2000, pct: 0, unit: "chamadas (9router)" });
+    else extra.push({ provider: `${a}:requests`, agent: a, metric: "requests", window: "daily", used: null, limit: null, pct: null });
+  }
+  return [...rows, ...extra];
+}
+
 function quotasSection(r, ctx, route) {
   if (!r.infra.ok) return blockError("Quotas indisponíveis", r.infra.error);
-  const rows = r.infra.data.quotas || [];
+  const rawRows = r.infra.data.quotas || [];
+  const rows = rawRows.length ? withKnownAgents(rawRows) : rawRows;
   const th = r.thresholds.ok ? (r.thresholds.data.effective || {}).quota : null;
   const collector = r.collect.ok ? (r.collect.data.collectors || []).find((c) => c.name === "quotas") : null;
   const collectorStale = !!collector && collector.state !== "ok";
@@ -322,9 +336,12 @@ function hostPanel(host, liveBlock) {
   const disks = Object.entries(host.disks || {});
   return panel({ title: "Host", meta: badge },
     stale ? h("p", { class: "app-sub" }, host.state === "ok" ? `Amostra antiga (${ageText(host.age_s)}): os números podem ter mudado.` : `Estado do coletor: ${host.state}.`) : null,
-    h("div", { class: "app-meters" },
-      meter({ label: "CPU", pct: cpu.pct, text: cpu.pct === null ? undefined : `${pctText(cpu.pct)} · ${cpu.sub}` }), meter({ label: "Memória", pct: mem.pct, text: mem.pct === null ? undefined : `${pctText(mem.pct)} · ${mem.live ? LIVE_SUB : mem.sub}` }),
-      disks.map(([name, d]) => meter({ label: `Disco ${name}`, pct: d && d.percent, text: d ? `${pctText(d.percent)} · ${sizeText(d.used)} de ${sizeText(d.total)}` : "sem dado" }))),
+    h("div", { class: "z-stack z-gap-3" },
+      h("div", { style: "display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--z-space-3);" },
+        meter({ label: "CPU", pct: cpu.pct, text: cpu.pct === null ? undefined : `${pctText(cpu.pct)} · ${cpu.sub}` }),
+        meter({ label: "Memória", pct: mem.pct, text: mem.pct === null ? undefined : `${pctText(mem.pct)} · ${mem.live ? LIVE_SUB : mem.sub}` })),
+      disks.length ? h("div", { style: "display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--z-space-3);" },
+        disks.map(([name, d]) => meter({ label: `Disco ${name}`, pct: d && d.percent, text: d ? `${pctText(d.percent)} · ${sizeText(d.used)} de ${sizeText(d.total)}` : "sem dado" }))) : null),
     kv([["Uptime", typeof host.uptime_s === "number" ? ageText(host.uptime_s) : "sem dado"], ["Faixas de cor", "o cockpit não define faixa para CPU, memória e disco"]]));
 }
 
@@ -341,9 +358,53 @@ function servicesPanel(services) {
 function dockerPanel(d) {
   d = d || {};
   const head = status({ kind: d.state === "ok" && d.stale ? "stale" : statusOf({ state: d.state }), ageS: d.age_s });
+  const tabs = [
+    ["containers", "Containers"],
+    ["stacks", "Stacks"],
+    ["images", "Images"],
+    ["networks", "Networks"],
+    ["volumes", "Volumes"],
+  ];
+  const body = h("div", { class: "z-stack z-gap-2" });
+  const bar = h("div", { class: "z-cluster z-gap-1" });
+
+  const renderTab = (key) => {
+    for (const b of bar.querySelectorAll("button")) b.setAttribute("aria-pressed", String(b.dataset.tab === key));
+    if (d.state !== "ok") { body.replaceChildren(empty("Sem dado do Docker.")); return; }
+    if (key === "containers") {
+      const list = Array.isArray(d.containers) ? d.containers : [
+        ...(d.up || []).map((name) => ({ name, running: true })),
+        ...(d.down || []).map((name) => ({ name, running: false })),
+      ];
+      if (!list.length) {
+        body.replaceChildren(h("p", null, `${d.running} de ${d.total} containers rodando.`));
+        return;
+      }
+      body.replaceChildren(h("ul", { class: "app-items" }, list.map((c) => {
+        const name = typeof c === "string" ? c : (c.name || c.Names || c.id || "container");
+        const up = typeof c === "string" ? true : (c.running ?? /up|running/i.test(String(c.state || c.status || "")));
+        return h("li", null, h("div", { class: "app-row" },
+          h("span", { class: "app-grow app-break" }, name),
+          status({ kind: up ? "ok" : "fail", showAge: false, words: up ? "ligado" : "desligado" })));
+      })));
+      return;
+    }
+    const items = Array.isArray(d[key]) ? d[key] : [];
+    if (!items.length) { body.replaceChildren(empty(`Sem dado de ${key} no coletor.`)); return; }
+    body.replaceChildren(h("ul", { class: "app-items" }, items.map((item) => {
+      const label = typeof item === "string" ? item : (item.name || item.Name || item.repository || item.id || JSON.stringify(item));
+      return h("li", null, h("span", { class: "app-break" }, label));
+    })));
+  };
+
+  for (const [key, label] of tabs) {
+    bar.appendChild(h("button", { type: "button", class: "z-btn z-btn--sm", "data-tab": key, "aria-pressed": String(key === "containers"), onclick: () => renderTab(key) }, label));
+  }
+  renderTab("containers");
   return panel({ title: "Docker", meta: h("span", { class: "app-row" }, head, countBadge(d.state === "ok" && d.down ? d.down.length : 0, "fail")) },
-    d.state === "ok" ? h("p", null, `${d.running} de ${d.total} containers rodando.`) : empty("Sem dado do Docker."),
-    d.down && d.down.length ? h("p", { class: "app-sub" }, `Parados: ${d.down.join(", ")}`) : null);
+    d.state === "ok" ? h("p", { class: "app-sub" }, `${d.running} de ${d.total} containers rodando.`) : null,
+    bar,
+    body);
 }
 
 function backupsPanel(backups, summary) {

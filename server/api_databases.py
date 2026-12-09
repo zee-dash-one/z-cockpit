@@ -74,6 +74,55 @@ def get_database(db_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> di
     return {**item, "history": history, "growth_24h": _growth_24h(history)}
 
 
+def _open_ro(row: sqlite3.Row) -> sqlite3.Connection:
+    if row["engine"] != "sqlite" or not row["path"]:
+        raise HTTPException(status_code=400, detail="Leitura de tabelas disponível apenas para bancos SQLite.")
+    try:
+        conn = sqlite3.connect(f"file:{row['path']}?mode=ro", uri=True, timeout=2.0)
+        conn.row_factory = sqlite3.Row
+        return conn
+    except sqlite3.Error as exc:
+        raise HTTPException(status_code=503, detail=f"Não foi possível abrir o banco em leitura: {exc}")
+
+
+@router.get("/databases/{db_id}/tables", summary="Lista tabelas de um banco SQLite em modo leitura")
+def list_database_tables(db_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    row = _row(conn, db_id)
+    ro = _open_ro(row)
+    try:
+        tables = [r[0] for r in ro.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+        ).fetchall()]
+        return {"id": db_id, "label": row["label"], "tables": tables}
+    finally:
+        ro.close()
+
+
+@router.get("/databases/{db_id}/tables/{table_name}", summary="Lê linhas de uma tabela SQLite em modo leitura")
+def read_database_table(db_id: int, table_name: str, limit: int = 200, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    row = _row(conn, db_id)
+    ro = _open_ro(row)
+    try:
+        exists = ro.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name = ? AND name NOT LIKE 'sqlite_%'",
+            (table_name,),
+        ).fetchone()
+        if not exists:
+            raise HTTPException(status_code=404, detail="Tabela não encontrada.")
+        safe = '"' + table_name.replace('"', '""') + '"'
+        cur = ro.execute(f"SELECT * FROM {safe} LIMIT ?", (max(1, min(limit, 500)),))
+        cols = [d[0] for d in cur.description] if cur.description else []
+        rows = []
+        for r in cur.fetchall():
+            rows.append({
+                c: (f"<blob {len(v)} bytes>" if isinstance(v, (bytes, bytearray)) else v)
+                for c, v in zip(cols, r)
+            })
+        return {"id": db_id, "table": table_name, "columns": cols, "rows": rows}
+    finally:
+        ro.close()
+
+
 def _total(r: dict) -> int:
     return (r["size_bytes"] or 0) + (r["wal_bytes"] or 0) + (r["shm_bytes"] or 0)
 

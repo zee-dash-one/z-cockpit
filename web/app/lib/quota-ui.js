@@ -61,7 +61,7 @@ function numberRow(q, th, stale, query, whenNode) {
   return h("li", { class: "qa-num", "data-state": state || undefined },
     h("span", { class: "qa-num__label" }, marked(label, query)),
     h("span", { class: "qa-num__pct" }, glyph, c.pct),
-    h("span", { class: "qa-num__amount" }, opencodeReqs ? `${compactNumber(q.used)} pedidos` : c.amount),
+    h("span", { class: "qa-num__amount" }, opencodeReqs ? `${compactNumber(q.used)} pedidos (free)` : c.amount),
     whenNode || null);
 }
 const rowMetric = (q) => (q.metric === "tokens" ? "tokens" : q.metric === "requests" ? "req." : q.metric);
