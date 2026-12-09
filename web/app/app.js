@@ -8,6 +8,7 @@
 import { init as zuiInit, destroy as zuiDestroy } from "/cockpit/zui/zui.js";
 import { api, mountSession } from "/cockpit/lib/cockpit-api.js";
 import { createBell, BELL_ENDPOINT } from "./lib/bell.js";
+import { createAgentsBell } from "./lib/agents-bell.js";
 import { parseHash, sameRoute } from "./lib/router.js";
 import { fingerprint, errorMessage, mergeResults, allBlocksFailed } from "./lib/errors.js";
 import { ageText } from "./lib/format.js";
@@ -293,6 +294,12 @@ mountSession(document.getElementById("session"));
     const bell = createBell({ fetchAlerts: () => api(BELL_ENDPOINT, { redirectOn401: false }), intervalMs: REFRESH.bellMs });
     slot.replaceChildren(bell.el);
     bell.refresh();
+  }
+  const slotAg = document.getElementById("agents-bell");
+  if (slotAg) {
+    const ag = createAgentsBell({ api: (p) => api(p, { redirectOn401: false }), intervalMs: REFRESH.fastMs });
+    slotAg.replaceChildren(ag.el);
+    ag.refresh();
   }
 }
 startTicker();

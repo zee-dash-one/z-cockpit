@@ -537,3 +537,27 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-kn-loader { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(240px, 60vw); pointer-events: none; }
 .app-kn-loader--screen { position: fixed; z-index: 60; }
 .app-kn-window > div.app-kn-loader { flex: none; padding: 0; overflow: visible; }
+
+/* ---- header agents button (lib/agents-bell.js): same look as the bell; the bar fills with the used limit ---- */
+.bell__btn[data-busy="true"] { color: var(--z-accent); }
+.bell__btn[data-busy="true"] svg { animation: agbell-pulse 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .bell__btn[data-busy="true"] svg { animation: none; } }
+@keyframes agbell-pulse { 50% { opacity: .55; } }
+.agbell__panel { width: min(420px, calc(100vw - 2 * var(--z-space-4))); }
+.agbell__list { gap: var(--z-space-1); }
+.agbell__item { display: flex; flex-direction: column; gap: var(--z-space-1); padding: var(--z-space-3) 0; min-width: 0; }
+.agbell__item[data-group="waiting"] { opacity: .85; }
+.agbell__limit { display: flex; flex-direction: column; gap: var(--z-space-1); }
+.agbell__bar { height: 8px; border-radius: 4px; background: var(--z-divider); overflow: hidden; }
+.agbell__fill { height: 100%; width: calc(var(--z-value) * 1%); background: var(--z-ok, #3fb950); border-radius: 4px; }
+.agbell__limit[data-tone="warn"] .agbell__fill { background: var(--z-warn); }
+.agbell__limit[data-tone="fail"] .agbell__fill { background: var(--z-fail); }
+.agbell__full { width: calc(100vw - 2 * var(--z-space-5)); max-width: none; height: calc(100vh - 2 * var(--z-space-5)); max-height: none; }
+.agbell__full .agbell__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--z-space-3); }
+.agbell__full .agbell__item { padding: var(--z-space-4); border: 1px solid var(--z-border-subtle); border-radius: var(--z-radius, 6px); }
+.agbell__full[open] { display: flex; flex-direction: column; gap: var(--z-space-4); }
+.agbell__full .z-dialog__form { display: contents; }
+.agbell__full .z-dialog__body { flex: 1; min-height: 0; overflow: auto; align-content: start; width: 100%; box-sizing: border-box; }
+.agbell__full .agbell__list { width: 100%; box-sizing: border-box; }
+.agbell__full .z-dialog__actions { justify-content: flex-end; }
+.agbell__full .z-dialog__body { padding-bottom: var(--z-space-2); }
