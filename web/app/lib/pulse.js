@@ -76,9 +76,17 @@ const WINDOW_ORDER = ["1m", "30m", "daily", "weekly", "monthly"];
 const UNLIMITED = 999_999_999;
 export const isUnlimited = (q) => typeof q.limit === "number" && q.limit >= UNLIMITED;
 
-/** "claude:tokens" -> { agent: "claude", metric: "tokens" } */
+/** Rows whose provider does not start with `<agent>:` but belong to an agent (prefix -> slug); filled from the registry. */
+export const QUOTA_PREFIXES = new Map();
+
+/** "claude:tokens" -> { agent: "claude", metric: "tokens" }. A registered prefix ("openrouter-hz:requests") belongs to its agent;
+ *  the account stays in the metric ("hz · requests"). */
 export function splitProvider(provider) {
-  const [agent, metric] = String(provider || "").split(":");
+  const text = String(provider || "");
+  const [agent, metric] = text.split(":");
+  for (const [prefix, slug] of QUOTA_PREFIXES) {
+    if (agent && agent.startsWith(prefix)) return { agent: slug, metric: `${agent.slice(prefix.length)} · ${metric || "uso"}` };
+  }
   return { agent: agent || "?", metric: metric || "uso" };
 }
 

@@ -9,6 +9,7 @@ import { status, statusOf, statusOfLevel, countBadge } from "../lib/status-ui.js
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { dashboardCards, dashboardVerdict, probeCard, PROBE_GLYPH, alertLine, deployMeta } from "../lib/infra-dash.js";
 import { INFRA_SECTIONS, groupQuotas, quotaAgents, isUnlimited, splitProvider } from "../lib/pulse.js";
+import { SCREEN_AGENTS } from "../lib/agents-view.js";
 import { validateTarget, targetCreateBody, targetPatchBody, mapNetworkError, NET_MAX_TARGETS } from "../lib/forms.js";
 import { agoText, ageText, compactNumber, pctText, sizeText, stateFromThresholds } from "../lib/format.js";
 import { errorMessage } from "../lib/errors.js";
@@ -290,16 +291,10 @@ function checkNow(ctx, btn, t) {
 
 // ------------------------------------------------------------------ quotas
 
-const KNOWN_QUOTA_AGENTS = ["agy", "claude", "codex", "gemini", "opencode", "malice", "grok"];
-
+/** Agents of the registry with no quota row yet appear as "sem medição": never a made-up number (.docs/fonte-unica.md). */
 function withKnownAgents(rows) {
   const present = new Set(quotaAgents(rows));
-  const extra = [];
-  for (const a of KNOWN_QUOTA_AGENTS) {
-    if (present.has(a)) continue;
-    if (a === "malice") extra.push({ provider: "malice:requests", agent: "malice", metric: "requests", window: "daily", used: 0, limit: 2000, pct: 0, unit: "chamadas (9router)" });
-    else extra.push({ provider: `${a}:requests`, agent: a, metric: "requests", window: "daily", used: null, limit: null, pct: null });
-  }
+  const extra = SCREEN_AGENTS.filter((a) => !present.has(a)).map((a) => ({ provider: `${a}:requests`, agent: a, metric: "requests", window: "daily", used: null, limit: null, pct: null }));
   return [...rows, ...extra];
 }
 

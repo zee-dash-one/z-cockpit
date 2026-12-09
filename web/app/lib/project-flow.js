@@ -38,5 +38,5 @@ export const needsSwap = (projects) => (projects || []).filter((p) => p.is_activ
 /** Who "Executar" asks: the agent of the last run, else who the task is assigned to, else the first of the list. */
 export function runAgentFor(task, job) {
   const slug = (job && job.payload && job.payload.agent) || (task && task.assigned_to);
-  return ASK_AGENTS.find((a) => a.value === slug) || ASK_AGENTS[0] || { value: "opencode", label: "OpenCode" };   // all off: the server explains
+  return ASK_AGENTS.find((a) => a.value === slug) || ASK_AGENTS[0] || { value: "", label: "agente indisponível" };   // none on (or registry unreadable): the server explains
 }

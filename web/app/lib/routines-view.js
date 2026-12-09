@@ -14,7 +14,7 @@ export { PASSWORD_CMD };
 export const INTERVAL_MAX = 10080;
 export const NAME_RE = /^[a-z0-9][a-z0-9_-]{1,59}$/;
 export const TZ_DEFAULT = "America/Sao_Paulo";
-export const OWNERS_FALLBACK = ["servidor", "claude", "codex", "gemini", "opencode", "agy"];
+export const OWNERS_FALLBACK = [];   // the owners come from routines/catalog (the server builds them from the agent registry); none invented here
 export const TRIGGER_KINDS = [
   { value: "cron", label: "Horário (cron)", enabled: true },
   { value: "intervalo", label: "A cada N minutos", enabled: true },

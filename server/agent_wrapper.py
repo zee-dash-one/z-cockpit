@@ -212,7 +212,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
         if kind == "opencode":
             result = run_opencode(prompt, cwd=cwd, timeout=job_timeout("run_agent"),
                                   models=executors.models_of(model), effort=effort)
-        elif kind in ("claude", "codex", "gemini", "agy") and (model or effort):
+        elif kind in executors.DIRECT_AGENTS and (model or effort):
             result = run_direct(kind, tier, argv, cwd=cwd, timeout=job_timeout("run_agent"))
         else:
             result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)

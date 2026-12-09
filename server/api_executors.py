@@ -57,7 +57,8 @@ def _clean(kind: str, field: str, value: Optional[str]) -> Optional[str]:
 @router.get("", summary="Agentes cadastrados e o que cada tipo aceita")
 def list_executors(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {"executors": [_out(r) for r in ex.listing(conn)],
-            "types": [{"id": k, "label": v["label"], "efforts": list(v["efforts"]), "suggestions": v["suggestions"]}
+            "types": [{"id": k, "label": v["label"], "efforts": list(v["efforts"]), "suggestions": v["suggestions"],
+                       "on_request": v["on_request"], "provider": v["provider"], "quota_prefixes": list(v["quota_prefixes"]), "ask_first": v["ask_first"]}
                       for k, v in ex.TYPES.items()]}
 
 

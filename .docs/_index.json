@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 165407,
+ "tokens_total": 165652,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -3596,8 +3596,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-09",
-   "bytes": 3408,
-   "tokens": 974,
+   "bytes": 4266,
+   "tokens": 1219,
    "sections": [
     {
      "anchor": "contexto",
@@ -3615,11 +3615,11 @@
     },
     {"anchor": "fontes-definidas", "title": "Fontes definidas", "level": 2, "tokens": 202, "summary": "Dado Fonte única Quem lê"},
     {
-     "anchor": "cópias-que-ainda-existem-levantamento-de-09122026",
-     "title": "Cópias que ainda existem (levantamento de 09/12/2026)",
+     "anchor": "estado-do-levantamento-09122026",
+     "title": "Estado do levantamento (09/12/2026)",
      "level": 2,
-     "tokens": 287,
-     "summary": "Verificado no código: a lista de agentes aparece repetida à mão em server/jobs_core.py (ON_REQUEST_AGENTS), web/app/lib…"
+     "tokens": 532,
+     "summary": "Resolvido (código e testes prontos; falta instalar a API e publicar a tela, com o \"sim\" do Hil):"
     }
    ]
   },

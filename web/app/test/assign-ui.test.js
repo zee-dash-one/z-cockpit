@@ -1,4 +1,5 @@
 import { test, beforeEach } from "node:test";
+import "./registry-fixture.js"; // the shared agent lists come from the registry
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
 import { agentSlugs, orderAgents, assignBody, templateTask, agentMenu, assignInline, LAST_KEY, dispatchBody, dispatchOffered, requestDispatch } from "../lib/assign-ui.js";

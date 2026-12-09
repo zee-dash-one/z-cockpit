@@ -33,10 +33,16 @@ Decisão do Hil em 09/12/2026. Qualquer dado ou informação do cockpit, **princ
 | Docs de conhecimento dos projetos | arquivos `.docs/` de cada repositório, indexados pelo `zk` | tela Conhecimento, agentes, busca |
 | Saúde e status do servidor | coletores gravando no banco do cockpit | Hoje, Infra, alertas |
 
-## Cópias que ainda existem (levantamento de 09/12/2026)
+## Estado do levantamento (09/12/2026)
 
-**Verificado no código:** a lista de agentes aparece repetida à mão em `server/jobs_core.py` (`ON_REQUEST_AGENTS`), `web/app/lib/agent-ask.js` (`ASK_AGENTS`), `web/app/lib/agents-view.js` (`ON_REQUEST_AGENTS`), `web/app/lib/executors.js` e `web/app/views/infra.js` (`KNOWN_QUOTA_AGENTS`), além do valor padrão de `agentSlugs`. O limite de contas 9router tem um teto padrão fixo em `server/collectors/ninerouter.py` (`DEFAULT_LIMITS`).
+**Resolvido (código e testes prontos; falta instalar a API e publicar a tela, com o "sim" do Hil):**
+- **Lista de agentes:** só `server/executors.py` (`TYPES`) a escreve, com os campos `on_request`, `direct`, `provider`, `quota_prefixes` e `ask_first`. `jobs_core`, rotinas, alertas e o wrapper derivam dali; as telas leem o cadastro por `GET /api/executors` (listas vazias até a resposta, sem lista de fábrica). Testes: `tests/blue/test_single_source_agents_blue.py` e `web/app/test/single-source.test.js` (barram qualquer lista escrita à mão).
+- **Limite da MALICE:** ela usa as contas OpenRouter do 9router. A fonte é `quotas` (`openrouter-<conta>:requests`, limite do cadastro `quota_contas`); o cadastro de agentes diz que esses prefixos são dela. O "0 de 2000" fixo saiu da tela de Quotas: sem dado aparece "sem medição".
+- **Estado do 9router:** vem do coletor `ninerouter`, não de uma palavra fixa.
+- **Coletor `ninerouter`:** exportador instalado no host e timer ligado em 09/12/2026 (ver `deploy/README.md`).
 
-**Pendência, ainda não verificado:** de onde vem o limite da MALICE (a tela de Quotas chegou a mostrar "0 de 2000", valor que ninguém mede); se os PRDs que aparecem na tela PRDs vêm do banco e dos `.docs/` por dois caminhos; e se a saúde do servidor chega à tela por mais de um caminho.
+**Pendência verificada: PRDs.** Há dois caminhos: a tabela `project_docs` (alimenta a tela PRDs, o contexto dos agentes e o contador "PRDs vigentes"; **0 linhas**) e os arquivos `.docs/prd*.md` (onde os PRDs de fato moram: 4 em reserva-em-dia-bots, 9 em z-cockpit; o modelo de projeto novo manda escrever `.docs/prd.md`). Fonte única proposta: `.docs/`; a tela, o contexto e o contador passam a ler o índice do `zk`, e `project_docs` deixa de ser usada.
 
-**Como corrigir:** uma fonte por vez, começando pela lista de agentes (a de menor risco e a que mais se repete); cada passo troca a cópia pela leitura da fonte e leva um teste que impede a cópia de voltar.
+**Ainda não levantado:** saúde e status do servidor (se algum dado chega à tela por dois caminhos) e a régua de aviso/perigo.
+
+**Teto padrão do OpenRouter:** `DEFAULT_LIMITS` (1000 por conta) em `server/collectors/ninerouter.py` é o valor que o Hil cadastrou para contas fora de `quota_contas`; fica como o único lugar dele.

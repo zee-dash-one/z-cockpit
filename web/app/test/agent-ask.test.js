@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import "./registry-fixture.js"; // the shared agent lists come from the registry
 import assert from "node:assert/strict";
 import { ASK_AGENTS, askTask, docContext, projectContext, placeholderFor, validateAsk } from "../lib/agent-ask.js";
 

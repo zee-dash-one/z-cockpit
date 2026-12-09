@@ -11,6 +11,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from server import derive
 from server import jobs_core as jc
 from server.collectors import iso
 from server.deps import get_conn
@@ -38,6 +39,14 @@ def runs(agent: Optional[str] = Query(default=None, pattern=r"^[a-z0-9][a-z0-9_-
     return {"sampled_at": iso(jc.utcnow()), "runs": [dict(r) for r in rows]}
 
 
+_ROUTER_WORDS = {"ok": "ok", "unknown": "não monitorado", "stale": "parado", "failed": "falhou"}
+
+
+def _router_status(conn: sqlite3.Connection) -> str:
+    """Estado do 9router = estado do coletor `ninerouter` (fonte única; nada de palavra fixa)."""
+    return _ROUTER_WORDS.get(derive.collector_states(conn)["ninerouter"]["state"], "não monitorado")
+
+
 @router.get("/overview", summary="Execuções recentes, falhas 24h, fila e cota")
 def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     jc.expire_stale(conn)
@@ -55,4 +64,4 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
         "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
-            "queue": queue, "quota": quota, "9router": "não monitorado"}
+            "queue": queue, "quota": quota, "9router": _router_status(conn)}

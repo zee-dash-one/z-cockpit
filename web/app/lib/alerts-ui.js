@@ -417,7 +417,7 @@ function ruleForm({ rule, catalog, channels, routines, disabled, onSave }) {
   const sev = selectOf(kit, [["", "qualquer severidade"], ...A.SEVERITIES.map((s) => [s, A.severityWord(s)])], v.severity, disabled, "Severidade");
   const kind = selectOf(kit, [["", "qualquer tipo"], ...ko.prefixes.map((p) => [p, `${p} (grupo)`]), ...ko.exact.map((k) => [k, `${k} (${A.kindLabel(k, catalog.kinds)})`])], v.kind, disabled, "Tipo");
   const rot = selectOf(kit, [["", "qualquer rotina"], ...routines.map((r) => [String(r.id), r.name])], v.routine_id, disabled, "Rotina");
-  const agent = selectOf(kit, [["", "qualquer agente"], ...A.AGENTS_FALLBACK.map((a) => [a, a])], v.agent, disabled, "Agente");
+  const agent = selectOf(kit, [["", "qualquer agente"], ...A.agentChoices().map((a) => [a, a])], v.agent, disabled, "Agente");
   const proj = textInput(kit, v.project, disabled, { label: "Projeto", mono: true, placeholder: "(qualquer; slug do projeto)" });
   const chan = checkGroup(kit, channels.map((c) => [c.id, `${c.name}${c.enabled ? "" : " (desligado)"}`]), v.channels, disabled);
   const on = check(kit, "Regra ligada", v.enabled, disabled);

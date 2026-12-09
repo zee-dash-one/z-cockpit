@@ -1,4 +1,5 @@
 import test from "node:test";
+import "./registry-fixture.js"; // the shared agent lists come from the registry
 import assert from "node:assert/strict";
 import { EXEC_AGENTS, SCREEN_AGENTS, isScreenAgent, runsUnattended, agentCards, buildAlerts } from "../lib/agents-view.js";
 import { ASK_AGENTS } from "../lib/agent-ask.js";

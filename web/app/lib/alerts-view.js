@@ -6,6 +6,9 @@
 // - toda validação local espelha o servidor; o servidor valida de novo e o 422 por campo aparece na tela;
 // - texto vindo da API é sempre texto (a camada de DOM usa h()).
 import { agoText, parseTs } from "./format.js";
+import { EXEC_AGENTS } from "./agents-view.js";   // the agents a rule can name come from the registry
+/** Agents a rule can name (the registry, read when the form opens). */
+export const agentChoices = () => [...EXEC_AGENTS];
 import { mapRoutineError, PASSWORD_CMD } from "./routines-view.js";
 import { writeAccess as grantWriteAccess } from "./run-grant-view.js";
 
@@ -17,7 +20,6 @@ export const SEVERITY_WORD = { info: "info", aviso: "aviso", critico: "crítico"
 export const STATE_WORD = { aberto: "aberto", reconhecido: "reconhecido", resolvido: "resolvido" };
 export const DELIVERY_WORD = { pendente: "pendente", enviada: "enviada", falhou: "falhou", pulada: "pulada" };
 export const CHANNEL_KIND_WORD = { sininho: "sininho (no cockpit)", telegram: "Telegram", email: "e-mail" };
-export const AGENTS_FALLBACK = ["claude", "codex", "gemini", "opencode", "agy"];
 export const SILENCE_MAX_H = 24;
 export const WINDOWS = [["daily", "diária"], ["weekly", "semanal"], ["monthly", "mensal"]];
 export const STUCK_MIN = 10;
@@ -415,7 +417,7 @@ export function kindOptions(kinds) {
   return { exact, prefixes };
 }
 
-export function validateRuleForm(v, { kinds = [], prefixes = [], channelIds = [], routineIds = [], agents = AGENTS_FALLBACK } = {}) {
+export function validateRuleForm(v, { kinds = [], prefixes = [], channelIds = [], routineIds = [], agents = EXEC_AGENTS } = {}) {
   const e = {};
   if (String(v.name).length > 80) e.name = "até 80 caracteres";
   if (v.severity && !SEVERITIES.includes(v.severity)) e.severity = "info, aviso ou crítico";

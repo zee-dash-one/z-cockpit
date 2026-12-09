@@ -215,7 +215,7 @@ cd /opt/z-cockpit/app && sudo -u zcockpit env COCKPIT_DB=/opt/data/z-cockpit/coc
 
 ---
 
-# Uso do OpenRouter por conta: exportador `ninerouter` (06/12/2026; NADA instalado; exige o "sim" do Hil)
+# Uso do OpenRouter por conta: exportador `ninerouter` (06/12/2026; instalado e ligado em 09/12/2026)
 
 O uso fica no 9router (contêiner `9router`, volume `9router-data`, banco `db/data.sqlite`, só o root lê). Duas peças:
 

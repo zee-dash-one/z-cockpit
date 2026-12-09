@@ -11,8 +11,8 @@ export const AGENT_ALIASES = {
   malice: ["hermes"],
   opencode: ["zen", "opencode zen", "opencode go", "free", "gratis"],
 };
-/** Nice provider name shown under the agent title. */
-export const AGENT_PROVIDER = { agy: "Google Antigravity", claude: "Anthropic", codex: "OpenAI", gemini: "Google", opencode: "OpenCode", malice: "Hermes", grok: "Grok Build (Cursor)" };
+/** Provider name shown under the agent title: slug -> name, filled by lib/executors.js from the registry (single source). */
+export const AGENT_PROVIDER = {};
 
 /** meter state -> state words. */
 export const STATE_TERMS = {

@@ -27,6 +27,7 @@ import re
 from server import alerts as al
 from server import derive
 from server import thresholds as thr
+from server.executors import AUTO_AGENTS as _AUTO_AGENTS   # fonte única da lista de agentes
 from server.collectors import iso, parse_iso
 
 DETAIL_ALLOWED_EVENT_KINDS = ("run.failed", "run.succeeded", "routine.deleted")
@@ -441,7 +442,7 @@ def detect_quota(ctx: Context) -> Optional[al.Result]:
             f"cota.agente:{r['provider']}:{r['window']}", "cota.agente", sev,
             f"cota {who} ({WINDOW_PT.get(r['window'], r['window'])}) em {pct:.0f}% de {limit} "
             f"(aviso a partir de {band.warn_pct:g}%, crítico acima de {band.danger_pct:g}%)",
-            agent=base if base in ("claude", "codex", "gemini", "opencode", "agy") else None,
+            agent=base if base in _AUTO_AGENTS else None,
             detail={"provider": r["provider"], "window": r["window"], "used": r["used"], "limit": limit,
                     "conta": account}))
     return res

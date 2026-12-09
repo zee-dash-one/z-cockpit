@@ -26,8 +26,9 @@ KNOWLEDGE_ONLY_KINDS = ("docs_write",)
 RUNNER_KINDS = tuple(k for k in KINDS if k not in KNOWLEDGE_ONLY_KINDS)
 STATES = ("requested", "approved", "rejected", "running", "done", "failed", "expired")
 DOUBLE_CONFIRM_KINDS = ("deploy", "restart_service")
-AGENTS = ("claude", "codex", "gemini", "opencode", "agy")   # podem rodar sozinhos (rotina, permissão automática)
-ON_REQUEST_AGENTS = ("malice", "grok")   # só quando o Hil pede; não entram em rotina nem permissão automática
+from server import executors as _registry   # fonte única da lista de agentes (.docs/fonte-unica.md)
+AGENTS = _registry.AUTO_AGENTS                  # podem rodar sozinhos (rotina, permissão automática)
+ON_REQUEST_AGENTS = _registry.ON_REQUEST_AGENTS  # só quando o Hil pede; não entram em rotina nem permissão automática
 # a MALICE só roda a pedido do Hil: ela chega ao servidor com acesso total, então fica fora das listas acima
 TIERS = ("light", "heavy")
 

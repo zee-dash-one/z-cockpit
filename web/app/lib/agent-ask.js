@@ -2,10 +2,8 @@
 // A new place that can ask only needs a *Context() function here.
 import { localToIso } from "./forms.js";
 
-export const ASK_AGENTS = [
-  { value: "opencode", label: "OpenCode" }, { value: "malice", label: "MALICE" }, { value: "grok", label: "Grok Build" }, { value: "codex", label: "Codex" },
-  { value: "claude", label: "Claude" }, { value: "gemini", label: "Gemini" }, { value: "agy", label: "Antigravity" },
-];
+/** Agents the person can ask: [{ value: slug, label }], filled by lib/executors.js from the registry (single source). */
+export const ASK_AGENTS = [];
 export const SCHEDULE_MAX_DAYS = 90;
 
 const oneLine = (s) => String(s || "").replace(/\s+/g, " ").trim();

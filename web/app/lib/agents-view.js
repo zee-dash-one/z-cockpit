@@ -4,13 +4,15 @@ import { topMeters, classify, noCeiling, groupState, allRows, isFreeHits } from 
 import { AGENT_ALIASES, AGENT_PROVIDER, STATE_TERMS } from "./smart-search.js";
 import { parseTs } from "./format.js";
 
-/** Executable agents, in display order. */
-export const EXEC_AGENTS = ["claude", "codex", "gemini", "opencode", "agy"];
+// The lists below start EMPTY and are filled, in place, by lib/executors.js from the registry (GET api/executors): the server
+// is the only place that knows which agents exist (.docs/fonte-unica.md). Nothing here spells an agent name.
+/** Agents that can run unattended (routine, automatic permission), in display order. */
+export const EXEC_AGENTS = [];
 export const isExecAgent = (slug) => EXEC_AGENTS.includes(slug);
 /** Run only when the user asks: never by routine or automatic permission. */
-export const ON_REQUEST_AGENTS = ["malice", "grok"];
+export const ON_REQUEST_AGENTS = [];
 /** Everyone with a card and a page. */
-export const SCREEN_AGENTS = [...EXEC_AGENTS, ...ON_REQUEST_AGENTS];
+export const SCREEN_AGENTS = [];
 /** Filled by lib/executors.js from the registry: switched-off agents, and name/model text per agent. */
 export const DISABLED = new Set();
 export const CARD_INFO = new Map();

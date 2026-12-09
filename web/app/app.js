@@ -303,8 +303,9 @@ mountSession(document.getElementById("session"));
   }
 }
 startTicker();
-loadExecutors(api); // the agent lists of every screen follow the registry
 jobToasts()?.restore(); // runs still being followed come back after a reload
+// The agent lists of every screen come from the registry (single source): the first screen waits for it, up to 3 s.
+await Promise.race([loadExecutors(api), new Promise((resolve) => setTimeout(resolve, 3000))]);
 {
   const route = parseHash(location.hash);
   if (route.notFound) history.replaceState(null, "", "#/hoje");
