@@ -6,6 +6,8 @@ invalida a saída inteira do script (formato inesperado: melhor sem dado do que 
 Gravação em `quotas`:
 - agent-control: provider `<agente>:<unidade>`, window = período (daily|weekly|monthly);
 - rate-limiter: provider `<agente>:<unidade>`, window `1m` e `30m`;
+- Codex: com conta paga (janelas de 5 h/semanal no retrato `codex-quota.json`) as linhas `codex:*` do agent-control (teto local) não são
+  gravadas; sem conta paga valem as locais. As janelas da conta aparecem em `overview.codex_windows`;
 - opencode-usage (retrato `opencode-usage.json`): `opencode:requests`, `opencode:tokens` e `opencode:free_hits`
   com `lim = NO_CEILING` (sem teto). Lido com sucesso, substitui as linhas `opencode:*` do agent-control.
 """
@@ -20,6 +22,7 @@ from datetime import datetime
 
 from server.collectors import CollectResult, clip, iso
 from server.collectors._util import read_snapshot, run_cmd, safe_env
+from server.codex_quota import codex_local_applies
 from server.config import agent_control_path, host_snapshot_dir, rate_limiter_path
 
 TIMEOUT = 15
@@ -171,6 +174,10 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         collected[label] = rows
     if "opencode-usage" in collected and "agent-control" in collected:  # uma só fonte por provider/janela
         collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("opencode:")]
+    if "agent-control" in collected:   # Codex: conta paga usa as janelas da conta; o teto local mensal é do plano gratuito
+        applies = sources.get("codex_local_applies") or (lambda: codex_local_applies(host_snapshot_dir(), now.timestamp()))
+        if not applies():
+            collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("codex:")]
     for rows in collected.values():
         for provider, window, used, lim in rows:
             if not conn.execute("SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts=?",

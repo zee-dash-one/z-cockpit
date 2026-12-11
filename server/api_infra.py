@@ -19,6 +19,8 @@ from fastapi import APIRouter, Depends
 from server import derive, thresholds
 from server.collectors import STALE_FACTOR, INTERVALS, iso, parse_iso
 from server.deps import get_conn
+from server.codex_quota import without_local_codex
+from server.config import host_snapshot_dir
 
 router = APIRouter(prefix="/api", tags=["infra"])
 
@@ -88,6 +90,7 @@ def _quotas(conn, now, states, th) -> list[dict]:
         "(SELECT provider, window, MAX(id) mid FROM quotas GROUP BY provider, window) m ON m.mid = q.id "
         "WHERE q.used IS NOT NULL "          # linha "encerrada" (conta inativa do ninerouter) não aparece
         "ORDER BY q.provider, q.window LIMIT ?", (MAX_ROWS,)).fetchall()
+    rows = without_local_codex(rows, host_snapshot_dir(), now.timestamp() if hasattr(now, "timestamp") else now)
     out = []
     for r in rows:
         pct = None

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from server import derive
 from server import jobs_core as jc
 from server.collectors import iso
-from server.codex_quota import account_is_paid, account_windows
+from server.codex_quota import account_is_paid, account_windows, without_local_codex
 from server.config import host_snapshot_dir
 from server.deps import get_conn
 
@@ -60,11 +60,12 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         (since,)).fetchone()[0]
     queue = {s: conn.execute("SELECT COUNT(*) FROM jobs WHERE state = ?", (s,)).fetchone()[0]
              for s in ("requested", "approved", "running")}
-    quota = [dict(r) for r in conn.execute(
+    quota = [dict(r) for r in without_local_codex(conn.execute(
         "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q "
         "JOIN (SELECT provider, window, MAX(ts) ts FROM quotas WHERE window IN ('daily','weekly','monthly') "
         "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
-        "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
+        "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window"),
+        host_snapshot_dir(), now.timestamp())]
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
             "codex_windows": account_windows(host_snapshot_dir(), now.timestamp()),
             "codex_paid": account_is_paid(host_snapshot_dir(), now.timestamp()),

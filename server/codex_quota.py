@@ -41,3 +41,20 @@ def account_is_paid(directory, now):
                    for w in data["windows"])
     except (OSError, ValueError, TypeError, KeyError):
         return False
+
+
+LOCAL_WINDOWS = ("daily", "weekly", "monthly")
+
+
+def codex_local_applies(directory, now) -> bool:
+    """Uma regra para o Codex: conta paga usa as janelas da conta (5 h e semanal); sem elas, vale o teto local mensal."""
+    return not account_is_paid(directory, now)
+
+
+def without_local_codex(rows, directory, now):
+    """Tira as linhas do teto local (diário/semanal/mensal) do Codex quando a conta é paga. Linhas de outros agentes e as
+    janelas de taxa (1 min, 30 min) ficam. `rows` aceita sqlite3.Row ou dict."""
+    rows = list(rows)
+    if codex_local_applies(directory, now):
+        return rows
+    return [r for r in rows if not (str(r["provider"]).startswith("codex:") and r["window"] in LOCAL_WINDOWS)]

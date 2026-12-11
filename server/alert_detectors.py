@@ -29,6 +29,9 @@ from server import derive
 from server import thresholds as thr
 from server.executors import AUTO_AGENTS as _AUTO_AGENTS   # fonte única da lista de agentes
 from server.collectors import iso, parse_iso
+from server.codex_quota import without_local_codex
+from server.config import host_snapshot_dir
+import time
 
 DETAIL_ALLOWED_EVENT_KINDS = ("run.failed", "run.succeeded", "routine.deleted")
 
@@ -393,10 +396,11 @@ WINDOW_PT = {"daily": "diária", "weekly": "semanal", "monthly": "mensal"}
 
 
 def quota_rows(conn) -> list[sqlite3.Row]:
-    return conn.execute(
+    rows = conn.execute(
         "SELECT q.provider, q.window, q.used, q.lim, q.ts FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas WHERE window IN ('daily', 'weekly', 'monthly') "
         "GROUP BY provider, window) m ON m.mid = q.id").fetchall()
+    return without_local_codex(rows, host_snapshot_dir(), time.time())
 
 
 def detect_quota(ctx: Context) -> Optional[al.Result]:

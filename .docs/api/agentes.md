@@ -91,5 +91,7 @@ e `"9router": "não monitorado"`.
 
 Codex: `codex_windows` são as janelas da própria conta (5 h e semanal) medidas pelo CLI nos últimos 5 minutos. `codex_paid` diz se o
 plano é pago: há uma janela de 5 h ou semanal que ainda não renovou na última medição (vale até 7 dias, mesmo velha, para uma falha
-passageira do coletor não mudar a tela). Plano pago só tem essas janelas; o teto **mensal** local (`codex:tokens`, `codex:requests`) é do
-plano gratuito, então as telas de Agentes o escondem e não alertam sobre ele quando `codex_paid` é verdadeiro.
+passageira do coletor não mudar a decisão). **Uma regra só** (`codex_quota.codex_local_applies`): conta paga usa as janelas da conta; sem
+elas vale o teto local mensal (`codex:tokens`, `codex:requests`), que é o limite do plano gratuito. Com conta paga o coletor de cotas não
+grava as linhas `codex:*` do agent-control, e cada leitor (`overview.quota`, Infra, alertas e a pior cota) ignora as já gravadas. As
+janelas de taxa locais (1 min e 30 min) continuam.

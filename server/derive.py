@@ -24,6 +24,9 @@ from typing import Optional
 
 from server import thresholds as thr
 from server.collectors import INTERVALS, NAMES, STALE_FACTOR, iso, parse_iso
+from server.codex_quota import without_local_codex
+from server.config import host_snapshot_dir
+import time
 
 GREEN, YELLOW, RED, UNKNOWN = "green", "yellow", "red", "unknown"
 RANK = {GREEN: 0, YELLOW: 1, RED: 2}
@@ -304,6 +307,7 @@ def quota_overview(conn, states: dict, th=None) -> dict:
         "SELECT q.provider, q.window, q.used, q.lim FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas WHERE window NOT IN ('1m','30m') GROUP BY provider, window) m "
         "ON m.mid = q.id").fetchall()
+    rows = without_local_codex(rows, host_snapshot_dir(), time.time())
     usable = [(r["provider"], r["window"], 100.0 * r["used"] / r["lim"]) for r in rows
               if r["lim"] and r["lim"] > 0 and r["used"] is not None]
     if gap:
