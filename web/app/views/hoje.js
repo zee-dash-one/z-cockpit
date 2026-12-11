@@ -6,6 +6,7 @@ import { toOrbit } from "../lib/orbit-map.js";
 import { alertBox, panel, blockError, empty, link } from "../lib/ui.js";
 import { status, statusOfLevel, countBadge } from "../lib/status-ui.js";
 import { agoText, pctText } from "../lib/format.js";
+import { fillTodayFromSnapshot, snapshotAgeText, snapshotAgeS } from "../lib/snapshot.js";
 import { workingList, sinceText } from "../lib/active-agents.js";
 import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
@@ -28,7 +29,7 @@ export default {
       agentQuota: () => api("agents/overview"),
       proposals: () => api("tasks?status=proposta"),
       events: () => api("events?open=1&limit=200"),
-    });
+    }).then((blocks) => fillTodayFromSnapshot(blocks));
   },
 
   render(r, route, ctx) {
@@ -36,11 +37,21 @@ export default {
     const hero = h("section", { class: "app-hero", "aria-label": "Projetos e infraestrutura" }, orbitSlot(r, orbitHost));
     drawOrbit(orbitHost, r);
     return h("div", { class: "app-screen" },
+      snapshotBanner(r),
       warningsBlock(r),
       hero,
       h("div", { class: "app-cols" }, pulseCard(r.pulse), attentionPanel(r), approvalsPanel(r), agentsPanel(r), loadPanel(r), incidentsPanel(r)));
   },
 };
+
+/** API down but snapshot.json served by nginx: say so, with the real age of the file. */
+function snapshotBanner(r) {
+  if (!r.snapshot || !r.snapshot.ok) return null;
+  const age = snapshotAgeS(r.snapshot.data);
+  return alertBox("warn", "Servidor fora do ar",
+    `Mostrando o snapshot de ${snapshotAgeText(r.snapshot.data)}. Os números podem estar velhos; nada aqui é leitura ao vivo.` +
+    (age !== null && age > 3600 ? " O timer de coleta também pode estar parado." : ""));
+}
 
 function reuseOrbit(prev) {
   return prev ? prev.querySelector(".z-orbit") : null;
@@ -86,7 +97,8 @@ function warningsBlock(r) {
 }
 
 function attentionPanel(r) {
-  const meta = r.today.ok ? status({ kind: "ok", at: r.today.data.sampled_at, live: true }) : null;
+  const fromSnapshot = !!(r.snapshot && r.snapshot.ok);
+  const meta = r.today.ok ? status({ kind: fromSnapshot ? "stale" : "ok", at: r.today.data.sampled_at, live: !fromSnapshot }) : null;
   if (!r.projects.ok) return panel({ title: "Atenções", meta }, blockError("Projetos indisponíveis", r.projects.error));
   const rank = { red: 0, yellow: 1 };
   const items = r.projects.data.projects

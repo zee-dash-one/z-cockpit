@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 167902,
+ "tokens_total": 168015,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1831,9 +1831,9 @@
    ],
    "parent": "cockpit",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 9598,
-   "tokens": 2743,
+   "updated": "2026-12-11",
+   "bytes": 9736,
+   "tokens": 2782,
    "sections": [
     {
      "anchor": "contexto",
@@ -1844,8 +1844,8 @@
     },
     {"anchor": "como-ler-só-uma-parte", "title": "Como ler só uma parte", "level": 2, "tokens": 36, "summary": "python3 zk show cockpit.arquitetura --toc"},
     {"anchor": "desenho", "title": "Desenho", "level": 2, "tokens": 420, "summary": "navegador (LAN / Tailscale)"},
-    {"anchor": "stack", "title": "Stack", "level": 2, "tokens": 335, "summary": "Camada Escolha Motivo"},
-    {"anchor": "componentes", "title": "Componentes", "level": 2, "tokens": 249, "summary": "Componente Responsabilidade"},
+    {"anchor": "stack", "title": "Stack", "level": 2, "tokens": 344, "summary": "Camada Escolha Motivo"},
+    {"anchor": "componentes", "title": "Componentes", "level": 2, "tokens": 280, "summary": "Componente Responsabilidade"},
     {"anchor": "fluxo-de-leitura", "title": "Fluxo de leitura", "level": 2, "tokens": 121, "summary": "Coletor escreve linhas append-only (checks, deploys, agent_runs…)."},
     {"anchor": "fluxo-de-escrita-e-aprovação-duas-fases", "title": "Fluxo de escrita e aprovação (duas fases)", "level": 2, "tokens": 453, "summary": "produtor (agente/script) UI (você) runner"},
     {"anchor": "coletores", "title": "Coletores", "level": 2, "tokens": 463, "summary": "Coletor Cada Fonte"},
@@ -4596,9 +4596,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 4057,
-   "tokens": 1160,
+   "updated": "2026-12-11",
+   "bytes": 4316,
+   "tokens": 1234,
    "sections": [
     {
      "anchor": "contexto",
@@ -4619,7 +4619,7 @@
      "anchor": "comportamento",
      "title": "Comportamento",
      "level": 2,
-     "tokens": 184,
+     "tokens": 258,
      "summary": "Leituras abertas; escrita usa cockpit-api.js (401 leva ao login com ?next=; 403/409/422 viram z-alert ou aviso com a me…"
     },
     {

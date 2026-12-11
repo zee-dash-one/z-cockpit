@@ -21,10 +21,10 @@
 
 ## Verificação
 
-- [ ] nenhuma porta nova em `0.0.0.0`
-- [ ] acesso por `https://${COCKPIT_LAN_IP}/cockpit/` e pelo nome Tailscale
-- [ ] com `z-cockpit.service` parado, o nginx serve a casca e `snapshot.json`, e a tela mostra o selo de idade
-- [ ] `systemctl status` limpo após reboot simulado da unidade
+- [x] nenhuma porta nova em `0.0.0.0` (11/12/2026: `z-cockpit` só em `127.0.0.1:9090`)
+- [x] acesso por `https://${COCKPIT_LAN_IP}/cockpit/` e pelo nome Tailscale (11/12/2026: 200 nos dois)
+- [ ] com `z-cockpit.service` parado, o nginx serve a casca e `snapshot.json`, e a tela mostra o selo de idade (código pronto; depende de publicar e de parar o serviço com o "sim")
+- [ ] `systemctl status` limpo após reboot simulado da unidade (status limpo hoje; o reboot simulado exige o "sim")
 - [x] backup com 7 dias de retenção (`z-cockpit-backup.timer`, 03/12/2026)
 
 ## Progresso (01/12/2026)
@@ -34,4 +34,12 @@
 - [x] card "z-cockpit" no portal, com filtro por nome do serviço e do link
 - [x] API no ar em `127.0.0.1:9090` (somente leitura), via `/cockpit/api/` (documentada em `.docs/api.md`)
 - [x] unidade `z-cockpit.service` e usuário `zcockpit`; banco de produção em `/opt/data/z-cockpit/cockpit.db`
-- [ ] autenticação de agentes e do Hil antes de liberar escrita (`COCKPIT_READONLY=0`)
+- [x] autenticação de agentes e do Hil antes de liberar escrita (`COCKPIT_READONLY=0`; verificado 11/12/2026: `/api/health` com `readonly: false` e escrita sem sessão em 401; agentes usam token)
+
+## Progresso (11/12/2026)
+
+- [x] `server/snapshot.py`: grava `snapshot.json` ao fim de cada ciclo do coletor, com o mesmo conteúdo de `/api/today` (fonte única em `server/today.py`), escrita atômica em `COCKPIT_WWW` (padrão `/opt/data/z-cockpit/www`); falha não derruba os coletores. Testes em `tests/blue/test_snapshot_blue.py`.
+- [x] app web: com a API fora, o Hoje lê `/cockpit/snapshot.json` e mostra o aviso e o selo da idade real (`lib/snapshot.js`; testes em `web/app/test/snapshot.test.js`).
+- [x] unidade `z-cockpit.service` versionada em `deploy/systemd/` (era só cópia instalada).
+- [ ] publicar o código novo em `/opt/z-cockpit/app` e reiniciar a API (exige o "sim" do Hil).
+- [ ] reconciliar o nginx com o escopo: `client_max_body_size 16k` e `limit_except` não estão no bloco ativo. Atenção: `limit_except GET POST PATCH` barraria `PUT`/`DELETE`, que a UI usa hoje (ex.: layout do Hoje e alvos de rede). Mudança no nginx e no modelo (`nginx.conf.template`) só com o "sim".

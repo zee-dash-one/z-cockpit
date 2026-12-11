@@ -6,7 +6,7 @@ kind: reference
 tags: [arquitetura, coletores, systemd, jobs]
 parent: cockpit
 status: stable
-updated: 2026-12-07
+updated: 2026-12-11
 ---
 
 # Arquitetura
@@ -57,7 +57,7 @@ O runner e os coletores são separados do servidor de propósito: **requisição
 | Backend | Python 3 + FastAPI + Uvicorn | validação de payload e rotas claras; já é a linguagem do `zlab-dashboard` |
 | Banco | SQLite (WAL) | mesmo padrão de `notifications.db`; backup por cópia |
 | Frontend | Vite + Svelte, build estático | bundle pequeno, sem runtime; herda os tokens de cor do portal |
-| Estático | servido pelo nginx (build de `web/dist` copiado para `/opt/data/z-cockpit/www/`, junto com `snapshot.json`) | a tela abre mesmo com a API fora; exige montar esse diretório no container do nginx |
+| Estático | servido pelo nginx (front de `web/app` publicado por `deploy/publish-web.sh` em `/opt/data/z-cockpit/www/`, junto com `snapshot.json`) | a tela abre mesmo com a API fora; o diretório já está montado no container do nginx |
 | Unidade | systemd, usuário `zcockpit`; HTTP só em `127.0.0.1` | hardening no padrão de `zlab-dashboard.service`, sem `DynamicUser` |
 
 **Por que não Supabase/Convex no cockpit:** eles são stack de produto (`devotio` usa Convex, `neon-maze` usa Supabase). No cockpit, uma nuvem externa vira dependência e custo para a única tela que precisa funcionar quando o resto está quebrado. O ecossistema já é local-first.
@@ -69,7 +69,7 @@ O runner e os coletores são separados do servidor de propósito: **requisição
 | Componente | Responsabilidade |
 | --- | --- |
 | `server/app.py` | rotas HTTP e validação (o estático é do nginx) |
-| `server/snapshot.py` | grava `snapshot.json` (mesmo conteúdo de `/api/today`, com `sampled_at`) ao fim de cada ciclo do timer |
+| `server/snapshot.py` | grava `snapshot.json` (mesmo conteúdo de `/api/today`, com `sampled_at`) de forma atômica ao fim de cada ciclo do timer, em `COCKPIT_WWW` (padrão `/opt/data/z-cockpit/www`); falha ali não derruba os coletores |
 | `server/db.py` | conexão WAL, migrações, `busy_timeout` |
 | `server/collectors/*` | cada fonte de observação, idempotente por `slug` |
 | `server/runner.py` | consome `jobs` aprovados, executa com timeout, grava resultado |

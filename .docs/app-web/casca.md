@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, rotas, casca]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-11
 ---
 
 # App web: casca, rotas e limites
@@ -34,6 +34,7 @@ Casca do app web em `web/app/`: `index.html`, `app.css`, `app.js` (roteador por 
 - Leituras abertas; escrita usa `cockpit-api.js` (401 leva ao login com `?next=`; 403/409/422 viram `z-alert` ou aviso com a mensagem do servidor).
 - Atualização ao vivo: ver [libs.md](libs.md#atualização-ao-vivo). O orbit é reaproveitado e só recebe `update()` quando o JSON mudou de fato; a seleção do foco é mantida.
 - Cada bloco traz uma indicação de estado (ícone + cor + tempo, `lib/status-ui.js`); por linha só quando os horários divergem. Blocos `stale` aparecem como "desatualizado". Sem chips de categoria; ver [principios-ui.md](../principios-ui.md).
+- API fora: o Hoje tenta `/cockpit/snapshot.json` (gravado pelo `z-cockpit-collect.timer`); se o arquivo existir, mostra os dados com um aviso e o selo da idade real do snapshot. Sem snapshot, o erro aparece como antes; nada é inventado (`lib/snapshot.js`).
 - Faixas de cota vêm de `settings/thresholds`.
 
 ## Limites conhecidos

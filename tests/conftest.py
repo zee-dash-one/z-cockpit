@@ -79,6 +79,9 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("COCKPIT_SYSTEMCTL", str(tmp_path / "no-systemctl"))
     monkeypatch.setenv("COCKPIT_AGENT_CONTROL", str(tmp_path / "no-agent-control.sh"))
     monkeypatch.setenv("COCKPIT_TRAFFIC_SAMPLER", "0")   # sem thread lendo /sys real nos testes
+    # Diretório publicado (snapshot.json): nunca o de produção durante os testes.
+    monkeypatch.setenv("COCKPIT_WWW", str(tmp_path / "www"))
+    (tmp_path / "www").mkdir()
     # Cofre: nunca o socket real (/run/z-vault) nem um token real; sem arquivo de token = não configurado.
     monkeypatch.setenv("COCKPIT_ZVAULT_SOCKET", str(tmp_path / "no-zvault.sock"))
     monkeypatch.delenv("COCKPIT_ZVAULT_TOKEN_FILE", raising=False)

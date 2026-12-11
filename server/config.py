@@ -42,6 +42,14 @@ def backup_dir() -> str | None:
     return env_path("COCKPIT_BACKUP_DIR")
 
 
+WWW_DEFAULT = "/opt/data/z-cockpit/www"
+
+
+def www_dir() -> str:
+    """Diretório publicado pelo nginx em /cockpit/ (casca, app e snapshot.json)."""
+    return env_path("COCKPIT_WWW") or WWW_DEFAULT
+
+
 ZLAB_SNAPSHOT_DEFAULT = "http://127.0.0.1:9087/snapshot"
 
 

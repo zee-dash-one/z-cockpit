@@ -18,6 +18,7 @@ Permissões e arquivos:
 - `producer.token`: `640 zcockpit:zcockpit`, gerado no host, nunca impresso.
 - `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): backup e restart só do `z-cockpit`. Deploy fica fora até existir um script de deploy (forma objeto com projeto e ambiente: ver "Publicação registrada em `deploys`").
 - `/etc/polkit-1/rules.d/50-z-cockpit.rules` (cópia de `deploy/polkit/`): `zcockpit` só pode dar `restart` em `z-cockpit.service`. Mantenha igual à allowlist.
+- `snapshot.json`: gravado ao fim de cada ciclo do `z-cockpit-collect.timer` em `COCKPIT_WWW` (padrão `/opt/data/z-cockpit/www`, já montado no nginx). É o mesmo conteúdo de `/api/today`, escrito de forma atômica; falha ali não derruba os coletores (o resumo do ciclo traz `snapshot: failed: ...`). A unidade `z-cockpit.service` está versionada em `deploy/systemd/`.
 - Verificado: 11 coletores `ok`; job de backup, de restart (confirmação dupla + polkit) e de agente (codex, cota antes/depois) concluídos.
 
 ### Autenticação (03/12/2026)

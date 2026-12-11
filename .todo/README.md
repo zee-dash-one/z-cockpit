@@ -7,6 +7,7 @@ Revisado em 07/12/2026. Cada item: o resultado, o próximo passo, de quem é a v
 | Resultado | Próximo passo | Onde |
 | --- | --- | --- |
 | Cockpit continua no ar depois de reiniciar o servidor | dar o "sim" para pôr as rotas do cockpit no modelo do nginx | [44](44-nginx-cockpit-no-boot.md) |
+| Tela do Hoje abre com o servidor fora do ar | dar o "sim" para publicar o código novo em `/opt/z-cockpit/app` | [05](05-publicacao.md) |
 | Tela de Conhecimento ajuda a decidir | usar e apontar o que incomoda | [43](43-tela-conhecimento.md) |
 | Cota do OpenRouter por conta | "sim" para instalar o exportador | [`.docs/agendamento.md`](../.docs/agendamento.md) |
 | Alertas de serviço fora do ar fazem sentido | dizer se `ollama`, `ollama-api` e `omniroute` estão desligados de propósito | tela Notificações |

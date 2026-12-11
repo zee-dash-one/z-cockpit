@@ -18,7 +18,6 @@ from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 
-from server import derive
 from server.api_agent_runs import router as agent_runs_router
 from server.api_executors import router as executors_router
 from server.api_alerts import router as alerts_router
@@ -43,13 +42,13 @@ from server.api_tasks import router as tasks_router
 from server.api_thresholds import router as thresholds_router
 from server.config import readonly
 from server.db import migrate
+from server.today import ACTIVE_LIMIT, build_today, projects_with_rag as _projects_with_rag
 from server.auth import Principal, authorize, require_human_owner, require_principal, validate_config
 from server.auth.core import reads_gate
 from server.auth.routes import router as auth_router
 from server.deps import get_conn, require_write
 
 Stage = Literal["ideia", "prototipo", "mvp", "beta", "producao", "manutencao", "arquivado"]
-ACTIVE_LIMIT = 3
 
 
 @asynccontextmanager
@@ -107,20 +106,6 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _project_dict(row: sqlite3.Row, detail: dict) -> dict:
-    d = dict(row)
-    d["is_active"] = bool(d["is_active"])
-    d["parking_lot"] = bool(d["parking_lot"])
-    d["rag"] = detail["level"]
-    d["rag_detail"] = detail
-    return d
-
-
-def _projects_with_rag(conn: sqlite3.Connection, rows) -> list[dict]:
-    details = derive.derive_projects(conn, rows)
-    return [_project_dict(r, d) for r, d in zip(rows, details)]
-
-
 class ProjectPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -151,40 +136,7 @@ def list_projects(
 
 @app.get("/api/today")
 def today(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    rows = conn.execute(
-        "SELECT * FROM projects WHERE is_active = 1 AND stage != 'arquivado' "
-        "ORDER BY name COLLATE NOCASE"
-    ).fetchall()
-    active = _projects_with_rag(conn, rows)
-    parked = conn.execute(
-        "SELECT COUNT(*) FROM projects WHERE parking_lot = 1 AND stage != 'arquivado'"
-    ).fetchone()[0]
-
-    warnings = []
-    if len(active) > ACTIVE_LIMIT:
-        warnings.append(
-            f"{len(active)} projetos ativos (limite recomendado: {ACTIVE_LIMIT}). Aviso, não bloqueio."
-        )
-    no_next = [p["slug"] for p in active if not (p["next_action"] or "").strip()]
-    if no_next:
-        warnings.append("Ativos sem próxima ação: " + ", ".join(no_next))
-
-    db_alerts = derive.database_alerts(conn)
-    warnings.extend(f"Banco crítico em vermelho: {a['label']} ({a['reason']})" for a in db_alerts)
-    net_alerts = derive.network_alerts(conn)
-    warnings.extend(f"Rede em vermelho: {a['label']} ({a['reason']})" for a in net_alerts)
-    secret_alerts = derive.secret_alerts(conn)
-
-    return {
-        "sampled_at": _now(),
-        "active": active,
-        "parking_lot_count": parked,
-        "warnings": warnings,
-        "database_alerts": db_alerts,
-        "network_alerts": net_alerts,
-        "secret_alerts": secret_alerts,
-        "load": derive.load(conn),
-    }
+    return build_today(conn)
 
 
 @app.patch("/api/projects/{slug}", dependencies=[Depends(require_write)])

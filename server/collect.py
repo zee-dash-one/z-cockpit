@@ -22,6 +22,7 @@ from typing import Optional
 from server.collectors import INTERVALS, NAMES, CollectResult, clip, get_collector, iso, parse_iso
 from server.collectors._util import redact
 from server.db import connect, db_path
+from server import snapshot
 
 COLLECTOR_TIMEOUT = 60.0
 RETENTION_EVERY = timedelta(days=1)
@@ -258,6 +259,12 @@ def run_cycle(now: Optional[datetime] = None, *, only: Optional[list[str]] = Non
             if is_due(conn, name, now):
                 res = run_named(conn, name, now, sources, timeout)
                 summary["ran"][name] = res.status
+        # Retrato do Hoje para o nginx servir com a API fora. Falha aqui não derruba os coletores:
+        # a tela mostra o snapshot anterior (ou "sem snapshot") e o resumo registra o motivo.
+        try:
+            summary["snapshot"] = snapshot.write_snapshot(conn, now=now)
+        except Exception as exc:  # noqa: BLE001 - o timer precisa terminar limpo
+            summary["snapshot"] = f"failed: {_safe_error(exc)}"
     finally:
         conn.close()
     return summary
