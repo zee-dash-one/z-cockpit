@@ -169,3 +169,8 @@ test("opencode card is found by 'gratis' and 'zen' (aliases) and by 'free limit'
   assert.deepEqual(names("zen"), ["opencode"]);
   assert.deepEqual(names("limite"), ["opencode"]);
 });
+
+test("Codex account limits show remaining allowance, with no fabricated token count", async () => {
+  const { codexAllowance } = await import("../lib/quota-view.js");
+  assert.match(codexAllowance({ used_pct: 70 }), /30% disponível/);
+});

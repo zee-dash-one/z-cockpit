@@ -114,3 +114,5 @@ export function boardModel(rows, view, th, stale = false) {
 }
 
 export { splitProvider };
+
+export const codexAllowance = (w) => pctText(100 - w.used_pct) + " disponível";

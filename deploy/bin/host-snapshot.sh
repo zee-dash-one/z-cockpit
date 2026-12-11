@@ -23,6 +23,7 @@ write docker-ps.jsonl docker ps -a --format '{{json .}}'
 write agent-control.txt runuser -u melchior -- "$SCRIPTS/agent-control.sh" status
 write rate-limiter.txt runuser -u melchior -- "$SCRIPTS/rate-limiter.sh" status
 # Uso do OpenCode: agregado do banco local (só session_message; nunca account/credential). Caminho explícito, sem ~.
+write codex-quota.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/codex-quota.py
 write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/.local/share/opencode/opencode.db /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py
 
 # Bancos "só metadados" (databases.monitor='metadata'): tamanho e mtime vistos pelo root, para o zcockpit
