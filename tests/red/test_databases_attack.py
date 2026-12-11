@@ -619,3 +619,65 @@ def test_full_mode_still_refuses_unreadable_path(conn, monkeypatch):
     monkeypatch.setattr(dbreg.os, "lstat", lambda f: (_ for _ in ()).throw(PermissionError(f)))
     with pytest.raises(dbreg.RegError):
         dbreg.add_database(conn, path="/root/x.db")
+
+
+# ------------------------------------------------------------------ leitura das tabelas pela API
+
+def _users_db(path):
+    c = sqlite3.connect(str(path))
+    c.execute("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT, password_hash TEXT, totp_secret_encrypted TEXT)")
+    c.executemany("INSERT INTO users (username, password_hash, totp_secret_encrypted) VALUES (?,?,?)",
+                  [(f"u{n:02d}", f"HASH-{n}", "TOTP") for n in range(1, 61)])
+    c.commit()
+    c.close()
+
+
+def test_table_reading_needs_the_human_owner(conn, tmp_path, local_mode, client):
+    p = tmp_path / "u.db"
+    _users_db(p)
+    i = reg(conn, p)
+    token = add_agent(conn, grants=[("servidor", None, ALL)])
+    for url in (f"/api/databases/{i}/tables", f"/api/databases/{i}/tables/users"):
+        assert client.get(url).status_code == 401
+        assert client.get(url, headers=bearer(token)).status_code == 403
+
+
+def test_secret_columns_are_masked_and_not_searchable(conn, tmp_path, client):
+    p = tmp_path / "u.db"
+    _users_db(p)
+    base = f"/api/databases/{reg(conn, p)}/tables/users"
+    body = client.get(base).json()
+    assert body["masked"] == ["password_hash", "totp_secret_encrypted"]
+    assert "HASH-" not in json.dumps(body) and "TOTP" not in json.dumps(body["rows"])
+    assert client.get(base, params={"q": "HASH-1"}).json()["total"] == 0
+    assert client.get(base, params={"sort": "password_hash"}).status_code == 422
+
+
+def test_sort_filter_and_page_run_over_the_whole_table(conn, tmp_path, client):
+    p = tmp_path / "u.db"
+    _users_db(p)
+    base = f"/api/databases/{reg(conn, p)}/tables/users"
+    body = client.get(base, params={"sort": "username", "dir": "desc", "limit": 10, "offset": 10}).json()
+    assert body["total"] == 60 and [r["username"] for r in body["rows"]][:2] == ["u50", "u49"]
+    assert client.get(base, params={"q": "u6"}).json()["total"] == 1
+    assert client.get(base, params={"q": "%"}).json()["total"] == 0        # curinga é texto
+    assert client.get(base, params={"sort": 'id"; DROP TABLE users;--'}).status_code == 422
+    assert client.get(base, params={"dir": "asc; DROP TABLE users"}).status_code == 422
+    assert client.get(base.replace("users", "nao_existe")).status_code == 404
+
+
+def test_metadata_only_and_symlink_are_never_opened(conn, tmp_path, client, monkeypatch):
+    p = tmp_path / "u.db"
+    _users_db(p)
+    meta = reg(conn, p)
+    conn.execute("UPDATE databases SET monitor = 'metadata' WHERE id = ?", (meta,))
+    link = tmp_path / "link.db"
+    os.symlink(p, link)
+    sym = reg(conn, link)
+    conn.commit()
+    opened = []
+    real = sq.open_ro
+    monkeypatch.setattr(sq, "open_ro", lambda path: opened.append(path) or real(path))
+    assert client.get(f"/api/databases/{meta}/tables").status_code == 403
+    assert client.get(f"/api/databases/{sym}/tables").status_code == 400
+    assert opened == []

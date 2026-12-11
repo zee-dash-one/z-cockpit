@@ -408,7 +408,7 @@ def database_items(conn, states: dict, th: thr.Thresholds, project_id: Optional[
     for d in rows:
         item = {"id": d["id"], "label": d["label"], "engine": d["engine"], "scope": d["scope"], "role": d["role"],
                 "critical": bool(d["critical"]), "budget_mb": d["budget_mb"], "path": d["path"],
-                "project": d["project"], "monitored": d["engine"] == "sqlite", "stats": None, "quick_check": None}
+                "project": d["project"], "monitor": d["monitor"], "monitored": d["engine"] == "sqlite", "stats": None, "quick_check": None}
         if d["engine"] != "sqlite":
             out.append({**item, "level": UNKNOWN, "reason": "não monitorado"})
             continue

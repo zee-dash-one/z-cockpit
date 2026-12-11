@@ -150,7 +150,7 @@ export function confirmDialog({ title, body, confirmLabel = "Confirmar", danger 
 }
 
 export function fullScreenModal({ title, subtitle = "", body, actions = [], onClose = null } = {}) {
-  const tid = uid("modal");
+  const tid = nextId("modal");
   const dlg = h("dialog", { class: "z-dialog app-dialog app-dialog--full", "aria-labelledby": tid },
     h("form", { method: "dialog", class: "z-dialog__form" },
       h("div", { class: "app-dialog--full__head" },

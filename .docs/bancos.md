@@ -37,7 +37,7 @@ O cockpit acompanha os bancos que cada projeto usa: saúde, tamanho e o que impo
 | último backup | cruzado com a tabela `backups` | banco sem cópia |
 | orçamento | `budget_mb` no registro | alerta antes de estourar |
 
-Não são lidos dados de tabela. Só catálogo (`sqlite_master`, `sqlite_stat1`) e pragmas.
+O coletor não lê dados de tabela: só catálogo (`sqlite_master`, `sqlite_stat1`) e pragmas. Linhas só são lidas pela tela, a pedido do dono (ver [leitura de dados pela tela](#leitura-de-dados-pela-tela-11122026)).
 
 ## Saúde
 
@@ -149,3 +149,14 @@ recebe permissão nenhuma na pasta do banco. Registro: `dbreg add <caminho> --me
 
 Arquivo de 0 bytes é aceito no registro e aparece **amarelo, "vazio: candidato a limpeza"**. Nunca é
 aberto, porque abrir criaria um banco novo (decisão do Hil: é bom saber que esses arquivos existem).
+
+## Leitura de dados pela tela (11/12/2026)
+
+**Decisão do Hil:** ver os bancos e ler e filtrar o conteúdo, somente leitura. Em `#/bancos`, o nome do banco abre a janela de documento (`z-docedit`) com **Resumo** (o que o coletor mediu) e **Dados** (tabela com cabeçalho, ordenação, filtro e páginas).
+
+Regras (`server/dbview.py`, rotas `/api/databases/{id}/tables`):
+
+- Só o dono logado. Agente recebe 403, sem login 401.
+- Abre pelo mesmo `open_ro` do coletor, com as mesmas recusas (symlink, vazio, sem cabeçalho). Banco `metadata` nunca é aberto.
+- Colunas com nome de segredo (senha, token, TOTP, chave, cifrado, cookie, salt) saem como `••••` e ficam fora do filtro e da ordem. **Limite:** o critério é o nome da coluna; segredo guardado em coluna genérica (`value`) aparece.
+- Filtro e ordem rodam sobre a tabela inteira, no servidor; consulta é interrompida em 2 s.

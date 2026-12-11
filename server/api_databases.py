@@ -1,4 +1,5 @@
-"""Bancos de dados registrados (ver .docs/bancos.md). Nenhum handler abre banco de projeto, executa comando ou varre disco.
+"""Bancos de dados registrados (ver .docs/bancos.md). Só as rotas /tables abrem o banco de um projeto (leitura, só o dono; ver server/dbview.py).
+Nenhum handler executa comando ou varre disco.
 
 - GET    /api/databases: registro + último db_stats + sinal de cada banco.
 - GET    /api/databases/{id}: as últimas 48 amostras e o crescimento em 24h.
@@ -13,10 +14,10 @@ from __future__ import annotations
 import sqlite3
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
-from server import derive, thresholds
+from server import dbview, derive, thresholds
 from server.auth import Principal, authorize, require_human_owner, require_principal
 from server.collectors import iso, parse_iso
 from server.dbreg import RegError, add_database, remove_database
@@ -74,53 +75,29 @@ def get_database(db_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> di
     return {**item, "history": history, "growth_24h": _growth_24h(history)}
 
 
-def _open_ro(row: sqlite3.Row) -> sqlite3.Connection:
-    if row["engine"] != "sqlite" or not row["path"]:
-        raise HTTPException(status_code=400, detail="Leitura de tabelas disponível apenas para bancos SQLite.")
-    try:
-        conn = sqlite3.connect(f"file:{row['path']}?mode=ro", uri=True, timeout=2.0)
-        conn.row_factory = sqlite3.Row
-        return conn
-    except sqlite3.Error as exc:
-        raise HTTPException(status_code=503, detail=f"Não foi possível abrir o banco em leitura: {exc}")
-
-
-@router.get("/databases/{db_id}/tables", summary="Lista tabelas de um banco SQLite em modo leitura")
-def list_database_tables(db_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+@router.get("/databases/{db_id}/tables", summary="Tabelas de um banco SQLite (só o dono; leitura)")
+def list_database_tables(db_id: int, principal: Principal = Depends(require_human_owner),
+                         conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     row = _row(conn, db_id)
-    ro = _open_ro(row)
     try:
-        tables = [r[0] for r in ro.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
-        ).fetchall()]
-        return {"id": db_id, "label": row["label"], "tables": tables}
-    finally:
-        ro.close()
+        with dbview.opened(row) as ro:
+            return {"id": db_id, "label": row["label"], "tables": dbview.tables(ro)}
+    except dbview.ViewError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
 
 
-@router.get("/databases/{db_id}/tables/{table_name}", summary="Lê linhas de uma tabela SQLite em modo leitura")
-def read_database_table(db_id: int, table_name: str, limit: int = 200, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+@router.get("/databases/{db_id}/tables/{table_name}", summary="Linhas de uma tabela: filtro, ordem e página (só o dono)")
+def read_database_table(db_id: int, table_name: str, limit: int = Query(50, ge=1, le=500),
+                        offset: int = Query(0, ge=0, le=10_000_000), sort: Optional[str] = Query(None, max_length=128),
+                        direction: Literal["asc", "desc"] = Query("asc", alias="dir"), q: str = Query("", max_length=200),
+                        principal: Principal = Depends(require_human_owner),
+                        conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     row = _row(conn, db_id)
-    ro = _open_ro(row)
     try:
-        exists = ro.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name = ? AND name NOT LIKE 'sqlite_%'",
-            (table_name,),
-        ).fetchone()
-        if not exists:
-            raise HTTPException(status_code=404, detail="Tabela não encontrada.")
-        safe = '"' + table_name.replace('"', '""') + '"'
-        cur = ro.execute(f"SELECT * FROM {safe} LIMIT ?", (max(1, min(limit, 500)),))
-        cols = [d[0] for d in cur.description] if cur.description else []
-        rows = []
-        for r in cur.fetchall():
-            rows.append({
-                c: (f"<blob {len(v)} bytes>" if isinstance(v, (bytes, bytearray)) else v)
-                for c, v in zip(cols, r)
-            })
-        return {"id": db_id, "table": table_name, "columns": cols, "rows": rows}
-    finally:
-        ro.close()
+        with dbview.opened(row) as ro:
+            return {"id": db_id, **dbview.rows(ro, table_name, limit=limit, offset=offset, sort=sort, direction=direction, q=q)}
+    except dbview.ViewError as exc:
+        raise HTTPException(status_code=exc.status, detail=str(exc))
 
 
 def _total(r: dict) -> int:

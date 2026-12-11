@@ -577,3 +577,8 @@ body:has(.app-kn-window) { overflow: hidden; }
 /* ---- document window (lib/doc-window.js): the Conhecimento reader look, as a full-screen editor ---- */
 /* the Conhecimento editor is the shared zui document editor (z-docedit) inside the full-screen window */
 .app-kn-window > .app-kn-doc { overflow: hidden; }
+
+/* database browser (lib/db-view.js): the grid scrolls both ways, the header stays */
+.app-db-grid { overflow: auto; max-height: calc(100vh - 320px); min-height: 160px; border: 1px solid var(--z-border-subtle); }
+.app-db-grid thead th { position: sticky; top: 0; background: var(--z-surface); white-space: nowrap; }
+.app-db-grid td { max-width: 40ch; }

@@ -15,11 +15,11 @@ updated: 2026-12-06
 
 ## Contexto
 
-Nenhum handler abre banco de projeto; o coletor sqlite (15 min) lê. Desenho em [bancos.md](../bancos.md). Faz parte da referência da API: índice em [api.md](../api.md).
+Só as rotas de leitura de tabelas abrem banco de projeto; o coletor sqlite (15 min) lê. Desenho em [bancos.md](../bancos.md). Faz parte da referência da API: índice em [api.md](../api.md).
 
 ## Bancos SQLite (tarefa 06)
 
-Ver [bancos.md](../bancos.md). Nenhum handler abre banco de projeto, executa comando ou varre disco; o coletor `sqlite` (15 min) é um processo separado e só lê.
+Ver [bancos.md](../bancos.md). Só as rotas `/tables` abrem banco de projeto (leitura, só o dono); nenhum handler executa comando ou varre disco; o coletor `sqlite` (15 min) é um processo separado e só lê.
 
 ### `GET /api/databases`
 
@@ -36,6 +36,10 @@ Corpo do POST: `{path, engine="sqlite", label, project (slug), scope="local", ro
 ### `POST /api/databases/{id}/check` (escrita, 202)
 
 Só grava `collect_requests` (`collector='sqlite'`, `database_id`). Deduplica pedido ainda `requested` do mesmo banco (`deduped: true`). Permissão: `editar` no projeto do banco; sem projeto, só o dono humano. Banco que não é SQLite: 422; inexistente: 404. O executor mede só esse banco, força o `quick_check` (salvo acima de `skip_check_above_mb`) e não conta como execução do coletor.
+
+### `GET /api/databases/{id}/tables` e `.../tables/{tabela}` (só o dono)
+
+Lista as tabelas e lê linhas: `limit` (1 a 500, padrão 50), `offset`, `sort` (nome de coluna), `dir` (`asc`/`desc`), `q` (texto em qualquer coluna). Resposta: `columns`, `masked`, `rows`, `total`. Regras em [bancos.md](../bancos.md#leitura-de-dados-pela-tela-11122026).
 
 ### Outros endpoints
 

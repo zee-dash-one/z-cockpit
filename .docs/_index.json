@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 104,
- "tokens_total": 165765,
+ "tokens_total": 166174,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -917,22 +917,22 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 3379,
-   "tokens": 966,
+   "bytes": 3794,
+   "tokens": 1084,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 54,
-     "summary": "Nenhum handler abre banco de projeto; o coletor sqlite (15 min) lê. Desenho em bancos.md. Faz parte da referência da AP…"
+     "tokens": 60,
+     "summary": "Só as rotas de leitura de tabelas abrem banco de projeto; o coletor sqlite (15 min) lê. Desenho em bancos.md. Faz parte…"
     },
     {
      "anchor": "bancos-sqlite-tarefa-06",
      "title": "Bancos SQLite (tarefa 06)",
      "level": 2,
-     "tokens": 770,
-     "summary": "Ver bancos.md. Nenhum handler abre banco de projeto, executa comando ou varre disco; o coletor sqlite (15 min) é um pro…"
+     "tokens": 883,
+     "summary": "Ver bancos.md. Só as rotas /tables abrem banco de projeto (leitura, só o dono); nenhum handler executa comando ou varre…"
     },
     {
      "anchor": "get-apidatabases",
@@ -961,6 +961,13 @@
      "level": 3,
      "tokens": 129,
      "summary": "Só grava collect_requests (collector='sqlite', database_id). Deduplica pedido ainda requested do mesmo banco (deduped:…"
+    },
+    {
+     "anchor": "get-apidatabasesidtables-e-tablestabela-só-o-dono",
+     "title": "`GET /api/databases/{id}/tables` e `.../tables/{tabela}` (só o dono)",
+     "level": 3,
+     "tokens": 100,
+     "summary": "Lista as tabelas e lê linhas: limit (1 a 500, padrão 50), offset, sort (nome de coluna), dir (asc/desc), q (texto em qu…"
     },
     {
      "anchor": "outros-endpoints",
@@ -1800,8 +1807,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 9235,
-   "tokens": 2639,
+   "bytes": 10255,
+   "tokens": 2930,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 135, "summary": "O cockpit acompanha os bancos que cada projeto usa: saúde, tamanho e o que importa para não ser surpreendido."},
     {
@@ -1811,7 +1818,7 @@
      "tokens": 78,
      "summary": "Medir o banco real, não a cópia de desenvolvimento. Vários projetos guardam SQLite local, mas a produção vive em outro…"
     },
-    {"anchor": "o-que-é-medido-sqlite", "title": "O que é medido (SQLite)", "level": 2, "tokens": 301, "summary": "Sinal Como Por quê"},
+    {"anchor": "o-que-é-medido-sqlite", "title": "O que é medido (SQLite)", "level": 2, "tokens": 337, "summary": "Sinal Como Por quê"},
     {"anchor": "saúde", "title": "Saúde", "level": 2, "tokens": 164, "summary": "Sinal Verde Amarelo Vermelho"},
     {
      "anchor": "o-que-está-implementado-tarefa-06",
@@ -1838,7 +1845,14 @@
      "tokens": 130,
      "summary": "Banco em WAL aberto em mode=ro pode precisar criar -shm; se o diretório não permitir, reportar em vez de falhar calado."
     },
-    {"anchor": "modo-de-monitoramento-por-banco-03122026", "title": "Modo de monitoramento por banco (03/12/2026)", "level": 2, "tokens": 271, "summary": "databases.monitor O que o coletor faz"}
+    {"anchor": "modo-de-monitoramento-por-banco-03122026", "title": "Modo de monitoramento por banco (03/12/2026)", "level": 2, "tokens": 271, "summary": "databases.monitor O que o coletor faz"},
+    {
+     "anchor": "leitura-de-dados-pela-tela-11122026",
+     "title": "Leitura de dados pela tela (11/12/2026)",
+     "level": 2,
+     "tokens": 255,
+     "summary": "Decisão do Hil: ver os bancos e ler e filtrar o conteúdo, somente leitura. Em #/bancos, o nome do banco abre a janela d…"
+    }
    ]
   },
   {
