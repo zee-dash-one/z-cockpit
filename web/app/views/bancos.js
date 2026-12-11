@@ -2,7 +2,8 @@
 import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
-import { blockError, dataTable, button, alertBox, confirmDialog, fullScreenModal, searchBox } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, confirmDialog, fullScreenModal } from "../lib/ui.js";
+import { searchBox } from "../lib/smart-search.js";
 import { status, statusOfLevel, flowState } from "../lib/status-ui.js";
 import { runForm, doWrite } from "../lib/crud.js";
 import { validateDatabase, databaseBody, DB_ENGINE, DB_SCOPE, DB_ROLE } from "../lib/forms.js";
