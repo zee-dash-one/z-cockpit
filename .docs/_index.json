@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 167142,
+ "tokens_total": 167165,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -419,14 +419,14 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-11",
-   "bytes": 3387,
-   "tokens": 968,
+   "bytes": 3467,
+   "tokens": 991,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 132,
+     "tokens": 155,
      "summary": "Aparelhos do Hil que acessam o servidor: celular Galaxy A17 (Tailscale e Termux), Redmi 10C (liga/desliga o servidor),…"
     },
     {

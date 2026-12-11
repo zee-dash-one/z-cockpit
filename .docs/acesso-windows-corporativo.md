@@ -13,7 +13,7 @@ updated: 2026-12-11
 
 ## Contexto
 
-Aparelhos do Hil que acessam o servidor: celular Galaxy A17 (Tailscale e Termux), Redmi 10C (liga/desliga o servidor), o Fire TV Stick (na tailnet desde 11/12/2026, também envia o pacote mágico que liga o servidor), o próprio z-server-01 e o notebook corporativo **WIN** (NBPITANG-491). O WIN tem SonicWall e Bitdefender e **não pode** ter Tailscale nativo, proxy global, DNS, VPN, firewall ou certificados alterados. Validado em 11/12/2026.
+Aparelhos do Hil que acessam o servidor: celular Galaxy A17 (Tailscale e Termux), Redmi 10C (liga/desliga o servidor), o Fire TV Stick (`192.168.2.39` por reserva no DHCP do roteador, pelo MAC; na tailnet desde 11/12/2026 como `100.80.203.117`; também envia o pacote mágico que liga o servidor), o próprio z-server-01 e o notebook corporativo **WIN** (NBPITANG-491). O WIN tem SonicWall e Bitdefender e **não pode** ter Tailscale nativo, proxy global, DNS, VPN, firewall ou certificados alterados. Validado em 11/12/2026.
 
 ## Como o WIN chega ao cockpit
 
