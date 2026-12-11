@@ -3,7 +3,7 @@ import os
 import runpy
 from pathlib import Path
 
-from server.codex_quota import account_windows
+from server.codex_quota import account_is_paid, account_windows
 
 
 def test_only_codex_account_percentages_and_reset_times(tmp_path):
@@ -19,3 +19,27 @@ def test_only_codex_account_percentages_and_reset_times(tmp_path):
     assert "private" not in path.read_text()
     assert account_windows(tmp_path, 2000000500) == []
     assert collector["reduce_limits"]({"rateLimits": {"limitId": "premium"}}, 1999999900)["windows"] == []
+
+
+def _write(tmp_path, windows, mtime):
+    path = tmp_path / "codex-quota.json"
+    path.write_text(json.dumps({"sampled_at": mtime, "windows": windows}))
+    os.utime(path, (mtime, mtime))
+
+
+def test_paid_plan_is_known_by_an_account_window_that_has_not_renewed_even_if_the_sample_is_old(tmp_path):
+    five_h = {"minutes": 300, "used_pct": 27, "resets_at": 2000001000}
+    _write(tmp_path, [five_h], 1999990000)
+    assert account_windows(tmp_path, 1999999999) == []           # medição velha: não vale como uso atual
+    assert account_is_paid(tmp_path, 1999999999) is True          # mas prova o plano enquanto a janela não renova
+
+
+def test_no_window_or_expired_windows_or_no_file_is_not_paid(tmp_path):
+    assert account_is_paid(tmp_path, 2000000000) is False         # sem arquivo
+    _write(tmp_path, [], 1999999999)
+    assert account_is_paid(tmp_path, 2000000000) is False         # sem janelas (plano gratuito)
+    _write(tmp_path, [{"minutes": 300, "used_pct": 1, "resets_at": 1999999000}], 1999999999)
+    assert account_is_paid(tmp_path, 2000000000) is False         # janela já renovada: dado velho
+    _write(tmp_path, [{"minutes": 43200, "used_pct": 1, "resets_at": 2000999999}], 1999999999)
+    assert account_is_paid(tmp_path, 2000000000) is False         # só janela mensal: não é plano pago
+    assert account_is_paid(None, 2000000000) is False

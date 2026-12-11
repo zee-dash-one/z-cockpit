@@ -133,12 +133,14 @@ function numbersBlock(n) {
     h("span", { class: "app-sub" }, "Sem teto de uso."));
 }
 
+const codexPaid = (r) => !!(r.overview && r.overview.ok && r.overview.data && r.overview.data.codex_paid);
 const registryOf = (r) => (r.registry && r.registry.ok ? r.registry.data : null);
 
 function accountPanel(r) {
   const windows = r.overview?.data?.codex_windows || [];
   const current = windows.filter((w) => Date.now() / 1000 < Math.min(w.resets_at, w.sampled_at + 300));
   return h("div", { class: "z-stack z-gap-2" }, h("strong", null, "Limites da conta Codex"),
+    codexPaid(r) ? h("span", { class: "app-sub" }, "Plano pago: valem as janelas de 5 horas e semanal (medidas pela própria conta).") : null,
     current.length ? current.map((w) => {
       const label = w.minutes === 300 ? "5 horas" : w.minutes === 10080 ? "Semanal" : w.minutes + " min";
       return h("div", null,
@@ -155,8 +157,8 @@ function agentCard(c, ctx, r) {
     c.off ? status({ kind: "unknown", showAge: false, words: "desligado" }) : c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
     c.setup ? h("span", { class: "app-sub app-break" }, c.setup) : null,
     c.agent === "codex" ? accountPanel(r) : null,
-    c.agent === "codex" ? h("strong", null, "Controle local") : null,
-    c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c.numbers ? numbersBlock(c.numbers) : h("span", { class: "app-sub" }, "Sem medição de quota."),
+    c.agent === "codex" && c.meters.length ? h("strong", null, "Controle local") : null,
+    c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c.numbers ? numbersBlock(c.numbers) : c.agent === "codex" && codexPaid(r) ? null : h("span", { class: "app-sub" }, "Sem medição de quota."),
     h("div", { "data-slot": "assign", class: "app-actions" },
       c.off ? null : button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) }),
       executor ? button("Configurar", { onclick: () => configureAgent({ api, ...ctx }, executor, registry.types) }) : null));
@@ -183,6 +185,7 @@ function agentPage(r, agent, ctx) {
 function limitsPanel(r, agent) {
   if (!r.overview || !r.overview.ok) return panel({ title: "Limites" }, blockError("Quotas indisponíveis", r.overview && r.overview.error));
   const c = agentCards({ runs: [], overview: r.overview.data, th: thOf(r) }).find((x) => x.agent === agent);
+  if (agent === "codex" && codexPaid(r) && !(c && (c.meters.length || c.numbers))) return null;   // paid plan: the account windows above are the limits
   return panel({ title: agent === "codex" ? "Limites do controlador local" : "Limites" },
     c && c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c && c.numbers ? numbersBlock(c.numbers) : h("p", { class: "app-sub" }, "Sem medição de quota para este agente."),
     h("p", { class: "app-sub" }, link(`#/infra/quotas/${agent}`, "Ver todas as janelas", { class: "app-link" })));

@@ -23,7 +23,10 @@ const FINISHED = new Set(["success", "failure", "failed"]);
 
 /** Rows of `agents/overview` (provider "agent:metric", used, lim) -> rows of groupQuotas (limit, pct). */
 export function quotaRows(overview) {
-  return ((overview && overview.quota) || []).map((q) => {
+  // Codex on a paid plan has the account windows (5 h and weekly), measured by the CLI. The local monthly cap is the
+  // free plan's only limit: it does not apply, so it is not shown nor alerted on.
+  const paid = !!(overview && overview.codex_paid);
+  return ((overview && overview.quota) || []).filter((q) => !(paid && q.window === "monthly" && String(q.provider || q.agent || "").startsWith("codex"))).map((q) => {
     const limit = q.limit ?? q.lim;
     const pct = typeof q.pct === "number" ? q.pct : typeof q.used === "number" && limit > 0 ? (q.used / limit) * 100 : null;
     return { ...q, limit, pct };

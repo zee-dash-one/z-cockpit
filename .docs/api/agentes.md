@@ -88,3 +88,8 @@ em `agent-control.sh status` (janela mais longa disponível), NULL se o script f
 
 `recent_runs` (10), `failures_24h`, `queue` (`requested`, `approved`, `running`), `quota` (última linha por provider e janela)
 e `"9router": "não monitorado"`.
+
+Codex: `codex_windows` são as janelas da própria conta (5 h e semanal) medidas pelo CLI nos últimos 5 minutos. `codex_paid` diz se o
+plano é pago: há uma janela de 5 h ou semanal que ainda não renovou na última medição (vale até 7 dias, mesmo velha, para uma falha
+passageira do coletor não mudar a tela). Plano pago só tem essas janelas; o teto **mensal** local (`codex:tokens`, `codex:requests`) é do
+plano gratuito, então as telas de Agentes o escondem e não alertam sobre ele quando `codex_paid` é verdadeiro.

@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from server import derive
 from server import jobs_core as jc
 from server.collectors import iso
-from server.codex_quota import account_windows
+from server.codex_quota import account_is_paid, account_windows
 from server.config import host_snapshot_dir
 from server.deps import get_conn
 
@@ -67,4 +67,5 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window")]
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
             "codex_windows": account_windows(host_snapshot_dir(), now.timestamp()),
+            "codex_paid": account_is_paid(host_snapshot_dir(), now.timestamp()),
             "queue": queue, "quota": quota, "9router": _router_status(conn)}
