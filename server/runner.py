@@ -342,9 +342,9 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         if cwd_path:
             report["git"] = run_report.git_facts(cwd_path, row["started_at"] or iso(jc.utcnow()))
         report["attention"] = run_report.needs_attention(report)
-    if kind == "run_agent" and ok:
+    if kind == "run_agent" and ok and not run_report.unfinished(report):
         _task_status(conn, payload.get("task_id"), ("aberta", "em_andamento"), "feita")
-    elif kind == "run_agent":
+    elif kind == "run_agent":   # falhou, ou terminou com pendência: continua aberta para uma nova rodada
         _task_status(conn, payload.get("task_id"), ("em_andamento",), "aberta")   # ninguém está trabalhando nela
     try:
         log_path = _write_log(row["id"], header, result.output, result.dropped,

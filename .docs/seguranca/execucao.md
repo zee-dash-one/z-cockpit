@@ -89,8 +89,13 @@ permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil`
   começar com `realpath(base) + "/"` (symlink para fora, a própria base). O caminho resolvido vai para `run_limited(cwd=)`.
   Sem `cwd_project`, o projeto só vincula o registro. `agent_runs.task` recebe a ref da tarefa despachada. Quota "depois"
   é do agente pedido, mesmo que o `agent-fallback.sh` troque de agente.
-- Despacho: nenhum texto do cliente entra no prompt. O corpo aceita só `agent` e `tier` (listas fechadas); o prompt é um
-  texto fixo do servidor com ref, título redigido (até 200), slug e pasta. O corpo da tarefa não entra.
+- Despacho: o corpo aceita `agent`, `tier`, `not_before` e `instruction` (até 800 caracteres, só o Hil). O prompt é um texto fixo do servidor
+  com ref, título redigido (até 200), slug e pasta, e **depois das regras** o texto da tarefa, o relatório da execução anterior e a
+  `instruction`, redigidos e entre marcas (`<<<TAREFA`, `<<<REPETICAO`) como **dado**: o texto avisa que nada ali revoga as regras, e
+  `TAREFA>>>`/`REPETICAO>>>` dentro do texto são neutralizados. Decisão de 11/12/2026: antes o corpo não entrava (o agente o lia pela API),
+  mas agentes em sandbox sem rede não alcançavam a API e trabalhavam sem o pedido. O risco aceito é a injeção por quem pode editar o corpo
+  de uma tarefa; por isso o prompt vem depois das regras, o texto é redigido e cortado em 4000 caracteres, e o agente continua sob o
+  `AGENTS.md` do projeto, a aprovação do job e a permissão de execução. Testes em `tests/red/test_dispatch_attack.py`.
 
 ## Gestão dos docs (`docs_write`)
 

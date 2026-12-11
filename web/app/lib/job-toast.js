@@ -6,6 +6,7 @@ import { errorMessage } from "./errors.js";
 import { progress } from "./job-progress.js";
 import { reportView } from "./run-report-ui.js";
 import { createWatcher } from "./job-watch.js";
+import { openRunDialog, canSendAgain } from "./run-dialog.js";
 
 const JOB_WORD = { requested: "aguardando aprovação", approved: "na fila", running: "em execução", done: "terminou", failed: "falhou", rejected: "recusada", expired: "expirou" };
 
@@ -14,41 +15,69 @@ function goTo(href) {
   else location.hash = href;
 }
 
-/** Dialog with the final report of one run. */
-export function reportDialog(job, item = {}) {
-  const tid = nextId("job-r");
-  const dlg = h("dialog", { class: "z-dialog app-dialog", "aria-labelledby": tid },
-    h("form", { method: "dialog", class: "z-dialog__form" },
-      h("h4", { class: "z-dialog__title", id: tid }, `Relatório da execução #${job.id}${item.agent ? ` · ${item.agent}` : ""}`),
-      h("div", { class: "z-dialog__body z-stack z-gap-3" }, reportView(job.report)),
-      h("div", { class: "z-dialog__actions" }, h("button", { type: "submit", class: "z-btn" }, "Fechar"))));
-  dlg.addEventListener("close", () => dlg.remove());
-  document.body.appendChild(dlg);
-  dlg.showModal();
+// loaded on demand: keeps this module importable in the node tests
+const defaultApi = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
+
+/** Options of "Enviar novo pedido": the agents that can run, the one that ran last, and what sending does. Null = not offered. */
+async function sendOptions(api, task, job, agent) {
+  if (!canSendAgain(task)) return null;
+  let slugs = [];
+  try {
+    const { agentSlugs, dispatchOffered } = await import("./assign-ui.js");
+    const got = await api("agents");
+    slugs = agentSlugs(Array.isArray(got) ? got : (got && got.agents) || []).filter(dispatchOffered);
+  } catch (_) { slugs = []; }
+  const payload = (job && job.payload) || {};
+  const last = agent || payload.agent || "";
+  if (last && !slugs.includes(last) && slugs.length) slugs = [last, ...slugs];
+  if (!slugs.length) return null;
+  return {
+    agents: slugs, agent: slugs.includes(last) ? last : slugs[0], tier: payload.tier || "light",
+    onSend: async ({ agent: chosen, tier, instruction }) => {
+      const next = await runTask(api, task.id, { agent: chosen, tier, instruction });
+      followJob(next, { taskId: task.id, agent: chosen });
+    },
+  };
 }
 
-/** Dialog with the task text, the run and (when it failed) the end of the error. */
-async function taskDialog(api, item) {
+async function taskOf(api, taskId) {
+  if (!taskId) return null;
+  try { return await api(`tasks/${taskId}`); } catch (_) { return null; }
+}
+
+/** Dialog with the final report of one run, with the footer to send a new request to the agent. */
+export async function reportDialog(job, item = {}, api = defaultApi) {
+  const task = await taskOf(api, item.taskId ?? (job && job.payload && job.payload.task_id));
+  const agent = item.agent || (job && job.payload && job.payload.agent) || "";
+  openRunDialog({
+    title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
+    subtitle: task ? `Tarefa ${task.code} · ${task.title}` : "",
+    body: reportView(job.report),
+    send: await sendOptions(api, task, job, agent),
+  });
+}
+
+/** Dialog with the task text, the runs and (when it failed) the end of the error. */
+export async function taskDialog(api, item) {
   let task = null, problem = null, reports = [];
   try { task = await api(`tasks/${item.taskId}`); } catch (err) { problem = errorMessage(err); }
   try { reports = (await api(`tasks/${item.taskId}/reports`)).reports || []; } catch (_) { reports = []; }
   const job = item.job;
-  const tid = nextId("job-t");
-  const dlg = h("dialog", { class: "z-dialog app-dialog", "aria-labelledby": tid },
-    h("form", { method: "dialog", class: "z-dialog__form" },
-      h("h4", { class: "z-dialog__title", id: tid }, task ? `Tarefa ${task.code} · ${task.title}` : "Tarefa"),
-      h("div", { class: "z-dialog__body z-stack z-gap-3" },
-        problem ? alertBox("fail", "Não deu para ler a tarefa", problem) : null,
-        task ? h("p", { class: "app-sub" }, `Situação da tarefa: ${task.status.replace("_", " ")}.`) : null,
-        job ? h("p", { class: "app-sub" }, `Execução #${job.id}: ${JOB_WORD[job.state] || job.state}.`) : null,
-        job && job.error ? h("pre", { class: "app-job-log" }, job.error) : null,
-        reports.map((r) => reportView(r.report, { title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}` })),
-        task && task.body ? h("pre", { class: "app-job-log" }, task.body) : null,
-        h("p", { class: "app-sub" }, h("a", { href: "#/agentes/fila", onclick: () => dlg.close() }, "Ver na fila de execuções"))),
-      h("div", { class: "z-dialog__actions" }, h("button", { type: "submit", class: "z-btn" }, "Fechar"))));
-  dlg.addEventListener("close", () => dlg.remove());
-  document.body.appendChild(dlg);
-  dlg.showModal();
+  const body = [
+    problem ? alertBox("fail", "Não deu para ler a tarefa", problem) : null,
+    task ? h("p", { class: "app-sub" }, `Situação da tarefa: ${task.status.replace("_", " ")}.`) : null,
+    job ? h("p", { class: "app-sub" }, `Execução #${job.id}: ${JOB_WORD[job.state] || job.state}.`) : null,
+    job && job.error ? h("pre", { class: "app-job-log app-run__text" }, job.error) : null,
+    reports.map((r) => reportView(r.report, { title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}` })),
+    task && task.body ? h("pre", { class: "app-job-log app-run__text" }, task.body) : null,
+    h("p", { class: "app-sub" }, h("a", { href: "#/agentes/fila", onclick: (e) => { const d = e.target.closest("dialog"); if (d) d.close(); } }, "Ver na fila de execuções")),
+  ];
+  openRunDialog({
+    title: task ? `Tarefa ${task.code} · ${task.title}` : "Tarefa",
+    subtitle: task && task.project ? `Projeto ${task.project}` : "",
+    body,
+    send: await sendOptions(api, task, job, item.agent),
+  });
 }
 
 export function createJobToasts({ container, api, storage, setTimeout: later, go = goTo, now = () => Date.now(), onDone = () => refreshKnowledge() }) {
@@ -89,7 +118,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       const b = button("Executar de novo", { kind: "primary", onclick: () => run(b, item, () => again(item)) });
       return b;
     }
-    if (kind === "report") return button("Ver relatório", { kind: "primary", onclick: () => reportDialog(item.job, item) });
+    if (kind === "report") return button("Ver relatório", { kind: "primary", onclick: () => reportDialog(item.job, item, api) });
     if (kind === "refresh") return button("Atualizar documento", { kind: "primary", onclick: () => go(item.docHref) });
     return button("Ver falha", { onclick: () => taskDialog(api, item) });
   }
@@ -126,8 +155,9 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
 }
 
 /** Asks a run of a task and approves it (the user's click is the approval). Returns the job. */
-export async function runTask(api, taskId, { agent = "opencode", tier = "light" } = {}) {
-  const out = await api(`tasks/${taskId}/dispatch`, { method: "POST", body: { agent, tier } });
+export async function runTask(api, taskId, { agent = "opencode", tier = "light", instruction = "" } = {}) {
+  const text = String(instruction || "").trim();
+  const out = await api(`tasks/${taskId}/dispatch`, { method: "POST", body: text ? { agent, tier, instruction: text } : { agent, tier } });
   if (out.job.state === "requested") await api(`jobs/${out.job.id}/approve`, { method: "POST" });
   return out.job;
 }

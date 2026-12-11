@@ -107,7 +107,7 @@ def test_first_run_prepares_the_folder_runs_opencode_and_closes_the_task(client,
     r = client.post(f"/api/tasks/{t01['id']}/dispatch", json={"agent": "opencode", "tier": "light"}, headers=HIL)
     assert r.status_code == 201, r.text
     job = r.json()["job"]
-    assert f"http://127.0.0.1:9090/api/tasks/{t01['id']}" in job["payload"]["prompt"]
+    assert "<<<TAREFA\n" in job["payload"]["prompt"] and "api/agent/context?project=bots-discord" in job["payload"]["prompt"]
     assert client.post(f"/api/jobs/{job['id']}/approve", headers=HIL).status_code == 200
     assert runner.run_once(kinds=["run_agent"]) == [{"id": job["id"], "state": "done", "exit_code": 0}]
     folder = env["base"] / "bots-discord"

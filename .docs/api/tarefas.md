@@ -74,15 +74,26 @@ Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
 
 ### `POST /api/tasks/{id}/dispatch` (escrita, só o humano `hil`)
 
+**Estado ao fim da execução** (`runner`): a tarefa vira `feita` quando o agente terminou bem **e** o relatório estruturado não traz itens em
+NÃO FEITO nem em PRECISA DE VOCÊ. Com pendência, ela volta a `aberta` (como na falha), para uma nova rodada. Relatório fora do formato não
+bloqueia, mas a tela marca "atenção".
+
 Despacha a tarefa para um agente: cria um job `run_agent` que **nasce `requested`** e só roda depois de
 `POST /api/jobs/{id}/approve`, **salvo** quando o agente tem permissão de execução vigente
 (ver [Permissão de execução por agente](permissao-execucao.md#permissão-de-execução-por-agente-tarefa-40)): aí o job nasce `approved`,
-com `approved_by = "permissão:<agente>"`. Corpo **exatamente** `{"agent": "claude|codex|gemini|opencode|agy", "tier": "light|heavy"}`;
-qualquer outro campo (`prompt`, `cwd`, `project`…) ou tipo errado dá **422**.
+com `approved_by = "permissão:<agente>"`. Corpo: `{"agent": "claude|codex|gemini|opencode|agy", "tier": "light|heavy"}` mais, opcionais,
+`not_before` (agendamento) e `instruction` (até 800 caracteres, ver abaixo); qualquer outro campo (`prompt`, `cwd`, `project`…) ou tipo errado dá **422**.
 
 - O servidor monta o prompt a partir de um texto fixo (`api_tasks.DISPATCH_PROMPT`) com a ref da tarefa, o título
-  (redigido, sem quebras de linha, até 200), o slug e a pasta `<COCKPIT_REPOS_BASE>/<slug>`. O corpo da tarefa não entra:
-  o agente lê pela API de contexto. Tarefa de servidor usa o contexto `?project=z-cockpit` e roda sem pasta de trabalho.
+  (redigido, sem quebras de linha, até 200), o slug e a pasta `<COCKPIT_REPOS_BASE>/<slug>`. **O texto da tarefa vai junto**,
+  redigido (sem segredos) e entre as marcas `<<<TAREFA` … `TAREFA>>>`, depois das regras e como dado: o agente pode rodar num
+  sandbox sem rede nem acesso à API local, e só com o ponteiro não leria o pedido. A API de contexto
+  (`?project=<slug>`; tarefa de servidor usa `z-cockpit` e roda sem pasta) fica como complemento. Tudo cabe em 4000 caracteres: quando falta
+  espaço, o texto da tarefa é o que é cortado (`[texto cortado]`).
+- **Repetição.** Se a tarefa já teve execução, o prompt leva também o relatório da última (FEITO, NÃO FEITO, PRECISA DE VOCÊ e o git, até 900
+  caracteres) e, com `instruction`, a nova instrução do Hil, entre `<<<REPETICAO` … `REPETICAO>>>`. `instruction` é redigida, sem as marcas
+  (`TAREFA>>>`/`REPETICAO>>>` viram `... >>>`) e fica no evento `update` da tarefa. Com `instruction`, uma tarefa `feita` também pode ser despachada:
+  ela volta a `aberta` (e `completed_at` é limpo). `descartada` e `proposta` continuam recusadas.
 - Payload gravado: `{agent, tier, prompt, project, task_id, cwd_project}` (`cwd_project = slug`; tarefa de servidor: sem
   `cwd_project` e `project = null`). `summary` = `Tarefa <ref> → <agente>`, `requested_by` = `hil`.
 - Se a tarefa não tem responsável, `assigned_to` vira o agente. Gera evento `update` com `message`, `job_id` e,
@@ -91,8 +102,8 @@ qualquer outro campo (`prompt`, `cwd`, `project`…) ou tipo errado dá **422**.
   `reason` diz por que o job espera o Hil (ex.: `sem permissão vigente`, `tier heavy fora da permissão`,
   `limite diário atingido (3/3)`) ou `dentro da permissão`. O evento da tarefa leva `approved_by`, `grant_id` e
   `auto_approval`.
-- Erros: 403 token de agente ou outro usuário; 404 tarefa inexistente; 409 tarefa `proposta`, `feita` ou `descartada`
-  (só `aberta` e `em_andamento`), ou código/slug fora do padrão; 422 corpo inválido; 429 fila de aprovação cheia.
+- Erros: 403 token de agente ou outro usuário; 404 tarefa inexistente; 409 tarefa `proposta` ou `descartada`, ou `feita` sem
+  `instruction` (sem instrução só `aberta` e `em_andamento`), ou código/slug fora do padrão; 422 corpo inválido; 429 fila de aprovação cheia.
 
 **Autor:** é o principal autenticado (slug do token do agente, ou o usuário humano da sessão). `X-Actor` só vale no modo `stub` (testes); no `local` é ignorado, e com token de agente um valor diferente do slug dá 403. Cada rota exige uma ação de concessão (ver a tabela em [seguranca.md](../seguranca.md)).
 

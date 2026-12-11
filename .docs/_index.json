@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 167165,
+ "tokens_total": 167751,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1767,8 +1767,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5974,
-   "tokens": 1707,
+   "bytes": 7293,
+   "tokens": 2084,
    "sections": [
     {
      "anchor": "contexto",
@@ -1781,7 +1781,7 @@
      "anchor": "tarefas",
      "title": "Tarefas",
      "level": 2,
-     "tokens": 1494,
+     "tokens": 1871,
      "summary": "Tarefas de servidor (scope=servidor) são genéricas, sem projeto, com código S-01, S-02… Tarefas de projeto (scope=proje…"
     },
     {
@@ -1811,8 +1811,8 @@
      "anchor": "post-apitasksiddispatch-escrita-só-o-humano-hil",
      "title": "`POST /api/tasks/{id}/dispatch` (escrita, só o humano `hil`)",
      "level": 3,
-     "tokens": 681,
-     "summary": "Despacha a tarefa para um agente: cria um job run_agent que nasce requested e só roda depois de"
+     "tokens": 1058,
+     "summary": "Estado ao fim da execução (runner): a tarefa vira feita quando o agente terminou bem e o relatório estruturado não traz…"
     }
    ]
   },
@@ -4313,8 +4313,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 8874,
-   "tokens": 2536,
+   "bytes": 9605,
+   "tokens": 2745,
    "sections": [
     {
      "anchor": "contexto",
@@ -4342,7 +4342,7 @@
      "anchor": "jobs-e-runner-implementado-na-tarefa-03",
      "title": "Jobs e runner (implementado na tarefa 03)",
      "level": 2,
-     "tokens": 734,
+     "tokens": 943,
      "summary": "payload validado por kind com extra=\"forbid\" e tipos estritos; target é um nome que o servidor resolve na allowlist"
     },
     {

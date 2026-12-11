@@ -65,6 +65,34 @@ def git_facts(cwd: str, since_iso: str, run: Callable = subprocess.run) -> Optio
     return {"commits": [redact(c)[:120] for c in commits], "dirty": dirty}
 
 
+def unfinished(report: Optional[dict]) -> bool:
+    """O agente disse que sobrou algo (NAO FEITO) ou que precisa do Hil: a tarefa não vira `feita`.
+
+    Relatório fora do formato não conta aqui (o processo terminou bem e não há o que ler); a tela já avisa
+    por `needs_attention`."""
+    return bool(report) and report.get("structured") is True and bool(report.get("nao_feito") or report.get("precisa"))
+
+
+def brief(report: Optional[dict], limit: int = 900) -> str:
+    """Resumo do relatório para o prompt da próxima execução (já redigido pelo extract)."""
+    if not report:
+        return ""
+    if not report.get("structured"):
+        text = str(report.get("text") or "").strip()
+        return ("(sem relatório no formato) " + text)[:limit] if text else ""
+    lines: list[str] = []
+    for key, title in (("feito", "FEITO"), ("nao_feito", "NÃO FEITO"), ("precisa", "PRECISA DE VOCÊ")):
+        items = report.get(key) or []
+        if items:
+            lines.append(title + ":")
+            lines += ["- " + str(i) for i in items]
+    git = report.get("git")
+    if git:
+        lines.append("GIT: %d commit(s) novo(s), %d arquivo(s) sem commit" % (len(git.get("commits") or []), git.get("dirty", 0)))
+    out = "\n".join(lines)
+    return out if len(out) <= limit else out[:max(0, limit - 20)] + "\n[texto cortado]"
+
+
 def needs_attention(report: dict) -> bool:
     """Terminou, mas não está 100% pronto: sobrou algo, o relatório não veio no formato ou o git não bate."""
     if not report:
