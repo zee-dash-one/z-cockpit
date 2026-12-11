@@ -4,13 +4,14 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 104,
- "tokens_total": 166174,
+ "count": 105,
+ "tokens_total": 167114,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
   "aceite": ["cockpit.design.prd.estados-acessibilidade"],
   "acessibilidade": ["cockpit.zui.orbit.dados"],
+  "acesso": ["cockpit.acesso-windows-corporativo"],
   "agendamento": [
    "cockpit.agendamento",
    "cockpit.agendamento.desenho",
@@ -167,6 +168,7 @@
    "cockpit.fonte-unica",
    "cockpit.web.conhecimento"
   ],
+  "edge": ["cockpit.acesso-windows-corporativo"],
   "editor": ["cockpit.web.editor-documento"],
   "endpoints": ["cockpit.web.endpoints"],
   "entregas": ["cockpit.api.alertas"],
@@ -188,6 +190,7 @@
   "glossario": ["cockpit.glossario"],
   "graficos": ["cockpit.design.graficos", "cockpit.web.infra-grafico"],
   "hoje": ["cockpit.api.projetos"],
+  "homelab": ["cockpit.acesso-windows-corporativo"],
   "incidentes": ["cockpit.api.infra"],
   "infra": [
    "cockpit.api.infra",
@@ -301,7 +304,7 @@
   "sync": ["cockpit.api.coleta"],
   "systemd": ["cockpit.arquitetura"],
   "tabelas": ["cockpit.modelo-dados.tabelas"],
-  "tailscale": ["cockpit.infra-rede.rede"],
+  "tailscale": ["cockpit.acesso-windows-corporativo", "cockpit.infra-rede.rede"],
   "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa", "cockpit.web.editor-documento", "cockpit.web.fluxo-projeto"],
   "telas": ["cockpit.design.casca", "cockpit.design.plano.telas", "cockpit.design.prd.telas"],
   "termos": ["cockpit.glossario"],
@@ -333,6 +336,8 @@
    "cockpit.web.sininho",
    "cockpit.web.testes"
   ],
+  "windows": ["cockpit.acesso-windows-corporativo"],
+  "wsl": ["cockpit.acesso-windows-corporativo"],
   "zk": ["cockpit.conhecimento", "cockpit.conhecimento.consumo", "cockpit.conhecimento.decisoes", "cockpit.conhecimento.esquema", "cockpit.conhecimento.ferramentas"],
   "zui": [
    "cockpit.web.editor-documento",
@@ -379,7 +384,8 @@
     "cockpit.design",
     "cockpit.web",
     "cockpit.zui",
-    "cockpit.opencode-quotas"
+    "cockpit.opencode-quotas",
+    "cockpit.acesso-windows-corporativo"
    ],
    "updated": "2026-12-06",
    "bytes": 2612,
@@ -393,6 +399,64 @@
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
     {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 443, "summary": "Área (id) Quando ler"}
+   ]
+  },
+  {
+   "id": "cockpit.acesso-windows-corporativo",
+   "path": ".docs/acesso-windows-corporativo.md",
+   "title": "Acesso ao cockpit e ao z-server-01 pelo Windows corporativo",
+   "summary": "Como o notebook Windows corporativo (WIN) alcança o servidor e o cockpit: Edge dedicado pelo launcher HomeLab.cmd, requisitos do WSL2, SSH só pela LAN e o que um agente nunca deve mexer.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "acesso",
+    "windows",
+    "tailscale",
+    "wsl",
+    "edge",
+    "homelab"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-11",
+   "bytes": 3288,
+   "tokens": 940,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 104,
+     "summary": "Aparelhos do Hil que acessam o servidor: celular Galaxy A17 (Tailscale e Termux), Redmi 10C (liga/desliga o servidor),…"
+    },
+    {
+     "anchor": "como-o-win-chega-ao-cockpit",
+     "title": "Como o WIN chega ao cockpit",
+     "level": 2,
+     "tokens": 134,
+     "summary": "Caminho único para navegador: Edge em perfil dedicado, aberto pelo launcher HomeLab.cmd."
+    },
+    {
+     "anchor": "configurar-o-win-uma-vez",
+     "title": "Configurar o WIN (uma vez)",
+     "level": 2,
+     "tokens": 269,
+     "summary": "WSL2 funcionando. wsl -d Ubuntu-24.04 -- echo ok deve responder ok. Se der HCS_E_SERVICE_NOT_AVAILABLE ou \"Não há supor…"
+    },
+    {
+     "anchor": "regras-para-agentes",
+     "title": "Regras para agentes",
+     "level": 2,
+     "tokens": 226,
+     "summary": "SSH e scp do WIN: só pelo IP da LAN 192.168.2.37. A porta 22 pelo nome da tailnet expira nesse notebook. Rodar no Power…"
+    },
+    {
+     "anchor": "fontes",
+     "title": "Fontes",
+     "level": 2,
+     "tokens": 73,
+     "summary": "Passo a passo e diagnóstico por mensagem de erro: scripts/windows/Tutorial-HomeLab.md no repositório z-server-01; camin…"
+    }
    ]
   },
   {
