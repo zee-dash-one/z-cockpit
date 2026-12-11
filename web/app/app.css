@@ -579,6 +579,7 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-kn-window > .app-kn-doc { overflow: hidden; }
 
 /* database browser (lib/db-view.js): the grid scrolls both ways, the header stays */
+.app-db-window .z-docedit__body--solo > .z-docedit__main { max-inline-size: none; }
 .app-db-grid { overflow: auto; max-height: calc(100vh - 320px); min-height: 160px; border: 1px solid var(--z-border-subtle); }
 .app-db-grid thead th { position: sticky; top: 0; background: var(--z-surface); white-space: nowrap; }
 .app-db-grid td { max-width: 40ch; }

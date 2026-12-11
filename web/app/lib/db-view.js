@@ -125,9 +125,10 @@ export function openDatabase(item) {
   const summary = h("div", { class: "z-stack z-gap-3" }, kv(summaryPairs(item)));
   let data = null;
   const dataSlot = h("div", { class: "z-stack z-gap-3" });
-  docWindow({ title: name, crumbs: [{ label: "Bancos" }, { label: name }],
+  const win = docWindow({ title: name, crumbs: [{ label: "Bancos" }, { label: name }],
     tabs: [{ id: "resumo", label: "Resumo", panel: summary }, { id: "dados", label: "Dados", panel: dataSlot }],
     onTab: (id) => { if (id === "dados" && !data) { data = browser(item); dataSlot.replaceChildren(data); } } });
+  win.dlg.classList.add("app-db-window"); // no aside: use the whole width, as the task window does
   api(`databases/${item.id}`).then((full) => summary.replaceChildren(kv(summaryPairs(full))))
     .catch((err) => summary.appendChild(failure("Histórico indisponível", err)));
 }
