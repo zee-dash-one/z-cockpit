@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 107,
- "tokens_total": 171679,
+ "tokens_total": 171835,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4242,8 +4242,8 @@
    "parent": "cockpit.cerebro",
    "children": [],
    "updated": "2026-12-12",
-   "bytes": 3042,
-   "tokens": 870,
+   "bytes": 3590,
+   "tokens": 1026,
    "sections": [
     {
      "anchor": "contexto",
@@ -4260,6 +4260,20 @@
      "level": 2,
      "tokens": 133,
      "summary": "Campo: {app} (endereço da tela do cockpit). Este trecho entra no lugar de {cite} nas duas seções acima."
+    },
+    {
+     "anchor": "modelo-triagem-leve",
+     "title": "Modelo triagem leve",
+     "level": 2,
+     "tokens": 81,
+     "summary": "Modelo de job \"Triagem leve das tarefas abertas\" (codex, somente leitura). Sem campos: o texto vai como está."
+    },
+    {
+     "anchor": "modelo-revisão-pesada",
+     "title": "Modelo revisão pesada",
+     "level": 2,
+     "tokens": 76,
+     "summary": "Modelo de job \"Revisão pesada do z-cockpit\" (claude, somente leitura). Sem campos: o texto vai como está."
     }
    ]
   },

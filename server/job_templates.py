@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from typing import Optional
 
 from server import jobs_core as jc
+from server import prompt_store
+from server.prompt_store import PromptRef
 
 
 @dataclass(frozen=True)
@@ -20,12 +22,21 @@ class Template:
     payload: tuple          # pares (chave, valor): imutável
     project: Optional[str] = None
 
-    def payload_dict(self) -> dict:
+    def payload_dict(self, conn=None) -> dict:
         d = dict(self.payload)
         if self.project:
             d["project"] = self.project
+        ref = PROMPT_DOCS.get(self.id)
+        if conn is not None and ref is not None and "prompt" in d:
+            d["prompt"] = prompt_store.template(conn, ref, d["prompt"])   # o doc é a fonte; o texto do código é o plano B
         return d
 
+
+# O prompt de cada modelo de agente vive no doc de prompts (tag `prompt`), editável na tela Conhecimento.
+PROMPT_DOCS = {
+    "agent-triage-light": PromptRef("z-cockpit", "cockpit.prompts-despacho", "modelo-triagem-leve"),
+    "agent-review-heavy": PromptRef("z-cockpit", "cockpit.prompts-despacho", "modelo-revisao-pesada"),
+}
 
 TEMPLATES: tuple[Template, ...] = (
     Template("agent-triage-light", "Triagem leve das tarefas abertas (codex, somente leitura)", "run_agent",

@@ -95,3 +95,14 @@ def test_dispatch_uses_the_edited_doc(client, conn, repo, monkeypatch):
     text = api_tasks._prompt_for(conn, row, t["ref"], "Tarefa de teste", "alpha", "/r", False, None)
     assert text.startswith(f"EDITADO {t['ref']} :: Tarefa de teste") and "Corpo do pedido" in text
     assert text.endswith(api_tasks.run_report.PROMPT_TAIL)
+
+
+def test_job_template_prompt_comes_from_the_doc_with_the_code_text_as_fallback(conn, repo, monkeypatch):
+    from server import job_templates as jt
+    put(repo, ".docs/prompts-x.md", prompt_doc("## Modelo\n\n```text\nTEXTO DO DOC\n```\n"))
+    collect(conn)
+    t = jt.BY_ID["agent-triage-light"]
+    default = dict(t.payload)["prompt"]
+    assert t.payload_dict()["prompt"] == default and t.payload_dict(conn)["prompt"] == default   # doc de produção ausente no teste: padrão
+    monkeypatch.setattr(jt, "PROMPT_DOCS", {"agent-triage-light": PromptRef("alpha", "alpha.prompts-x", "modelo")})
+    assert t.payload_dict(conn)["prompt"] == "TEXTO DO DOC"

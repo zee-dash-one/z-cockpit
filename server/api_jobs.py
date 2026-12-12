@@ -233,7 +233,7 @@ async def create_from_template(request: Request, principal: Principal = Depends(
         raise HTTPException(status_code=404, detail="modelo desconhecido")
     who = principal.id
     try:
-        payload, project_id = jc.validate_payload(t.kind, t.payload_dict(), conn)
+        payload, project_id = jc.validate_payload(t.kind, t.payload_dict(conn), conn)
     except jc.PayloadError as exc:
         raise HTTPException(status_code=422, detail={"msg": "modelo indisponível neste servidor",
                                                      "errors": exc.errors}) from None

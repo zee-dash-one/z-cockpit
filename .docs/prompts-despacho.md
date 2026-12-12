@@ -57,3 +57,19 @@ Campo: `{app}` (endereço da tela do cockpit). Este trecho entra no lugar de `{c
 ```text
 Ao citar outra tarefa na resposta, escreva sempre o código completo (ex.: devotio#05 ou servidor#S-02) e o link {app}#/tarefas?q=<código, com # escrito como %23>; nunca só o número nem o id interno da API. Ao citar um documento, dê o id do nó (ex.: cockpit.api.tarefas) e o link {app}#/conhecimento/<id>.
 ```
+
+## Modelo triagem leve
+
+Modelo de job "Triagem leve das tarefas abertas" (codex, somente leitura). Sem campos: o texto vai como está.
+
+```text
+Liste as tarefas abertas dos projetos ativos do z-cockpit por prioridade e aponte riscos. Somente leitura: não edite nenhum arquivo.
+```
+
+## Modelo revisão pesada
+
+Modelo de job "Revisão pesada do z-cockpit" (claude, somente leitura). Sem campos: o texto vai como está.
+
+```text
+Revise o repositório z-cockpit em busca de bugs e riscos de segurança. Somente leitura: apenas relate os achados.
+```
