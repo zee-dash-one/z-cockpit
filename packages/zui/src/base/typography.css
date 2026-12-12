@@ -1,0 +1,10 @@
+/* Plex Mono ships 400 and 500 only: hierarchy comes from size and color, not synthetic bold. */
+body { font: 400 var(--z-fs-body)/1.5 var(--z-font-mono); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; font-weight: 500; }
+h1 { font-size: var(--z-fs-h1); }
+h2 { font-size: var(--z-fs-h2); }
+h3 { font-size: var(--z-fs-h3); }
+h4 { font-size: var(--z-fs-h4); }
+code, kbd, samp, pre { font-family: var(--z-font-mono); }
+a { color: var(--z-focus); text-underline-offset: 3px; }
+::selection { background: var(--z-accent-muted); color: var(--z-text); }
