@@ -1,0 +1,106 @@
+/* @shape: .z-check > input, .z-radio > input, .z-switch > input */
+/* @ring: .z-check > input, .z-radio > input, .z-switch > input */
+/* Check, and the machinery that radio.css and switch.css share (a rule here lists all three; each file sets its own size,
+   corner and mark). Markup: <label class="z-check"><input type="checkbox"> Text</label>. The label is the host and the hit area.
+   The native input (appearance: none) is the box: it is never clipped, so its drop-shadow glow is not cut; its ::before
+   draws the ring and its ::after the fill, both clipped to the corner shape. The mark (tick, dash, dot, knob) is the label's
+   own ::before, above the box, so it can be a mask over a token color. State is read from the input with :has() on the label. */
+/* the label of all three (an :is() list: this file owns the shared machinery, the contract judges the last compound) */
+:is(.z-check, .z-radio, .z-switch) {
+  --_w: var(--z-space-5);
+  --_h: var(--z-space-5);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  color: var(--z-text);
+  cursor: pointer;
+}
+/* the boxes keep the round shape whatever html[data-z-shape] says: check a rounded square, radio a circle, switch a pill */
+.z-check > input, .z-radio > input, .z-switch > input {
+  --z-k-tl: 1; --z-k-tr: 1; --z-k-br: 1; --z-k-bl: 1;
+  --z-corner-scale: 1;
+  --z-corner: var(--_corner, var(--z-space-1));
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  width: var(--_w);
+  height: var(--_h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: none;
+  background: none;
+  cursor: inherit;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: --z-glow var(--z-glow-out);
+}
+.z-check > input::before, .z-radio > input::before, .z-switch > input::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--_rc);
+}
+.z-check > input::after, .z-radio > input::after, .z-switch > input::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+
+/* the mark: sits over the box, at its start edge; hidden until the state asks for it */
+:is(.z-check, .z-radio, .z-switch)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  z-index: 2;
+  width: var(--_w);
+  height: var(--_h);
+  translate: 0 -50%;
+  scale: 0;
+  pointer-events: none;
+  background: var(--z-cold-white);
+  transition: scale var(--z-hover), translate var(--z-hover), background var(--z-hover);
+}
+
+/* hover (on the whole label) fades the glow in; focus swaps in the 2px hot ring */
+.z-check:hover > input:not(:disabled, :checked, :indeterminate), .z-radio:hover > input:not(:disabled, :checked), .z-switch:hover > input:not(:disabled, :checked) {
+  --_line: var(--z-control-line-hover);
+  --z-glow: .35;
+  transition: --z-glow var(--z-hover);
+}
+/* selected: hot line and full glow (check also tints the fill; switch.css sets its own) */
+.z-check > input:checked, .z-check > input:indeterminate, .z-radio > input:checked, .z-switch > input:checked { --_line: var(--z-control-line-hot); --z-glow: 1; transition: --z-glow var(--z-glow-in); }
+.z-check > input:checked, .z-check > input:indeterminate { --_fill: var(--z-control-fill-on); }
+.z-check > input:focus-visible, .z-radio > input:focus-visible, .z-switch > input:focus-visible { --_line: var(--z-control-line-hot); --_rc: var(--z-ring-2); --z-glow: 1; transition: --z-glow var(--z-glow-in); }
+.z-check > input[aria-invalid="true"], .z-radio > input[aria-invalid="true"], .z-switch > input[aria-invalid="true"] { --_line: var(--z-control-line-fail); --_glow: var(--z-fail); }
+.z-check > input:disabled, .z-radio > input:disabled, .z-switch > input:disabled { --z-glow: 0; }
+:is(.z-check, .z-radio, .z-switch):has(> input:disabled) { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* check: a tick (mask over a token color) and, for the mixed state, a dash */
+.z-check {
+  --_corner: calc(var(--z-space-1) * 1.5);
+}
+.z-check::before {
+  -webkit-mask: var(--z-glyph-check) center / calc(var(--z-space-4) - var(--z-hair) * 2) no-repeat;
+  mask: var(--z-glyph-check) center / calc(var(--z-space-4) - var(--z-hair) * 2) no-repeat;
+}
+.z-check:has(> input:checked)::before, .z-check:has(> input:indeterminate)::before { scale: 1; }
+.z-check:has(> input:indeterminate)::before {
+  -webkit-mask: linear-gradient(black, black) center / calc(var(--z-space-3) - var(--z-hair) * 2) calc(var(--z-hair) * 2) no-repeat;
+  mask: linear-gradient(black, black) center / calc(var(--z-space-3) - var(--z-hair) * 2) calc(var(--z-hair) * 2) no-repeat;
+}
