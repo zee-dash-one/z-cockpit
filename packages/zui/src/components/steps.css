@@ -1,0 +1,137 @@
+/* @shape: .z-steps--chevrons .z-steps__label */
+/* Steps: an <ol class="z-steps"> of <li class="z-steps__item" data-state="done|current|todo"> (aria-current="step" on the
+   current one). The default look is a dot per step joined by a line; .z-steps--chevrons makes each step an arrow that fits
+   into the next. The dot is always a circle, drawn exactly like the timeline marker (z-list__marker in list.css), and never
+   takes the corner shape. The arrows follow it: polygons that use the engine points of the outer corners (--z-pts-tl, -bl
+   on the first, -tr, -br on the last). The state is data-state and the text, never only color. No script. */
+.z-steps {
+  --_dot: calc(var(--z-space-6) + var(--z-space-1));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.z-steps__item {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--z-space-2);
+  font-size: var(--z-fs-label);
+  color: var(--z-text-2);
+}
+/* the line to the previous step */
+.z-steps__item::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--_dot) / 2 - var(--z-hair));
+  left: -50%;
+  width: 100%;
+  height: calc(var(--z-hair) * 2);
+  background: color-mix(in srgb, var(--z-focus) 20%, transparent);
+}
+.z-steps__item:first-child::before { display: none; }
+.z-steps__item:not([data-state="todo"])::before {
+  background: var(--z-progress-fill);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 50%, transparent);
+}
+.z-steps__item[data-state="done"] { color: var(--z-text); }
+.z-steps__item[data-state="current"] { color: var(--z-text); font-weight: 600; }
+
+/* dot: same circle as the timeline marker (ring, core, glow) */
+.z-steps__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--_dot);
+  height: var(--_dot);
+  border: calc(var(--z-hair) * 2) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: 50%;
+  background: var(--z-fill-cut-bottom);
+  transition: border-color var(--z-hover), box-shadow var(--z-hover);
+}
+.z-steps__item[data-state="done"] > .z-steps__dot {
+  border-color: var(--z-marker-ring);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 35%, transparent);
+}
+.z-steps__item[data-state="current"] > .z-steps__dot {
+  border-color: var(--z-cold-white);
+  box-shadow: 0 0 calc(var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus) 60%, transparent);
+}
+.z-steps__item[data-state="done"] > .z-steps__dot::after,
+.z-steps__item[data-state="current"] > .z-steps__dot::after {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  border-radius: 50%;
+  background: var(--z-marker-core);
+}
+.z-steps__item[data-state="current"] > .z-steps__dot::after {
+  background: var(--z-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-white) 60%, transparent);
+}
+/* an icon inside the dot (old markup) is not drawn: the core carries the state, as in the timeline */
+.z-steps__dot > svg { display: none; }
+
+/* chevrons: each step is an arrow; the host draws the 1px edge with four hairline shadows that follow the clipped label */
+.z-steps--chevrons { --z-steps-arrow: calc(var(--z-space-3) + var(--z-hair) * 2); --z-steps-gap: var(--z-space-2); gap: 0; }
+/* the arrows sit by their content, packed: each one overlaps the previous by the arrow minus a small fixed gap */
+.z-steps--chevrons .z-steps__item {
+  --_edge: color-mix(in srgb, var(--z-focus) 34%, transparent);
+  display: block;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-left: calc(var(--z-steps-arrow) * -1 + var(--z-steps-gap));
+  color: var(--z-text-2);
+  filter: drop-shadow(var(--z-hair) 0 0 var(--_edge)) drop-shadow(calc(var(--z-hair) * -1) 0 0 var(--_edge)) drop-shadow(0 var(--z-hair) 0 var(--_edge)) drop-shadow(0 calc(var(--z-hair) * -1) 0 var(--_edge)) drop-shadow(0 0 var(--_gr, 0) var(--_glow, transparent));
+  transition: filter var(--z-hover);
+}
+.z-steps--chevrons .z-steps__item:first-child { margin-left: 0; }
+.z-steps--chevrons .z-steps__item::before { display: none; }
+.z-steps--chevrons .z-steps__label {
+  --z-corner: var(--z-space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--z-space-2);
+  min-height: var(--z-control-h-lg);
+  padding: 0 calc(var(--z-steps-arrow) + var(--z-space-1)) 0 calc(var(--z-steps-arrow) + var(--z-space-1) * 1.5);
+  background: var(--z-control-fill);
+  color: inherit;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - var(--z-steps-arrow)) 0, 100% 50%, calc(100% - var(--z-steps-arrow)) 100%, 0 100%, var(--z-steps-arrow) 50%);
+}
+.z-steps--chevrons .z-steps__item:first-child .z-steps__label {
+  padding-left: var(--z-space-4);
+  clip-path: polygon(var(--z-pts-tl), calc(100% - var(--z-steps-arrow)) 0, 100% 50%, calc(100% - var(--z-steps-arrow)) 100%, var(--z-pts-bl));
+}
+.z-steps--chevrons .z-steps__item:last-child .z-steps__label {
+  padding-right: var(--z-space-4);
+  clip-path: polygon(0 0, var(--z-pts-tr), var(--z-pts-br), 0 100%, var(--z-steps-arrow) 50%);
+}
+.z-steps--chevrons .z-steps__item:only-child .z-steps__label { clip-path: var(--z-clip); }
+.z-steps--chevrons .z-steps__label > svg {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-steps--chevrons .z-steps__item[data-state="done"] { --_edge: color-mix(in srgb, var(--z-text-focus) 60%, transparent); color: var(--z-text); }
+.z-steps--chevrons .z-steps__item[data-state="current"] {
+  --_edge: color-mix(in srgb, var(--z-cold-white) 95%, transparent);
+  --_gr: var(--z-space-2);
+  --_glow: color-mix(in srgb, var(--z-focus) 55%, transparent);
+  position: relative;
+  z-index: 1;
+  color: var(--z-white);
+  font-weight: 600;
+}
+.z-steps--chevrons .z-steps__item[data-state="current"] .z-steps__label {
+  background: var(--z-control-fill-on), var(--z-fill-cut-bottom);
+}
