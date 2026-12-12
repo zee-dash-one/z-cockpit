@@ -1,0 +1,423 @@
+/* @shape: .z-orbit__item, .z-orbit__item::before, .z-orbit__item::after, .z-orbit__icon */
+/* Orbit: the hero panel of the Today screen. Two columns, a dial (a circle with the focused item and, around it, three
+   rings of bars) and a list of items shaped as chevrons, tied together by connectors. The rings and the connectors are one
+   <svg class="z-orbit__svg"> that covers the whole host; the module (data-z="orbit") draws it from JSON. Without the
+   module the core and the list are plain HTML and work as they are; only the rings and the connectors are missing.
+   Markup: <div class="z-orbit" data-z="orbit"> <div class="z-orbit__dial"> <div class="z-orbit__core"> <img class="z-orbit__media">
+   <span class="z-orbit__scrim"></span> <p class="z-orbit__kicker"> <h3 class="z-orbit__title"> <p class="z-orbit__status"
+   data-state> <div class="z-orbit__groups"> (z-meter z-meter--inline) <p class="z-orbit__action-label"> <a class="z-btn
+   z-orbit__action"> </div> </div> <div class="z-orbit__aside"> <div class="z-orbit__head"> <h3 class="z-orbit__head-title">
+   <span class="z-orbit__head-name"> </div> <span class="z-orbit__rule"> <div class="z-orbit__list" role="radiogroup">
+   <button class="z-orbit__item" role="radio" aria-checked> <span class="z-orbit__icon"> <span class="z-orbit__name">
+   <span class="z-orbit__meter z-meter z-meter--inline"> <span class="z-orbit__summary"> </div> </div> <svg
+   class="z-orbit__svg" aria-hidden="true"> <g class="z-orbit__ring z-orbit__ring--outer|--middle|--wires"> <path
+   class="z-orbit__track|z-orbit__bar|z-orbit__wire"> <circle class="z-orbit__point"> </svg> <div class="z-orbit__readout">
+   </div> </div>.
+   State is attributes: aria-checked on the item, data-state="ok|warn|fail" on a bar or on the status dot, data-half="left|right"
+   on a bar of the middle ring (active and inactive projects), data-decor on a decorative bar, data-active on a wire,
+   aria-busy on the action, data-state="stale" on the host (the last data failed to load; the drawing stays). */
+.z-orbit {
+  /* layout: below --z-orbit-stack the columns wrap (list under the dial) and the connectors hide (see @container below) */
+  --z-orbit-stack: 880px;
+  --z-orbit-col: var(--z-space-10);
+  /* bars, in degrees clockwise from 12 o'clock: the shortest a bar may be and the gap between bars */
+  --z-orbit-min: 4;
+  --z-orbit-gap: 6;
+  /* rings: distance from the dial edge to each ring, and the stroke of each kind of bar */
+  --z-orbit-inset-outer: var(--z-space-2);
+  --z-orbit-inset-middle: var(--z-space-6);
+  --z-orbit-inset-inactive: var(--z-space-8);
+  --z-orbit-inset-core: calc(var(--z-space-4) * 3);
+  --z-orbit-w-outer: calc(var(--z-space-1) * 1.5);
+  --z-orbit-w-active: var(--z-space-2);
+  --z-orbit-w-inactive: var(--z-space-1);
+  --z-orbit-w-track: var(--z-hair);
+  --z-orbit-glow: var(--z-space-2);
+  --z-orbit-line: var(--z-geometry);
+  --z-orbit-dial-max: calc(var(--z-space-12) * 12);
+  /* the core text box: the square inscribed in the circle, (1 - 1/sqrt 2) / 2 of the width per side */
+  --z-orbit-inscribed: 14.65%;
+  --z-meter-label-w: calc(var(--z-space-12) * 2);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc((var(--z-orbit-stack) - var(--z-orbit-col)) / 2)), 1fr));
+  gap: var(--z-space-8) var(--z-orbit-col);
+  align-items: center;
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--z-text);
+}
+
+/* the dial: a square; the core sits in the middle and the rings live in the margin around it */
+.z-orbit__dial {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  width: 100%;
+  max-width: var(--z-orbit-dial-max);
+  aspect-ratio: 1;
+}
+
+/* core (7): a circle with a thin edge in the inactive color; the optional image is cut round and the scrim darkens it.
+   The padding, in % of the width (= the height), leaves the square inscribed in the circle, (1 - 1/sqrt 2) / 2 per side:
+   the text lives in that square and never reaches the curve. */
+.z-orbit__core {
+  position: absolute;
+  inset: var(--z-orbit-inset-core);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--z-orbit-inscribed);
+  border: var(--z-hair) solid var(--z-orbit-line);
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--z-bg-deep) 78%, transparent);
+  isolation: isolate;
+}
+.z-orbit__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.z-orbit__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--z-bg-deep) 10%, transparent) 0%, color-mix(in srgb, var(--z-bg-deep) 62%, transparent) 45%, color-mix(in srgb, var(--z-bg-deep) 92%, transparent) 100%);
+}
+/* only a core with an image blurs what is behind the scrim */
+.z-orbit__media + .z-orbit__scrim { backdrop-filter: blur(var(--z-space-1)); }
+
+/* the text box: anchored at the top, so a switch to an item with fewer lines never starts lower; what does not fit is cut,
+   one line each, with an ellipsis (the module shows the whole text in .z-orbit__tip on hover and focus) */
+.z-orbit__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--z-space-2);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.z-orbit__body > * { flex: 0 0 auto; min-width: 0; }
+.z-orbit__kicker, .z-orbit__title, .z-orbit__status strong, .z-orbit__body .z-meter__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* (1) the circle title, (2) the focused item, (3) its state line */
+.z-orbit__kicker {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-caption);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--z-text-2);
+}
+.z-orbit__title {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-display);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.z-orbit__core[data-empty] .z-orbit__title { color: var(--z-text-3); }
+.z-orbit__status {
+  --_dot: var(--z-accent);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  margin: 0;
+  font-size: var(--z-fs-body);
+  color: var(--z-text-2);
+}
+/* the dot is a round marker like the one of z-steps, in the tone of the state */
+.z-orbit__status::before {
+  content: "";
+  flex: 0 0 auto;
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  border-radius: 50%;
+  background: var(--_dot);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--_dot) 60%, transparent);
+}
+.z-orbit__status[data-state="ok"] { --_dot: var(--z-ok); }
+.z-orbit__status[data-state="warn"] { --_dot: var(--z-warn); }
+.z-orbit__status[data-state="fail"] { --_dot: var(--z-fail); }
+.z-orbit__status > span { flex: 0 0 auto; }
+.z-orbit__status strong { min-width: 0; font-weight: 500; color: var(--z-text); }
+
+/* (4) up to three meters, (5) the next action */
+.z-orbit__groups { --z-meter-tone: var(--z-accent); --z-meter-segments: 10; display: grid; gap: var(--z-space-1); margin-block-start: var(--z-space-1); }
+/* the labels line up while there is room and give way before the bar does (the bar keeps a minimum) */
+.z-orbit__groups .z-meter--inline { grid-template-columns: minmax(0, var(--z-meter-label-w)) minmax(var(--z-space-8), 1fr) auto; }
+.z-orbit__action-label { margin: 0; font-size: var(--z-fs-label); color: var(--z-text-2); }
+.z-orbit__action {
+  align-self: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  text-align: start;
+}
+.z-orbit__action > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the rings and the connectors: one svg over the whole host, under the text and above the host background */
+.z-orbit__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity var(--z-hover);
+}
+.z-orbit[data-state="stale"] .z-orbit__svg { opacity: var(--z-opacity-disabled); }
+.z-orbit__track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-orbit-line) 55%, transparent);
+  stroke-width: var(--z-orbit-w-track);
+}
+.z-orbit__bar {
+  --_tone: var(--z-accent);
+  fill: none;
+  stroke: var(--_tone);
+  stroke-linecap: round;
+  stroke-width: var(--z-orbit-w-active);
+  filter: drop-shadow(0 0 var(--z-orbit-glow) color-mix(in srgb, var(--_tone) 55%, transparent));
+}
+.z-orbit__ring--outer .z-orbit__bar { stroke-width: var(--z-orbit-w-outer); }
+/* inactive projects (right half of the middle ring): thinner, nearer the core and dimmer */
+.z-orbit__bar[data-half="right"] {
+  --_tone: color-mix(in srgb, var(--z-accent) 62%, var(--z-bg-deep));
+  stroke-width: var(--z-orbit-w-inactive);
+}
+/* infra: the color comes from the state, which the module derives from the value (< 60 ok, 60-89 warn, >= 90 fail) */
+.z-orbit__bar[data-state="warn"] { --_tone: var(--z-warn); }
+.z-orbit__bar[data-state="fail"] { --_tone: var(--z-fail); }
+/* decoration is never read as data: quieter, no glow */
+.z-orbit__bar[data-decor] { opacity: var(--z-opacity-preview); filter: none; }
+
+.z-orbit__wire {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-orbit-line) 60%, transparent);
+  stroke-width: var(--z-hair);
+  transition: stroke var(--z-hover), opacity var(--z-hover);
+}
+.z-orbit__wire[data-active]:not([data-active="false"]) {
+  stroke: var(--z-focus);
+  stroke-width: calc(var(--z-hair) * 2);
+  filter: drop-shadow(0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus-glow) 90%, transparent));
+}
+/* (6) the point where every connector starts; the same dot ends the active one */
+.z-orbit__point {
+  fill: var(--z-cold-white);
+  filter: drop-shadow(0 0 var(--z-space-1) var(--z-focus-glow));
+}
+
+/* the list column */
+.z-orbit__aside {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--z-space-4);
+  align-content: start;
+  min-width: 0;
+}
+.z-orbit__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--z-space-4);
+}
+.z-orbit__head-title {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h3);
+  font-weight: 400;
+}
+.z-orbit__head-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--z-fs-label);
+  color: var(--z-text-2);
+}
+/* the line under the title; the first connector arrives at its start */
+.z-orbit__rule {
+  display: block;
+  height: var(--z-hair);
+  margin-block: calc(var(--z-space-2) * -1) 0;
+  background: linear-gradient(90deg, var(--z-line-strong), transparent);
+}
+.z-orbit__list { display: grid; gap: var(--z-space-3); }
+
+/* an item: a chevron, cut at the top-left and at the bottom-right by the corner shape. The host is not clipped (so the glow
+   is not); ::before is the 1px edge and ::after the fill, which carries the inner glow of the selected one, like z-btn[aria-pressed]. */
+.z-orbit__item {
+  --_c: var(--z-space-4);
+  --z-corner: var(--_c);
+  --z-meter-tone: color-mix(in srgb, var(--z-accent) 55%, var(--z-bg-deep));
+  --_line: var(--z-panel-line);
+  --_fill: linear-gradient(180deg, var(--z-fill-cut-top), var(--z-fill-cut-bottom));
+  --_inner:
+    inset 0 0 calc(var(--z-glow) * var(--z-space-1)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 90%), transparent),
+    inset 0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 35%), transparent);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon name meter" "icon name summary";
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--z-space-12) + var(--z-space-4));
+  margin: 0;
+  padding: 0 var(--z-space-6) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--z-text-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus-glow) calc(var(--z-glow) * 100%), transparent));
+  transition: color var(--z-hover), --z-glow var(--z-glow-out);
+}
+.z-orbit__item::before, .z-orbit__item::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(var(--z-pts-tl), 100% 0, var(--z-pts-br), 0 100%);
+}
+.z-orbit__item::before { inset: 0; background: var(--_line); }
+.z-orbit__item::after {
+  --z-corner: calc(var(--_c) - var(--z-hair) * (0.586 + 0.414 * var(--z-k-tl)));
+  inset: var(--z-hair);
+  background: var(--_fill);
+  box-shadow: var(--_inner);
+  transition: background var(--z-hover);
+}
+.z-orbit__item:hover { --_line: var(--z-control-line-hover); color: var(--z-text); }
+.z-orbit__item:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-accent-focus); outline-offset: calc(var(--z-hair) * 2); }
+.z-orbit__item[aria-checked="true"] {
+  --z-meter-tone: var(--z-accent);
+  --_line: var(--z-accordion-open-line);
+  --_fill: var(--z-control-fill-on), var(--z-fill-cut-bottom);
+  --z-glow: 1;
+  color: var(--z-text);
+  transition: color var(--z-hover), --z-glow var(--z-glow-in);
+}
+
+/* parts: the icon sits in its own frame with a slanted edge, the meter and the numbers on the right */
+/* the icon frame starts 1px in, so it takes the fill's corner and follows the chamfer of the top-left corner */
+.z-orbit__icon {
+  --z-corner: calc(var(--_c) - var(--z-hair) * (0.586 + 0.414 * var(--z-k-tl)));
+  grid-area: icon;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-space-12) + var(--z-space-4));
+  margin: var(--z-hair) 0 var(--z-hair) var(--z-hair);
+  color: var(--z-text-2);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--z-focus) 14%, transparent), color-mix(in srgb, var(--z-focus) 4%, transparent));
+  clip-path: polygon(var(--z-pts-tl), 100% 0, calc(100% - var(--z-space-3)) 100%, 0 100%);
+}
+.z-orbit__item[aria-checked="true"] .z-orbit__icon { color: var(--z-text); background: linear-gradient(135deg, color-mix(in srgb, var(--z-white) 18%, transparent), color-mix(in srgb, var(--z-focus) 8%, transparent)); }
+.z-orbit__icon > svg {
+  width: var(--z-space-6);
+  height: var(--z-space-6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-orbit__name {
+  grid-area: name;
+  min-width: 0;
+  padding: 0 var(--z-space-3) 0 var(--z-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h4);
+  line-height: 1.2;
+}
+/* an item without progress: the meter is a placeholder, not a 0% reading */
+.z-orbit__item .z-orbit__meter[data-empty] { opacity: var(--z-opacity-preview); }
+/* the item meter: ten thin lines, one lit per 10%, near the top-right corner (the corner there is square) */
+.z-orbit__item .z-orbit__meter {
+  --z-meter-segments: 10;
+  --_line: calc(var(--z-hair) * 2);
+  --_lgap: calc(var(--z-hair) * 3);
+  grid-area: meter;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: start;
+  justify-self: end;
+  width: calc((var(--_line) + var(--_lgap)) * 10 - var(--_lgap));
+  margin: var(--z-space-3) calc(var(--z-space-3) * -1) 0 0;
+}
+.z-orbit__item .z-orbit__meter .z-meter__bar { --_gap: var(--_lgap); height: var(--z-space-3); }
+
+/* the readout is the text of the data for screen readers only (the whole panel, no decoration); each item has its own
+   visible .z-orbit__summary, the "op x% | prog y%" line */
+.z-orbit__readout,
+.z-orbit__live {
+  position: absolute;
+  width: var(--z-hair);
+  height: var(--z-hair);
+  margin: calc(var(--z-hair) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.z-orbit__summary {
+  grid-area: summary;
+  align-self: end;
+  justify-self: end;
+  margin-block-end: var(--z-space-3);
+  font-size: var(--z-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--z-text-2);
+}
+
+/* the whole text of a cut line, under it; the module places it on hover and focus */
+.z-orbit__tip {
+  position: absolute;
+  z-index: 3;
+  max-width: min(100%, calc(var(--z-space-12) * 8));
+  margin-block-start: var(--z-space-1);
+  padding: var(--z-space-2) var(--z-space-3);
+  border: var(--z-hair) solid var(--z-line-strong);
+  background: var(--z-elevated);
+  box-shadow: 0 var(--z-space-2) var(--z-space-6) color-mix(in srgb, var(--z-bg-deep) 70%, transparent);
+  color: var(--z-text);
+  font-size: var(--z-fs-label);
+  pointer-events: none;
+}
+.z-orbit__tip[hidden] { display: none; }
+
+/* too narrow for the dial and the list side by side: the list goes under the dial (the grid wraps by itself, with the same
+   --z-orbit-stack) and the connectors hide. A container query cannot read a variable, so the width is repeated here. */
+@container (width < 880px) {
+  .z-orbit__ring--wires { display: none; }
+}
