@@ -1,0 +1,35 @@
+/* Combobox: a z-input holding a text field and a toggle button, with a suggestion list (<span class="z-input z-combobox">).
+   The ring, fill, glow and states come from input.css (they read the inner <input>). The popup panel and the list share
+   their style with select.css. Without JS the input still offers the native <datalist>. */
+.z-input.z-combobox > input { padding-inline-end: 0; }
+.z-combobox__toggle {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: var(--z-control-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.z-combobox__toggle::before {
+  content: "";
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  background: var(--z-control-icon);
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  transition: transform var(--z-hover), background var(--z-hover);
+}
+.z-combobox__toggle:hover::before { background: var(--z-text); }
+.z-combobox__toggle:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+.z-combobox:has(> input[aria-expanded="true"]) .z-combobox__toggle::before { background: var(--z-focus); transform: rotate(180deg); }
+.z-combobox:has(> input:disabled, > input[readonly]) .z-combobox__toggle { pointer-events: none; }
+.z-combobox:has(.z-combobox__panel:not([hidden])) { z-index: var(--z-layer-popup); }
+
+.z-combobox__empty { margin: 0; padding: var(--z-space-3) var(--z-space-4); font-size: var(--z-fs-label); line-height: 1.5; color: var(--z-text-2); }
+/* live region for screen readers: present, never seen */
+.z-combobox__status { position: absolute; width: var(--z-hair); height: var(--z-hair); margin: calc(var(--z-hair) * -1); padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
