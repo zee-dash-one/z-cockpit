@@ -8,7 +8,7 @@
 | `z-cockpit-host-snapshot.timer` (1 min) | root | grava `docker ps`, status de cotas e o resumo reduzido do Tailscale (`tailscale.json`: só estado, contagens e hostname do próprio nó, via jq) em `/opt/data/z-cockpit/host/` (`deploy/bin/host-snapshot.sh`; os scripts de cota rodam como melchior) |
 | `z-cockpit-collect.timer` (1 min) | zcockpit | coletores; docker e cotas vêm do retrato do host (`COCKPIT_HOST_SNAPSHOT_DIR`) |
 | `z-cockpit-runner.timer` (1 min) | zcockpit | jobs `backup` e `restart_service` (`--kinds`) |
-| `z-cockpit-agent-runner.timer` (1 min) | melchior, grupo zcockpit | só jobs `run_agent`, com as credenciais dos agentes do melchior |
+| `z-cockpit-agent-runner@1..5.timer` (1 min cada) | melchior, grupo zcockpit | só jobs `run_agent`, com as credenciais dos agentes do melchior; cinco vagas, cada uma pega um job por vez (limite real: `max_agent_jobs`) |
 | `z-cockpit-backup.timer` (diário 03:30) | zcockpit | `deploy/bin/backup-db.sh`, 7 cópias em `/opt/data/z-cockpit/backups` |
 
 Permissões e arquivos:

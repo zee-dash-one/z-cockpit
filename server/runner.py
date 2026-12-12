@@ -62,6 +62,51 @@ def _allowed_kinds(conn: sqlite3.Connection, kinds: Optional[list[str]]) -> list
     return out
 
 
+def wait_reason(conn: sqlite3.Connection, row: sqlite3.Row) -> Optional[str]:
+    """Por que um job de agente aprovado ou pedido ainda não está rodando. Segue a mesma regra do `claim`, na mesma ordem.
+
+    None só para job fora desses estados; sempre há um motivo por escrito (inclusive "nada a segura, entra no próximo disparo").
+    """
+    if row["kind"] != "run_agent":
+        return None
+    if row["state"] == "requested":
+        return "Aguardando a sua aprovação."
+    if row["state"] != "approved":
+        return None
+    from server.routines import concurrency_limits
+
+    if row["not_before"] and iso(jc.utcnow()) < row["not_before"]:
+        return "Agendada: começa na data marcada."
+    payload = json.loads(row["payload_json"]) if row["payload_json"] else {}
+    agent = payload.get("agent") if isinstance(payload, dict) else None
+    running = conn.execute("SELECT id, project_id, summary, payload_json FROM jobs WHERE state = 'running' AND kind = 'run_agent' "
+                           "ORDER BY id").fetchall()
+
+    def who(j):
+        try:
+            a = json.loads(j["payload_json"]).get("agent") or "outro agente"
+        except (ValueError, AttributeError):
+            a = "outro agente"
+        m = re.match(r"^Tarefa\s+(\S+#\S+)", j["summary"] or "")
+        return a, (m.group(1) if m else "outra tarefa")
+
+    for j in running:
+        a, task = who(j)
+        if agent and a == agent:
+            return f"O agente {agent} já está na tarefa {task}: um agente faz uma tarefa por vez."
+    for j in running:
+        if (j["project_id"] or -1) == (row["project_id"] or -1):
+            a, task = who(j)
+            slug = (conn.execute("SELECT slug FROM projects WHERE id = ?", (row["project_id"],)).fetchone() or [None])[0] \
+                if row["project_id"] is not None else None
+            place = f"no projeto {slug}" if slug else "nas tarefas de servidor" if row["project_id"] is None else "neste projeto"
+            return f"O {a} já está trabalhando {place} (tarefa {task}): uma tarefa por vez por projeto."
+    max_agent, _ = concurrency_limits(conn)
+    if len(running) >= max_agent:
+        return f"Sem vaga: {len(running)} de {max_agent} agentes em execução (limite configurado)."
+    return "Nada a segura: o runner a pega no próximo disparo (até 1 minuto)."
+
+
 def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Optional[sqlite3.Row]:
     """Reivindicação atômica: o primeiro runner a trocar approved -> running leva o job.
 
@@ -76,11 +121,15 @@ def claim(conn: sqlite3.Connection, kinds: Optional[list[str]] = None) -> Option
         if not allowed:
             conn.rollback()
             return None
-        # mesmo agente nunca roda dois jobs ao mesmo tempo, qualquer que seja o limite global
+        # Só duas coisas seguram um job de agente, além do limite global: o mesmo agente já está com outra tarefa, ou o mesmo
+        # projeto já tem um agente trabalhando (tarefa de servidor, sem projeto, conta como um "projeto" só). Agentes
+        # diferentes em projetos diferentes rodam juntos, até `max_agent_jobs`.
         agent_of = "CASE WHEN json_valid(payload_json) THEN json_extract(payload_json, '$.agent') END"
         sql = ("SELECT id FROM jobs WHERE state = 'approved' AND kind IN (" + ",".join("?" * len(allowed)) + ") "
                f"AND NOT (kind = 'run_agent' AND COALESCE({agent_of}, '') IN "
                f"(SELECT COALESCE({agent_of}, '') FROM jobs WHERE state = 'running' AND kind = 'run_agent'))"
+               " AND NOT (kind = 'run_agent' AND COALESCE(project_id, -1) IN "
+               "(SELECT COALESCE(project_id, -1) FROM jobs WHERE state = 'running' AND kind = 'run_agent'))"
                " AND (not_before IS NULL OR julianday(not_before) <= julianday(?))")
         row = conn.execute(sql + " ORDER BY approved_at, id LIMIT 1", (*allowed, iso(jc.utcnow()))).fetchone()
         if row is None:

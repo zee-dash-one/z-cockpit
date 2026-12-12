@@ -31,7 +31,7 @@ caminho de sempre (permissão do agente, aprovação, runner). Nenhuma rota exec
 | `GET /api/routines/{id}` | uma rotina (apagada: 404) |
 | `GET /api/routines/{id}/runs?limit=50` · `GET /api/routines/runs?routine_id=&state=&limit=` | disparos: `scheduled_for`, `attempt`, `state` (`processando`, `pendente`, `aguardando`, `concluido`, `falhou`, `pulado`, `so_aviso`, `cancelado`), `decision` (`passou`, `fila`, `pulou`, `so_avisar`), `reason`, `failure_kind`, `job_id`, `not_before`, `result` |
 | `GET /api/routines/catalog` | vocabulário fechado: ações (com `implemented`, `idempotent` e o schema dos parâmetros), gatilhos, tipos de regra, tipos de evento |
-| `GET /api/routines/settings` | padrões globais: `max_agent_jobs` (1), `max_script_jobs` (2), `heartbeat_timeout_min` (30), `max_retries` (3), `retry_delays_min` ([1, 5, 30]), `max_fires_per_tick` (10) |
+| `GET /api/routines/settings` | padrões globais: `max_agent_jobs` (5), `max_script_jobs` (2), `heartbeat_timeout_min` (30), `max_retries` (3), `retry_delays_min` ([1, 5, 30]), `max_fires_per_tick` (10) |
 | `GET /api/gate-rules?routine_id=&scope=global` | regras: `id`, `routine_id` (null = global), `kind`, `params`, `enabled`, `description` |
 | `GET /api/pipeline-events?routine_id=&kind=&agent=&job_id=&severity=&since_id=&before_id=&limit=100` (também `GET /api/routines/pipeline-events`) | eventos, o mais novo primeiro: `ts`, `kind`, `severity` (`info`, `aviso`, `critico`), `message` (português), `routine_id`, `run_id`, `job_id`, `agent`, `detail` (redigido). Paginação: `next_before_id` (id do último da página, ou `null` se a página veio incompleta) vai em `before_id` |
 | `GET /api/routines/status` | relógio e concorrência: `last_tick_at` (último tick bem-sucedido, `engine_state.tick_last_at`; `null` = nunca rodou), `tick_age_s`, `stalled` (idade acima de `stall_after_min`, padrão 5), `running_agent_jobs`, `running_script_jobs`, `limits {max_agent_jobs, max_script_jobs}` |
@@ -94,7 +94,7 @@ substitui. A regra da rotina vence a global do mesmo tipo; regra desligada é ig
 
 ### `PUT /api/routines/settings`
 
-Corpo com as seis chaves de `GET /api/routines/settings`, todas obrigatórias. `max_agent_jobs` 1..8,
+Corpo com as seis chaves de `GET /api/routines/settings`, todas obrigatórias. `max_agent_jobs` 1..8 (quantos agentes rodam juntos; só o mesmo agente ou o mesmo projeto esperam, ver [execução](../seguranca/execucao.md)),
 `max_script_jobs` 1..16, `heartbeat_timeout_min` 1..1440, `max_retries` 0..3, `retry_delays_min` com uma espera
 por nova tentativa, `max_fires_per_tick` 1..100.
 

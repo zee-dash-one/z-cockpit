@@ -1,5 +1,7 @@
 [Unit]
-Description=z-cockpit runner de agentes (só jobs run_agent aprovados; um por disparo)
+# Vagas 1 a 5: cada instância pega um job por vez. Quantos rodam juntos é o `max_agent_jobs` das Rotinas; quem pode rodar junto
+# (agente e projeto diferentes) é a regra do `claim`. Instância sem job para pegar termina na hora.
+Description=z-cockpit runner de agentes, vaga %i (só jobs run_agent aprovados; um por disparo)
 After=network-online.target
 Wants=network-online.target
 

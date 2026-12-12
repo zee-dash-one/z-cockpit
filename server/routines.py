@@ -62,7 +62,7 @@ EVENT_KINDS = (
     "knowledge.change.applied", "knowledge.change.failed",
 )
 
-DEFAULT_SETTINGS: dict[str, Any] = {"max_agent_jobs": 1, "max_script_jobs": 2, "heartbeat_timeout_min": 30,
+DEFAULT_SETTINGS: dict[str, Any] = {"max_agent_jobs": 5, "max_script_jobs": 2, "heartbeat_timeout_min": 30,
                                     "max_retries": 3, "retry_delays_min": [1, 5, 30], "max_fires_per_tick": 10}
 
 _monotonic = time.monotonic

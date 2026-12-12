@@ -30,7 +30,7 @@ export function progress({ job = null, sending = false, sendError = null, offlin
   switch (job.state) {
     case "requested": return out("Aguardando a sua aprovação", `O agente só começa depois que você aprovar.${retrying}`, "warn", ["approve"]);
     case "approved": if (isScheduled(job, now)) return out("Agendada", `O agente começa em ${when(job.not_before)}.${retrying}`, "info", ["cancel"]);
-      return out("Na fila", `O agente começa em até 1 minuto.${retrying}`, "info");
+      return out("Na fila", `${job.wait_reason || "O agente começa em até 1 minuto."}${retrying}`, "info");
     case "running": return out("Agente trabalhando", `Em execução ${elapsed(job.started_at, now)}`.trim() + `.${retrying}`, "info");
     case "done": {
       const rep = job.report ? ["report"] : [];

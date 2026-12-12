@@ -1,5 +1,5 @@
 [Unit]
-Description=z-cockpit runner de agentes a cada minuto
+Description=z-cockpit runner de agentes, vaga %i, a cada minuto
 
 [Timer]
 OnBootSec=2min

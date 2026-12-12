@@ -429,14 +429,23 @@ def test_fast_tick_records_nothing(conn, clock):
 
 # ------------------------------------------------------------------ concorrência global (runner)
 
-def _approved(conn, kind, payload):
-    cur = conn.execute("INSERT INTO jobs (kind, summary, payload_json, requested_by, state, approved_by, approved_at) "
-                       "VALUES (?, 't', ?, 'hil', 'approved', 'hil', ?)", (kind, payload, iso(jc.utcnow())))
+def _approved(conn, kind, payload, project_id=None):
+    cur = conn.execute("INSERT INTO jobs (project_id, kind, summary, payload_json, requested_by, state, approved_by, approved_at) "
+                       "VALUES (?, ?, 't', ?, 'hil', 'approved', 'hil', ?)", (project_id, kind, payload, iso(jc.utcnow())))
     conn.commit()
     return cur.lastrowid
 
 
 AGENT = '{"agent":"codex","tier":"light","prompt":"oi"}'
+
+
+def _two_projects(conn):
+    ids = []
+    for slug in ("conc-um", "conc-dois"):
+        conn.execute("INSERT OR IGNORE INTO projects (slug, name) VALUES (?, ?)", (slug, slug))
+        ids.append(conn.execute("SELECT id FROM projects WHERE slug = ?", (slug,)).fetchone()[0])
+    conn.commit()
+    return ids
 
 
 def test_only_one_agent_job_at_a_time(conn):
@@ -468,8 +477,9 @@ def test_agent_limit_does_not_block_scripts(conn):
 
 def test_concurrency_limit_from_settings(conn):
     routines.set_settings(conn, {**routines.get_settings(conn), "max_agent_jobs": 2}, actor="hil")
-    _approved(conn, "run_agent", AGENT)
-    _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}')
+    p1, p2 = _two_projects(conn)
+    _approved(conn, "run_agent", AGENT, p1)
+    _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}', p2)
     assert runner.claim(conn, ["run_agent"]) and runner.claim(conn, ["run_agent"])
 
 
@@ -477,7 +487,7 @@ def test_tampered_settings_fall_back_to_safe_defaults(conn):
     conn.execute("INSERT OR REPLACE INTO routine_settings (key, value_json, updated_by, updated_at) "
                  "VALUES ('max_agent_jobs', '9999', 'x', 'x')")
     conn.commit()
-    assert routines.get_settings(conn)["max_agent_jobs"] == 1
+    assert routines.get_settings(conn)["max_agent_jobs"] == 5      # valor adulterado: volta ao padrão
 
 
 # ------------------------------------------------------------------ deploy/restart nunca repetem
@@ -858,9 +868,10 @@ def test_big_dispatch_result_keeps_created_list(conn, clock, repos):
 
 def test_same_agent_never_runs_twice_at_once(conn):
     routines.set_settings(conn, {**routines.get_settings(conn), "max_agent_jobs": 2}, actor="hil")
-    a = _approved(conn, "run_agent", AGENT)
-    _approved(conn, "run_agent", AGENT)
-    c = _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}')
+    p1, p2 = _two_projects(conn)
+    a = _approved(conn, "run_agent", AGENT, p1)
+    _approved(conn, "run_agent", AGENT, p2)
+    c = _approved(conn, "run_agent", '{"agent":"claude","tier":"light","prompt":"oi"}', p2)
     assert runner.claim(conn, ["run_agent"])["id"] == a
     assert runner.claim(conn, ["run_agent"])["id"] == c       # o 2º codex espera o 1º terminar
     assert runner.claim(conn, ["run_agent"]) is None

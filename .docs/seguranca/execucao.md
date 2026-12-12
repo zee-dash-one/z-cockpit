@@ -97,6 +97,11 @@ permissão vigente do agente (tabela `agent_run_grants`, definida só pelo `hil`
   de uma tarefa; por isso o prompt vem depois das regras, o texto é redigido e cortado em 4000 caracteres, e o agente continua sob o
   `AGENTS.md` do projeto, a aprovação do job e a permissão de execução. Testes em `tests/red/test_dispatch_attack.py`.
 
+- Concorrência de agentes (12/12/2026): o runner de agentes tem 5 vagas (`z-cockpit-agent-runner@1..5`) e `max_agent_jobs` (padrão 5) dá o
+  limite global. O `claim` só segura um job `run_agent` aprovado se o **mesmo agente** já está rodando outro (uma tarefa por vez por agente) ou se o
+  **mesmo projeto** já tem um agente rodando (uma por vez por projeto; tarefas de servidor, sem projeto, contam como um projeto só). Agentes
+  diferentes em projetos diferentes rodam juntos. Um job barrado não segura os de trás. Cada job parado ganha `wait_reason` (ver [jobs](../api/jobs.md)).
+
 ## Gestão dos docs (`docs_write`)
 
 Quinto tipo de job (06/12/2026), com regras próprias. Desenho em [gestao.md](../conhecimento/gestao.md).

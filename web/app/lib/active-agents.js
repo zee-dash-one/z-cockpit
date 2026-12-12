@@ -14,7 +14,7 @@ export function activeRuns(jobs, now = Date.now()) {
     const scheduled = j.state === "approved" && (parseTs(j.not_before) || 0) > now;
     const group = j.state === "running" ? "running" : j.state === "requested" || scheduled ? "waiting" : "queued";
     out.push({ id: j.id, agent: (j.payload && j.payload.agent) || "agente", project: j.project || null, task: taskRef(j), group,
-      state: j.state, since: j.started_at || j.requested_at || null, notBefore: scheduled ? j.not_before : null, job: j });
+      state: j.state, since: j.started_at || j.requested_at || null, notBefore: scheduled ? j.not_before : null, reason: j.wait_reason || null, job: j });
   }
   const rank = { running: 0, queued: 1, waiting: 2 };
   return out.sort((a, b) => rank[a.group] - rank[b.group] || b.id - a.id);

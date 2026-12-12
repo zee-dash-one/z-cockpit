@@ -441,7 +441,7 @@ def test_event_detail_is_json_and_portuguese_message(conn, clock, repos):
 
 def test_settings_defaults_and_override(conn):
     s = routines.get_settings(conn)
-    assert s == {"max_agent_jobs": 1, "max_script_jobs": 2, "heartbeat_timeout_min": 30, "max_retries": 3,
+    assert s == {"max_agent_jobs": 5, "max_script_jobs": 2, "heartbeat_timeout_min": 30, "max_retries": 3,
                  "retry_delays_min": [1, 5, 30], "max_fires_per_tick": 10}
     routines.set_settings(conn, {**s, "max_agent_jobs": 2}, actor="hil")
     assert routines.get_settings(conn)["max_agent_jobs"] == 2
@@ -544,7 +544,7 @@ def test_api_runs_and_events_readable_anonymously(client, conn, clock, repos):
 
 def test_api_settings(client, conn, hil):
     s = client.get("/api/routines/settings").json()
-    assert s["max_agent_jobs"] == 1
+    assert s["max_agent_jobs"] == 5
     r = client.put("/api/routines/settings", json={**s, "max_script_jobs": 3}, headers=hil)
     assert r.status_code == 200, r.text
     assert client.get("/api/routines/settings").json()["max_script_jobs"] == 3

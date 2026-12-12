@@ -237,7 +237,7 @@ def test_tick_writes_heartbeat_and_status_route(client, conn, clock):
     routines.tick()
     r = client.get("/api/routines/status").json()
     assert r["last_tick_at"] == iso(clock()) and r["tick_age_s"] == 0 and r["stalled"] is False
-    assert r["limits"] == {"max_agent_jobs": 1, "max_script_jobs": 2}
+    assert r["limits"] == {"max_agent_jobs": 5, "max_script_jobs": 2}
     assert r["running_agent_jobs"] == 0 and r["running_script_jobs"] == 0
 
 

@@ -102,6 +102,8 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 .app-dialog--full .z-dialog__body { flex: 1; min-height: 0; overflow: auto; align-content: start; padding-bottom: var(--z-space-3); }
 .app-dialog--full .z-dialog__actions { justify-content: flex-end; padding-top: var(--z-space-3); border-top: 1px solid var(--z-line); }
 .app-dialog--full__head { display: flex; align-items: center; justify-content: space-between; gap: var(--z-space-3); padding-bottom: var(--z-space-3); border-bottom: 1px solid var(--z-line); margin-bottom: var(--z-space-3); }
+.agbell__reason { white-space: normal; overflow-wrap: anywhere; color: var(--z-text); }
+
 /* run dialog (task and agent reports): title and close always in view, content scrolls, footer keeps the actions */
 .app-dialog--run { box-sizing: border-box; padding: 0; width: min(1100px, calc(100vw - 2 * var(--z-space-3))); max-width: none; height: min(880px, calc(100dvh - 2 * var(--z-space-3))); max-height: none; overflow: hidden; background: var(--z-surface, Canvas); }
 .app-dialog--run[open] { display: flex; flex-direction: column; }

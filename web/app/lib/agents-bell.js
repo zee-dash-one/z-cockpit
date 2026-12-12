@@ -29,10 +29,12 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
 
   function row(run, full) {
     const when = run.notBefore ? `agendada para ${dateTimeText(run.notBefore)}` : run.group === "running" ? `há ${sinceText(run.since, now())}` : WHY[run.state] || "";
+    const reason = run.group !== "running" && run.reason ? h("span", { class: "bell__meta agbell__reason", "data-reason": "" }, run.reason) : null;
     return h("li", { class: "agbell__item", "data-group": run.group },
       h("div", { class: "bell__row" }, h("strong", null, run.agent), h("span", { class: "bell__meta" }, GROUP_WORD[run.group])),
       h("a", { class: "bell__title", href: "#/agentes/fila", onclick: () => { close(false); dlg && dlg.close(); } }, `Tarefa ${run.task}`),
       h("span", { class: "bell__meta" }, [full && run.project ? `Projeto ${run.project} · ` : "", when].join("")),
+      reason,
       bar(run));
   }
 

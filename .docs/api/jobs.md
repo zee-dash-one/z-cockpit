@@ -46,6 +46,11 @@ desconhecido 404; modelo sem alvo na allowlist 422. O job criado fica `requested
 
 `state` fora da lista dá 422. A leitura expira os jobs vencidos antes de responder. Nunca devolve `confirm_hash`.
 
+`wait_reason`: nos jobs `run_agent` em `requested` ou `approved`, o motivo por escrito de ainda não estarem rodando (aguardando aprovação,
+agendada, o mesmo agente já está noutra tarefa, o mesmo projeto já tem um agente trabalhando, sem vaga pelo limite global, ou "nada a segura: entra
+no próximo disparo"). É a mesma regra do `claim` do runner (`runner.wait_reason`); a tela o mostra no sino, na fila e no aviso da execução.
+Nos demais jobs é `null`.
+
 ### `POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (escrita)
 
 Só o humano `hil` autenticado (sessão); agente, outro usuário ou token de produtor dão 403/401. Transição atômica:

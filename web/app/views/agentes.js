@@ -248,7 +248,7 @@ function jobsTable(res, ctx, { title, keep }) {
       { label: "#", num: true, value: (j) => j.id, cell: (j) => j.id },
       { label: "Tipo", value: (j) => j.kind, cell: (j) => j.kind },
       { label: "Resumo", value: (j) => j.summary || "", cell: (j) => h("span", { class: "app-clamp" }, j.summary || "(sem resumo)") },
-      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.error ? h("span", { class: "app-sub" }, j.error) : null) },
+      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.wait_reason ? h("span", { class: "app-sub app-break", "data-reason": "" }, j.wait_reason) : null, j.error ? h("span", { class: "app-sub" }, j.error) : null) },
       { label: "Pedido", value: (j) => j.requested_at || "", cell: (j) => h("span", { class: "app-sub" }, `${j.requested_by || "?"} · ${agoText(j.requested_at)}`) },
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),

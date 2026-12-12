@@ -92,6 +92,14 @@ def _report_of(r: sqlite3.Row) -> Optional[dict]:
         return None
 
 
+def _wait_reason(conn: sqlite3.Connection, r: sqlite3.Row):
+    if r["kind"] != "run_agent" or r["state"] not in ("requested", "approved"):
+        return None
+    from server import runner   # import tardio: o runner importa este módulo de forma indireta
+
+    return runner.wait_reason(conn, r)
+
+
 def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
     slug = None
     if r["project_id"] is not None:
@@ -110,6 +118,7 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
         "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
         "report": _report_of(r),
+        "wait_reason": _wait_reason(conn, r),
     }
 
 
