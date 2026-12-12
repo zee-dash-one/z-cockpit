@@ -354,6 +354,21 @@ def test_backups_collector_and_bands(conn, pid, tmp_path, now):
     assert conn.execute("SELECT COUNT(*) FROM backups").fetchone()[0] == 1
 
 
+def test_backups_service_without_files_leaves_table(conn, tmp_path, now):
+    d = tmp_path / "bk"
+    d.mkdir()
+    (d / "alpha-20261201.db").write_bytes(b"x")
+    (d / "beta-20261201.db").write_bytes(b"x")
+    backups.run(conn, now=now, sources={"backup_dir": str(d)})
+    assert {r["service"] for r in conn.execute("SELECT service FROM backups")} == {"alpha", "beta"}
+    (d / "beta-20261201.db").unlink()
+    backups.run(conn, now=now, sources={"backup_dir": str(d)})
+    assert {r["service"] for r in conn.execute("SELECT service FROM backups")} == {"alpha"}
+    (d / "alpha-20261201.db").unlink()  # pasta vazia: não apaga o histórico
+    backups.run(conn, now=now, sources={"backup_dir": str(d)})
+    assert conn.execute("SELECT COUNT(*) FROM backups").fetchone()[0] == 1
+
+
 def test_backups_unconfigured_unavailable(conn, now):
     assert backups.run(conn, now=now, sources={}).status == "unavailable"
 
