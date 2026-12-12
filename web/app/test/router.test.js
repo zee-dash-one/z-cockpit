@@ -195,3 +195,10 @@ test("conhecimento: another node, section or project is another page", () => {
   assert.equal(sameRoute(a, parseHash("#/conhecimento/a.c?secao=x")), false);
   assert.equal(sameRoute(parseHash("#/conhecimento"), parseHash("#/conhecimento?projeto=z-vault")), false);
 });
+
+test("tarefas?q= carries a validated search; anything odd is dropped", () => {
+  assert.deepEqual(parseHash("#/tarefas?q=devotio%2305").params, { q: "devotio#05" });
+  assert.deepEqual(parseHash("#/tarefas/complexas?q=servidor%23S-02").params, { q: "servidor#S-02" });
+  assert.equal(parseHash("#/tarefas?q=%3Cscript%3E").params, undefined);
+  assert.equal(parseHash("#/tarefas").params, undefined);
+});

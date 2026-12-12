@@ -71,6 +71,12 @@ export function editDistance(a, b, max = 2) {
  *  from 3 letters it is a substring; from 4 letters one typo is tolerated against a whole word or the same-length start of a word. */
 export function tokenMatchesTerm(token, term) {
   if (!token) return true;
+  // A code or a number is exact: "s-02" must not find "s-03" by "one typo". Short ones ("5", "02") match where a number starts.
+  if (/\d/.test(token)) {
+    if (token.length >= 3) return term.includes(token);
+    const esc = token.replace(/[^a-z0-9]/g, (c) => `\\${c}`);
+    return new RegExp(`(^|[^0-9a-z])${esc}`).test(term) || new RegExp(`[^0-9]${esc}`).test(term);
+  }
   const words = term.split(" ");
   if (token.length < 3) return words.some((w) => w.startsWith(token));
   if (term.includes(token)) return true;

@@ -51,3 +51,19 @@ test("formulário: tipo, subtarefa e rotina", () => {
   assert.equal(taskCreateBody({ ...base, kind: "recorrente", routine: "reset-cotas" }).routine, "reset-cotas");
   assert.equal(taskCreateBody({ ...base, kind: "tarefa", parent: "03" }).parent, "03");
 });
+
+test("task ref is one name everywhere and the search understands it", async () => {
+  const { taskRef, refKey, queryFor } = await import("../views/tarefas.js");
+  const { matchItem } = await import("../lib/smart-search.js");
+  const t = { code: "05", title: "Revisar css", project: "devotio", scope: "projeto", status: "aberta" };
+  assert.equal(taskRef(t), "devotio#05");
+  assert.equal(taskRef({ code: "S-02", scope: "servidor" }), "servidor#S-02");
+  assert.equal(taskRef({ ...t, ref: "devotio#05" }), "devotio#05");
+  const terms = (x) => [x.code, String(Number(x.code)), taskRef(x), x.title, x.project];
+  for (const q of ["devotio#05", "devotio/5", "#05", "5", "devotio 05", "05"]) assert.equal(matchItem(t, queryFor(q), terms), true, q);
+  assert.equal(matchItem(t, queryFor("outro#05"), terms), false);
+  // natural order: 2 before 10, S-02.02 before S-02.10
+  const keys = ["devotio#10", "devotio#2", "devotio#9"].map((r) => refKey({ ref: r })).sort();
+  assert.deepEqual(keys.map((k) => Number(k.split("#")[1])), [2, 9, 10]);
+  assert.ok(refKey({ ref: "servidor#S-02.02" }) < refKey({ ref: "servidor#S-02.10" }));
+});

@@ -78,6 +78,10 @@ Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md). A leitur
 - Complexa lida: `progress` (`total`, `done`, `next`) e `subtasks`. Recorrente lida: `routine` (`name`, `enabled`, `trigger`).
 - Despacho: tarefa complexa dá 409 (despache a subtarefa); subtarefa fora de ordem dá 409.
 
+### Como citar uma tarefa: `ref` e `url`
+
+Toda tarefa (na API e no contexto do agente) traz `ref` (`projeto#código`, ou `servidor#código`) e `url` (abre a tela de Tarefas já na tarefa, e na aba certa). O `code` sozinho (`05`) existe em todo projeto e o `id` é interno da API: quem fala com uma pessoa cita sempre o `ref` com o `url`. Os prompts de despacho mandam o agente fazer isso, também para documentos (id do nó e link `#/conhecimento/<id>`). A base do link vem de `COCKPIT_PUBLIC_URL`. A tela busca por `projeto#05`, `projeto/5`, `#05` ou `5`, e ordena a coluna Código pelo número.
+
 ### `POST /api/tasks/{id}/approve` (escrita)
 
 Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.

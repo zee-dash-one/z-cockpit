@@ -22,6 +22,7 @@ from server.api_prds import prd_list
 from server.api_memory import memory_snapshot
 from server.auth import Principal, optional_principal
 from server.auth.core import permissions_for
+from server.taskref import task_ref, task_url
 from server.deps import get_conn, project_row
 
 router = APIRouter(prefix="/api/agent", tags=["agente"])
@@ -37,12 +38,15 @@ RULES = [
     "Ajuste pequeno (estilo, texto, planos, testes, documentação auxiliar) não precisa de tarefa.",
     "Depois de merge na main, push relevante, homologação ou produção, registre a mudança em "
     "POST /api/projects/{slug}/changes.",
+    "Ao citar tarefa para o Hil, escreva o campo `ref` completo (ex.: devotio#05) e o `url` dela; nunca só o `code` "
+    "(existe em todo projeto) nem o `id` (é interno da API).",
     "Se a resposta do registro trouxer needs_summary=true, quem concluiu a tarefa escreve o resumo em "
     "POST /api/projects/{slug}/changes/summaries.",
 ]
 
 
-def _tasks(conn: sqlite3.Connection, project_id: Optional[int], assigned_to: Optional[str] = None) -> list[dict]:
+def _tasks(conn: sqlite3.Connection, project_id: Optional[int], assigned_to: Optional[str] = None,
+           slug: Optional[str] = None) -> list[dict]:
     marks = ",".join("?" * len(OPEN_STATUSES))
     extra, extra_args = ("", ())
     if assigned_to is not None:
@@ -59,7 +63,8 @@ def _tasks(conn: sqlite3.Connection, project_id: Optional[int], assigned_to: Opt
             (project_id, *OPEN_STATUSES, *extra_args),
         ).fetchall()
     return [
-        {"id": r["id"], "code": r["code"], "title": r["title"], "status": r["status"], "priority": r["priority"],
+        {"id": r["id"], "ref": task_ref(r["scope"], slug, r["code"]), "url": task_url(task_ref(r["scope"], slug, r["code"])),
+         "code": r["code"], "title": r["title"], "status": r["status"], "priority": r["priority"],
          "depends_on": json.loads(r["depends_on"]) if r["depends_on"] else [],
          "assigned_to": r["assigned_to"]}
         for r in rows
@@ -89,7 +94,7 @@ def agent_context(
             "local_path": access["local_path"], "git_remote": access["git_remote"],
             "default_branch": access["default_branch"], "is_git": bool(access["is_git"]),
         },
-        "tasks": {"project": _tasks(conn, p["id"]), "servidor": _tasks(conn, None)},
+        "tasks": {"project": _tasks(conn, p["id"], slug=p["slug"]), "servidor": _tasks(conn, None)},
         "decisions": [dict(d) for d in decisions],
         "prds": prd_list(conn, p["id"]),   # PRDs = docs do .docs/ com a tag `prd` (fonte única)
         "memory": {
@@ -103,5 +108,5 @@ def agent_context(
         "rules": RULES,
     }
     if principal is not None and principal.kind == "agent":
-        out["assigned_to_me"] = _tasks(conn, p["id"], principal.id) + _tasks(conn, None, principal.id)
+        out["assigned_to_me"] = _tasks(conn, p["id"], principal.id, p["slug"]) + _tasks(conn, None, principal.id)
     return out

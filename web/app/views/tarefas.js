@@ -18,7 +18,7 @@ import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "" }); // "" = all
+const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "", linked: "" }); // "" = all
 const storage = () => { try { return sessionStorage; } catch (_) { return null; } };
 let searchEl = null; // current search input, for the "/" shortcut
 const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
@@ -61,8 +61,20 @@ export const scheduleText = (t) => {
   const when = r.trigger && r.trigger.kind === "intervalo" ? `a cada ${r.trigger.expr} min` : `cron ${r.trigger ? r.trigger.expr : "?"}`;
   return `${r.name} · ${when}${r.enabled ? "" : " (pausada)"}`;
 };
-const taskRef = (t) => (t.scope === "servidor" ? t.code : `${t.project}/${t.code}`);
-const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
+/** The one name of a task everywhere (list, jobs, reports, agents): project#code, or servidor#code. */
+export const taskRef = (t) => t.ref || (t.scope === "servidor" || !t.project ? `servidor#${t.code}` : `${t.project}#${t.code}`);
+/** Sort key: numbers inside the code compare as numbers ("05" < "10", "S-02.01" < "S-02.10"). */
+export const refKey = (t) => taskRef(t).replace(/\d+/g, (n) => n.padStart(6, "0"));
+/** The tab that shows the task with this exact ref ("" = the simple list), or undefined when there is none. */
+export const tabOfRef = (all, ref) => {
+  const t = all.find((x) => taskRef(x).toLowerCase() === String(ref).toLowerCase());
+  return !t ? undefined : (isSubtask(t) || kindOf(t) === "complexa") ? "complexas" : kindOf(t) === "recorrente" ? "recorrentes" : "";
+};
+/** The query as typed ("devotio#05", "devotio/5", "#5") turned into words the search understands. */
+export const queryFor = (q) => String(q || "").replace(/[#/]/g, " ");
+/** Terms of a code: itself and, when numeric, without leading zeros, so "5" finds "05". */
+const codeTerms = (code) => { const c = String(code || ""); return /^\d+$/.test(c) ? [c, String(Number(c))] : [c]; };
+const termsOf = (t) => [...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
 
 export default {
   title: "Tarefas",
@@ -72,6 +84,16 @@ export default {
   render(r, route, ctx) {
     if (!r.tasks.ok) return h("div", { class: "app-screen" }, blockError("Tarefas indisponíveis", r.tasks.error));
     const view = viewStore.load(storage()); // re-read on every draw: survives the 30 s refresh and tab switches
+    const link = route && route.params && route.params.q; // #/tarefas?q=devotio%2305: opens searching for that task, once
+    if (link && view.linked !== link) {
+      const want = tabOfRef(r.tasks.data.tasks || [], link); // the task may live in another tab: go there, same link
+      if (want !== undefined && (want || null) !== (tabFor(route) || null)) {
+        location.replace(`#/tarefas${want ? `/${want}` : ""}?q=${encodeURIComponent(link)}`);
+        return h("div", { class: "app-screen" });
+      }
+      Object.assign(view, { q: link, project: "", status: "", origin: "", linked: link }); viewStore.save(storage(), view);
+    }
+    else if (!link && view.linked) { view.linked = ""; viewStore.save(storage(), view); }
     const all = r.tasks.data.tasks || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [...new Set(all.map((t) => t.project).filter(Boolean))].sort();
     const origins = [...new Set(all.map(originKind))].sort();
@@ -81,8 +103,11 @@ export default {
     const slot = h("div", { class: "z-stack z-gap-3" });
     const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
     const paint = () => {
-      const shown = filterList(tabRows(all, tab).filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
-        && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin)), view.q, termsOf);
+      const q = queryFor(view.q);
+      const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some((k) => filterList([k], q, termsOf).length); // a complex task also answers for its subtasks
+      const shown = tabRows(all, tab).filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
+        && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin))
+        .filter((t) => !q.trim() || filterList([t], q, termsOf).length > 0 || kidMatch(t));
       slot.replaceChildren(...slotChildren(
         h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
@@ -91,7 +116,7 @@ export default {
           : dataTableNoSearch({
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
-            { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+            { label: "Código", value: refKey, cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
             { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
             { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
             { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: priorityCell },
@@ -162,7 +187,7 @@ function recurringTable(ctx, shown, agents) {
     dataTableNoSearch({
       title: "Tarefas recorrentes", label: "Tabela de tarefas recorrentes", searchLabel: "Buscar tarefa recorrente", keep: "tasks-rec", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa recorrente. Em «Nova tarefa», escolha o tipo recorrente e a rotina que a dispara.",
       columns: [
-        { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+        { label: "Código", value: refKey, cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
         { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
         { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
         { label: "Rotina (cron)", value: (t) => (t.routine ? t.routine.name : ""), cell: (t) => (t.routine ? h("a", { class: "app-break", href: "#/rotinas" }, scheduleText(t)) : dashCell("sem rotina ligada")) },

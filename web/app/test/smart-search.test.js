@@ -84,3 +84,15 @@ test("alias zen finds opencode", () => {
   const terms = (a) => [a, ...(AGENT_ALIASES[a] || [])];
   assert.deepEqual(filterList(["claude", "opencode"], "zen", terms), ["opencode"]);
 });
+
+test("codes and numbers match exactly, never by typo", async () => {
+  const { tokenMatchesTerm, matchItem } = await import("../lib/smart-search.js");
+  assert.equal(tokenMatchesTerm("s-02", "servidor#s-03"), false);
+  assert.equal(tokenMatchesTerm("s-02", "servidor#s-02"), true);
+  assert.equal(tokenMatchesTerm("02", "s-02"), true);
+  assert.equal(tokenMatchesTerm("5", "05"), false); // "5" is found through the code without the leading zero (a separate term)
+  assert.equal(tokenMatchesTerm("5", "5"), true);
+  assert.equal(tokenMatchesTerm("5", "15"), false);
+  assert.equal(tokenMatchesTerm("devotio#05", "devotio#05"), true);
+  assert.equal(matchItem({ c: "S-03" }, "s-02", (x) => [x.c]), false);
+});

@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 106,
- "tokens_total": 170389,
+ "tokens_total": 170560,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1779,8 +1779,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 8724,
-   "tokens": 2493,
+   "bytes": 9322,
+   "tokens": 2664,
    "sections": [
     {
      "anchor": "contexto",
@@ -1793,7 +1793,7 @@
      "anchor": "tarefas",
      "title": "Tarefas",
      "level": 2,
-     "tokens": 2280,
+     "tokens": 2451,
      "summary": "Tarefas de servidor (scope=servidor) são genéricas, sem projeto, com código S-01, S-02… Tarefas de projeto (scope=proje…"
     },
     {
@@ -1818,6 +1818,13 @@
      "level": 3,
      "tokens": 315,
      "summary": "Desenho em cerebro-tipos-de-tarefa.md. A leitura de toda tarefa traz kind (tarefa, complexa ou recorrente), parent_id e…"
+    },
+    {
+     "anchor": "como-citar-uma-tarefa-ref-e-url",
+     "title": "Como citar uma tarefa: `ref` e `url`",
+     "level": 3,
+     "tokens": 171,
+     "summary": "Toda tarefa (na API e no contexto do agente) traz ref (projeto#código, ou servidor#código) e url (abre a tela de Tarefa…"
     },
     {
      "anchor": "post-apitasksidapprove-escrita",
