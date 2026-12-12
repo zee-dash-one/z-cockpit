@@ -6,7 +6,7 @@ kind: index
 tags: [agendamento, rotinas, alertas, mapa]
 parent: cockpit
 status: stable
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # Rotinas, regras e alertas
@@ -29,7 +29,8 @@ Contrato das rotas em [api.md](api.md), garantias em [seguranca.md](seguranca.md
 
 ## Pendências e decisões do Hil
 
-- Instalar o exportador do OpenRouter (precisa do "sim").
+- Exportador do OpenRouter: instalado em 09/12/2026 (timer ativo).
+- Troca do z-cron (crontab de reset de cotas e `opencode-notify-api`): decidido em 12/12/2026 manter os dois como estão; ver [operacao.md](agendamento/operacao.md).
 - Deploys: escrever o script (imprime `z-cockpit-deploy-commit: <sha>`), cadastrar o alvo `deploy` e incluí-lo no runner, cada passo com o "sim".
 - Acesso incomum ao cofre: o que é "incomum" e de onde vem a auditoria.
 - `so_avisar` depois do Ciente: hoje fica calado; a alternativa é cada disparo reabrir.

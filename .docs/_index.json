@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 168670,
+ "tokens_total": 168798,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -474,9 +474,9 @@
    ],
    "parent": "cockpit",
    "children": ["cockpit.agendamento.desenho", "cockpit.agendamento.regras-alertas", "cockpit.agendamento.operacao", "cockpit.agendamento.nucleo", "cockpit.agendamento.motor-alertas"],
-   "updated": "2026-12-07",
-   "bytes": 1911,
-   "tokens": 546,
+   "updated": "2026-12-12",
+   "bytes": 2086,
+   "tokens": 596,
    "sections": [
     {
      "anchor": "contexto",
@@ -486,7 +486,7 @@
      "summary": "Sistema central de automação: um relógio, um portão de regras que o Hil escolhe, eventos e alertas. Está ligado (z-cock…"
     },
     {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 262, "summary": "Nó O que tem Quando ler"},
-    {"anchor": "pendências-e-decisões-do-hil", "title": "Pendências e decisões do Hil", "level": 2, "tokens": 115, "summary": "Instalar o exportador do OpenRouter (precisa do \"sim\")."}
+    {"anchor": "pendências-e-decisões-do-hil", "title": "Pendências e decisões do Hil", "level": 2, "tokens": 165, "summary": "Exportador do OpenRouter: instalado em 09/12/2026 (timer ativo)."}
    ]
   },
   {
@@ -627,9 +627,9 @@
    ],
    "parent": "cockpit.agendamento",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 7152,
-   "tokens": 2044,
+   "updated": "2026-12-12",
+   "bytes": 7427,
+   "tokens": 2122,
    "sections": [
     {
      "anchor": "contexto",
@@ -663,7 +663,7 @@
      "tokens": 142,
      "summary": "Escrita de rotina, regra, canal e permissão: só o hil com sessão local (mesma regra do cofre e da permissão por agente)."
     },
-    {"anchor": "o-que-fica-o-que-é-reescrito-e-o-que-é-descartado", "title": "O que fica, o que é reescrito e o que é descartado", "level": 2, "tokens": 325, "summary": "Item Destino"},
+    {"anchor": "o-que-fica-o-que-é-reescrito-e-o-que-é-descartado", "title": "O que fica, o que é reescrito e o que é descartado", "level": 2, "tokens": 403, "summary": "Item Destino"},
     {
      "anchor": "fases",
      "title": "Fases",

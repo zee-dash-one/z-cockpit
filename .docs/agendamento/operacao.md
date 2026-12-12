@@ -6,7 +6,7 @@ kind: reference
 tags: [agendamento, rotinas, falhas, seguranca]
 parent: cockpit.agendamento
 status: stable
-updated: 2026-12-06
+updated: 2026-12-12
 ---
 
 # Rotinas: execução, falhas, recursos e fases
@@ -91,8 +91,8 @@ Quando o coletor percebe que o último commit da `main` de um projeto mudou, ele
 | tabelas `schedules` e `alerts` atuais | **descartadas** (vazias, sem uso); substituídas por `routines` e `alerts` novos |
 | timers `z-cockpit-task-cron`, `runner`, `agent-runner` | **substituídos** pelo `tick` (um só relógio) |
 | timers `z-cockpit-collect`, `host-snapshot`, `backup` | **entram como rotinas** na migração, uma a uma |
-| crontab (reset de cotas) | **migra** para rotinas, depois de conferido; só então a linha sai |
-| `opencode-notify-api` (porta 9089) e o sininho do z-cron | **desativados** na troca; o portal passa a ler o alerta do cockpit |
+| crontab (reset de cotas) | **fica** (decisão de 12/12/2026): as 3 linhas do `agent-cron-reset.sh` continuam. Migrar pediria um job novo na allowlist que roda script, mais superfície sem ganho; revisar se um dia o reset virar job |
+| `opencode-notify-api` (porta 9089) e o sininho do z-cron | **ficam** (decisão de 12/12/2026): o sininho lê as notificações gravadas pelos scripts do z-cron, dado que o cockpit não tem; os alertas do cockpit (serviço, cota, disco) são outro canal, já ligado |
 | timers de outros projetos (`cubu-*`, `price-monitor-*`, `zlab-*`) | **fora da primeira versão**; entram um a um, com aprovação do Hil |
 
 ## Fases
