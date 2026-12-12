@@ -1,0 +1,37 @@
+/* Alert: a z-panel with a tone. <div class="z-panel z-panel--tone z-alert" data-tone="ok|info|warn|fail|accent" role="status">
+   holding .z-alert__icon, .z-alert__body (.z-alert__title, .z-alert__text) and .z-alert__actions. The panel draws the ring,
+   the fill and the corner shape; the alert adds the grid, the side bar (a layer of the fill, so it is cut by the corners)
+   and the icon. Meaning never rests on color alone: every tone has its own icon and a title. Sections that must be heard at
+   once use role="alert" (warn, fail), the rest role="status". The dismiss button is <button data-z="alert" data-z-dismiss>.
+   alert.css loads before panel.css, so every rule that must beat a panel rule is written on .z-alert.z-panel--tone. */
+.z-alert.z-panel--tone {
+  --_ink: var(--z-panel-tone);
+  --_fill:
+    linear-gradient(var(--z-panel-tone), var(--z-panel-tone)) 0 0 / calc(var(--z-hair) * 4) 100% no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--z-panel-tone) 18%, transparent), color-mix(in srgb, var(--z-panel-tone) 5%, transparent) 60%),
+    var(--z-chip-fill);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-4);
+  padding: var(--z-space-3) var(--z-space-3) var(--z-space-3) var(--z-inset);
+}
+.z-alert.z-panel--tone[hidden] { display: none; }
+.z-alert.z-panel--tone[data-tone="info"] { --z-panel-tone: var(--z-info); }
+.z-alert.z-panel--tone[data-tone="fail"] { --_ink: var(--z-fail-text); }
+
+.z-alert__icon { display: grid; place-items: center; width: var(--z-space-8); height: var(--z-space-8); color: var(--_ink); }
+.z-alert__icon > svg {
+  width: var(--z-space-8);
+  height: var(--z-space-8);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-alert__body { display: grid; gap: calc(var(--z-space-1) * .75); min-width: 0; }
+.z-alert__title { font-size: var(--z-fs-body); font-weight: 600; }
+.z-alert__text { font-size: var(--z-fs-label); line-height: 1.45; color: var(--z-text-2); }
+.z-alert.z-panel--tone[data-tone="warn"] .z-alert__title { color: var(--_ink); }
+.z-alert__actions { display: flex; align-items: center; gap: var(--z-space-2); }
