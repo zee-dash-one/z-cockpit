@@ -1,0 +1,51 @@
+/* @shape: .z-stepper__btn */
+/* Numeric stepper: <span class="z-input z-stepper"><input type="number" data-z="stepper"></span>. The host is a z-input (ring, fill,
+   glow and states come from input.css). stepper.js adds the minus and plus buttons; they are light internal buttons, not z-btn
+   (no ring or glow of their own, so the single ring of the field stays the only outline). Each button is clipped to its own
+   outer corners so a hover wash never leaks past the chamfer. Without JS it is a plain number input. */
+.z-stepper > input[type="number"] {
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.z-stepper > input[type="number"]::-webkit-inner-spin-button, .z-stepper > input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.z-stepper__btn {
+  flex: 0 0 var(--z-space-10);
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text-2);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: color var(--z-hover), background var(--z-hover);
+}
+.z-stepper__btn::before {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  background: currentColor;
+}
+.z-stepper__btn--minus {
+  border-inline-end: var(--z-hair) solid var(--z-divider);
+  clip-path: polygon(var(--z-pts-tl), 100% 0, 100% 100%, var(--z-pts-bl));
+}
+.z-stepper__btn--plus {
+  border-inline-start: var(--z-hair) solid var(--z-divider);
+  clip-path: polygon(0 0, var(--z-pts-tr), var(--z-pts-br), 0 100%);
+}
+.z-stepper__btn--minus::before { -webkit-mask: var(--z-glyph-minus) center / contain no-repeat; mask: var(--z-glyph-minus) center / contain no-repeat; }
+.z-stepper__btn--plus::before { -webkit-mask: var(--z-glyph-plus) center / contain no-repeat; mask: var(--z-glyph-plus) center / contain no-repeat; }
+.z-stepper__btn:hover:not(:disabled) { color: var(--z-text); background: var(--z-focus-soft); }
+.z-stepper__btn:active:not(:disabled) { background: color-mix(in srgb, var(--z-focus) 24%, transparent); }
+.z-stepper__btn:disabled { opacity: .3; cursor: not-allowed; }
+.z-stepper__btn:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
