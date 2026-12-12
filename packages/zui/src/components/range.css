@@ -1,0 +1,58 @@
+/* Range: <input type="range" class="z-range" data-z="range">. range.js keeps --z-fill (0..1, the fraction up to the thumb)
+   and, with data-ticks, --z-ticks (the number of intervals); without JS the track shows with no fill and no marks.
+   The marks are a repeating hairline on the input itself, spaced like the thumb travel (track minus one thumb). They assume
+   the control is wider than half the thumb times the tick count; narrower than that a stray first mark can show.
+   The thumb and the track are round whatever the page shape. */
+.z-range {
+  --z-fill: 0;
+  --z-range-d: calc(var(--z-space-4) + var(--z-hair) * 2);
+  --z-range-h: calc(var(--z-hair) * 3);
+  --z-range-stop: calc(var(--z-range-d) / 2 + (100% - var(--z-range-d)) * var(--z-fill));
+  display: block;
+  width: 100%;
+  height: calc(var(--z-space-6) + var(--z-space-1));
+  margin: 0;
+  appearance: none;
+  background-color: transparent;
+  cursor: pointer;
+}
+.z-range[data-ticks] {
+  background-image: linear-gradient(90deg, var(--z-range-tick) 0 var(--z-hair), transparent var(--z-hair));
+  background-repeat: repeat-x;
+  background-size: calc((100% - var(--z-range-d)) / var(--z-ticks)) calc(var(--z-space-2) - var(--z-hair) * 2);
+  background-position: calc(var(--z-range-d) / 2) bottom;
+}
+.z-range::-webkit-slider-runnable-track {
+  height: var(--z-range-h);
+  border-radius: calc(var(--z-hair) * 2);
+  background: linear-gradient(90deg, var(--z-range-hi), var(--z-focus) var(--z-range-stop), var(--z-range-rail) var(--z-range-stop));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 25%, transparent);
+}
+.z-range::-moz-range-track { height: var(--z-range-h); border-radius: calc(var(--z-hair) * 2); background: var(--z-range-rail); }
+.z-range::-moz-range-progress { height: var(--z-range-h); border-radius: calc(var(--z-hair) * 2); background: var(--z-focus); box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 40%, transparent); }
+.z-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--z-range-d);
+  height: var(--z-range-d);
+  margin-top: calc((var(--z-range-h) - var(--z-range-d)) / 2);
+  border: calc(var(--z-hair) * 2) solid var(--z-range-thumb);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--z-range-hi) 0 calc(var(--z-space-1) - var(--z-hair)), var(--z-range-core) var(--z-space-1));
+  box-shadow: 0 0 0 calc(var(--z-space-1) - var(--z-hair)) color-mix(in srgb, var(--z-focus) 14%, transparent), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 65%, transparent);
+}
+.z-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--z-range-d);
+  height: var(--z-range-d);
+  border: calc(var(--z-hair) * 2) solid var(--z-range-thumb);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--z-range-hi) 0 calc(var(--z-space-1) - var(--z-hair)), var(--z-range-core) var(--z-space-1));
+  box-shadow: 0 0 0 calc(var(--z-space-1) - var(--z-hair)) color-mix(in srgb, var(--z-focus) 14%, transparent), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 65%, transparent);
+}
+.z-range:focus-visible { outline: none; }
+.z-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+.z-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+.z-range:disabled { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* the read-out next to a range */
+.z-range-out { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--z-range-thumb); }
