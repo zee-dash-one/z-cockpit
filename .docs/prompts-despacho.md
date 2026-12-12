@@ -87,3 +87,13 @@ Pastas/arquivos alvo (paths): {paths}
 Instruções:
 {prompt}
 ```
+
+## Inventário: quem usa prompt em script (12/12/2026)
+
+Varredura de todos os projetos. A regra: prompt que um script ou o servidor entrega a um modelo vive num documento com a tag `prompt` e o script lê dele; o texto de código só serve de plano B.
+
+- **No cockpit (lido do documento):** z-cockpit (despacho de tarefa, MALICE, modelos de job, envoltório do executor agendado), custo-zero (triagem, corte e território da MALICE; juízes, extração, habilidades B e pedido de redação) e reserva-em-dia-bots (alma da MALICE no Discord).
+- **Só repassam o prompt, sem texto próprio:** z-cron (`agent-run.sh`, `agent-fallback.sh`, `z-cron.sh`) e `agy_orchestrator.py` do custo-zero.
+- **Fora de propósito:** striviapp (`llmProcessService.js` e o modelo padrão do usuário: é um aplicativo que roda no aparelho da pessoa, sem acesso ao cockpit), z-team-mcp (`role-prompts.ts`: servidor MCP distribuído com o próprio código), cubu_bot e z-bots (plugin `cubu-prompt-guard` e cliente do Hermes: código de motor, sem texto de prompt) e as rodadas e saídas de experimento do custo-zero (`rodadas/`, `comparativo/`, `malfoyd/prompt_*.txt`: resultados gerados, não fontes).
+- **Ainda no arquivo, a decidir:** `interpretacao/juiz.md` e `melhoria/juiz.md` do custo-zero, usados só por experimentos antigos (`comparativo/rodar.py`, `melhoria.py`).
+

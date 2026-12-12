@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 107,
- "tokens_total": 172001,
+ "tokens_total": 172388,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4242,8 +4242,8 @@
    "parent": "cockpit.cerebro",
    "children": [],
    "updated": "2026-12-12",
-   "bytes": 4172,
-   "tokens": 1192,
+   "bytes": 5526,
+   "tokens": 1579,
    "sections": [
     {
      "anchor": "contexto",
@@ -4279,8 +4279,15 @@
      "anchor": "executor-de-tarefas-agendadas",
      "title": "Executor de tarefas agendadas",
      "level": 2,
-     "tokens": 166,
+     "tokens": 167,
      "summary": "Envoltório que o run-task.sh da MALICE (z-cron) põe ao redor do prompt de cada tarefa agendada. Campos: {name}, {task_i…"
+    },
+    {
+     "anchor": "inventário-quem-usa-prompt-em-script-12122026",
+     "title": "Inventário: quem usa prompt em script (12/12/2026)",
+     "level": 2,
+     "tokens": 387,
+     "summary": "Varredura de todos os projetos. A regra: prompt que um script ou o servidor entrega a um modelo vive num documento com…"
     }
    ]
   },
