@@ -1,0 +1,54 @@
+/* @shape: .z-accordion__head */
+/* Accordion: a stack of <details class="z-panel z-accordion__item"> with a <summary class="z-accordion__head"> and a
+   <div class="z-accordion__body">. The item is a z-panel (ring, fill and corner follow the shape); open, the ring turns
+   light and the fill takes a lavender wash. The browser opens and closes it, so it works without JS; accordion.js adds the
+   arrow keys and the exclusive mode. The head is clipped to the shape too, so its hover wash stays inside the corners (open,
+   only the top corners: the body follows it). The chevron is a mask over currentColor, turning down when open. */
+.z-accordion { display: grid; gap: var(--z-space-4); }
+.z-accordion__item { --_corner: calc(var(--z-space-2) * 1.25); }
+.z-accordion__item[open] {
+  --_line: var(--z-accordion-open-line);
+  --_fill: var(--z-accordion-open-fill);
+}
+.z-accordion__head {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-4);
+  padding: var(--z-space-4) var(--z-inset);
+  color: var(--z-text);
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  clip-path: var(--z-clip);
+  transition: background-color var(--z-hover);
+}
+.z-accordion__head::-webkit-details-marker { display: none; }
+.z-accordion__head::marker { content: ""; }
+.z-accordion__head::before {
+  content: "";
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  background: currentColor;
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  rotate: -90deg;
+  transition: rotate var(--z-hover);
+}
+.z-accordion__item[open] > .z-accordion__head { clip-path: polygon(var(--z-pts-tl), var(--z-pts-tr), 100% 100%, 0 100%); }
+.z-accordion__item[open] > .z-accordion__head::before { rotate: 0deg; }
+.z-accordion__head:hover { background-color: color-mix(in srgb, var(--z-focus) 6%, transparent); }
+.z-accordion__head:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-space-1) * -1.5); }
+/* the body keeps --z-inset of room on both sides and draws its divider inside it */
+.z-accordion__body {
+  margin: 0 var(--z-inset);
+  padding: var(--z-space-3) 0 var(--z-space-5);
+  border-top: var(--z-hair) solid var(--z-divider);
+  font-size: var(--z-fs-body);
+  line-height: 1.55;
+  color: var(--z-text);
+}
+.z-accordion__body > :first-child { margin-top: 0; }
+.z-accordion__body > :last-child { margin-bottom: 0; }
