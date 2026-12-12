@@ -1,0 +1,87 @@
+/* @shape: .z-select__panel, .z-combobox__panel */
+/* @ring: .z-select */
+/* Select. The element is a z-input (ring, fill, glow and line fade come from input.css): <span class="z-input z-select">.
+   Without JS the native <select> sits inside, themed. With JS it is hidden and a button (z-select__trigger) plus a listbox
+   panel take its place. State is read with :has() from the select or the trigger, like z-input reads its input. */
+.z-select > select, .z-select__trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: calc(var(--z-space-2) - var(--z-hair)) var(--z-space-10) calc(var(--z-space-2) - var(--z-hair)) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .1px;
+  text-align: start;
+  cursor: pointer;
+}
+/* native caret: two half-chevrons drawn with gradients (a mask would hide the text too) */
+.z-select > select {
+  background-image: linear-gradient(to top right, transparent calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% + var(--z-hair) / 2), transparent calc(50% + var(--z-hair) / 2)), linear-gradient(to top left, transparent calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% + var(--z-hair) / 2), transparent calc(50% + var(--z-hair) / 2));
+  background-repeat: no-repeat;
+  background-size: var(--z-space-1) var(--z-space-1);
+  background-position: right calc(var(--z-space-4) + var(--z-space-1)) center, right var(--z-space-4) center;
+}
+/* the native select behind the built trigger: out of sight and unreachable, yet in layout so required validation can anchor to it */
+.z-select > select[data-z-native], .z-multiselect > select[data-z-native] { position: absolute; inset: auto 0 0 0; width: var(--z-hair); height: var(--z-hair); min-width: 0; margin: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; clip: rect(0 0 0 0); }
+.z-select > select option, .z-select > select optgroup { background: var(--z-elevated); color: var(--z-text); }
+
+/* trigger */
+.z-select__trigger { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z-select__trigger[data-placeholder] { color: var(--z-control-placeholder); font-weight: 400; }
+.z-select__trigger::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--z-space-4);
+  top: 50%;
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  translate: 0 -50%;
+  background: var(--z-control-icon);
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  transition: transform var(--z-hover), background var(--z-hover);
+}
+.z-select:hover .z-select__trigger::after { background: var(--z-text); }
+.z-select__trigger[aria-expanded="true"]::after { background: var(--z-focus); transform: rotate(180deg); }
+
+/* host states (hover comes from .z-input:hover; the rest are the select and trigger equivalents of the input's) */
+.z-select:has(select:focus-visible, .z-select__trigger:focus-visible, .z-select__trigger[aria-expanded="true"]) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-select:has(select[aria-invalid="true"], select:user-invalid, .z-select__trigger[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-select:has(select:disabled, .z-select__trigger:disabled) { opacity: var(--z-opacity-disabled); pointer-events: none; }
+.z-select:has(.z-select__panel:not([hidden])) { z-index: var(--z-layer-popup); }
+
+/* ---- popup panel (select and combobox): a z-panel (ring, fill and head/body come from panel.css) that swaps in the popup
+   colors and corner, floats under its host and carries the shadow. Its single child is clipped to the inner corner so the
+   list bands follow it. ---- */
+.z-select__panel, .z-combobox__panel {
+  --_corner: var(--z-space-3);
+  --z-panel-line: var(--z-popup-line);
+  --z-panel-fill: var(--z-popup-fill);
+  position: absolute;
+  inset-inline: calc(var(--z-hair) * -1);
+  top: calc(100% + var(--z-space-2));
+  z-index: 2;
+  transform-origin: top;
+  filter: drop-shadow(0 var(--z-space-4) calc(var(--z-space-5) + var(--z-hair) * 2) var(--z-popup-shadow));
+}
+.z-select__panel[data-placement="up"], .z-combobox__panel[data-placement="up"] { top: auto; bottom: calc(100% + var(--z-space-2)); transform-origin: bottom; }
+.z-select__panel > *, .z-combobox__panel > * { margin: var(--z-hair); clip-path: var(--z-clip-fill); }
+.z-select__panel:not([hidden]), .z-combobox__panel:not([hidden]) { animation: z-pop-in var(--z-dur-fast) var(--z-ease); }
+.z-select__panel[data-placement="up"]:not([hidden]), .z-combobox__panel[data-placement="up"]:not([hidden]) { animation-name: z-pop-in-up; }
+.z-select__list, .z-combobox__list {
+  list-style: none;
+  padding: calc(var(--z-space-1) * 1.5) 0;
+  max-height: calc(var(--z-control-h) * 6.5);
+  overflow-y: auto;
+}
+@keyframes z-pop-in { from { opacity: 0; transform: translateY(calc(var(--z-space-2) * -1)) scaleY(.9); } }
+@keyframes z-pop-in-up { from { opacity: 0; transform: translateY(var(--z-space-2)) scaleY(.9); } }
