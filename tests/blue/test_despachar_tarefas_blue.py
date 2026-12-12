@@ -42,12 +42,12 @@ def test_audit_trail_in_task_events_and_events(conn, env):
     assert conn.execute("SELECT COUNT(*) FROM events WHERE body LIKE '%aprovado pela permissão #%'").fetchone()[0] == 1
 
 
-def test_assigned_to_stays_and_task_status_untouched(conn, env):
+def test_assigned_to_stays_and_a_dispatched_task_is_in_progress(conn, env):
     make_grant(conn)
     tid = add_task(conn)
     dispatch()
     t = conn.execute("SELECT status, assigned_to FROM tasks WHERE id = ?", (tid,)).fetchone()
-    assert (t["status"], t["assigned_to"]) == ("aberta", "codex")
+    assert (t["status"], t["assigned_to"]) == ("em_andamento", "codex")     # esperando ou rodando: em andamento
 
 
 def test_no_grant_creates_nothing(conn, env):

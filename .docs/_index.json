@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 168231,
+ "tokens_total": 168661,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1402,8 +1402,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 3641,
-   "tokens": 1041,
+   "bytes": 4106,
+   "tokens": 1174,
    "sections": [
     {
      "anchor": "contexto",
@@ -1416,7 +1416,7 @@
      "anchor": "jobs-e-aprovações-tarefa-03-no-ar-depois-do-deploy",
      "title": "Jobs e aprovações (tarefa 03; no ar depois do deploy)",
      "level": 2,
-     "tokens": 840,
+     "tokens": 973,
      "summary": "Nenhuma rota executa comando. O runner (python -m server.runner --once, timer de 1 min) executa só jobs approved,"
     },
     {
@@ -1437,7 +1437,7 @@
      "anchor": "get-apijobsstatelimit--get-apijobsid",
      "title": "`GET /api/jobs?state=&limit=` · `GET /api/jobs/{id}`",
      "level": 3,
-     "tokens": 50,
+     "tokens": 183,
      "summary": "state fora da lista dá 422. A leitura expira os jobs vencidos antes de responder. Nunca devolve confirm_hash."
     },
     {
@@ -1690,8 +1690,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 8838,
-   "tokens": 2526,
+   "bytes": 8960,
+   "tokens": 2560,
    "sections": [
     {
      "anchor": "contexto",
@@ -1704,7 +1704,7 @@
      "anchor": "rotinas-regras-de-execução-e-eventos-plano-09-fase-1",
      "title": "Rotinas, regras de execução e eventos (plano 09, fase 1)",
      "level": 2,
-     "tokens": 2298,
+     "tokens": 2333,
      "summary": "Desenho em agendamento.md. Rotina = tudo que roda sem o Hil clicar. Ela nunca executa: o"
     },
     {
@@ -1739,8 +1739,8 @@
      "anchor": "put-apiroutinessettings",
      "title": "`PUT /api/routines/settings`",
      "level": 3,
-     "tokens": 86,
-     "summary": "Corpo com as seis chaves de GET /api/routines/settings, todas obrigatórias. max_agent_jobs 1..8,"
+     "tokens": 120,
+     "summary": "Corpo com as seis chaves de GET /api/routines/settings, todas obrigatórias. max_agent_jobs 1..8 (quantos agentes rodam…"
     },
     {
      "anchor": "eventos-pipeline_events",
@@ -1767,8 +1767,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7293,
-   "tokens": 2084,
+   "bytes": 7622,
+   "tokens": 2178,
    "sections": [
     {
      "anchor": "contexto",
@@ -1781,7 +1781,7 @@
      "anchor": "tarefas",
      "title": "Tarefas",
      "level": 2,
-     "tokens": 1871,
+     "tokens": 1965,
      "summary": "Tarefas de servidor (scope=servidor) são genéricas, sem projeto, com código S-01, S-02… Tarefas de projeto (scope=proje…"
     },
     {
@@ -1811,8 +1811,8 @@
      "anchor": "post-apitasksiddispatch-escrita-só-o-humano-hil",
      "title": "`POST /api/tasks/{id}/dispatch` (escrita, só o humano `hil`)",
      "level": 3,
-     "tokens": 1058,
-     "summary": "Estado ao fim da execução (runner): a tarefa vira feita quando o agente terminou bem e o relatório estruturado não traz…"
+     "tokens": 1152,
+     "summary": "Estado da tarefa ao despachar: assim que há job (esperando aprovação, na fila ou rodando) a tarefa vira em_andamento, e…"
     }
    ]
   },
@@ -4313,8 +4313,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 9605,
-   "tokens": 2745,
+   "bytes": 10199,
+   "tokens": 2914,
    "sections": [
     {
      "anchor": "contexto",
@@ -4342,7 +4342,7 @@
      "anchor": "jobs-e-runner-implementado-na-tarefa-03",
      "title": "Jobs e runner (implementado na tarefa 03)",
      "level": 2,
-     "tokens": 943,
+     "tokens": 1113,
      "summary": "payload validado por kind com extra=\"forbid\" e tipos estritos; target é um nome que o servidor resolve na allowlist"
     },
     {

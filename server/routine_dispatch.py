@@ -183,10 +183,13 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
         message = (f"rotina {routine_name}: despachada para {agent} ({tier}); job #{job_id} "
                    + (f"aprovado pela permissão #{approval_info['grant_id']} de {agent}" if approval_info["approved"]
                       else f"aguarda aprovação ({approval_info['reason']})"))
-        _event(conn, task["id"], ref, actor, "update",
-               {"message": message, "source": "rotina", "routine_id": routine_id, "run_id": run_id,
-                "job_id": job_id, "approved_by": approval_info["approved_by"], "grant_id": approval_info["grant_id"],
-                "auto_approval": approval_info["reason"], "tier": tier})
+        detail = {"message": message, "source": "rotina", "routine_id": routine_id, "run_id": run_id,
+                  "job_id": job_id, "approved_by": approval_info["approved_by"], "grant_id": approval_info["grant_id"],
+                  "auto_approval": approval_info["reason"], "tier": tier}
+        before = jc.hold_task(conn, task["id"])
+        if before:
+            detail["status"] = [before, "em_andamento"]
+        _event(conn, task["id"], ref, actor, "update", detail)
         conn.commit()
         result["created"].append({"task_id": task["id"], "ref": ref, "agent": agent, "tier": tier,
                                   "job_id": job_id, "state": state, "reason": approval_info["reason"]})

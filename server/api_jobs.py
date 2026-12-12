@@ -369,5 +369,6 @@ async def reject(job_id: int, request: Request, owner: Principal = Depends(requi
         conn.rollback()
         raise HTTPException(status_code=409, detail="job não está mais aguardando")
     jc.add_event(conn, row["project_id"], f"job #{job_id} {row['kind']} {'cancelado' if scheduled else 'rejeitado'} por {actor}")
+    jc.release_task(conn, row["payload_json"])
     conn.commit()
     return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone())

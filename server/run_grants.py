@@ -195,7 +195,7 @@ def revoke(conn: sqlite3.Connection, agent: str, actor: str, now: datetime) -> t
     """
     n = conn.execute("UPDATE agent_run_grants SET revoked_at = ?, revoked_by = ? WHERE agent = ? AND revoked_at IS NULL",
                      (iso(now), actor, agent)).rowcount
-    rows = conn.execute("SELECT id, project_id FROM jobs WHERE state = 'approved' AND approved_by = ?",
+    rows = conn.execute("SELECT id, project_id, payload_json FROM jobs WHERE state = 'approved' AND approved_by = ?",
                         (approver(agent),)).fetchall()
     rejected = 0
     for r in rows:
@@ -205,5 +205,6 @@ def revoke(conn: sqlite3.Connection, agent: str, actor: str, now: datetime) -> t
         if cur.rowcount == 1:
             jc.add_event(conn, r["project_id"],
                          f"job #{r['id']} rejeitado: permissão de execução de {agent} revogada por {actor}", "warning")
+            jc.release_task(conn, r["payload_json"], now)
             rejected += 1
     return n, rejected

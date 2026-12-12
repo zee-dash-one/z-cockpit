@@ -526,10 +526,9 @@ def dispatch_task(
         detail["assigned_to"] = [None, body.agent]
     if instruction is not None:
         detail["instruction"] = redact(instruction)[:INSTRUCTION_MAX]
-    if reopen:
-        conn.execute("UPDATE tasks SET status = 'aberta', completed_at = NULL, updated_at = ? "
-                     "WHERE id = ? AND status = 'feita'", (_now(), task_id))
-        detail["status"] = ["feita", "aberta"]
+    before = jc.hold_task(conn, task_id)      # esperando aprovação, na fila ou rodando: a tarefa está em andamento
+    if before:
+        detail["status"] = [before, "em_andamento"]
     _event(conn, task_id, ref, actor, "update", detail)
     conn.commit()
     return {"task": _task_dict(_task_row(conn, task_id)),

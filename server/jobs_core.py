@@ -234,7 +234,7 @@ def expire_stale(conn: sqlite3.Connection, now: Optional[datetime] = None) -> in
     now = now or utcnow()
     cutoff = iso(now - EXPIRE_AFTER)
     ids = conn.execute(
-        "SELECT id, project_id FROM jobs WHERE state = 'requested' AND julianday(requested_at) <= julianday(?)",
+        "SELECT id, project_id, payload_json FROM jobs WHERE state = 'requested' AND julianday(requested_at) <= julianday(?)",
         (cutoff,)).fetchall()
     n = 0
     for row in ids:
@@ -244,7 +244,42 @@ def expire_stale(conn: sqlite3.Connection, now: Optional[datetime] = None) -> in
             (iso(now), row["id"], cutoff))
         if cur.rowcount == 1:
             add_event(conn, row["project_id"], f"job #{row['id']} expirou sem aprovação em 24h", "warning")
+            release_task(conn, row["payload_json"], now)
             n += 1
     if ids:
         conn.commit()
     return n
+
+
+def _task_id_of(payload_json) -> Optional[int]:
+    try:
+        v = json.loads(payload_json).get("task_id")
+    except (ValueError, AttributeError, TypeError):
+        return None
+    return v if isinstance(v, int) and not isinstance(v, bool) else None
+
+
+def hold_task(conn: sqlite3.Connection, task_id, now: Optional[datetime] = None) -> Optional[str]:
+    """Tarefa despachada (job esperando aprovação, na fila ou rodando) fica `em_andamento`. Devolve o estado anterior ou None.
+    `feita` só chega aqui quando o Hil mandou uma instrução nova (a rota já checou). Não faz commit."""
+    if not isinstance(task_id, int) or isinstance(task_id, bool):
+        return None
+    before = conn.execute("SELECT status FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if before is None or before["status"] not in ("aberta", "feita"):
+        return None
+    conn.execute("UPDATE tasks SET status = 'em_andamento', completed_at = NULL, updated_at = ? WHERE id = ?",
+                 (iso(now or utcnow()), task_id))
+    return before["status"]
+
+
+def release_task(conn: sqlite3.Connection, payload_json, now: Optional[datetime] = None) -> None:
+    """Job que não vai rodar (rejeitado, expirado, cancelado): se a tarefa não tem outro job esperando ou rodando, volta a `aberta`.
+    Não faz commit."""
+    task_id = _task_id_of(payload_json)
+    if task_id is None:
+        return
+    busy = conn.execute("SELECT 1 FROM jobs WHERE kind = 'run_agent' AND state IN ('requested', 'approved', 'running') "
+                        "AND json_extract(payload_json, '$.task_id') = ? LIMIT 1", (task_id,)).fetchone()
+    if busy is None:
+        conn.execute("UPDATE tasks SET status = 'aberta', updated_at = ? WHERE id = ? AND status = 'em_andamento'",
+                     (iso(now or utcnow()), task_id))

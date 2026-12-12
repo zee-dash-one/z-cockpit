@@ -211,7 +211,7 @@ def test_a_done_task_can_be_sent_again_only_with_an_instruction(client, conn, en
     r = client.post(f"/api/tasks/{t['id']}/dispatch", headers=HIL,
                     json={"agent": "codex", "tier": "light", "instruction": "Refaça o botão e teste no celular."})
     assert r.status_code == 201, r.text
-    assert r.json()["task"]["status"] == "aberta" and r.json()["task"]["completed_at"] is None
+    assert r.json()["task"]["status"] == "em_andamento" and r.json()["task"]["completed_at"] is None
     events = client.get(f"/api/tasks/{t['id']}/events").json() if client.get(f"/api/tasks/{t['id']}/events").status_code == 200 else None
     if events is not None:
         assert "Refaça o botão" in json.dumps(events)
@@ -233,3 +233,37 @@ def test_a_long_body_plus_report_plus_instruction_still_fits_the_prompt_limit(cl
     assert r.status_code == 201, r.text
     prompt = r.json()["job"]["payload"]["prompt"]
     assert len(prompt) <= 4000 and "[texto cortado]" in prompt and "x" * 800 in prompt and prompt.endswith(run_report.PROMPT_TAIL)
+
+
+# ------------------------------------------------------------------ tarefa despachada fica em andamento
+
+def test_a_dispatched_task_is_in_progress_while_the_job_waits(client, conn, env):
+    t = make_task(client)
+    r = dispatch(client, t["id"])
+    assert r.json()["job"]["state"] == "requested"                # espera a aprovação
+    assert status_of(client, t["id"]) == "em_andamento"
+
+
+def test_rejecting_the_waiting_job_gives_the_task_back(client, conn, env):
+    t = make_task(client)
+    jid = dispatch(client, t["id"]).json()["job"]["id"]
+    assert client.post(f"/api/jobs/{jid}/reject", headers=HIL).status_code == 200
+    assert status_of(client, t["id"]) == "aberta"
+
+
+def test_rejecting_one_of_two_jobs_keeps_the_task_in_progress(client, conn, env):
+    t = make_task(client)
+    first = dispatch(client, t["id"]).json()["job"]["id"]
+    dispatch(client, t["id"])                                      # segundo pedido para a mesma tarefa
+    client.post(f"/api/jobs/{first}/reject", headers=HIL)
+    assert status_of(client, t["id"]) == "em_andamento"
+
+
+def test_an_expired_request_gives_the_task_back(client, conn, env):
+    from server import jobs_core as jc
+    t = make_task(client)
+    dispatch(client, t["id"])
+    conn.execute("UPDATE jobs SET requested_at = ? WHERE kind = 'run_agent'", ("2020-01-01T00:00:00Z",))
+    conn.commit()
+    jc.expire_stale(conn)
+    assert status_of(client, t["id"]) == "aberta"

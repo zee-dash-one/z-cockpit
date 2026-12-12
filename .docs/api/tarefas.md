@@ -74,6 +74,10 @@ Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.
 
 ### `POST /api/tasks/{id}/dispatch` (escrita, só o humano `hil`)
 
+**Estado da tarefa ao despachar:** assim que há job (esperando aprovação, na fila ou rodando) a tarefa vira `em_andamento`, e o evento
+guarda `status: [anterior, "em_andamento"]`. Se o job não vai rodar (rejeitado, cancelado, expirado ou permissão revogada) e a tarefa não tem
+outro job ativo, ela volta a `aberta`.
+
 **Estado ao fim da execução** (`runner`): a tarefa vira `feita` quando o agente terminou bem **e** o relatório estruturado não traz itens em
 NÃO FEITO nem em PRECISA DE VOCÊ. Com pendência, ela volta a `aberta` (como na falha), para uma nova rodada. Relatório fora do formato não
 bloqueia, mas a tela marca "atenção".
@@ -93,7 +97,7 @@ com `approved_by = "permissão:<agente>"`. Corpo: `{"agent": "claude|codex|gemin
 - **Repetição.** Se a tarefa já teve execução, o prompt leva também o relatório da última (FEITO, NÃO FEITO, PRECISA DE VOCÊ e o git, até 900
   caracteres) e, com `instruction`, a nova instrução do Hil, entre `<<<REPETICAO` … `REPETICAO>>>`. `instruction` é redigida, sem as marcas
   (`TAREFA>>>`/`REPETICAO>>>` viram `... >>>`) e fica no evento `update` da tarefa. Com `instruction`, uma tarefa `feita` também pode ser despachada:
-  ela volta a `aberta` (e `completed_at` é limpo). `descartada` e `proposta` continuam recusadas.
+  ela volta a `em_andamento` (e `completed_at` é limpo). `descartada` e `proposta` continuam recusadas.
 - Payload gravado: `{agent, tier, prompt, project, task_id, cwd_project}` (`cwd_project = slug`; tarefa de servidor: sem
   `cwd_project` e `project = null`). `summary` = `Tarefa <ref> → <agente>`, `requested_by` = `hil`.
 - Se a tarefa não tem responsável, `assigned_to` vira o agente. Gera evento `update` com `message`, `job_id` e,
