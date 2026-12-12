@@ -1,0 +1,22 @@
+[Unit]
+# Vagas 1 a 5: cada instância pega um job por vez. Quantos rodam juntos é o `max_agent_jobs` das Rotinas; quem pode rodar junto
+# (agente e projeto diferentes) é a regra do `claim`. Instância sem job para pegar termina na hora.
+Description=z-cockpit runner de agentes, vaga %i (só jobs run_agent aprovados; um por disparo)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Agentes usam as credenciais e CLIs do melchior; o grupo zcockpit dá escrita no banco do cockpit.
+User=melchior
+Group=zcockpit
+WorkingDirectory=/opt/z-cockpit/app
+EnvironmentFile=/etc/z-cockpit/cockpit.env
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.runner --once --kinds run_agent
+TimeoutStartSec=3900
+UMask=0007
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
