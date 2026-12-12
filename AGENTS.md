@@ -79,7 +79,7 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 | Deploy do código | `/opt/z-cockpit/app` (cópia do commit) e `/opt/z-cockpit/venv` |
 | Ambiente do serviço | `/etc/z-cockpit/cockpit.env` (fora do repo) |
 
-Publicar a casca: copiar `web/shell/index.html` para `/opt/data/z-cockpit/www/index.html`, guardando a versão anterior como backup. Mudança na API exige atualizar `/opt/z-cockpit/app` e reiniciar `z-cockpit.service`.
+Publicar o front: `deploy/publish-web.sh` copia `web/app/` para `/opt/data/z-cockpit/www/app/`; a raiz `/cockpit/` responde 301 para `/cockpit/app/` (o `www/index.html` antigo fica só como backup). Mudança na API exige atualizar `/opt/z-cockpit/app` e reiniciar `z-cockpit.service`.
 
 ## Limites de segurança (não negociáveis)
 
