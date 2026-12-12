@@ -1,0 +1,3238 @@
+@layer zui.tokens, zui.base, zui.layout, zui.shape, zui.components, zui.utilities;
+
+@layer zui.tokens {
+/* src/tokens/color.css */
+/* Color tokens. Identity: obsidian, graphite, lavender, cold white.
+   Lavender means interaction, context and identity; it never means health or status. */
+:root {
+  color-scheme: dark;
+
+  /* structural */
+  --z-bg-deep: #0b0c12;          /* background.base */
+  --z-bg: #101119;               /* background.default */
+  --z-surface: #181a26;          /* surface.default: inputs and surfaces */
+  --z-elevated: #202230;         /* surface.elevated: dropdowns and dialogs */
+  --z-surface-hover: #292b3b;    /* surface.hover */
+  --z-surface-selected: #383348; /* surface.selected */
+  --z-border-subtle: #303140;    /* border.subtle */
+  --z-border: #555368;           /* border.default */
+  --z-divider: rgba(183, 174, 220, 0.13);
+  --z-line-strong: rgba(183, 174, 220, 0.30);
+  --z-geometry: #77738d;         /* geometry.default: arcs and connectors */
+
+  /* text contrast hierarchy */
+  --z-text: #e8e6f0;
+  --z-text-2: #b0adbf;
+  --z-text-3: #858196;
+  --z-text-off: #5d5b6a;
+  --z-text-focus: #c4b5ef;
+
+  /* accent */
+  --z-accent: #b6a4ec;
+  --z-accent-hover: #cfc1f6;
+  --z-accent-pressed: #8c79be;
+  --z-accent-muted: #3c3458;
+  --z-accent-focus: #e5dcfc;
+  --z-focus: #b7aedc;
+  --z-focus-glow: rgba(183, 174, 220, 0.45);
+  --z-focus-soft: rgba(183, 174, 220, 0.12);
+
+  /* list pick band (light, edge to edge, dark ink) and table selection band */
+  --z-pick: #d3cfe6;
+  --z-pick-ink: #14161f;
+  --z-band: #4b4381;
+  --z-band-hover: rgba(75, 67, 129, 0.55);
+
+  /* status: color-blind safe, always paired with a word and a shape (✓ △ ×) */
+  --z-ok: #75c4b7;
+  --z-warn: #d2af5f;
+  --z-fail: #d93526;
+  --z-fail-dark: #a53228;
+  --z-fail-text: #ff5a48;
+  --z-unknown: #777b8b;
+
+  /* charts: series 1–8 */
+  --z-chart-1: #b6a4ec;
+  --z-chart-2: #6fa8e8;
+  --z-chart-3: #d27ac0;
+  --z-chart-4: #a8bd6b;
+  --z-chart-5: #c99a5b;
+  --z-chart-6: #5fc3d9;
+  --z-chart-7: #e8a3b8;
+  --z-chart-8: #8c97b2;
+
+  /* button fills and busy stripes taken from the shell */
+  --z-fill-cut-top: #171a26;
+  --z-fill-cut-bottom: #12141d;
+  --z-flow-neutral: #353349;
+  --z-fail-wash: #1c1217;
+  --z-fail-flow: #5a2a3a;
+  --z-fail-ring: #ff6a57;
+  --z-cold-white: #f4f1ff;
+  /* text fields: opaque fill and gradient outlines (the ring is a clipped background, so a gradient is a valid ring color) */
+  --z-control-bg: rgba(11, 13, 19, 0.55);
+  --z-control-border: rgba(183, 174, 220, 0.26);
+  --z-control-fill: linear-gradient(180deg, #171a27, #10121a);
+  --z-control-fill-readonly: linear-gradient(#0e1018, #0e1018);
+  --z-control-line: linear-gradient(135deg, rgba(183, 174, 220, 0.52), rgba(183, 174, 220, 0.15) 45%, rgba(183, 174, 220, 0.30));
+  /* hover and hot lines are kept as stops too, so a component can fade each one by mixing the stops with transparent */
+  --z-control-hover-1: rgba(210, 203, 242, 0.75);
+  --z-control-hover-2: rgba(183, 174, 220, 0.28);
+  --z-control-hover-3: rgba(183, 174, 220, 0.48);
+  --z-control-hot-1: rgba(244, 241, 255, 0.98);
+  --z-control-hot-2: rgba(183, 174, 220, 0.60);
+  --z-control-hot-3: rgba(205, 198, 240, 0.90);
+  --z-control-line-hover: linear-gradient(135deg, var(--z-control-hover-1), var(--z-control-hover-2) 45%, var(--z-control-hover-3));
+  --z-control-line-hot: linear-gradient(135deg, var(--z-control-hot-1), var(--z-control-hot-2) 50%, var(--z-control-hot-3));
+  --z-control-icon: #9a97ad;     /* calendar and clock glyphs of the native pickers */
+  --z-control-clear: #e6e4ef;    /* search clear button */
+  --z-control-line-fail: linear-gradient(135deg, rgba(255, 106, 87, 0.95), rgba(217, 53, 38, 0.45) 55%, rgba(217, 53, 38, 0.75));
+  --z-control-line-ok: linear-gradient(135deg, rgba(140, 222, 207, 0.90), rgba(117, 196, 183, 0.40) 55%, rgba(117, 196, 183, 0.70));
+  --z-control-line-flat: linear-gradient(rgba(183, 174, 220, 0.18), rgba(183, 174, 220, 0.18));
+  --z-control-placeholder: rgba(154, 151, 173, 0.50);
+  /* panel (shell .fset, .tpanel) and its double frame (shell .dframe): ring gradient and fill */
+  --z-panel-line: linear-gradient(135deg, rgba(183, 174, 220, 0.50), rgba(183, 174, 220, 0.16) 50%, rgba(183, 174, 220, 0.34));
+  --z-panel-fill: linear-gradient(180deg, rgba(23, 26, 39, 0.96), rgba(14, 16, 24, 0.96));
+  --z-frame-line: linear-gradient(135deg, rgba(183, 174, 220, 0.30), rgba(183, 174, 220, 0.10) 50%, rgba(183, 174, 220, 0.22));
+  --z-frame-fill: rgba(9, 11, 17, 0.62);
+  /* popup panel of select and combobox (shell .combo-panel): a z-panel that swaps in these two */
+  --z-popup-line: linear-gradient(100deg, rgba(235, 231, 255, 0.55), rgba(183, 174, 220, 0.40));
+  --z-popup-fill: linear-gradient(180deg, #1b1e2b, #121420);
+  --z-popup-shadow: rgba(0, 0, 0, 0.55);
+  /* marks and values (check, radio, switch, range, file): exact values from the shell */
+  --z-control-fill-on: linear-gradient(180deg, rgba(150, 134, 232, 0.55), rgba(96, 84, 176, 0.38));
+  --z-control-fill-switch-on: linear-gradient(90deg, #8d7de0, #b5a9f0);
+  --z-control-fill-btn: linear-gradient(180deg, rgba(150, 134, 232, 0.45), rgba(96, 84, 176, 0.30));
+  --z-switch-knob: rgba(205, 198, 240, 0.85);
+  --z-switch-knob-off: rgba(154, 151, 173, 0.7);
+  --z-range-hi: #d6cffa;         /* start of the filled track and the thumb core */
+  --z-range-thumb: #cfc6ff;      /* thumb ring and the read-out */
+  --z-range-core: #161826;
+  --z-range-rail: rgba(183, 174, 220, 0.20);
+  --z-range-tick: rgba(183, 174, 220, 0.38);
+  /* list timeline: the done connector, and the marker ring and core (exact values from the shell) */
+  --z-white: #fff;
+  --z-marker-ring: #cfc3f7;
+  --z-marker-core: #c9b8ff;
+  --z-timeline-done: linear-gradient(180deg, #8f7fe3, #bfb3f5);
+  /* navigation: pagination frame fill and current-page band, accordion open item (exact values from the shell) */
+  --z-pagination-fill: rgba(12, 14, 21, 0.9);
+  --z-page-current-fill: linear-gradient(180deg, #7f73d6, #52489c);
+  --z-accordion-open-line: linear-gradient(135deg, rgba(214, 207, 250, 0.95), rgba(183, 174, 220, 0.42) 50%, rgba(205, 198, 240, 0.75));
+  --z-accordion-open-fill: linear-gradient(180deg, rgba(124, 108, 214, 0.20), rgba(124, 108, 214, 0.05)), #0f111a;
+  /* feedback: tones beside ok/warn/fail, the dark base of chips and alerts, the rail of progress bars (exact values from the shell) */
+  --z-info: #7c83e0;
+  --z-active: #aa8cf0;
+  --z-neutral: #9a97ad;
+  --z-chip-fill: #10121a;
+  --z-rail: #11131b;
+  --z-progress-fill: linear-gradient(90deg, #8f7fe3, #bfb3f5);
+}
+
+/* src/tokens/glyph.css */
+/* Glyph masks: the shape lives in the mask, the color in the element's background (a token), so no color sits in a URL. */
+:root {
+  --z-glyph-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E");
+  --z-glyph-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5l5 5L19.5 6.5'/%3E%3C/svg%3E");
+  --z-glyph-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  --z-glyph-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M6 12h12M12 6v12'/%3E%3C/svg%3E");
+  --z-glyph-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14'/%3E%3C/svg%3E");
+}
+
+/* src/tokens/layer.css */
+/* Stacking: a popup (select, combobox) lifts its host above the fields that follow it. */
+:root {
+  --z-layer-popup: 30;
+}
+
+/* src/tokens/motion.css */
+/* Motion: three durations and one curve that starts fast and ends slow.
+   --z-glow is the glow intensity (0..1); entering a state overshoots slightly, leaving fades. */
+@property --z-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-line-hover { syntax: "<number>"; inherits: true; initial-value: 0; } /* 0..1: how much of the hover line shows (fields) */
+@property --z-line-hot { syntax: "<number>"; inherits: true; initial-value: 0; }   /* 0..1: how much of the focus line shows (fields) */
+@property --z-ring-color { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+:root {
+  --z-dur-fast: 400ms;
+  --z-dur-med: 800ms;
+  --z-dur-slow: 1600ms;
+  --z-ease: cubic-bezier(.2, .8, .2, 1);
+  --z-hover: var(--z-dur-fast) var(--z-ease);
+  --z-glow-in: var(--z-dur-fast) cubic-bezier(.25, 1.9, .5, 1);
+  --z-glow-out: var(--z-dur-med) var(--z-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --z-dur-fast: 0ms; --z-dur-med: 0ms; --z-dur-slow: 0ms; }
+}
+
+@keyframes z-glow-settle { from { --z-glow: 0; } to { --z-glow: 1; } }
+
+/* src/tokens/opacity.css */
+/* Opacity tokens (values inside the suggested ranges). */
+:root {
+  --z-opacity-geometry: .25;  /* 15–35%: decorative lines */
+  --z-opacity-wallpaper: .12; /* 5–20%: background image */
+  --z-opacity-preview: .30;   /* 15–40%: project capture */
+  --z-opacity-selection: .12; /* 8–15%: selected item */
+  --z-opacity-hover: .06;     /* 4–8%: peripheral interaction */
+  --z-opacity-glow: .20;      /* 15–25%: focus glow */
+  --z-opacity-disabled: .50;  /* 40–55%: unavailable controls */
+  --z-opacity-scrim: .75;     /* 65–85%: behind dialogs */
+}
+
+/* src/tokens/shape.css */
+/* Corner shape: html[data-z-shape] = chamfer (default) | semi | round | square.
+   Per-corner factors (0 = straight chamfer, 1 = round) and a size scale (0 = square corner).
+   Registered so the switch between shapes animates. */
+@property --z-k-tl { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-tr { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-br { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-bl { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-corner-scale { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+:root {
+  --z-k-tl: 0; --z-k-tr: 0; --z-k-br: 0; --z-k-bl: 0; --z-corner-scale: 1;
+  transition:
+    --z-k-tl var(--z-dur-fast) var(--z-ease), --z-k-tr var(--z-dur-fast) var(--z-ease),
+    --z-k-br var(--z-dur-fast) var(--z-ease), --z-k-bl var(--z-dur-fast) var(--z-ease),
+    --z-corner-scale var(--z-dur-fast) var(--z-ease);
+}
+:root[data-z-shape="semi"] { --z-k-tl: 0; --z-k-tr: 1; --z-k-br: 0; --z-k-bl: 1; }
+:root[data-z-shape="round"] { --z-k-tl: 1; --z-k-tr: 1; --z-k-br: 1; --z-k-bl: 1; }
+:root[data-z-shape="square"] { --z-corner-scale: 0; }
+
+/* default corner sizes of the panel, its small variant and its double frame */
+:root { --z-corner-panel: 14px; --z-corner-panel-sm: 8px; --z-corner-frame: 18px; }
+
+/* src/tokens/space.css */
+/* --z-gap is set by .z-gap-N on a layout and must not leak into nested layouts. */
+@property --z-gap { syntax: "*"; inherits: false; }
+
+/* Spacing scale (4px base). Components use only these tokens for padding, margin and gap. */
+:root {
+  --z-space-1: 4px;
+  --z-space-2: 8px;
+  --z-space-3: 12px;
+  --z-space-4: 16px;
+  --z-space-5: 20px;
+  --z-space-6: 24px;
+  --z-space-8: 32px;
+  --z-space-10: 40px;
+  --z-space-12: 48px;
+
+  --z-hair: 1px;                 /* borders, ring offsets and 1px pseudo-element insets: not spacing */
+  --z-inset: var(--z-space-5);   /* inner padding of panels and the breathing room of dividers */
+  --z-control-h: 36px;           /* default control height (icon buttons, fields) */
+  --z-control-h-sm: 26px;
+  --z-control-h-lg: 44px;
+  --z-container-max: 1280px;
+  /* widest column gap of a 12-track grid: 11 gaps stay under half its width (resolves where used) */
+  --z-gap-cap: calc(100% / 24);
+}
+
+/* src/tokens/type.css */
+/* Type tokens: families and the text.* scale. */
+:root {
+  --z-font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+  --z-font-geo: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --z-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --z-fs-micro: 11px;
+  --z-fs-caption: 12px;
+  --z-fs-label: 13px;
+  --z-fs-body: 14px;
+  --z-fs-h4: 16px;
+  --z-fs-h3: 20px;
+  --z-fs-h2: 24px;
+  --z-fs-h1: 32px;
+  --z-fs-metric: 36px;
+  --z-fs-display: 40px;
+  --z-fs-code: 13px;
+}
+}
+
+@layer zui.base {
+/* src/base/focus.css */
+:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+
+/* src/base/forced-colors.css */
+/* Forced colors (Windows high contrast): the focus rings of many components are painted with gradients, clipped
+   pseudo-elements and shadows, all of which the browser drops in this mode. This block puts a real outline back on the host
+   of each of them. It lives in the base layer, so it is !important to beat the `outline: none` of the component layer. */
+@media (forced-colors: active) {
+  .z-btn:focus-visible,
+  .z-btn--link:focus-visible,
+  .z-btn-group > .z-btn:focus-visible,
+  .z-input:has(input:focus-visible),
+  .z-input:has(.z-input__reveal:focus-visible),
+  .z-textarea:has(textarea:focus-visible),
+  .z-select:has(select:focus-visible, .z-select__trigger:focus-visible),
+  .z-multiselect:has(.z-multiselect__list:focus, select:focus-visible),
+  .z-combobox:has(> input:focus-visible),
+  .z-combobox__toggle:focus-visible,
+  .z-check > input:focus-visible,
+  .z-radio > input:focus-visible,
+  .z-switch > input:focus-visible,
+  .z-range:focus-visible,
+  .z-stepper__btn:focus-visible,
+  .z-tabs__tab:focus-visible,
+  .z-pagination__btn:focus-visible,
+  .z-accordion__head:focus-visible,
+  .z-table__sort:focus-visible,
+  .z-table__scroll:focus-visible,
+  .z-list--tree .z-list__item:focus-visible {
+    outline: calc(var(--z-hair) * 2) solid Highlight !important;
+    outline-offset: var(--z-hair) !important;
+  }
+}
+
+/* src/base/reset.css */
+*, *::before, *::after { box-sizing: border-box; }
+html { font-synthesis: none; text-size-adjust: 100%; -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; background: var(--z-bg); color: var(--z-text); }
+img, svg, video, canvas { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+/* src/base/scrollbar.css */
+/* Themed scrollbars: transparent track, discreet lavender thumb. */
+* { scrollbar-width: thin; scrollbar-color: rgba(183, 174, 220, 0.32) transparent; }
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(183, 174, 220, 0.32); border-radius: 8px; }
+}
+
+/* src/base/typography.css */
+/* Plex Mono ships 400 and 500 only: hierarchy comes from size and color, not synthetic bold. */
+body { font: 400 var(--z-fs-body)/1.5 var(--z-font-mono); }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; font-weight: 500; }
+h1 { font-size: var(--z-fs-h1); }
+h2 { font-size: var(--z-fs-h2); }
+h3 { font-size: var(--z-fs-h3); }
+h4 { font-size: var(--z-fs-h4); }
+code, kbd, samp, pre { font-family: var(--z-font-mono); }
+a { color: var(--z-focus); text-underline-offset: 3px; }
+::selection { background: var(--z-accent-muted); color: var(--z-text); }
+}
+
+@layer zui.layout {
+/* src/layout/cluster.css */
+/* Inline group that wraps, centered on the cross axis (--z-gap, default --z-space-3). */
+.z-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--z-gap, var(--z-space-3)); }
+
+/* src/layout/container.css */
+/* Centered page column with side gutters. */
+.z-container { width: 100%; max-width: var(--z-container-max); margin-inline: auto; padding-inline: var(--z-space-4); }
+
+/* src/layout/grid.css */
+/* 12-column grid, mobile first. Children without a column class take the full row.
+   Gap from --z-gap (set it with .z-gap-N), default --z-space-5.
+   .z-grid--auto fills columns of at least --z-grid-min (default 250px). */
+.z-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--z-gap, var(--z-space-5)); }
+/* 11 gaps between 12 tracks: cap the column gap so a large gap never overflows a narrow screen */
+.z-grid { column-gap: min(var(--z-gap, var(--z-space-5)), var(--z-gap-cap)); }
+.z-grid > * { grid-column: 1 / -1; min-width: 0; }
+.z-grid--auto { column-gap: var(--z-gap, var(--z-space-5)); grid-template-columns: repeat(auto-fill, minmax(min(var(--z-grid-min, 250px), 100%), 1fr)); }
+.z-grid--auto > * { grid-column: auto; }
+.z-grid > .z-col-1 { grid-column: span 1; }
+.z-grid > .z-col-2 { grid-column: span 2; }
+.z-grid > .z-col-3 { grid-column: span 3; }
+.z-grid > .z-col-4 { grid-column: span 4; }
+.z-grid > .z-col-5 { grid-column: span 5; }
+.z-grid > .z-col-6 { grid-column: span 6; }
+.z-grid > .z-col-7 { grid-column: span 7; }
+.z-grid > .z-col-8 { grid-column: span 8; }
+.z-grid > .z-col-9 { grid-column: span 9; }
+.z-grid > .z-col-10 { grid-column: span 10; }
+.z-grid > .z-col-11 { grid-column: span 11; }
+.z-grid > .z-col-12 { grid-column: span 12; }
+@media (min-width: 640px) {
+  .z-grid > .z-col-sm-1 { grid-column: span 1; }
+  .z-grid > .z-col-sm-2 { grid-column: span 2; }
+  .z-grid > .z-col-sm-3 { grid-column: span 3; }
+  .z-grid > .z-col-sm-4 { grid-column: span 4; }
+  .z-grid > .z-col-sm-5 { grid-column: span 5; }
+  .z-grid > .z-col-sm-6 { grid-column: span 6; }
+  .z-grid > .z-col-sm-7 { grid-column: span 7; }
+  .z-grid > .z-col-sm-8 { grid-column: span 8; }
+  .z-grid > .z-col-sm-9 { grid-column: span 9; }
+  .z-grid > .z-col-sm-10 { grid-column: span 10; }
+  .z-grid > .z-col-sm-11 { grid-column: span 11; }
+  .z-grid > .z-col-sm-12 { grid-column: span 12; }
+}
+@media (min-width: 960px) {
+  .z-grid > .z-col-md-1 { grid-column: span 1; }
+  .z-grid > .z-col-md-2 { grid-column: span 2; }
+  .z-grid > .z-col-md-3 { grid-column: span 3; }
+  .z-grid > .z-col-md-4 { grid-column: span 4; }
+  .z-grid > .z-col-md-5 { grid-column: span 5; }
+  .z-grid > .z-col-md-6 { grid-column: span 6; }
+  .z-grid > .z-col-md-7 { grid-column: span 7; }
+  .z-grid > .z-col-md-8 { grid-column: span 8; }
+  .z-grid > .z-col-md-9 { grid-column: span 9; }
+  .z-grid > .z-col-md-10 { grid-column: span 10; }
+  .z-grid > .z-col-md-11 { grid-column: span 11; }
+  .z-grid > .z-col-md-12 { grid-column: span 12; }
+}
+@media (min-width: 1280px) {
+  .z-grid > .z-col-lg-1 { grid-column: span 1; }
+  .z-grid > .z-col-lg-2 { grid-column: span 2; }
+  .z-grid > .z-col-lg-3 { grid-column: span 3; }
+  .z-grid > .z-col-lg-4 { grid-column: span 4; }
+  .z-grid > .z-col-lg-5 { grid-column: span 5; }
+  .z-grid > .z-col-lg-6 { grid-column: span 6; }
+  .z-grid > .z-col-lg-7 { grid-column: span 7; }
+  .z-grid > .z-col-lg-8 { grid-column: span 8; }
+  .z-grid > .z-col-lg-9 { grid-column: span 9; }
+  .z-grid > .z-col-lg-10 { grid-column: span 10; }
+  .z-grid > .z-col-lg-11 { grid-column: span 11; }
+  .z-grid > .z-col-lg-12 { grid-column: span 12; }
+}
+
+/* src/layout/stack.css */
+/* Vertical flow with a gap (--z-gap, default --z-space-4). */
+.z-stack { display: flex; flex-direction: column; gap: var(--z-gap, var(--z-space-4)); }
+}
+
+@layer zui.shape {
+/* src/shape/shape.css */
+/* @shape: .z-shape */
+/* Shape utility: clips any box to the current corner shape. Size in --z-corner (default 8px).
+   .z-shape--fixed keeps a straight chamfer whatever the page shape is. */
+.z-shape { --z-corner: 8px; clip-path: var(--z-clip); }
+.z-shape--fixed { --z-k-tl: 0; --z-k-tr: 0; --z-k-br: 0; --z-k-bl: 0; --z-corner-scale: 1; }
+
+/* generated by tools/shape.mjs */
+.z-shape, .z-accordion__head, .z-btn-group, .z-btn, .z-btn--cut::after, .z-check > input, .z-radio > input, .z-switch > input, .z-color > input, .z-dialog, .z-dialog__icon, .z-file__btn, .z-input, .z-multiselect__list, .z-orbit__item, .z-orbit__item::before, .z-orbit__item::after, .z-orbit__icon, .z-pagination, .z-pagination__btn, .z-panel, .z-select__panel, .z-combobox__panel, .z-stepper__btn, .z-steps--chevrons .z-steps__label, .z-swatch__chip, .z-tabs__tab::before, .z-tabs__tab::after, .z-textarea {
+  --z-e: calc(var(--z-corner) * var(--z-corner-scale));
+  --z-e1-tl: max(0px, calc(var(--z-e) - 1px * (0.586 + 0.414 * var(--z-k-tl))));
+  --z-e2-tl: max(0px, calc(var(--z-e) - 2px * (0.586 + 0.414 * var(--z-k-tl))));
+  --z-e1-tr: max(0px, calc(var(--z-e) - 1px * (0.586 + 0.414 * var(--z-k-tr))));
+  --z-e2-tr: max(0px, calc(var(--z-e) - 2px * (0.586 + 0.414 * var(--z-k-tr))));
+  --z-e1-br: max(0px, calc(var(--z-e) - 1px * (0.586 + 0.414 * var(--z-k-br))));
+  --z-e2-br: max(0px, calc(var(--z-e) - 2px * (0.586 + 0.414 * var(--z-k-br))));
+  --z-e1-bl: max(0px, calc(var(--z-e) - 1px * (0.586 + 0.414 * var(--z-k-bl))));
+  --z-e2-bl: max(0px, calc(var(--z-e) - 2px * (0.586 + 0.414 * var(--z-k-bl))));
+  --z-clip: polygon(calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))), calc(0px + var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))), calc(0px + var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)));
+  --z-clip-fill: polygon(calc(0px + var(--z-e1-tl) * (0)) calc(0px + var(--z-e1-tl) * (1)), calc(0px + var(--z-e1-tl) * (0.25 - 0.1739 * var(--z-k-tl))) calc(0px + var(--z-e1-tl) * (0.75 - 0.1327 * var(--z-k-tl))), calc(0px + var(--z-e1-tl) * (0.5 - 0.2071 * var(--z-k-tl))) calc(0px + var(--z-e1-tl) * (0.5 - 0.2071 * var(--z-k-tl))), calc(0px + var(--z-e1-tl) * (0.75 - 0.1327 * var(--z-k-tl))) calc(0px + var(--z-e1-tl) * (0.25 - 0.1739 * var(--z-k-tl))), calc(0px + var(--z-e1-tl) * (1)) calc(0px + var(--z-e1-tl) * (0)), calc(100% - 0px - var(--z-e1-tr) * (1)) calc(0px + var(--z-e1-tr) * (0)), calc(100% - 0px - var(--z-e1-tr) * (0.75 - 0.1327 * var(--z-k-tr))) calc(0px + var(--z-e1-tr) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 0px - var(--z-e1-tr) * (0.5 - 0.2071 * var(--z-k-tr))) calc(0px + var(--z-e1-tr) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 0px - var(--z-e1-tr) * (0.25 - 0.1739 * var(--z-k-tr))) calc(0px + var(--z-e1-tr) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 0px - var(--z-e1-tr) * (0)) calc(0px + var(--z-e1-tr) * (1)), calc(100% - 0px - var(--z-e1-br) * (0)) calc(100% - 0px - var(--z-e1-br) * (1)), calc(100% - 0px - var(--z-e1-br) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 0px - var(--z-e1-br) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 0px - var(--z-e1-br) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 0px - var(--z-e1-br) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 0px - var(--z-e1-br) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 0px - var(--z-e1-br) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 0px - var(--z-e1-br) * (1)) calc(100% - 0px - var(--z-e1-br) * (0)), calc(0px + var(--z-e1-bl) * (1)) calc(100% - 0px - var(--z-e1-bl) * (0)), calc(0px + var(--z-e1-bl) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 0px - var(--z-e1-bl) * (0.25 - 0.1739 * var(--z-k-bl))), calc(0px + var(--z-e1-bl) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 0px - var(--z-e1-bl) * (0.5 - 0.2071 * var(--z-k-bl))), calc(0px + var(--z-e1-bl) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 0px - var(--z-e1-bl) * (0.75 - 0.1327 * var(--z-k-bl))), calc(0px + var(--z-e1-bl) * (0)) calc(100% - 0px - var(--z-e1-bl) * (1)));
+  --z-pts-tl: calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))), calc(0px + var(--z-e) * (1)) calc(0px + var(--z-e) * (0));
+  --z-pts-tr: calc(100% - 0px - var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0)) calc(0px + var(--z-e) * (1));
+  --z-pts-br: calc(100% - 0px - var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0));
+  --z-pts-bl: calc(0px + var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))), calc(0px + var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1));
+}
+.z-btn-group, .z-btn, .z-check > input, .z-radio > input, .z-switch > input, .z-dialog, .z-input, .z-multiselect, .z-pagination, .z-pagination__btn, .z-panel, .z-select, .z-swatch__chip, .z-textarea {
+  --z-ring-1: polygon(evenodd, calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))), calc(0px + var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))), calc(0px + var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(1px + var(--z-e1-tl) * (0)) calc(1px + var(--z-e1-tl) * (1)), calc(1px + var(--z-e1-tl) * (0.25 - 0.1739 * var(--z-k-tl))) calc(1px + var(--z-e1-tl) * (0.75 - 0.1327 * var(--z-k-tl))), calc(1px + var(--z-e1-tl) * (0.5 - 0.2071 * var(--z-k-tl))) calc(1px + var(--z-e1-tl) * (0.5 - 0.2071 * var(--z-k-tl))), calc(1px + var(--z-e1-tl) * (0.75 - 0.1327 * var(--z-k-tl))) calc(1px + var(--z-e1-tl) * (0.25 - 0.1739 * var(--z-k-tl))), calc(1px + var(--z-e1-tl) * (1)) calc(1px + var(--z-e1-tl) * (0)), calc(100% - 1px - var(--z-e1-tr) * (1)) calc(1px + var(--z-e1-tr) * (0)), calc(100% - 1px - var(--z-e1-tr) * (0.75 - 0.1327 * var(--z-k-tr))) calc(1px + var(--z-e1-tr) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 1px - var(--z-e1-tr) * (0.5 - 0.2071 * var(--z-k-tr))) calc(1px + var(--z-e1-tr) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 1px - var(--z-e1-tr) * (0.25 - 0.1739 * var(--z-k-tr))) calc(1px + var(--z-e1-tr) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 1px - var(--z-e1-tr) * (0)) calc(1px + var(--z-e1-tr) * (1)), calc(100% - 1px - var(--z-e1-br) * (0)) calc(100% - 1px - var(--z-e1-br) * (1)), calc(100% - 1px - var(--z-e1-br) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 1px - var(--z-e1-br) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 1px - var(--z-e1-br) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 1px - var(--z-e1-br) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 1px - var(--z-e1-br) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 1px - var(--z-e1-br) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 1px - var(--z-e1-br) * (1)) calc(100% - 1px - var(--z-e1-br) * (0)), calc(1px + var(--z-e1-bl) * (1)) calc(100% - 1px - var(--z-e1-bl) * (0)), calc(1px + var(--z-e1-bl) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 1px - var(--z-e1-bl) * (0.25 - 0.1739 * var(--z-k-bl))), calc(1px + var(--z-e1-bl) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 1px - var(--z-e1-bl) * (0.5 - 0.2071 * var(--z-k-bl))), calc(1px + var(--z-e1-bl) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 1px - var(--z-e1-bl) * (0.75 - 0.1327 * var(--z-k-bl))), calc(1px + var(--z-e1-bl) * (0)) calc(100% - 1px - var(--z-e1-bl) * (1)), calc(1px + var(--z-e1-tl) * (0)) calc(1px + var(--z-e1-tl) * (1)));
+  --z-ring-2: polygon(evenodd, calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tl))), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tl))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tl))), calc(0px + var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (1)) calc(0px + var(--z-e) * (0)), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-tr))) calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 0px - var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 0px - var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (1)) calc(100% - 0px - var(--z-e) * (0)), calc(0px + var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.5 - 0.2071 * var(--z-k-bl))), calc(0px + var(--z-e) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 0px - var(--z-e) * (0.75 - 0.1327 * var(--z-k-bl))), calc(0px + var(--z-e) * (0)) calc(100% - 0px - var(--z-e) * (1)), calc(0px + var(--z-e) * (0)) calc(0px + var(--z-e) * (1)), calc(2px + var(--z-e2-tl) * (0)) calc(2px + var(--z-e2-tl) * (1)), calc(2px + var(--z-e2-tl) * (0.25 - 0.1739 * var(--z-k-tl))) calc(2px + var(--z-e2-tl) * (0.75 - 0.1327 * var(--z-k-tl))), calc(2px + var(--z-e2-tl) * (0.5 - 0.2071 * var(--z-k-tl))) calc(2px + var(--z-e2-tl) * (0.5 - 0.2071 * var(--z-k-tl))), calc(2px + var(--z-e2-tl) * (0.75 - 0.1327 * var(--z-k-tl))) calc(2px + var(--z-e2-tl) * (0.25 - 0.1739 * var(--z-k-tl))), calc(2px + var(--z-e2-tl) * (1)) calc(2px + var(--z-e2-tl) * (0)), calc(100% - 2px - var(--z-e2-tr) * (1)) calc(2px + var(--z-e2-tr) * (0)), calc(100% - 2px - var(--z-e2-tr) * (0.75 - 0.1327 * var(--z-k-tr))) calc(2px + var(--z-e2-tr) * (0.25 - 0.1739 * var(--z-k-tr))), calc(100% - 2px - var(--z-e2-tr) * (0.5 - 0.2071 * var(--z-k-tr))) calc(2px + var(--z-e2-tr) * (0.5 - 0.2071 * var(--z-k-tr))), calc(100% - 2px - var(--z-e2-tr) * (0.25 - 0.1739 * var(--z-k-tr))) calc(2px + var(--z-e2-tr) * (0.75 - 0.1327 * var(--z-k-tr))), calc(100% - 2px - var(--z-e2-tr) * (0)) calc(2px + var(--z-e2-tr) * (1)), calc(100% - 2px - var(--z-e2-br) * (0)) calc(100% - 2px - var(--z-e2-br) * (1)), calc(100% - 2px - var(--z-e2-br) * (0.25 - 0.1739 * var(--z-k-br))) calc(100% - 2px - var(--z-e2-br) * (0.75 - 0.1327 * var(--z-k-br))), calc(100% - 2px - var(--z-e2-br) * (0.5 - 0.2071 * var(--z-k-br))) calc(100% - 2px - var(--z-e2-br) * (0.5 - 0.2071 * var(--z-k-br))), calc(100% - 2px - var(--z-e2-br) * (0.75 - 0.1327 * var(--z-k-br))) calc(100% - 2px - var(--z-e2-br) * (0.25 - 0.1739 * var(--z-k-br))), calc(100% - 2px - var(--z-e2-br) * (1)) calc(100% - 2px - var(--z-e2-br) * (0)), calc(2px + var(--z-e2-bl) * (1)) calc(100% - 2px - var(--z-e2-bl) * (0)), calc(2px + var(--z-e2-bl) * (0.75 - 0.1327 * var(--z-k-bl))) calc(100% - 2px - var(--z-e2-bl) * (0.25 - 0.1739 * var(--z-k-bl))), calc(2px + var(--z-e2-bl) * (0.5 - 0.2071 * var(--z-k-bl))) calc(100% - 2px - var(--z-e2-bl) * (0.5 - 0.2071 * var(--z-k-bl))), calc(2px + var(--z-e2-bl) * (0.25 - 0.1739 * var(--z-k-bl))) calc(100% - 2px - var(--z-e2-bl) * (0.75 - 0.1327 * var(--z-k-bl))), calc(2px + var(--z-e2-bl) * (0)) calc(100% - 2px - var(--z-e2-bl) * (1)), calc(2px + var(--z-e2-tl) * (0)) calc(2px + var(--z-e2-tl) * (1)));
+}
+}
+
+@layer zui.components {
+/* src/components/accordion.css */
+/* @shape: .z-accordion__head */
+/* Accordion: a stack of <details class="z-panel z-accordion__item"> with a <summary class="z-accordion__head"> and a
+   <div class="z-accordion__body">. The item is a z-panel (ring, fill and corner follow the shape); open, the ring turns
+   light and the fill takes a lavender wash. The browser opens and closes it, so it works without JS; accordion.js adds the
+   arrow keys and the exclusive mode. The head is clipped to the shape too, so its hover wash stays inside the corners (open,
+   only the top corners: the body follows it). The chevron is a mask over currentColor, turning down when open. */
+.z-accordion { display: grid; gap: var(--z-space-4); }
+.z-accordion__item { --_corner: calc(var(--z-space-2) * 1.25); }
+.z-accordion__item[open] {
+  --_line: var(--z-accordion-open-line);
+  --_fill: var(--z-accordion-open-fill);
+}
+.z-accordion__head {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-4);
+  padding: var(--z-space-4) var(--z-inset);
+  color: var(--z-text);
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  clip-path: var(--z-clip);
+  transition: background-color var(--z-hover);
+}
+.z-accordion__head::-webkit-details-marker { display: none; }
+.z-accordion__head::marker { content: ""; }
+.z-accordion__head::before {
+  content: "";
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  background: currentColor;
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  rotate: -90deg;
+  transition: rotate var(--z-hover);
+}
+.z-accordion__item[open] > .z-accordion__head { clip-path: polygon(var(--z-pts-tl), var(--z-pts-tr), 100% 100%, 0 100%); }
+.z-accordion__item[open] > .z-accordion__head::before { rotate: 0deg; }
+.z-accordion__head:hover { background-color: color-mix(in srgb, var(--z-focus) 6%, transparent); }
+.z-accordion__head:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-space-1) * -1.5); }
+/* the body keeps --z-inset of room on both sides and draws its divider inside it */
+.z-accordion__body {
+  margin: 0 var(--z-inset);
+  padding: var(--z-space-3) 0 var(--z-space-5);
+  border-top: var(--z-hair) solid var(--z-divider);
+  font-size: var(--z-fs-body);
+  line-height: 1.55;
+  color: var(--z-text);
+}
+.z-accordion__body > :first-child { margin-top: 0; }
+.z-accordion__body > :last-child { margin-bottom: 0; }
+
+/* src/components/alert.css */
+/* Alert: a z-panel with a tone. <div class="z-panel z-panel--tone z-alert" data-tone="ok|info|warn|fail|accent" role="status">
+   holding .z-alert__icon, .z-alert__body (.z-alert__title, .z-alert__text) and .z-alert__actions. The panel draws the ring,
+   the fill and the corner shape; the alert adds the grid, the side bar (a layer of the fill, so it is cut by the corners)
+   and the icon. Meaning never rests on color alone: every tone has its own icon and a title. Sections that must be heard at
+   once use role="alert" (warn, fail), the rest role="status". The dismiss button is <button data-z="alert" data-z-dismiss>.
+   alert.css loads before panel.css, so every rule that must beat a panel rule is written on .z-alert.z-panel--tone. */
+.z-alert.z-panel--tone {
+  --_ink: var(--z-panel-tone);
+  --_fill:
+    linear-gradient(var(--z-panel-tone), var(--z-panel-tone)) 0 0 / calc(var(--z-hair) * 4) 100% no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--z-panel-tone) 18%, transparent), color-mix(in srgb, var(--z-panel-tone) 5%, transparent) 60%),
+    var(--z-chip-fill);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-4);
+  padding: var(--z-space-3) var(--z-space-3) var(--z-space-3) var(--z-inset);
+}
+.z-alert.z-panel--tone[hidden] { display: none; }
+.z-alert.z-panel--tone[data-tone="info"] { --z-panel-tone: var(--z-info); }
+.z-alert.z-panel--tone[data-tone="fail"] { --_ink: var(--z-fail-text); }
+
+.z-alert__icon { display: grid; place-items: center; width: var(--z-space-8); height: var(--z-space-8); color: var(--_ink); }
+.z-alert__icon > svg {
+  width: var(--z-space-8);
+  height: var(--z-space-8);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-alert__body { display: grid; gap: calc(var(--z-space-1) * .75); min-width: 0; }
+.z-alert__title { font-size: var(--z-fs-body); font-weight: 600; }
+.z-alert__text { font-size: var(--z-fs-label); line-height: 1.45; color: var(--z-text-2); }
+.z-alert.z-panel--tone[data-tone="warn"] .z-alert__title { color: var(--_ink); }
+.z-alert__actions { display: flex; align-items: center; gap: var(--z-space-2); }
+
+/* src/components/btn-group.css */
+/* @shape: .z-btn-group */
+/* @ring: .z-btn-group */
+/* Segmented group: the group takes the corner shape and draws one outline; the buttons are plain segments (see btn.css). */
+.z-btn-group {
+  --z-corner: var(--z-space-1);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  clip-path: var(--z-clip);
+}
+.z-btn-group::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-border);
+  clip-path: var(--z-ring-1);
+}
+
+/* src/components/btn.css */
+/* @shape: .z-btn, .z-btn--cut::after */
+/* @ring: .z-btn */
+/* Button. The element is never clipped (so a glow is not cut): ::before draws the ring, ::after the fill.
+   Internal --_* properties hold the per-variant colors; states only pick which one to show.
+   <input class="z-btn"> has no pseudo-elements: it is clipped directly and its border is simulated by layered backgrounds. */
+.z-btn {
+  --z-corner: var(--z-space-1);
+  --_ring: var(--z-border);
+  --_ring-h: var(--z-accent-hover);
+  --_ring-f: var(--z-accent-focus);
+  --_fill: var(--z-elevated);
+  --_fill-h: var(--z-elevated);
+  --_fill-a: var(--z-surface-hover);
+  --_img: none;
+  --_under: none;
+  --_ink: var(--z-text);
+  --_ink-h: var(--_ink);
+  --_ba: var(--z-elevated);
+  --_bb: var(--z-flow-neutral);
+  --z-btn-rw: var(--z-hair);
+  --_rc: var(--z-ring-1);
+  --_t: --z-ring-color var(--z-hover), color var(--z-hover), translate var(--z-hover);
+  --_f: var(--_fill);
+  --z-ring-color: var(--_ring);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: var(--z-space-2) var(--z-space-4);
+  border: var(--z-hair) solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--_ink);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-label);
+  line-height: 1.2;
+  cursor: pointer;
+  transition: var(--_t);
+}
+.z-btn::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-ring-color);
+  clip-path: var(--_rc);
+}
+.z-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--_f);
+  background-image: var(--_img);
+  clip-path: var(--z-clip-fill);
+  transition: background-color var(--z-hover);
+}
+
+/* parts */
+.z-btn__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-btn[aria-pressed] .z-btn__icon--on { display: none; }
+.z-btn[aria-pressed="true"] .z-btn__icon--on { display: block; }
+.z-btn[aria-pressed="true"] .z-btn__icon--off { display: none; }
+
+/* cut: one corner (bottom right) follows the shape; the other three stay square */
+.z-btn--cut {
+  --_cut: calc(var(--z-space-2) * 1.25);
+  --z-corner: var(--_cut);
+  --_ring: color-mix(in srgb, var(--z-focus) 34%, transparent);
+  --_ring-h: color-mix(in srgb, var(--z-focus) 80%, transparent);
+  --_ring-f: var(--z-cold-white);
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_fill-a: transparent;
+  --_under: linear-gradient(180deg, var(--z-fill-cut-top), var(--z-fill-cut-bottom));
+  --_img: var(--_under);
+}
+/* the cut ring is a solid shape under the fill (not a hollow ring), so it sits below the label */
+.z-btn--cut::before { z-index: -1; clip-path: polygon(0 0, 100% 0, var(--z-pts-br), 0 100%); }
+.z-btn--cut::after {
+  inset: calc(var(--z-btn-rw) - var(--z-hair));
+  --z-corner: calc(var(--_cut) - var(--z-btn-rw) * (0.586 + 0.414 * var(--z-k-br)));
+  clip-path: polygon(0 0, 100% 0, var(--z-pts-br), 0 100%);
+}
+
+/* variants */
+.z-btn--primary {
+  --_ring: var(--z-accent-hover);
+  --_ring-h: var(--z-accent-focus);
+  --_fill: var(--z-accent);
+  --_fill-h: var(--z-accent-hover);
+  --_fill-a: var(--z-accent-pressed);
+  --_img: none;
+  --_under: none;
+  --_ink: var(--z-bg-deep);
+  --_ba: var(--z-accent-pressed);
+  --_bb: var(--z-accent-hover);
+  font-weight: 500;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus-glow) calc(var(--z-glow) * 100%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-btn--ghost {
+  --_ring: transparent;
+  --_ring-h: var(--z-line-strong);
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_ink: var(--z-text-2);
+  --_ink-h: var(--z-text);
+  --_ba: transparent;
+  --_bb: color-mix(in srgb, var(--z-focus) 18%, transparent);
+}
+.z-btn--danger {
+  --_ring: transparent;
+  --_ring-h: var(--z-fail);
+  --_ring-f: var(--z-fail-ring);
+  --_fill: transparent;
+  --_fill-h: color-mix(in srgb, var(--z-fail) 10%, transparent);
+  --_ink: var(--z-fail-text);
+  --_ba: var(--z-fail-wash);
+  --_bb: var(--z-fail-flow);
+}
+.z-btn--cut.z-btn--danger {
+  --_ring: color-mix(in srgb, var(--z-fail) 55%, transparent);
+  --_fill-h: transparent;
+}
+.z-btn--link {
+  --_ring: transparent;
+  --_ring-h: transparent;
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_fill-a: transparent;
+  --_ink: var(--z-focus);
+  padding: var(--z-space-1) calc(var(--z-hair) * 2);
+  text-decoration: underline;
+  text-underline-offset: calc(var(--z-hair) * 3);
+}
+.z-btn--link::before, .z-btn--link::after { display: none; }
+.z-btn--link:hover:not(:disabled) { text-decoration-thickness: calc(var(--z-hair) * 2); }
+
+/* sizes, icon, block */
+.z-btn--sm {
+  gap: calc(var(--z-space-1) * 1.5);
+  padding: var(--z-space-1) calc(var(--z-space-3) - var(--z-hair));
+  font-size: var(--z-fs-micro);
+}
+.z-btn--sm .z-btn__icon { width: calc(var(--z-space-3) + var(--z-hair) * 2); height: calc(var(--z-space-3) + var(--z-hair) * 2); }
+.z-btn--lg {
+  gap: calc(var(--z-space-2) * 1.25);
+  padding: calc(var(--z-space-3) - var(--z-hair)) calc(var(--z-space-5) + var(--z-hair) * 2);
+  font-size: var(--z-fs-body);
+}
+.z-btn--lg .z-btn__icon { width: calc(var(--z-space-4) + var(--z-hair) * 2); height: calc(var(--z-space-4) + var(--z-hair) * 2); }
+.z-btn--icon { justify-content: center; width: var(--z-control-h); height: var(--z-control-h); padding: 0; }
+.z-btn--icon.z-btn--sm { width: var(--z-control-h-sm); height: var(--z-control-h-sm); }
+.z-btn--icon.z-btn--lg { width: var(--z-control-h-lg); height: var(--z-control-h-lg); }
+.z-btn--block { display: flex; justify-content: center; width: 100%; }
+
+/* toggle: the pressed button lights from inside, evenly on every side (a one-sided gradient read as a border once the
+   selected segment was the last one). The glow rides --z-glow: it comes in with the overshoot of --z-glow-in and fades
+   with --z-glow-out, like the hover/focus glow. --_inner is drawn on the fill (::after) or, in a group, on the segment. */
+.z-btn[aria-pressed] {
+  --_inner:
+    inset 0 0 calc(var(--z-glow) * var(--z-space-1)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 90%), transparent),
+    inset 0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 35%), transparent);
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-btn[aria-pressed="true"] {
+  --_ring: var(--z-accent-hover);
+  --_img: linear-gradient(color-mix(in srgb, var(--z-focus) 14%, transparent), color-mix(in srgb, var(--z-focus) 14%, transparent)), var(--_under);
+  --z-glow: 1;
+  transition: var(--_t), --z-glow var(--z-glow-in);
+}
+.z-btn[aria-pressed]::after { box-shadow: var(--_inner); }
+
+/* busy: a stripe of color runs right to left behind the label. The 240px tile repeats and slides one
+   whole period per cycle, so the loop has no jump. With reduced motion the duration is 0: it stays still. */
+.z-btn[aria-busy="true"] { cursor: progress; pointer-events: none; }
+.z-btn[aria-busy="true"]::after {
+  background-image: linear-gradient(90deg, var(--_ba) 0, var(--_bb) 50%, var(--_ba) 100%);
+  background-size: calc(var(--z-space-12) * 5) 100%;
+  background-repeat: repeat-x;
+  animation: z-btn-flow calc(var(--z-dur-med) * 1.4) linear infinite;
+}
+@keyframes z-btn-flow { to { background-position: calc(var(--z-space-12) * -5) 0; } }
+
+/* states (order matters: hover, then pressed, then focus) */
+.z-btn:hover:not(:disabled) { --z-ring-color: var(--_ring-h); --_f: var(--_fill-h); color: var(--_ink-h); }
+.z-btn:active:not(:disabled) { --_f: var(--_fill-a); translate: 0 var(--z-hair); }
+.z-btn:focus-visible:not(:disabled) { outline: none; --z-ring-color: var(--_ring-f); --_rc: var(--z-ring-2); --z-btn-rw: calc(var(--z-hair) * 2); }
+.z-btn:disabled { --_ink: var(--z-text-off); cursor: default; opacity: var(--z-opacity-disabled); }
+.z-btn--link:focus-visible:not(:disabled) { outline: calc(var(--z-hair) * 2) solid var(--z-accent-focus); outline-offset: calc(var(--z-hair) * 2); }
+
+/* glow of the primary: a drop-shadow on the unclipped element follows the pseudo-element shapes.
+   Light and quick on hover, with overshoot on focus, fading out on leave. */
+.z-btn--primary:hover:not(:disabled) { --z-glow: .7; transition: var(--_t), --z-glow var(--z-hover); }
+.z-btn--primary:focus-visible:not(:disabled) { --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+
+/* <input class="z-btn">: no pseudo-elements. Clipped directly, border simulated by layered backgrounds, no glow. */
+input.z-btn {
+  clip-path: var(--z-clip);
+  filter: none;
+  text-align: center;
+  appearance: none;
+  background:
+    linear-gradient(var(--_f), var(--_f)) padding-box,
+    linear-gradient(var(--z-ring-color), var(--z-ring-color)) border-box;
+}
+input.z-btn:focus-visible:not(:disabled) { box-shadow: inset 0 0 0 var(--z-hair) var(--z-ring-color); }
+
+/* in a group the pseudo-elements go away and the group draws the outline */
+/* in a group the segments touch: no divider, and no transparent border (the inset glow would stop 1px short of the
+   edge). The padding takes the border's pixel so the size stays the same. */
+.z-btn-group > .z-btn {
+  --_fill-h: var(--z-surface-hover);
+  border: 0;
+  padding: calc(var(--z-space-2) + var(--z-hair)) calc(var(--z-space-4) + var(--z-hair));
+  background-color: var(--_f);
+  background-image: var(--_img);
+  box-shadow: var(--_inner, none);
+  filter: none;
+}
+.z-btn-group > .z-btn::before, .z-btn-group > .z-btn::after { display: none; }
+.z-btn-group > .z-btn--sm { padding: calc(var(--z-space-1) + var(--z-hair)) var(--z-space-3); }
+.z-btn-group > .z-btn--lg { padding: var(--z-space-3) calc(var(--z-space-5) + var(--z-hair) * 3); }
+.z-btn-group > .z-btn--icon { padding: 0; }
+.z-btn-group > .z-btn:focus-visible:not(:disabled) { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+/* the display above would beat the browser's [hidden] rule (alert and reveal buttons ship hidden) */
+.z-btn[hidden] { display: none; }
+
+/* src/components/check.css */
+/* @shape: .z-check > input, .z-radio > input, .z-switch > input */
+/* @ring: .z-check > input, .z-radio > input, .z-switch > input */
+/* Check, and the machinery that radio.css and switch.css share (a rule here lists all three; each file sets its own size,
+   corner and mark). Markup: <label class="z-check"><input type="checkbox"> Text</label>. The label is the host and the hit area.
+   The native input (appearance: none) is the box: it is never clipped, so its drop-shadow glow is not cut; its ::before
+   draws the ring and its ::after the fill, both clipped to the corner shape. The mark (tick, dash, dot, knob) is the label's
+   own ::before, above the box, so it can be a mask over a token color. State is read from the input with :has() on the label. */
+/* the label of all three (an :is() list: this file owns the shared machinery, the contract judges the last compound) */
+:is(.z-check, .z-radio, .z-switch) {
+  --_w: var(--z-space-5);
+  --_h: var(--z-space-5);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  color: var(--z-text);
+  cursor: pointer;
+}
+/* the boxes keep the round shape whatever html[data-z-shape] says: check a rounded square, radio a circle, switch a pill */
+.z-check > input, .z-radio > input, .z-switch > input {
+  --z-k-tl: 1; --z-k-tr: 1; --z-k-br: 1; --z-k-bl: 1;
+  --z-corner-scale: 1;
+  --z-corner: var(--_corner, var(--z-space-1));
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 auto;
+  width: var(--_w);
+  height: var(--_h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: none;
+  background: none;
+  cursor: inherit;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: --z-glow var(--z-glow-out);
+}
+.z-check > input::before, .z-radio > input::before, .z-switch > input::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--_rc);
+}
+.z-check > input::after, .z-radio > input::after, .z-switch > input::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+
+/* the mark: sits over the box, at its start edge; hidden until the state asks for it */
+:is(.z-check, .z-radio, .z-switch)::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  z-index: 2;
+  width: var(--_w);
+  height: var(--_h);
+  translate: 0 -50%;
+  scale: 0;
+  pointer-events: none;
+  background: var(--z-cold-white);
+  transition: scale var(--z-hover), translate var(--z-hover), background var(--z-hover);
+}
+
+/* hover (on the whole label) fades the glow in; focus swaps in the 2px hot ring */
+.z-check:hover > input:not(:disabled, :checked, :indeterminate), .z-radio:hover > input:not(:disabled, :checked), .z-switch:hover > input:not(:disabled, :checked) {
+  --_line: var(--z-control-line-hover);
+  --z-glow: .35;
+  transition: --z-glow var(--z-hover);
+}
+/* selected: hot line and full glow (check also tints the fill; switch.css sets its own) */
+.z-check > input:checked, .z-check > input:indeterminate, .z-radio > input:checked, .z-switch > input:checked { --_line: var(--z-control-line-hot); --z-glow: 1; transition: --z-glow var(--z-glow-in); }
+.z-check > input:checked, .z-check > input:indeterminate { --_fill: var(--z-control-fill-on); }
+.z-check > input:focus-visible, .z-radio > input:focus-visible, .z-switch > input:focus-visible { --_line: var(--z-control-line-hot); --_rc: var(--z-ring-2); --z-glow: 1; transition: --z-glow var(--z-glow-in); }
+.z-check > input[aria-invalid="true"], .z-radio > input[aria-invalid="true"], .z-switch > input[aria-invalid="true"] { --_line: var(--z-control-line-fail); --_glow: var(--z-fail); }
+.z-check > input:disabled, .z-radio > input:disabled, .z-switch > input:disabled { --z-glow: 0; }
+:is(.z-check, .z-radio, .z-switch):has(> input:disabled) { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* check: a tick (mask over a token color) and, for the mixed state, a dash */
+.z-check {
+  --_corner: calc(var(--z-space-1) * 1.5);
+}
+.z-check::before {
+  -webkit-mask: var(--z-glyph-check) center / calc(var(--z-space-4) - var(--z-hair) * 2) no-repeat;
+  mask: var(--z-glyph-check) center / calc(var(--z-space-4) - var(--z-hair) * 2) no-repeat;
+}
+.z-check:has(> input:checked)::before, .z-check:has(> input:indeterminate)::before { scale: 1; }
+.z-check:has(> input:indeterminate)::before {
+  -webkit-mask: linear-gradient(black, black) center / calc(var(--z-space-3) - var(--z-hair) * 2) calc(var(--z-hair) * 2) no-repeat;
+  mask: linear-gradient(black, black) center / calc(var(--z-space-3) - var(--z-hair) * 2) calc(var(--z-hair) * 2) no-repeat;
+}
+
+/* src/components/chip.css */
+/* Chip: a compact status or tag. A pill with a 1px border in the tone, a dark fill with a faint wash, and a dot. The pill
+   is the design (the shell draws it the same in every corner shape), so it does not follow the corner shape.
+   Meaning comes from the text. The status tones (ok, warn, fail) also swap the dot for a symbol (✓ △ ×), so the state
+   survives without color. The dot and the icon are decorative: mark them aria-hidden. No script. */
+.z-chip {
+  --_tone: var(--z-neutral);
+  --_sym: var(--_tone);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-2) calc(var(--z-space-4) + var(--z-hair) * 2) var(--z-space-2) var(--z-space-4);
+  border: var(--z-hair) solid color-mix(in srgb, var(--_tone) 50%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--_tone) 14%, transparent), color-mix(in srgb, var(--_tone) 4%, transparent)), var(--z-chip-fill);
+  color: var(--z-text);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-label);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.z-chip__dot {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-2) + var(--z-hair));
+  height: calc(var(--z-space-2) + var(--z-hair));
+  border-radius: 50%;
+  background: var(--_tone);
+}
+.z-chip__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: var(--_tone);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* tones */
+.z-chip--ok { --_tone: var(--z-ok); }
+.z-chip--warn { --_tone: var(--z-warn); }
+.z-chip--fail { --_tone: var(--z-fail); --_sym: var(--z-fail-text); }
+.z-chip--info { --_tone: var(--z-info); }
+.z-chip--active { --_tone: var(--z-active); }
+.z-chip--neutral { --_tone: var(--z-neutral); border-color: color-mix(in srgb, var(--_tone) 40%, transparent); }
+.z-chip--neutral > .z-chip__dot { background: transparent; border: calc(var(--z-hair) * 1.5) solid var(--_tone); box-sizing: border-box; }
+.z-chip--new { --_tone: var(--z-focus); border-color: color-mix(in srgb, var(--_tone) 55%, transparent); background: var(--z-chip-fill); }
+
+/* the status tones show a symbol where the dot would be */
+.z-chip--ok > .z-chip__dot, .z-chip--warn > .z-chip__dot, .z-chip--fail > .z-chip__dot {
+  display: inline-grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--_sym);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  line-height: 1;
+}
+.z-chip--ok > .z-chip__dot::before { content: "✓"; }
+.z-chip--warn > .z-chip__dot::before { content: "△"; }
+.z-chip--fail > .z-chip__dot::before { content: "×"; }
+
+/* small */
+.z-chip--sm { gap: var(--z-space-2); padding: var(--z-space-1) calc(var(--z-space-3)) var(--z-space-1) calc(var(--z-space-3) - var(--z-hair) * 2); font-size: var(--z-fs-micro); }
+.z-chip--sm > .z-chip__dot { width: calc(var(--z-space-2) - var(--z-hair)); height: calc(var(--z-space-2) - var(--z-hair)); }
+.z-chip--sm.z-chip--ok > .z-chip__dot, .z-chip--sm.z-chip--warn > .z-chip__dot, .z-chip--sm.z-chip--fail > .z-chip__dot { width: auto; height: auto; font-size: var(--z-fs-micro); }
+.z-chip--sm > .z-chip__icon { width: var(--z-space-3); height: var(--z-space-3); }
+
+/* src/components/color.css */
+/* @shape: .z-color > input */
+/* Color picker: <span class="z-input z-color"><input type="color" aria-label="Cor"></span>. The host is a z-input (ring, fill, glow
+   and states come from input.css); the swatch inside is clipped to the corner shape, a notch smaller than the frame. */
+.z-color.z-color {
+  display: inline-flex;
+  width: auto;
+  min-height: calc(var(--z-control-h) + var(--z-space-1));
+  justify-self: start;
+  vertical-align: top;
+}
+.z-color > input[type="color"] {
+  --z-corner: calc(var(--z-space-1) * .75);
+  display: block;
+  flex: 0 0 auto;
+  width: calc(var(--z-space-12) + var(--z-space-6));
+  height: calc(var(--z-control-h) + var(--z-space-1) - var(--z-hair) * 2);
+  padding: var(--z-space-1);
+  cursor: pointer;
+}
+.z-color > input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.z-color > input[type="color"]::-webkit-color-swatch { border: 0; clip-path: var(--z-clip); }
+.z-color > input[type="color"]::-moz-color-swatch { border: 0; }
+
+/* src/components/combobox.css */
+/* Combobox: a z-input holding a text field and a toggle button, with a suggestion list (<span class="z-input z-combobox">).
+   The ring, fill, glow and states come from input.css (they read the inner <input>). The popup panel and the list share
+   their style with select.css. Without JS the input still offers the native <datalist>. */
+.z-input.z-combobox > input { padding-inline-end: 0; }
+.z-combobox__toggle {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: var(--z-control-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.z-combobox__toggle::before {
+  content: "";
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  background: var(--z-control-icon);
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  transition: transform var(--z-hover), background var(--z-hover);
+}
+.z-combobox__toggle:hover::before { background: var(--z-text); }
+.z-combobox__toggle:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+.z-combobox:has(> input[aria-expanded="true"]) .z-combobox__toggle::before { background: var(--z-focus); transform: rotate(180deg); }
+.z-combobox:has(> input:disabled, > input[readonly]) .z-combobox__toggle { pointer-events: none; }
+.z-combobox:has(.z-combobox__panel:not([hidden])) { z-index: var(--z-layer-popup); }
+
+.z-combobox__empty { margin: 0; padding: var(--z-space-3) var(--z-space-4); font-size: var(--z-fs-label); line-height: 1.5; color: var(--z-text-2); }
+/* live region for screen readers: present, never seen */
+.z-combobox__status { position: absolute; width: var(--z-hair); height: var(--z-hair); margin: calc(var(--z-hair) * -1); padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* src/components/dialog.css */
+/* @shape: .z-dialog, .z-dialog__icon */
+/* @ring: .z-dialog */
+/* Dialog: <dialog class="z-dialog"> holding .z-dialog__icon, .z-dialog__title, .z-dialog__body and .z-dialog__actions
+   (plus .z-dialog__close, a [data-z-close] icon button). The frame is the one of z-panel (14px corner): the host is never
+   clipped, ::before draws the ring and ::after the fill. A <form method="dialog" class="z-dialog__form"> may wrap the
+   content; its buttons close the dialog with their value as returnValue, with no script. The trigger is
+   <button data-z="dialog" data-z-target="id">: showModal() traps focus and Esc closes; the script adds the click on the
+   backdrop and gives focus back to the trigger. The browser positions a modal dialog (fixed, centered), so position is
+   never set here, and the grid is applied only while it is open. Open without showModal() (<dialog open>) it is a plain
+   block in the flow: the docs use that as the preview that reads without JS. z-dialog--danger tints it for a destructive
+   confirmation (the title and the actions still say it in words). */
+.z-dialog {
+  --z-corner: var(--_corner, var(--z-corner-panel));
+  --_line: var(--z-panel-line);
+  --_fill: var(--z-panel-fill);
+  --_tone: var(--z-focus);
+  --_ink: var(--z-focus);
+  isolation: isolate;
+  box-sizing: border-box;
+  width: min(calc(var(--z-space-10) * 14), calc(100vw - 2 * var(--z-space-4)));
+  max-width: none;
+  margin: auto;
+  padding: var(--z-space-6) var(--z-space-8) var(--z-space-6) var(--z-space-6);
+  border: 0;
+  color: var(--z-text);
+  background: transparent;
+  filter: drop-shadow(0 var(--z-space-4) var(--z-space-8) color-mix(in srgb, var(--z-bg-deep) 65%, transparent));
+}
+.z-dialog:not(:modal) { position: relative; margin: 0; }
+.z-dialog[open] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon title" "icon body" "icon actions";
+  grid-template-rows: auto auto auto;
+  column-gap: var(--z-space-5);
+  row-gap: var(--z-space-2);
+  align-items: center;
+}
+.z-dialog:modal[open] { animation: z-dialog-in var(--z-dur-fast) var(--z-ease); }
+@keyframes z-dialog-in { from { opacity: 0; transform: translateY(var(--z-space-2)) scale(.97); } }
+
+.z-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--z-ring-1);
+}
+.z-dialog::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+.z-dialog::backdrop {
+  background: color-mix(in srgb, var(--z-bg-deep) calc(var(--z-opacity-scrim) * 100%), transparent);
+  backdrop-filter: blur(calc(var(--z-space-1) * .75));
+}
+.z-dialog:modal[open]::backdrop { animation: z-dialog-fade var(--z-dur-fast) var(--z-ease); }
+@keyframes z-dialog-fade { from { opacity: 0; } }
+
+.z-dialog__form { display: contents; }
+
+/* icon tile: a small cut square that spans the rows of the text column */
+.z-dialog__icon {
+  --z-corner: var(--z-corner-panel-sm);
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-space-10) * 2 - var(--z-space-1));
+  height: calc(var(--z-space-10) * 2 - var(--z-space-1));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--_tone) 16%, transparent), color-mix(in srgb, var(--_tone) 4%, transparent));
+  clip-path: var(--z-clip);
+}
+.z-dialog__icon > svg {
+  width: var(--z-space-10);
+  height: var(--z-space-10);
+  fill: none;
+  stroke: var(--_ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-dialog__title { grid-area: title; margin: 0; padding-right: var(--z-space-4); font-size: var(--z-fs-h4); font-weight: 600; line-height: 1.3; }
+.z-dialog__body { grid-area: body; display: grid; gap: var(--z-space-2); min-width: 0; font-size: var(--z-fs-label); line-height: 1.5; color: var(--z-text-2); }
+.z-dialog__body > p { margin: 0; }
+.z-dialog__actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--z-space-3); margin-top: var(--z-space-3); }
+/* reverse: the primary submit comes first in the HTML (it is the default button of Enter), the row shows it last */
+.z-dialog__actions--reverse { flex-direction: row-reverse; justify-content: flex-start; }
+.z-dialog__close { position: absolute; top: var(--z-space-3); right: var(--z-space-4); z-index: 2; }
+@media (max-width: 520px) {
+  .z-dialog[open] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "icon" "title" "body" "actions"; }
+  .z-dialog__icon { width: var(--z-space-12); height: var(--z-space-12); }
+  .z-dialog__icon > svg { width: var(--z-space-8); height: var(--z-space-8); }
+}
+
+/* destructive confirmation */
+.z-dialog--danger {
+  --_tone: var(--z-fail);
+  --_ink: var(--z-fail-text);
+  --_line: linear-gradient(135deg, color-mix(in srgb, var(--z-fail) 75%, transparent), color-mix(in srgb, var(--z-fail) 28%, transparent) 50%, color-mix(in srgb, var(--z-fail) 55%, transparent));
+  --_fill: linear-gradient(color-mix(in srgb, var(--z-fail) 7%, transparent), color-mix(in srgb, var(--z-fail) 7%, transparent)), var(--z-panel-fill);
+}
+
+/* src/components/field.css */
+/* Field: label, control and hint stacked. Works on <label> (the whole block focuses its control) or <div>. */
+.z-field { display: grid; gap: calc(var(--z-space-1) * 1.5); min-width: 0; align-content: start; }
+.z-field__label { font-size: var(--z-fs-label); font-weight: 500; letter-spacing: .2px; color: var(--z-text); }
+.z-field[data-required] .z-field__label::after { content: " obrigatório"; font-size: var(--z-fs-micro); font-weight: 400; color: var(--z-text-2); }
+.z-field__hint { margin: 0; font-size: var(--z-fs-micro); line-height: 1.45; color: var(--z-text-2); }
+.z-field__error { margin: 0; font-size: var(--z-fs-micro); line-height: 1.45; color: var(--z-fail-text); }
+.z-field[data-state="ok"] .z-field__hint { color: var(--z-ok); }
+
+/* src/components/file.css */
+/* @shape: .z-file__btn */
+/* File picker: <label class="z-input z-file"><span class="z-file__btn">Escolher arquivo</span><input type="file"></label>.
+   The host is a z-input (ring, fill, glow and states come from input.css) and the label is the click target and the name of the
+   input. The styled button is the span; the native button of the input is hidden and the input's own text is the file name, so
+   the chosen name shows with no JavaScript. z-file__name is an optional caption after the input (accepted types, size limit). */
+.z-file { cursor: pointer; }
+.z-file__btn {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: 0 var(--z-space-4);
+  border-inline-end: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 45%, transparent);
+  background: var(--z-control-fill-btn);
+  color: var(--z-text);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  white-space: nowrap;
+  clip-path: polygon(var(--z-pts-tl), 100% 0, 100% 100%, var(--z-pts-bl));
+}
+.z-file__btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) + var(--z-hair) * 2);
+  height: calc(var(--z-space-4) + var(--z-hair) * 2);
+  background: currentColor;
+  -webkit-mask: var(--z-glyph-upload) center / contain no-repeat;
+  mask: var(--z-glyph-upload) center / contain no-repeat;
+}
+.z-file > input[type="file"] {
+  padding-block: 0;
+  color: var(--z-text-3);
+  font-size: var(--z-fs-label);
+  font-weight: 400;
+  cursor: pointer;
+}
+.z-file > input[type="file"]::file-selector-button { display: none; }
+.z-file__name {
+  flex: 0 0 auto;
+  padding-inline-end: var(--z-space-4);
+  color: var(--z-text-3);
+  font-size: var(--z-fs-caption);
+  white-space: nowrap;
+}
+
+/* src/components/gauge.css */
+/* Gauge: a circular meter, an arc from 0 to 100 read from --z-value, with a glow, and the value in the middle. It is an SVG
+   (always a circle: the shape of the gauge is the data, not the corner shape) so it renders without script; to change it
+   set --z-value and aria-valuenow together. role="progressbar" with aria-valuenow and aria-valuetext.
+   Markup: <div class="z-gauge" role="progressbar" aria-label="..." aria-valuemin="0" aria-valuemax="100" aria-valuenow="68"
+   style="--z-value:68"> <svg class="z-gauge__ring" viewBox="0 0 100 100" aria-hidden="true"> <circle class="z-gauge__track"
+   cx="50" cy="50" r="44"/> <circle class="z-gauge__fill" cx="50" cy="50" r="44" pathLength="100"/> </svg>
+   <span class="z-gauge__value" aria-hidden="true">68%</span> </div>. Size: --z-gauge-size; .z-gauge--sm is the compact one.
+   The optional data-tone (ok, warn, fail) recolors the arc. */
+.z-gauge {
+  --z-value: 0;
+  --_size: var(--z-gauge-size, calc(var(--z-space-12) * 4));
+  --_tone: var(--z-accent);
+  position: relative;
+  flex: 0 0 auto;
+  display: inline-block;
+  width: var(--_size);
+  height: var(--_size);
+}
+.z-gauge[data-tone="ok"] { --_tone: var(--z-ok); }
+.z-gauge[data-tone="warn"] { --_tone: var(--z-warn); }
+.z-gauge[data-tone="fail"] { --_tone: var(--z-fail-text); }
+.z-gauge__ring { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.z-gauge__track, .z-gauge__fill { fill: none; stroke-width: 9; }
+.z-gauge__track { stroke: color-mix(in srgb, var(--z-focus) 14%, transparent); }
+.z-gauge__fill {
+  stroke: var(--_tone);
+  stroke-linecap: round;
+  stroke-dasharray: var(--z-value) 100;
+  transition: stroke-dasharray var(--z-dur-med) var(--z-ease);
+}
+.z-gauge__value {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: calc(var(--_size) * .19);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.z-gauge--sm { --z-gauge-size: calc(var(--z-space-10) * 2 + var(--z-space-2)); }
+.z-gauge--sm .z-gauge__track, .z-gauge--sm .z-gauge__fill { stroke-width: 10; }
+.z-gauge--sm .z-gauge__value { font-size: var(--z-fs-h4); }
+
+/* src/components/input.css */
+/* @shape: .z-input */
+/* @ring: .z-input */
+/* Text field wrapper. Like the button, the host is never clipped (so the glow is not cut): ::before draws the ring,
+   ::after the fill. The native input inside is transparent and borderless. The ring color is a gradient, so it lives in
+   --_line (a background) and not in --z-ring-color. State comes from the input inside, read with :has(). */
+.z-input {
+  --z-corner: var(--z-space-1);
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  /* hover and focus lines sit over the base line; --z-line-hover / --z-line-hot (0..1, registered) fade them in and out */
+  --_h: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hover-1) calc(var(--z-line-hover) * 100%), transparent), color-mix(in srgb, var(--z-control-hover-2) calc(var(--z-line-hover) * 100%), transparent) 45%, color-mix(in srgb, var(--z-control-hover-3) calc(var(--z-line-hover) * 100%), transparent));
+  --_f: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hot-1) calc(var(--z-line-hot) * 100%), transparent), color-mix(in srgb, var(--z-control-hot-2) calc(var(--z-line-hot) * 100%), transparent) 50%, color-mix(in srgb, var(--z-control-hot-3) calc(var(--z-line-hot) * 100%), transparent));
+  --_t: --z-line-hover var(--z-hover), --z-line-hot var(--z-hover);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--z-control-h);
+  border: var(--z-hair) solid transparent;
+  color: var(--z-text);
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-1) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-input::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_f), var(--_h), var(--_line);
+  clip-path: var(--_rc);
+}
+.z-input::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  /* top highlight and an inner glow that follows --z-glow */
+  box-shadow:
+    inset 0 var(--z-hair) 0 color-mix(in srgb, var(--z-cold-white) 4%, transparent),
+    inset 0 0 calc(var(--z-glow) * (var(--z-space-4) - var(--z-hair) * 2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * var(--z-opacity-glow) * 60%), transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-input > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: calc(var(--z-space-2) - var(--z-hair)) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .1px;
+}
+.z-input > input::placeholder { color: var(--z-control-placeholder); font-weight: 400; }
+.z-input > input[type="number"] { font-variant-numeric: tabular-nums; }
+
+/* parts */
+.z-input__icon {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) + var(--z-hair));
+  height: calc(var(--z-space-4) + var(--z-hair));
+  margin-inline-start: calc(var(--z-space-4) - var(--z-hair) * 2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--z-text-2);
+  pointer-events: none;
+  transition: color var(--z-hover);
+}
+.z-input__icon + input { padding-inline-start: calc(var(--z-space-3) - var(--z-hair) * 2); } /* text starts 42px from the edge, as in the shell */
+.z-input:focus-within .z-input__icon { color: var(--z-focus); }
+.z-input__reveal {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: var(--z-control-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text-2);
+  cursor: pointer;
+  transition: color var(--z-hover);
+}
+.z-input__reveal[hidden] { display: none; }
+.z-input__reveal:hover { color: var(--z-text); }
+.z-input__reveal:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+.z-input__eye {
+  width: calc(var(--z-space-4) + var(--z-hair));
+  height: calc(var(--z-space-4) + var(--z-hair));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-input__reveal[aria-pressed="true"] .z-input__eye--on { display: none; }
+.z-input__reveal:not([aria-pressed="true"]) .z-input__eye--off { display: none; }
+
+/* native pickers, themed (date and time). The glyph is a mask over a token color, so no color lives in the URL. */
+.z-input > input[type="date"], .z-input > input[type="time"], .z-input > input[type="datetime-local"], .z-input > input[type="month"], .z-input > input[type="week"] { color-scheme: dark; }
+.z-input > input::-webkit-calendar-picker-indicator {
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  margin: 0 0 0 var(--z-space-2);
+  padding: 0;
+  opacity: .75;
+  cursor: pointer;
+  background: var(--z-control-icon);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center / var(--z-space-4) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center / var(--z-space-4) no-repeat;
+}
+.z-input > input[type="time"]::-webkit-calendar-picker-indicator {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+}
+.z-input > input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+.z-input > input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: calc(var(--z-space-3) + var(--z-hair) * 2);
+  height: calc(var(--z-space-3) + var(--z-hair) * 2);
+  margin-left: var(--z-space-2);
+  opacity: .6;
+  cursor: pointer;
+  background: var(--z-control-clear);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.z-input > input[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
+
+/* states: hover, then focus (2px ring, line and glow fade in), then read-only, ok, invalid (these three replace the line and drop the fading layers), disabled */
+.z-input:hover:not(:has(input:disabled)) { --z-line-hover: 1; --z-glow: .4; transition: var(--_t), --z-glow var(--z-hover); }
+.z-input:has(input:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-input:has(input[readonly]) { --_line: var(--z-control-line-flat); --_h: none; --_f: none; --_fill: var(--z-control-fill-readonly); color: var(--z-text-2); }
+.z-field[data-state="ok"] .z-input { --_line: var(--z-control-line-ok); --_h: none; --_f: none; }
+.z-input:has(input[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-input:has(input:user-invalid) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-input:has(input:disabled) { opacity: var(--z-opacity-disabled); }
+.z-input:has(input:disabled) > input { cursor: not-allowed; }
+
+/* src/components/list.css */
+/* Lists: ordered, bullet, compact, actions, tree, timeline and key-value. No shape engine: nothing here is clipped. The
+   action icon is a z-btn, so it follows the corner shape through the button; the timeline marker is always a circle
+   (border-radius, never --z-clip). The tree is enhanced by tree.js; without it the markup renders as an open outline.
+   Every divider keeps --z-inset of room: the list sits in a z-panel__body (that padding is the room), and the full-bleed
+   rows (actions, tree) pull out by the inset and draw their dividers back inside it. */
+.z-list {
+  --_gutter: var(--z-space-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--z-fs-body);
+  color: var(--z-text-2);
+  counter-reset: z-it;
+}
+.z-list__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--_gutter) minmax(0, 1fr);
+  align-items: baseline;
+  padding: var(--z-space-2) 0;
+  line-height: 1.45;
+  color: var(--z-text);
+}
+.z-list__title { grid-column: 2; min-width: 0; color: var(--z-text); }
+.z-list__meta {
+  grid-column: 2;
+  display: block;
+  font-size: var(--z-fs-caption);
+  color: var(--z-text-3);
+}
+.z-list__actions { display: flex; align-items: center; gap: calc(var(--z-space-1) * 1.5); }
+
+/* ordered: a zero-padded counter in the gutter */
+.z-list--ordered > .z-list__item { counter-increment: z-it; }
+.z-list--ordered > .z-list__item::before {
+  content: counter(z-it, decimal-leading-zero);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-caption);
+  font-weight: 500;
+  line-height: 1.9;
+  color: var(--z-focus);
+  font-variant-numeric: tabular-nums;
+}
+
+/* bullet: a round point that sits on the text baseline */
+.z-list--bullet > .z-list__item::before {
+  content: "";
+  width: calc(var(--z-space-1) * 1.5);
+  height: calc(var(--z-space-1) * 1.5);
+  margin: 0 0 var(--z-hair) calc(var(--z-space-1) * 1.5);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-accent) 85%, transparent);
+}
+
+/* compact: squares, a value at the end and near-invisible dividers (the body padding is the breathing room) */
+.z-list--compact > .z-list__item {
+  --_gutter: calc(var(--z-space-5) + var(--z-space-1) / 2);
+  grid-template-columns: var(--_gutter) minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--z-space-1) 0;
+  font-size: var(--z-fs-label);
+  border-top: var(--z-hair) solid color-mix(in srgb, var(--z-divider) 60%, transparent);
+}
+.z-list--compact > .z-list__item:first-child { border-top: 0; }
+.z-list--compact > .z-list__item::before {
+  content: "";
+  width: calc(var(--z-space-1) * 1.5);
+  height: calc(var(--z-space-1) * 1.5);
+  margin-left: var(--z-space-1);
+  background: var(--z-geometry);
+}
+.z-list--compact > .z-list__item[data-on]::before { background: var(--z-accent); }
+.z-list--compact .z-list__meta {
+  grid-column: 3;
+  margin-left: auto;
+  padding-left: var(--z-space-3);
+  font-family: var(--z-font-mono);
+  font-size: inherit;
+  color: var(--z-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* actions: a decorative z-btn icon, title and meta, and a row of buttons; full-bleed hover band, inset dividers */
+.z-list--actions > .z-list__item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--z-space-4);
+  margin-inline: calc(var(--z-inset) * -1);
+  padding: var(--z-space-3) var(--z-inset);
+  background-color: transparent;
+  transition: background-color var(--z-hover);
+}
+.z-list--actions > .z-list__item + .z-list__item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--z-inset);
+  right: var(--z-inset);
+  height: var(--z-hair);
+  background: var(--z-divider);
+}
+.z-list--actions > .z-list__item:hover { background-color: var(--z-band-hover); }
+.z-list--actions > .z-list__item[aria-current="true"] { background-color: var(--z-band); }
+/* the icon is a button look with no action: it must not react to the pointer */
+.z-list--actions .z-list__item > [aria-hidden="true"] { pointer-events: none; }
+.z-list--actions .z-list__title, .z-list--actions .z-list__meta { grid-column: 2; }
+.z-list--actions .z-list__title { font-family: var(--z-font-mono); font-weight: 600; line-height: 1.35; }
+.z-list--actions .z-list__actions { grid-column: 3; grid-row: 1 / span 2; }
+
+/* tree: ARIA tree. The rows are div.z-list__item[role="treeitem"] inside li[role="none"]; a parent is followed by ul[role="group"] */
+.z-list--tree, .z-list--tree ul { list-style: none; margin: 0; padding: 0; }
+.z-list--tree { font-size: var(--z-fs-label); }
+.z-list--tree [role="group"][hidden] { display: none; }
+.z-list--tree .z-list__item {
+  --z-list-lv: 1;
+  --z-list-step: var(--z-space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  min-height: var(--z-space-8);
+  margin-inline: calc(var(--z-inset) * -1);
+  padding: 0 var(--z-inset) 0 calc(var(--z-inset) + (var(--z-list-lv) - 1) * var(--z-list-step));
+  color: var(--z-text-2);
+  cursor: default;
+  user-select: none;
+  outline: none;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--z-focus) 16%, transparent) 0 var(--z-hair), transparent var(--z-hair) var(--z-list-step));
+  background-repeat: no-repeat;
+  background-size: calc((var(--z-list-lv) - 1) * var(--z-list-step)) 100%;
+  background-position: calc(var(--z-inset) + var(--z-space-2)) 0;
+  transition: background-color var(--z-hover), color var(--z-hover);
+}
+.z-list--tree .z-list__item[aria-level="2"] { --z-list-lv: 2; }
+.z-list--tree .z-list__item[aria-level="3"] { --z-list-lv: 3; }
+.z-list--tree .z-list__item[aria-level="4"] { --z-list-lv: 4; }
+.z-list--tree .z-list__item[aria-level="5"] { --z-list-lv: 5; }
+.z-list--tree .z-list__item[aria-level="6"] { --z-list-lv: 6; }
+.z-list--tree .z-list__item[aria-level="7"] { --z-list-lv: 7; }
+.z-list--tree .z-list__item[aria-level="8"] { --z-list-lv: 8; }
+.z-list--tree .z-list__item:hover { background-color: var(--z-band-hover); color: var(--z-text); }
+.z-list--tree .z-list__item[aria-selected="true"] { background-color: var(--z-band); color: var(--z-white); }
+.z-list--tree .z-list__item:focus-visible { box-shadow: inset 0 0 0 calc(var(--z-hair) * 2) var(--z-focus); }
+.z-list__toggle {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--z-hover);
+}
+.z-list__item[aria-expanded="true"] > .z-list__toggle { transform: rotate(90deg); }
+/* a leaf has no aria-expanded: its toggle keeps the room so the icons line up, and is not drawn */
+.z-list--tree .z-list__item:not([aria-expanded]) > .z-list__toggle { visibility: hidden; }
+.z-list__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-list--tree .z-list__meta {
+  display: inline;
+  margin-left: auto;
+  font-family: var(--z-font-mono);
+  color: var(--z-text-3);
+}
+
+/* timeline: a circular marker and a connector. The marker never takes the corner shape. State is data-state on the marker. */
+.z-list--timeline > .z-list__item {
+  --_marker: calc(var(--z-space-6) + var(--z-space-1));
+  grid-template-columns: var(--_marker) minmax(0, 1fr);
+  gap: 0 var(--z-space-4);
+  align-items: start;
+  padding: 0 0 var(--z-space-6);
+}
+.z-list--timeline > .z-list__item:last-child { padding-bottom: 0; }
+.z-list--timeline > .z-list__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--_marker) / 2 - var(--z-hair));
+  top: var(--_marker);
+  bottom: 0;
+  width: calc(var(--z-hair) * 2);
+  background: color-mix(in srgb, var(--z-focus) 20%, transparent);
+}
+.z-list--timeline > .z-list__item:has(> .z-list__marker[data-state="done"]):not(:last-child)::before {
+  background: var(--z-timeline-done);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 40%, transparent);
+}
+.z-list__marker {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--_marker);
+  height: var(--_marker);
+  border: calc(var(--z-hair) * 2) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: 50%;
+  background: var(--z-fill-cut-bottom);
+  transition: border-color var(--z-hover), box-shadow var(--z-hover);
+}
+.z-list__marker[data-state="done"], .z-list__marker[data-state="current"] {
+  border-color: var(--z-marker-ring);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 35%, transparent);
+}
+.z-list__marker[data-state="current"] {
+  border-color: var(--z-cold-white);
+  box-shadow: 0 0 calc(var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus) 60%, transparent);
+}
+.z-list__marker[data-state="done"]::after, .z-list__marker[data-state="current"]::after {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  border-radius: 50%;
+  background: var(--z-marker-core);
+}
+.z-list__marker[data-state="current"]::after {
+  background: var(--z-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-white) 60%, transparent);
+}
+.z-list--timeline .z-list__title { padding-top: calc(var(--z-hair) * 2); font-family: var(--z-font-mono); font-weight: 600; line-height: 1.35; }
+.z-list--timeline > .z-list__item:has(> .z-list__marker[data-state="todo"]) .z-list__title { color: var(--z-text-2); }
+.z-list--timeline .z-list__meta { margin-top: calc(var(--z-hair) * 2); font-family: var(--z-font-mono); line-height: 1.45; }
+
+/* key-value: a dl of pairs, key on the start and value on the end, a divider between pairs */
+.z-list--kv { display: grid; font-size: var(--z-fs-label); }
+.z-list--kv > .z-list__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  padding: var(--z-space-2) 0;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-list--kv > .z-list__item:last-child { border-bottom: 0; }
+.z-list--kv dt { color: var(--z-text-2); }
+.z-list--kv dd { margin: 0; color: var(--z-text); }
+
+/* src/components/meter.css */
+/* Meter: a resource gauge of 30 segments (--z-meter-segments changes the count) with limits at 60% and 85%. It needs no script: the segments are CSS tiles and the
+   fill reads --z-value (0 to 100) from style, and the state is data-state="ok|warn|fail" with its word in .z-meter__state.
+   Below 60% the state is ok (✓ Normal), from 60 to 85% warn (△ Atenção), above 85% fail (× Crítico): the author sets
+   data-state, aria-valuenow and aria-valuetext together with --z-value.
+   Markup: <div class="z-meter" data-state="ok" role="meter" aria-label="Disco" aria-valuemin="0" aria-valuemax="100"
+   aria-valuenow="42" aria-valuetext="Normal, 42%" style="--z-value:42"> <div class="z-meter__head"> <span>Disco</span>
+   <span class="z-meter__state">Normal / 42%</span> </div> <div class="z-meter__bar" aria-hidden="true"></div> </div>. */
+.z-meter {
+  --_tone: var(--z-meter-tone, var(--z-ok));
+  --_ink: var(--z-meter-tone, var(--z-ok));
+  display: grid;
+  gap: var(--z-space-3);
+}
+.z-meter[data-state="warn"] { --_tone: var(--z-warn); --_ink: var(--z-warn); }
+.z-meter[data-state="fail"] { --_tone: var(--z-fail); --_ink: var(--z-fail-text); }
+
+.z-meter__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--z-space-4);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.z-meter__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  font-size: var(--z-fs-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--_ink);
+}
+/* the symbol comes from the state, so it survives without color */
+.z-meter__state::before { font-weight: 600; line-height: 1; }
+.z-meter[data-state="ok"] .z-meter__state::before { content: "✓"; }
+.z-meter[data-state="warn"] .z-meter__state::before { content: "△"; }
+.z-meter[data-state="fail"] .z-meter__state::before { content: "×"; }
+
+/* bar: 30 tiles of (width + gap) / 30, each drawn minus the gap; the ::before copy in the tone is cut at the filled tile;
+   the ::after draws the two limits */
+.z-meter__bar {
+  --_gap: calc(var(--z-hair) * 3);
+  --_n: var(--z-meter-segments, 30);
+  --_on: calc(var(--z-value, 0) / 100 * var(--_n));
+  --_tile: calc((100% + var(--_gap)) / var(--_n)) 100%;
+  position: relative;
+  height: var(--z-space-6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-focus) 12%, transparent) calc(100% - var(--_gap)), transparent 0) 0 0 / var(--_tile);
+}
+@supports (width: calc(round(1.4, 1) * 1px)) {
+  .z-meter__bar { --_on: round(calc(var(--z-value, 0) / 100 * var(--_n)), 1); }
+}
+.z-meter__bar::before, .z-meter__bar::after { content: ""; position: absolute; pointer-events: none; }
+.z-meter__bar::before {
+  inset: 0;
+  background: linear-gradient(90deg, var(--_tone) calc(100% - var(--_gap)), transparent 0) 0 0 / var(--_tile);
+  clip-path: inset(0 calc(100% - (100% + var(--_gap)) * var(--_on) / var(--_n)) 0 0);
+}
+.z-meter__bar::after {
+  inset: calc(var(--z-space-1) * -1 - var(--z-hair)) 0;
+  background: linear-gradient(90deg,
+    transparent calc(60% - var(--z-hair)), color-mix(in srgb, var(--z-text) 55%, transparent) calc(60% - var(--z-hair)) calc(60% + var(--z-hair)),
+    transparent calc(60% + var(--z-hair)) calc(85% - var(--z-hair)), color-mix(in srgb, var(--z-text) 55%, transparent) calc(85% - var(--z-hair)) calc(85% + var(--z-hair)),
+    transparent calc(85% + var(--z-hair)));
+}
+
+/* inline: label, bar and value in one row, no head (the dial of z-orbit). The label column takes --z-meter-label-w when a
+   parent sets it, so several rows line up. The bar is thin; the limit marks and the state symbol are left out. */
+.z-meter--inline {
+  grid-template-columns: var(--z-meter-label-w, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-3);
+}
+.z-meter__label { font-size: var(--z-fs-label); color: var(--z-text-2); }
+.z-meter--inline .z-meter__bar { height: var(--z-space-2); }
+.z-meter--inline .z-meter__bar::after, .z-meter--inline .z-meter__state::before { display: none; }
+.z-meter--inline:not([data-state]) .z-meter__state { color: var(--z-text); }
+
+/* src/components/multiselect.css */
+/* @shape: .z-multiselect__list */
+/* @ring: .z-multiselect */
+/* Multiselect: a z-input (ring, fill, glow from input.css) that holds a list instead of a text field: <span class="z-input z-multiselect">.
+   Without JS the native <select multiple> shows, themed. With JS it is hidden and an inline listbox (z-multiselect__list) replaces it.
+   Visible rows come from --z-rows (the select's size, default 4). The list is clipped to the inner corner shape so full-width bands follow it. */
+.z-multiselect > select, .z-multiselect__list {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  width: 100%;
+  max-height: calc(var(--z-rows, 4) * var(--z-control-h) + var(--z-space-3));
+  margin: 0;
+  padding: calc(var(--z-space-1) * 1.5) 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  overflow-y: auto;
+  cursor: default;
+}
+.z-multiselect__list { clip-path: var(--z-clip-fill); }
+.z-multiselect > select option { padding: calc(var(--z-space-2) + var(--z-hair) * 2); background: var(--z-elevated); color: var(--z-text); }
+.z-multiselect > select option:checked { background: linear-gradient(var(--z-band), var(--z-band)); color: var(--z-cold-white); }
+
+/* host states: the list takes focus with the mouse too, so :focus (not only :focus-visible) lights the ring */
+.z-multiselect:has(.z-multiselect__list:focus, select:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-multiselect:has(select[aria-invalid="true"], select:user-invalid, .z-multiselect__list[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-multiselect:has(select:disabled, .z-multiselect__list[aria-disabled="true"]) { opacity: var(--z-opacity-disabled); pointer-events: none; }
+
+/* src/components/option.css */
+/* One option row for every choice control: the lists of select, combobox and multiselect.
+   Active ([data-active]: hover or keyboard) takes the full pick band; selected ([aria-selected="true"]) takes --z-band and a check.
+   State only through attributes. Modifiers: --grouped (indent under a group label), --check (checkbox mark, multiselect),
+   --enter (staggered entrance, combobox). */
+.z-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  margin: 0;
+  padding: var(--z-space-2) var(--z-space-4);
+  list-style: none;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--z-text);
+  cursor: pointer;
+  transition: background var(--z-hover), color var(--z-hover);
+}
+.z-option--enter {
+  animation: z-option-in var(--z-dur-fast) var(--z-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--z-dur-fast) / 25 + var(--z-dur-fast) / 8);
+}
+@keyframes z-option-in { from { opacity: 0; transform: translateX(calc(var(--z-space-2) * -1)); } }
+
+.z-option__meta { font-size: var(--z-fs-micro); font-weight: 400; color: var(--z-text-2); white-space: nowrap; }
+.z-option mark { background: none; color: var(--z-focus); }
+
+/* selected, then active over it (active wins; both together keep a thin ring) */
+.z-option[aria-selected="true"] { background: var(--z-band); color: var(--z-cold-white); }
+.z-option[aria-selected="true"] .z-option__meta { color: var(--z-text-2); }
+.z-option[aria-selected="true"] .z-option__main::after { content: "  \2713" / ""; }
+.z-option:hover:not([aria-disabled="true"]), .z-option[data-active] { background: var(--z-pick); color: var(--z-pick-ink); }
+.z-option[aria-selected="true"][data-active] { box-shadow: inset 0 0 0 var(--z-hair) color-mix(in srgb, var(--z-pick-ink) 35%, transparent); }
+.z-option:hover:not([aria-disabled="true"]) .z-option__meta, .z-option[data-active] .z-option__meta { color: color-mix(in srgb, var(--z-pick-ink) 62%, transparent); }
+.z-option:hover:not([aria-disabled="true"]) mark, .z-option[data-active] mark { color: var(--z-pick-ink); font-weight: 700; text-decoration: underline; text-underline-offset: var(--z-space-1); }
+.z-option[aria-disabled="true"] { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* group label and indented options */
+.z-option-group { padding: calc(var(--z-space-2) + var(--z-hair)) var(--z-space-4) var(--z-space-1); list-style: none; font-size: var(--z-fs-caption); font-weight: 600; letter-spacing: .3px; color: var(--z-text-2); }
+.z-option--grouped { padding-inline-start: calc(var(--z-space-6) + var(--z-space-1)); }
+
+/* checkbox mark on the left (multiselect); it replaces the trailing check */
+.z-option--check { justify-content: flex-start; gap: var(--z-space-3); }
+.z-option--check .z-option__main::after, .z-option--check[aria-selected="true"] .z-option__main::after { content: none; }
+.z-option--check::before {
+  content: "";
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  border: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: calc(var(--z-space-1) * var(--z-corner-scale));
+  font-size: var(--z-fs-micro);
+  line-height: 1;
+  color: var(--z-cold-white);
+}
+.z-option--check[aria-selected="true"]::before { content: "\2713"; border-color: var(--z-cold-white); background: color-mix(in srgb, var(--z-cold-white) 12%, transparent); }
+.z-option--check:hover:not([aria-disabled="true"])::before, .z-option--check[data-active]::before { border-color: var(--z-pick-ink); color: var(--z-pick-ink); }
+.z-option--check[aria-selected="true"]:hover:not([aria-disabled="true"])::before, .z-option--check[aria-selected="true"][data-active]::before { background: color-mix(in srgb, var(--z-pick-ink) 10%, transparent); }
+
+/* src/components/orbit.css */
+/* @shape: .z-orbit__item, .z-orbit__item::before, .z-orbit__item::after, .z-orbit__icon */
+/* Orbit: the hero panel of the Today screen. Two columns, a dial (a circle with the focused item and, around it, three
+   rings of bars) and a list of items shaped as chevrons, tied together by connectors. The rings and the connectors are one
+   <svg class="z-orbit__svg"> that covers the whole host; the module (data-z="orbit") draws it from JSON. Without the
+   module the core and the list are plain HTML and work as they are; only the rings and the connectors are missing.
+   Markup: <div class="z-orbit" data-z="orbit"> <div class="z-orbit__dial"> <div class="z-orbit__core"> <img class="z-orbit__media">
+   <span class="z-orbit__scrim"></span> <p class="z-orbit__kicker"> <h3 class="z-orbit__title"> <p class="z-orbit__status"
+   data-state> <div class="z-orbit__groups"> (z-meter z-meter--inline) <p class="z-orbit__action-label"> <a class="z-btn
+   z-orbit__action"> </div> </div> <div class="z-orbit__aside"> <div class="z-orbit__head"> <h3 class="z-orbit__head-title">
+   <span class="z-orbit__head-name"> </div> <span class="z-orbit__rule"> <div class="z-orbit__list" role="radiogroup">
+   <button class="z-orbit__item" role="radio" aria-checked> <span class="z-orbit__icon"> <span class="z-orbit__name">
+   <span class="z-orbit__meter z-meter z-meter--inline"> <span class="z-orbit__summary"> </div> </div> <svg
+   class="z-orbit__svg" aria-hidden="true"> <g class="z-orbit__ring z-orbit__ring--outer|--middle|--wires"> <path
+   class="z-orbit__track|z-orbit__bar|z-orbit__wire"> <circle class="z-orbit__point"> </svg> <div class="z-orbit__readout">
+   </div> </div>.
+   State is attributes: aria-checked on the item, data-state="ok|warn|fail" on a bar or on the status dot, data-half="left|right"
+   on a bar of the middle ring (active and inactive projects), data-decor on a decorative bar, data-active on a wire,
+   aria-busy on the action, data-state="stale" on the host (the last data failed to load; the drawing stays). */
+.z-orbit {
+  /* layout: below --z-orbit-stack the columns wrap (list under the dial) and the connectors hide (see @container below) */
+  --z-orbit-stack: 880px;
+  --z-orbit-col: var(--z-space-10);
+  /* bars, in degrees clockwise from 12 o'clock: the shortest a bar may be and the gap between bars */
+  --z-orbit-min: 4;
+  --z-orbit-gap: 6;
+  /* rings: distance from the dial edge to each ring, and the stroke of each kind of bar */
+  --z-orbit-inset-outer: var(--z-space-2);
+  --z-orbit-inset-middle: var(--z-space-6);
+  --z-orbit-inset-inactive: var(--z-space-8);
+  --z-orbit-inset-core: calc(var(--z-space-4) * 3);
+  --z-orbit-w-outer: calc(var(--z-space-1) * 1.5);
+  --z-orbit-w-active: var(--z-space-2);
+  --z-orbit-w-inactive: var(--z-space-1);
+  --z-orbit-w-track: var(--z-hair);
+  --z-orbit-glow: var(--z-space-2);
+  --z-orbit-line: var(--z-geometry);
+  --z-orbit-dial-max: calc(var(--z-space-12) * 12);
+  /* the core text box: the square inscribed in the circle, (1 - 1/sqrt 2) / 2 of the width per side */
+  --z-orbit-inscribed: 14.65%;
+  --z-meter-label-w: calc(var(--z-space-12) * 2);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc((var(--z-orbit-stack) - var(--z-orbit-col)) / 2)), 1fr));
+  gap: var(--z-space-8) var(--z-orbit-col);
+  align-items: center;
+  min-width: 0;
+  container-type: inline-size;
+  color: var(--z-text);
+}
+
+/* the dial: a square; the core sits in the middle and the rings live in the margin around it */
+.z-orbit__dial {
+  position: relative;
+  z-index: 1;
+  align-self: start;
+  justify-self: center;
+  width: 100%;
+  max-width: var(--z-orbit-dial-max);
+  aspect-ratio: 1;
+}
+
+/* core (7): a circle with a thin edge in the inactive color; the optional image is cut round and the scrim darkens it.
+   The padding, in % of the width (= the height), leaves the square inscribed in the circle, (1 - 1/sqrt 2) / 2 per side:
+   the text lives in that square and never reaches the curve. */
+.z-orbit__core {
+  position: absolute;
+  inset: var(--z-orbit-inset-core);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--z-orbit-inscribed);
+  border: var(--z-hair) solid var(--z-orbit-line);
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--z-bg-deep) 78%, transparent);
+  isolation: isolate;
+}
+.z-orbit__media {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.z-orbit__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--z-bg-deep) 10%, transparent) 0%, color-mix(in srgb, var(--z-bg-deep) 62%, transparent) 45%, color-mix(in srgb, var(--z-bg-deep) 92%, transparent) 100%);
+}
+/* only a core with an image blurs what is behind the scrim */
+.z-orbit__media + .z-orbit__scrim { backdrop-filter: blur(var(--z-space-1)); }
+
+/* the text box: anchored at the top, so a switch to an item with fewer lines never starts lower; what does not fit is cut,
+   one line each, with an ellipsis (the module shows the whole text in .z-orbit__tip on hover and focus) */
+.z-orbit__body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--z-space-2);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.z-orbit__body > * { flex: 0 0 auto; min-width: 0; }
+.z-orbit__kicker, .z-orbit__title, .z-orbit__status strong, .z-orbit__body .z-meter__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* (1) the circle title, (2) the focused item, (3) its state line */
+.z-orbit__kicker {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-caption);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--z-text-2);
+}
+.z-orbit__title {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-display);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.z-orbit__core[data-empty] .z-orbit__title { color: var(--z-text-3); }
+.z-orbit__status {
+  --_dot: var(--z-accent);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  margin: 0;
+  font-size: var(--z-fs-body);
+  color: var(--z-text-2);
+}
+/* the dot is a round marker like the one of z-steps, in the tone of the state */
+.z-orbit__status::before {
+  content: "";
+  flex: 0 0 auto;
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  border-radius: 50%;
+  background: var(--_dot);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--_dot) 60%, transparent);
+}
+.z-orbit__status[data-state="ok"] { --_dot: var(--z-ok); }
+.z-orbit__status[data-state="warn"] { --_dot: var(--z-warn); }
+.z-orbit__status[data-state="fail"] { --_dot: var(--z-fail); }
+.z-orbit__status > span { flex: 0 0 auto; }
+.z-orbit__status strong { min-width: 0; font-weight: 500; color: var(--z-text); }
+
+/* (4) up to three meters, (5) the next action */
+.z-orbit__groups { --z-meter-tone: var(--z-accent); --z-meter-segments: 10; display: grid; gap: var(--z-space-1); margin-block-start: var(--z-space-1); }
+/* the labels line up while there is room and give way before the bar does (the bar keeps a minimum) */
+.z-orbit__groups .z-meter--inline { grid-template-columns: minmax(0, var(--z-meter-label-w)) minmax(var(--z-space-8), 1fr) auto; }
+.z-orbit__action-label { margin: 0; font-size: var(--z-fs-label); color: var(--z-text-2); }
+.z-orbit__action {
+  align-self: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  text-align: start;
+}
+.z-orbit__action > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the rings and the connectors: one svg over the whole host, under the text and above the host background */
+.z-orbit__svg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity var(--z-hover);
+}
+.z-orbit[data-state="stale"] .z-orbit__svg { opacity: var(--z-opacity-disabled); }
+.z-orbit__track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-orbit-line) 55%, transparent);
+  stroke-width: var(--z-orbit-w-track);
+}
+.z-orbit__bar {
+  --_tone: var(--z-accent);
+  fill: none;
+  stroke: var(--_tone);
+  stroke-linecap: round;
+  stroke-width: var(--z-orbit-w-active);
+  filter: drop-shadow(0 0 var(--z-orbit-glow) color-mix(in srgb, var(--_tone) 55%, transparent));
+}
+.z-orbit__ring--outer .z-orbit__bar { stroke-width: var(--z-orbit-w-outer); }
+/* inactive projects (right half of the middle ring): thinner, nearer the core and dimmer */
+.z-orbit__bar[data-half="right"] {
+  --_tone: color-mix(in srgb, var(--z-accent) 62%, var(--z-bg-deep));
+  stroke-width: var(--z-orbit-w-inactive);
+}
+/* infra: the color comes from the state, which the module derives from the value (< 60 ok, 60-89 warn, >= 90 fail) */
+.z-orbit__bar[data-state="warn"] { --_tone: var(--z-warn); }
+.z-orbit__bar[data-state="fail"] { --_tone: var(--z-fail); }
+/* decoration is never read as data: quieter, no glow */
+.z-orbit__bar[data-decor] { opacity: var(--z-opacity-preview); filter: none; }
+
+.z-orbit__wire {
+  fill: none;
+  stroke: color-mix(in srgb, var(--z-orbit-line) 60%, transparent);
+  stroke-width: var(--z-hair);
+  transition: stroke var(--z-hover), opacity var(--z-hover);
+}
+.z-orbit__wire[data-active]:not([data-active="false"]) {
+  stroke: var(--z-focus);
+  stroke-width: calc(var(--z-hair) * 2);
+  filter: drop-shadow(0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus-glow) 90%, transparent));
+}
+/* (6) the point where every connector starts; the same dot ends the active one */
+.z-orbit__point {
+  fill: var(--z-cold-white);
+  filter: drop-shadow(0 0 var(--z-space-1) var(--z-focus-glow));
+}
+
+/* the list column */
+.z-orbit__aside {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--z-space-4);
+  align-content: start;
+  min-width: 0;
+}
+.z-orbit__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--z-space-4);
+}
+.z-orbit__head-title {
+  margin: 0;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h3);
+  font-weight: 400;
+}
+.z-orbit__head-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--z-fs-label);
+  color: var(--z-text-2);
+}
+/* the line under the title; the first connector arrives at its start */
+.z-orbit__rule {
+  display: block;
+  height: var(--z-hair);
+  margin-block: calc(var(--z-space-2) * -1) 0;
+  background: linear-gradient(90deg, var(--z-line-strong), transparent);
+}
+.z-orbit__list { display: grid; gap: var(--z-space-3); }
+
+/* an item: a chevron, cut at the top-left and at the bottom-right by the corner shape. The host is not clipped (so the glow
+   is not); ::before is the 1px edge and ::after the fill, which carries the inner glow of the selected one, like z-btn[aria-pressed]. */
+.z-orbit__item {
+  --_c: var(--z-space-4);
+  --z-corner: var(--_c);
+  --z-meter-tone: color-mix(in srgb, var(--z-accent) 55%, var(--z-bg-deep));
+  --_line: var(--z-panel-line);
+  --_fill: linear-gradient(180deg, var(--z-fill-cut-top), var(--z-fill-cut-bottom));
+  --_inner:
+    inset 0 0 calc(var(--z-glow) * var(--z-space-1)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 90%), transparent),
+    inset 0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 35%), transparent);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "icon name meter" "icon name summary";
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: calc(var(--z-space-12) + var(--z-space-4));
+  margin: 0;
+  padding: 0 var(--z-space-6) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--z-text-2);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus-glow) calc(var(--z-glow) * 100%), transparent));
+  transition: color var(--z-hover), --z-glow var(--z-glow-out);
+}
+.z-orbit__item::before, .z-orbit__item::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(var(--z-pts-tl), 100% 0, var(--z-pts-br), 0 100%);
+}
+.z-orbit__item::before { inset: 0; background: var(--_line); }
+.z-orbit__item::after {
+  --z-corner: calc(var(--_c) - var(--z-hair) * (0.586 + 0.414 * var(--z-k-tl)));
+  inset: var(--z-hair);
+  background: var(--_fill);
+  box-shadow: var(--_inner);
+  transition: background var(--z-hover);
+}
+.z-orbit__item:hover { --_line: var(--z-control-line-hover); color: var(--z-text); }
+.z-orbit__item:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-accent-focus); outline-offset: calc(var(--z-hair) * 2); }
+.z-orbit__item[aria-checked="true"] {
+  --z-meter-tone: var(--z-accent);
+  --_line: var(--z-accordion-open-line);
+  --_fill: var(--z-control-fill-on), var(--z-fill-cut-bottom);
+  --z-glow: 1;
+  color: var(--z-text);
+  transition: color var(--z-hover), --z-glow var(--z-glow-in);
+}
+
+/* parts: the icon sits in its own frame with a slanted edge, the meter and the numbers on the right */
+/* the icon frame starts 1px in, so it takes the fill's corner and follows the chamfer of the top-left corner */
+.z-orbit__icon {
+  --z-corner: calc(var(--_c) - var(--z-hair) * (0.586 + 0.414 * var(--z-k-tl)));
+  grid-area: icon;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--z-space-12) + var(--z-space-4));
+  margin: var(--z-hair) 0 var(--z-hair) var(--z-hair);
+  color: var(--z-text-2);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--z-focus) 14%, transparent), color-mix(in srgb, var(--z-focus) 4%, transparent));
+  clip-path: polygon(var(--z-pts-tl), 100% 0, calc(100% - var(--z-space-3)) 100%, 0 100%);
+}
+.z-orbit__item[aria-checked="true"] .z-orbit__icon { color: var(--z-text); background: linear-gradient(135deg, color-mix(in srgb, var(--z-white) 18%, transparent), color-mix(in srgb, var(--z-focus) 8%, transparent)); }
+.z-orbit__icon > svg {
+  width: var(--z-space-6);
+  height: var(--z-space-6);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-orbit__name {
+  grid-area: name;
+  min-width: 0;
+  padding: 0 var(--z-space-3) 0 var(--z-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h4);
+  line-height: 1.2;
+}
+/* an item without progress: the meter is a placeholder, not a 0% reading */
+.z-orbit__item .z-orbit__meter[data-empty] { opacity: var(--z-opacity-preview); }
+/* the item meter: ten thin lines, one lit per 10%, near the top-right corner (the corner there is square) */
+.z-orbit__item .z-orbit__meter {
+  --z-meter-segments: 10;
+  --_line: calc(var(--z-hair) * 2);
+  --_lgap: calc(var(--z-hair) * 3);
+  grid-area: meter;
+  grid-template-columns: minmax(0, 1fr);
+  align-self: start;
+  justify-self: end;
+  width: calc((var(--_line) + var(--_lgap)) * 10 - var(--_lgap));
+  margin: var(--z-space-3) calc(var(--z-space-3) * -1) 0 0;
+}
+.z-orbit__item .z-orbit__meter .z-meter__bar { --_gap: var(--_lgap); height: var(--z-space-3); }
+
+/* the readout is the text of the data for screen readers only (the whole panel, no decoration); each item has its own
+   visible .z-orbit__summary, the "op x% | prog y%" line */
+.z-orbit__readout,
+.z-orbit__live {
+  position: absolute;
+  width: var(--z-hair);
+  height: var(--z-hair);
+  margin: calc(var(--z-hair) * -1);
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.z-orbit__summary {
+  grid-area: summary;
+  align-self: end;
+  justify-self: end;
+  margin-block-end: var(--z-space-3);
+  font-size: var(--z-fs-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--z-text-2);
+}
+
+/* the whole text of a cut line, under it; the module places it on hover and focus */
+.z-orbit__tip {
+  position: absolute;
+  z-index: 3;
+  max-width: min(100%, calc(var(--z-space-12) * 8));
+  margin-block-start: var(--z-space-1);
+  padding: var(--z-space-2) var(--z-space-3);
+  border: var(--z-hair) solid var(--z-line-strong);
+  background: var(--z-elevated);
+  box-shadow: 0 var(--z-space-2) var(--z-space-6) color-mix(in srgb, var(--z-bg-deep) 70%, transparent);
+  color: var(--z-text);
+  font-size: var(--z-fs-label);
+  pointer-events: none;
+}
+.z-orbit__tip[hidden] { display: none; }
+
+/* too narrow for the dial and the list side by side: the list goes under the dial (the grid wraps by itself, with the same
+   --z-orbit-stack) and the connectors hide. A container query cannot read a variable, so the width is repeated here. */
+@container (width < 880px) {
+  .z-orbit__ring--wires { display: none; }
+}
+
+/* src/components/pagination.css */
+/* @shape: .z-pagination, .z-pagination__btn */
+/* @ring: .z-pagination, .z-pagination__btn */
+/* Pagination: « ‹ 1 2 3 … 8 › ». A thin frame (ring from ::before, fill from ::after, host unclipped like the panel) holds
+   borderless items; the current page is a lavender band with a glow, carried by the item (a clip would cut it on the
+   button). Each button is clipped to the shape and draws its ring on ::before in --z-ring-color. State: aria-current="page"
+   on the button, :disabled at the ends. pagination.js builds the list (and pager() is the API the table uses). */
+.z-pagination {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-width: 100%;
+  padding: calc(var(--z-space-1) * 2.5) var(--z-space-4);
+}
+.z-pagination::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-panel-line);
+  clip-path: var(--z-ring-1);
+}
+.z-pagination::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--z-pagination-fill);
+  clip-path: var(--z-clip-fill);
+}
+.z-pagination > ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--z-space-1) * 1.5); margin: 0; padding: 0; list-style: none; }
+.z-pagination__item { display: flex; }
+.z-pagination__item:has(> [aria-current="page"]) {
+  animation: z-glow-settle var(--z-glow-in) both;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * .75) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 40%), transparent));
+}
+.z-pagination__gap { display: grid; place-items: center; min-width: var(--z-space-10); height: var(--z-control-h-lg); color: var(--z-text-2); }
+.z-pagination__btn {
+  --z-corner: var(--z-space-2);
+  --z-ring-color: transparent;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: var(--z-control-h-lg);
+  height: var(--z-control-h-lg);
+  margin: 0;
+  padding: 0 var(--z-space-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text);
+  font: inherit;
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  cursor: pointer;
+  clip-path: var(--z-clip);
+  transition: background-color var(--z-hover), --z-ring-color var(--z-hover);
+}
+.z-pagination__btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--z-ring-color);
+  clip-path: var(--z-ring-1);
+}
+.z-pagination__btn:hover:not(:disabled, [aria-current="page"]) { background: color-mix(in srgb, var(--z-focus) 10%, transparent); --z-ring-color: var(--z-line-strong); }
+.z-pagination__btn[aria-current="page"] {
+  --z-ring-color: var(--z-range-hi);
+  color: var(--z-white);
+  font-weight: 700;
+  background: var(--z-page-current-fill);
+  cursor: default;
+}
+.z-pagination__btn:focus-visible { outline: none; --z-ring-color: var(--z-cold-white); }
+.z-pagination__btn:focus-visible::before { clip-path: var(--z-ring-2); }
+.z-pagination__btn:disabled { opacity: .35; cursor: not-allowed; }
+
+/* compact: the table footer */
+.z-pagination--sm { --z-corner: var(--z-space-2); padding: calc(var(--z-space-1) * 1.25) var(--z-space-2); }
+.z-pagination--sm > ul { gap: calc(var(--z-space-1) * .75); }
+.z-pagination--sm .z-pagination__btn { --z-corner: calc(var(--z-space-1) * 1.5); min-width: var(--z-space-8); height: var(--z-space-8); padding: 0 calc(var(--z-space-1) * 1.5); font-size: var(--z-fs-body); }
+.z-pagination--sm .z-pagination__gap { min-width: var(--z-space-6); height: var(--z-space-8); }
+
+/* src/components/panel.css */
+/* @shape: .z-panel */
+/* @ring: .z-panel */
+/* Panel: a framed surface with an optional head, body and foot. Like the button, the host is never clipped: ::before draws
+   the 1px ring (--z-ring-1) and ::after the fill (--z-clip-fill), so a popup shadow or anything that overflows is not cut.
+   Ring and fill are gradients kept in --_line and --_fill, which a variant swaps (the select and combobox popups,
+   --tone and --frame all do). It has no script: without JS it is complete. */
+.z-panel {
+  --z-corner: var(--_corner, var(--z-corner-panel));
+  --_line: var(--z-panel-line);
+  --_fill: var(--z-panel-fill);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--z-text);
+}
+.z-panel[hidden] { display: none; }
+.z-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--z-ring-1);
+}
+.z-panel::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+
+/* head: title on the start, meta on the end, a divider that keeps the panel inset on both sides */
+.z-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  color: var(--z-text);
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 100% / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}
+.z-panel__title { display: inline-flex; align-items: center; gap: var(--z-space-3); min-width: 0; }
+.z-panel__title > svg { flex: 0 0 auto; width: var(--z-space-4); height: var(--z-space-4); fill: none; stroke: var(--z-text-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-panel__meta { font-size: var(--z-fs-caption); font-weight: 400; color: var(--z-text-3); }
+/* body: breathing room of --z-inset all around; after a head it opens --z-space-4, so the first item never sticks to the head */
+.z-panel__body { padding: var(--z-inset); }
+.z-panel__head + .z-panel__body { padding-top: var(--z-space-4); }
+.z-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 0 / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}
+
+/* fieldset: the legend is the head. Styling a legend needs it floated; the clear on its next sibling swallows that sibling's
+   top margin, so the gap to the head is padding (a body after a head already has it) */
+.z-panel > legend.z-panel__head { float: left; box-sizing: border-box; width: 100%; }
+fieldset.z-panel > legend + * { clear: both; padding-top: var(--z-space-4); }
+
+/* small corner */
+.z-panel--sm { --z-corner: var(--z-corner-panel-sm); }
+
+/* tone: --z-panel-tone (or data-tone) tints the ring and washes the fill; the base for the alert */
+.z-panel--tone {
+  --z-panel-tone: var(--z-accent);
+  --_line: linear-gradient(135deg, color-mix(in srgb, var(--z-panel-tone) 85%, transparent), color-mix(in srgb, var(--z-panel-tone) 28%, transparent) 50%, color-mix(in srgb, var(--z-panel-tone) 55%, transparent));
+  --_fill: linear-gradient(color-mix(in srgb, var(--z-panel-tone) 9%, transparent), color-mix(in srgb, var(--z-panel-tone) 9%, transparent)), var(--z-panel-fill);
+}
+.z-panel--tone[data-tone="ok"] { --z-panel-tone: var(--z-ok); }
+.z-panel--tone[data-tone="warn"] { --z-panel-tone: var(--z-warn); }
+.z-panel--tone[data-tone="fail"] { --z-panel-tone: var(--z-fail); }
+.z-panel--tone[data-tone="accent"] { --z-panel-tone: var(--z-accent); }
+
+/* double frame: a thin outline held away from the panel inside it (the padding is the gap), with marks in the corners:
+   three dots at the top start, /// at the top end, a diagonal trace at the bottom end. The marks are gradients over
+   token colors, so no color sits in a URL. */
+.z-panel--frame {
+  --z-corner: var(--z-corner-frame);
+  --_line: var(--z-frame-line);
+  --_dot: radial-gradient(circle, color-mix(in srgb, var(--z-focus) 60%, transparent) calc(var(--z-hair) * 1.2), transparent calc(var(--z-hair) * 1.7));
+  --_fill:
+    var(--_dot) calc(var(--z-space-6) + var(--z-space-4)) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    var(--_dot) calc(var(--z-space-6) + var(--z-space-2)) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    var(--_dot) var(--z-space-6) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-focus) 50%, transparent) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right calc(var(--z-space-6) + var(--z-space-4)) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-focus) 75%, transparent) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right calc(var(--z-space-6) + var(--z-space-2)) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), var(--z-focus) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right var(--z-space-6) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), var(--z-accent-focus) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right var(--z-space-2) bottom var(--z-space-2) / var(--z-space-3) var(--z-space-3) no-repeat,
+    var(--z-frame-fill);
+  padding: var(--z-space-5);
+}
+
+/* src/components/progress.css */
+/* Progress: the native <progress class="z-progress"> and <meter class="z-progress">, restyled as a pill track with a glowing fill.
+   The 25%, 50% and 75% marks are drawn on the track and the end of the value is a light line on the fill, so there is no
+   wrapper and no script. The pill is the design (it does not follow the corner shape). The meter takes its tone from its
+   low/high/optimum attributes: ok, warn, fail. The value also belongs in the text of the page, never only in the bar. */
+.z-progress {
+  --_marks: linear-gradient(90deg,
+    transparent calc(25% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(25% - var(--z-hair)) 25%,
+    transparent 25% calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(50% - var(--z-hair)) 50%,
+    transparent 50% calc(75% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(75% - var(--z-hair)) 75%,
+    transparent 75%);
+  --_end: inset calc(var(--z-hair) * -1) 0 0 color-mix(in srgb, var(--z-cold-white) 85%, transparent);
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--z-space-3);
+  border: var(--z-hair) solid var(--z-line-strong);
+  border-radius: 999px;
+  background: var(--_marks), var(--z-rail);
+  overflow: hidden;
+}
+.z-progress::-webkit-progress-bar { background: transparent; border-radius: 999px; }
+.z-progress::-webkit-progress-value { border-radius: 999px; background: var(--z-progress-fill); box-shadow: var(--_end), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 60%, transparent); }
+.z-progress::-moz-progress-bar { border-radius: 999px; background: var(--z-progress-fill); box-shadow: var(--_end); }
+
+/* native meter: ok, warn and fail by the low and high limits */
+meter.z-progress { height: calc(var(--z-space-3) - var(--z-hair) * 2); }
+meter.z-progress::-webkit-meter-bar { height: 100%; border: 0; border-radius: 999px; background: transparent; }
+meter.z-progress::-webkit-meter-optimum-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-ok) 65%, transparent), color-mix(in srgb, var(--z-ok) 60%, var(--z-white)));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-ok) 45%, transparent);
+}
+meter.z-progress::-webkit-meter-suboptimum-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-warn) 65%, transparent), color-mix(in srgb, var(--z-warn) 60%, var(--z-white)));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-warn) 45%, transparent);
+}
+meter.z-progress::-webkit-meter-even-less-good-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-fail) 65%, transparent), var(--z-fail-ring));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-fail) 45%, transparent);
+}
+meter.z-progress::-moz-meter-bar { border-radius: 999px; background: var(--z-ok); }
+meter.z-progress:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--z-warn); }
+meter.z-progress:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--z-fail); }
+
+/* src/components/radio.css */
+/* Radio: <label class="z-radio"><input type="radio" name="g"> Text</label>. The box machinery lives in check.css.
+   The corner is half the box and the box is pinned round (check.css): always a circle. The dot is always round. */
+.z-radio {
+  --_corner: calc(var(--z-space-5) / 2);
+}
+.z-radio::before {
+  inset-inline-start: calc((var(--z-space-5) - var(--z-space-2)) / 2);
+  width: var(--z-space-2);
+  height: var(--z-space-2);
+  border-radius: 50%;
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-cold-white) 70%, transparent);
+  outline: var(--z-hair) solid color-mix(in srgb, var(--z-accent-focus) 65%, transparent);
+  outline-offset: calc(var(--z-space-1) - var(--z-hair));
+}
+.z-radio:has(> input:checked)::before { scale: 1; }
+
+/* src/components/range.css */
+/* Range: <input type="range" class="z-range" data-z="range">. range.js keeps --z-fill (0..1, the fraction up to the thumb)
+   and, with data-ticks, --z-ticks (the number of intervals); without JS the track shows with no fill and no marks.
+   The marks are a repeating hairline on the input itself, spaced like the thumb travel (track minus one thumb). They assume
+   the control is wider than half the thumb times the tick count; narrower than that a stray first mark can show.
+   The thumb and the track are round whatever the page shape. */
+.z-range {
+  --z-fill: 0;
+  --z-range-d: calc(var(--z-space-4) + var(--z-hair) * 2);
+  --z-range-h: calc(var(--z-hair) * 3);
+  --z-range-stop: calc(var(--z-range-d) / 2 + (100% - var(--z-range-d)) * var(--z-fill));
+  display: block;
+  width: 100%;
+  height: calc(var(--z-space-6) + var(--z-space-1));
+  margin: 0;
+  appearance: none;
+  background-color: transparent;
+  cursor: pointer;
+}
+.z-range[data-ticks] {
+  background-image: linear-gradient(90deg, var(--z-range-tick) 0 var(--z-hair), transparent var(--z-hair));
+  background-repeat: repeat-x;
+  background-size: calc((100% - var(--z-range-d)) / var(--z-ticks)) calc(var(--z-space-2) - var(--z-hair) * 2);
+  background-position: calc(var(--z-range-d) / 2) bottom;
+}
+.z-range::-webkit-slider-runnable-track {
+  height: var(--z-range-h);
+  border-radius: calc(var(--z-hair) * 2);
+  background: linear-gradient(90deg, var(--z-range-hi), var(--z-focus) var(--z-range-stop), var(--z-range-rail) var(--z-range-stop));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 25%, transparent);
+}
+.z-range::-moz-range-track { height: var(--z-range-h); border-radius: calc(var(--z-hair) * 2); background: var(--z-range-rail); }
+.z-range::-moz-range-progress { height: var(--z-range-h); border-radius: calc(var(--z-hair) * 2); background: var(--z-focus); box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 40%, transparent); }
+.z-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--z-range-d);
+  height: var(--z-range-d);
+  margin-top: calc((var(--z-range-h) - var(--z-range-d)) / 2);
+  border: calc(var(--z-hair) * 2) solid var(--z-range-thumb);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--z-range-hi) 0 calc(var(--z-space-1) - var(--z-hair)), var(--z-range-core) var(--z-space-1));
+  box-shadow: 0 0 0 calc(var(--z-space-1) - var(--z-hair)) color-mix(in srgb, var(--z-focus) 14%, transparent), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 65%, transparent);
+}
+.z-range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--z-range-d);
+  height: var(--z-range-d);
+  border: calc(var(--z-hair) * 2) solid var(--z-range-thumb);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--z-range-hi) 0 calc(var(--z-space-1) - var(--z-hair)), var(--z-range-core) var(--z-space-1));
+  box-shadow: 0 0 0 calc(var(--z-space-1) - var(--z-hair)) color-mix(in srgb, var(--z-focus) 14%, transparent), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 65%, transparent);
+}
+.z-range:focus-visible { outline: none; }
+.z-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+.z-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+.z-range:disabled { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* the read-out next to a range */
+.z-range-out { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--z-range-thumb); }
+
+/* src/components/select.css */
+/* @shape: .z-select__panel, .z-combobox__panel */
+/* @ring: .z-select */
+/* Select. The element is a z-input (ring, fill, glow and line fade come from input.css): <span class="z-input z-select">.
+   Without JS the native <select> sits inside, themed. With JS it is hidden and a button (z-select__trigger) plus a listbox
+   panel take its place. State is read with :has() from the select or the trigger, like z-input reads its input. */
+.z-select > select, .z-select__trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: calc(var(--z-space-2) - var(--z-hair)) var(--z-space-10) calc(var(--z-space-2) - var(--z-hair)) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .1px;
+  text-align: start;
+  cursor: pointer;
+}
+/* native caret: two half-chevrons drawn with gradients (a mask would hide the text too) */
+.z-select > select {
+  background-image: linear-gradient(to top right, transparent calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% + var(--z-hair) / 2), transparent calc(50% + var(--z-hair) / 2)), linear-gradient(to top left, transparent calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% - var(--z-hair) / 2), var(--z-control-icon) calc(50% + var(--z-hair) / 2), transparent calc(50% + var(--z-hair) / 2));
+  background-repeat: no-repeat;
+  background-size: var(--z-space-1) var(--z-space-1);
+  background-position: right calc(var(--z-space-4) + var(--z-space-1)) center, right var(--z-space-4) center;
+}
+/* the native select behind the built trigger: out of sight and unreachable, yet in layout so required validation can anchor to it */
+.z-select > select[data-z-native], .z-multiselect > select[data-z-native] { position: absolute; inset: auto 0 0 0; width: var(--z-hair); height: var(--z-hair); min-width: 0; margin: 0; padding: 0; overflow: hidden; opacity: 0; pointer-events: none; clip: rect(0 0 0 0); }
+.z-select > select option, .z-select > select optgroup { background: var(--z-elevated); color: var(--z-text); }
+
+/* trigger */
+.z-select__trigger { position: relative; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.z-select__trigger[data-placeholder] { color: var(--z-control-placeholder); font-weight: 400; }
+.z-select__trigger::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: var(--z-space-4);
+  top: 50%;
+  width: var(--z-space-3);
+  height: var(--z-space-3);
+  translate: 0 -50%;
+  background: var(--z-control-icon);
+  -webkit-mask: var(--z-glyph-chevron) center / contain no-repeat;
+  mask: var(--z-glyph-chevron) center / contain no-repeat;
+  transition: transform var(--z-hover), background var(--z-hover);
+}
+.z-select:hover .z-select__trigger::after { background: var(--z-text); }
+.z-select__trigger[aria-expanded="true"]::after { background: var(--z-focus); transform: rotate(180deg); }
+
+/* host states (hover comes from .z-input:hover; the rest are the select and trigger equivalents of the input's) */
+.z-select:has(select:focus-visible, .z-select__trigger:focus-visible, .z-select__trigger[aria-expanded="true"]) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-select:has(select[aria-invalid="true"], select:user-invalid, .z-select__trigger[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-select:has(select:disabled, .z-select__trigger:disabled) { opacity: var(--z-opacity-disabled); pointer-events: none; }
+.z-select:has(.z-select__panel:not([hidden])) { z-index: var(--z-layer-popup); }
+
+/* ---- popup panel (select and combobox): a z-panel (ring, fill and head/body come from panel.css) that swaps in the popup
+   colors and corner, floats under its host and carries the shadow. Its single child is clipped to the inner corner so the
+   list bands follow it. ---- */
+.z-select__panel, .z-combobox__panel {
+  --_corner: var(--z-space-3);
+  --z-panel-line: var(--z-popup-line);
+  --z-panel-fill: var(--z-popup-fill);
+  position: absolute;
+  inset-inline: calc(var(--z-hair) * -1);
+  top: calc(100% + var(--z-space-2));
+  z-index: 2;
+  transform-origin: top;
+  filter: drop-shadow(0 var(--z-space-4) calc(var(--z-space-5) + var(--z-hair) * 2) var(--z-popup-shadow));
+}
+.z-select__panel[data-placement="up"], .z-combobox__panel[data-placement="up"] { top: auto; bottom: calc(100% + var(--z-space-2)); transform-origin: bottom; }
+.z-select__panel > *, .z-combobox__panel > * { margin: var(--z-hair); clip-path: var(--z-clip-fill); }
+.z-select__panel:not([hidden]), .z-combobox__panel:not([hidden]) { animation: z-pop-in var(--z-dur-fast) var(--z-ease); }
+.z-select__panel[data-placement="up"]:not([hidden]), .z-combobox__panel[data-placement="up"]:not([hidden]) { animation-name: z-pop-in-up; }
+.z-select__list, .z-combobox__list {
+  list-style: none;
+  padding: calc(var(--z-space-1) * 1.5) 0;
+  max-height: calc(var(--z-control-h) * 6.5);
+  overflow-y: auto;
+}
+@keyframes z-pop-in { from { opacity: 0; transform: translateY(calc(var(--z-space-2) * -1)) scaleY(.9); } }
+@keyframes z-pop-in-up { from { opacity: 0; transform: translateY(var(--z-space-2)) scaleY(.9); } }
+
+/* src/components/stepper.css */
+/* @shape: .z-stepper__btn */
+/* Numeric stepper: <span class="z-input z-stepper"><input type="number" data-z="stepper"></span>. The host is a z-input (ring, fill,
+   glow and states come from input.css). stepper.js adds the minus and plus buttons; they are light internal buttons, not z-btn
+   (no ring or glow of their own, so the single ring of the field stays the only outline). Each button is clipped to its own
+   outer corners so a hover wash never leaks past the chamfer. Without JS it is a plain number input. */
+.z-stepper > input[type="number"] {
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+.z-stepper > input[type="number"]::-webkit-inner-spin-button, .z-stepper > input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.z-stepper__btn {
+  flex: 0 0 var(--z-space-10);
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text-2);
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition: color var(--z-hover), background var(--z-hover);
+}
+.z-stepper__btn::before {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  background: currentColor;
+}
+.z-stepper__btn--minus {
+  border-inline-end: var(--z-hair) solid var(--z-divider);
+  clip-path: polygon(var(--z-pts-tl), 100% 0, 100% 100%, var(--z-pts-bl));
+}
+.z-stepper__btn--plus {
+  border-inline-start: var(--z-hair) solid var(--z-divider);
+  clip-path: polygon(0 0, var(--z-pts-tr), var(--z-pts-br), 0 100%);
+}
+.z-stepper__btn--minus::before { -webkit-mask: var(--z-glyph-minus) center / contain no-repeat; mask: var(--z-glyph-minus) center / contain no-repeat; }
+.z-stepper__btn--plus::before { -webkit-mask: var(--z-glyph-plus) center / contain no-repeat; mask: var(--z-glyph-plus) center / contain no-repeat; }
+.z-stepper__btn:hover:not(:disabled) { color: var(--z-text); background: var(--z-focus-soft); }
+.z-stepper__btn:active:not(:disabled) { background: color-mix(in srgb, var(--z-focus) 24%, transparent); }
+.z-stepper__btn:disabled { opacity: .3; cursor: not-allowed; }
+.z-stepper__btn:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+
+/* src/components/steps.css */
+/* @shape: .z-steps--chevrons .z-steps__label */
+/* Steps: an <ol class="z-steps"> of <li class="z-steps__item" data-state="done|current|todo"> (aria-current="step" on the
+   current one). The default look is a dot per step joined by a line; .z-steps--chevrons makes each step an arrow that fits
+   into the next. The dot is always a circle, drawn exactly like the timeline marker (z-list__marker in list.css), and never
+   takes the corner shape. The arrows follow it: polygons that use the engine points of the outer corners (--z-pts-tl, -bl
+   on the first, -tr, -br on the last). The state is data-state and the text, never only color. No script. */
+.z-steps {
+  --_dot: calc(var(--z-space-6) + var(--z-space-1));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.z-steps__item {
+  position: relative;
+  flex: 1 1 0;
+  display: grid;
+  justify-items: center;
+  gap: var(--z-space-2);
+  font-size: var(--z-fs-label);
+  color: var(--z-text-2);
+}
+/* the line to the previous step */
+.z-steps__item::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--_dot) / 2 - var(--z-hair));
+  left: -50%;
+  width: 100%;
+  height: calc(var(--z-hair) * 2);
+  background: color-mix(in srgb, var(--z-focus) 20%, transparent);
+}
+.z-steps__item:first-child::before { display: none; }
+.z-steps__item:not([data-state="todo"])::before {
+  background: var(--z-progress-fill);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 50%, transparent);
+}
+.z-steps__item[data-state="done"] { color: var(--z-text); }
+.z-steps__item[data-state="current"] { color: var(--z-text); font-weight: 600; }
+
+/* dot: same circle as the timeline marker (ring, core, glow) */
+.z-steps__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--_dot);
+  height: var(--_dot);
+  border: calc(var(--z-hair) * 2) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: 50%;
+  background: var(--z-fill-cut-bottom);
+  transition: border-color var(--z-hover), box-shadow var(--z-hover);
+}
+.z-steps__item[data-state="done"] > .z-steps__dot {
+  border-color: var(--z-marker-ring);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 35%, transparent);
+}
+.z-steps__item[data-state="current"] > .z-steps__dot {
+  border-color: var(--z-cold-white);
+  box-shadow: 0 0 calc(var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus) 60%, transparent);
+}
+.z-steps__item[data-state="done"] > .z-steps__dot::after,
+.z-steps__item[data-state="current"] > .z-steps__dot::after {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  border-radius: 50%;
+  background: var(--z-marker-core);
+}
+.z-steps__item[data-state="current"] > .z-steps__dot::after {
+  background: var(--z-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-white) 60%, transparent);
+}
+/* an icon inside the dot (old markup) is not drawn: the core carries the state, as in the timeline */
+.z-steps__dot > svg { display: none; }
+
+/* chevrons: each step is an arrow; the host draws the 1px edge with four hairline shadows that follow the clipped label */
+.z-steps--chevrons { --z-steps-arrow: calc(var(--z-space-3) + var(--z-hair) * 2); --z-steps-gap: var(--z-space-2); gap: 0; }
+/* the arrows sit by their content, packed: each one overlaps the previous by the arrow minus a small fixed gap */
+.z-steps--chevrons .z-steps__item {
+  --_edge: color-mix(in srgb, var(--z-focus) 34%, transparent);
+  display: block;
+  flex: 0 0 auto;
+  min-width: 0;
+  margin-left: calc(var(--z-steps-arrow) * -1 + var(--z-steps-gap));
+  color: var(--z-text-2);
+  filter: drop-shadow(var(--z-hair) 0 0 var(--_edge)) drop-shadow(calc(var(--z-hair) * -1) 0 0 var(--_edge)) drop-shadow(0 var(--z-hair) 0 var(--_edge)) drop-shadow(0 calc(var(--z-hair) * -1) 0 var(--_edge)) drop-shadow(0 0 var(--_gr, 0) var(--_glow, transparent));
+  transition: filter var(--z-hover);
+}
+.z-steps--chevrons .z-steps__item:first-child { margin-left: 0; }
+.z-steps--chevrons .z-steps__item::before { display: none; }
+.z-steps--chevrons .z-steps__label {
+  --z-corner: var(--z-space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--z-space-2);
+  min-height: var(--z-control-h-lg);
+  padding: 0 calc(var(--z-steps-arrow) + var(--z-space-1)) 0 calc(var(--z-steps-arrow) + var(--z-space-1) * 1.5);
+  background: var(--z-control-fill);
+  color: inherit;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - var(--z-steps-arrow)) 0, 100% 50%, calc(100% - var(--z-steps-arrow)) 100%, 0 100%, var(--z-steps-arrow) 50%);
+}
+.z-steps--chevrons .z-steps__item:first-child .z-steps__label {
+  padding-left: var(--z-space-4);
+  clip-path: polygon(var(--z-pts-tl), calc(100% - var(--z-steps-arrow)) 0, 100% 50%, calc(100% - var(--z-steps-arrow)) 100%, var(--z-pts-bl));
+}
+.z-steps--chevrons .z-steps__item:last-child .z-steps__label {
+  padding-right: var(--z-space-4);
+  clip-path: polygon(0 0, var(--z-pts-tr), var(--z-pts-br), 0 100%, var(--z-steps-arrow) 50%);
+}
+.z-steps--chevrons .z-steps__item:only-child .z-steps__label { clip-path: var(--z-clip); }
+.z-steps--chevrons .z-steps__label > svg {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-steps--chevrons .z-steps__item[data-state="done"] { --_edge: color-mix(in srgb, var(--z-text-focus) 60%, transparent); color: var(--z-text); }
+.z-steps--chevrons .z-steps__item[data-state="current"] {
+  --_edge: color-mix(in srgb, var(--z-cold-white) 95%, transparent);
+  --_gr: var(--z-space-2);
+  --_glow: color-mix(in srgb, var(--z-focus) 55%, transparent);
+  position: relative;
+  z-index: 1;
+  color: var(--z-white);
+  font-weight: 600;
+}
+.z-steps--chevrons .z-steps__item[data-state="current"] .z-steps__label {
+  background: var(--z-control-fill-on), var(--z-fill-cut-bottom);
+}
+
+/* src/components/swatch.css */
+/* @shape: .z-swatch__chip */
+/* @ring: .z-swatch__chip */
+/* Swatch: a color sample with its name, token, use and value, and a button that copies the value. The chip follows the corner
+   shape (host unclipped, ::before is the 1px ring, ::after the color, read from --z-swatch). The copy button is a z-btn with
+   data-z="copy" data-z-copy="#hex" and, optionally, data-z-copy-status="<id of a live region>"; copy.js gives it
+   data-state="copied" while "Copiado" shows, and the icon turns into a check. Without script the value is plain text to select.
+   .z-swatch--tile stacks a large chip over the text (identity colors); .z-swatch-list is a list of rows with a divider.
+   Markup of a row: <div class="z-swatch"> <span class="z-swatch__chip" style="--z-swatch:#0B0C12" aria-hidden="true"></span>
+   <div class="z-swatch__info"> <strong class="z-swatch__name">...</strong> <code class="z-swatch__token">...</code>
+   <span class="z-swatch__use">...</span> </div> <div class="z-swatch__value"> <span>#0B0C12</span> <button ...> </div> </div> */
+.z-swatch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-5);
+  min-width: 0;
+}
+.z-swatch__chip {
+  --z-corner: calc(var(--z-space-1) * 1.75);
+  --_size: calc(var(--z-space-12) + var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: var(--_size);
+  height: var(--_size);
+}
+.z-swatch__chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--z-focus) 22%, transparent);
+  clip-path: var(--z-ring-1);
+}
+.z-swatch__chip::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--z-swatch, transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-swatch__info { display: grid; gap: calc(var(--z-space-1) / 2); min-width: 0; }
+.z-swatch__name { font-family: var(--z-font-mono); font-size: var(--z-fs-body); font-weight: 500; line-height: 1.35; color: var(--z-text); }
+.z-swatch__token { font-family: var(--z-font-mono); font-size: var(--z-fs-body); line-height: 1.45; color: var(--z-text-2); }
+.z-swatch__use { font-family: var(--z-font-mono); font-size: var(--z-fs-caption); line-height: 1.45; color: var(--z-text-3); }
+.z-swatch__value {
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--z-text);
+  white-space: nowrap;
+}
+.z-swatch__icon { width: var(--z-space-4); height: var(--z-space-4); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-swatch__icon--done { display: none; }
+.z-swatch__value [data-state="copied"] { --_ink: var(--z-ok); --_ink-h: var(--z-ok); }
+.z-swatch__value [data-state="copied"] .z-swatch__icon--copy { display: none; }
+.z-swatch__value [data-state="copied"] .z-swatch__icon--done { display: block; }
+
+/* tile: a large chip over the text */
+.z-swatch--tile { grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--z-space-3); }
+.z-swatch--tile > .z-swatch__chip { --z-corner: var(--z-space-3); width: 100%; height: calc(var(--z-space-12) + var(--z-space-8) + var(--z-space-4) - var(--z-space-1)); }
+.z-swatch--tile > .z-swatch__chip::before { background: color-mix(in srgb, var(--z-focus) 30%, transparent); }
+
+/* list: rows inside a panel (<ul class="z-panel z-swatch-list">), a divider between rows at the panel inset */
+.z-swatch-list { list-style: none; margin: 0; padding: var(--z-space-2) 0; }
+.z-swatch-list > li, .z-swatch-list > .z-swatch { padding: var(--z-space-4) var(--z-inset); }
+.z-swatch-list > li + li, .z-swatch-list > .z-swatch + .z-swatch {
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 0 / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}
+
+/* src/components/switch.css */
+/* Switch: <label class="z-switch"><input type="checkbox" role="switch"> Text</label>. The role is part of the pattern
+   (the selectors need it, so a plain checkbox in a z-switch is not styled as one). The box machinery lives in check.css.
+   The corner is half the height and the box is pinned round (check.css): always a pill. The knob is always round. */
+.z-switch {
+  --_w: var(--z-space-10);
+  --_h: calc(var(--z-space-5) + var(--z-hair) * 2);
+  --_corner: calc(var(--z-space-5) / 2 + var(--z-hair));
+  --_knob: calc(var(--z-space-4) - var(--z-hair) * 2);
+}
+.z-switch:has(> input[role="switch"])::before {
+  inset-inline-start: var(--z-space-1);
+  width: var(--_knob);
+  height: var(--_knob);
+  scale: 1;
+  border-radius: 50%;
+  background: var(--z-switch-knob);
+}
+.z-switch:has(> input[role="switch"]:checked)::before {
+  translate: calc(var(--z-space-5) - var(--z-hair) * 2) -50%;
+  background: var(--z-cold-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-cold-white) 60%, transparent);
+}
+.z-switch:has(> input[role="switch"]:disabled)::before { background: var(--z-switch-knob-off); }
+.z-switch > input[role="switch"]:checked { --_fill: var(--z-control-fill-switch-on); }
+
+/* src/components/table.css */
+/* Data table. The panel (z-panel) is the frame; the table inside is flat. Tables are the one exception to the divider room
+   rule: rows, the bar's border and the foot's border run edge to edge, and the hover and selected bands are not inset.
+   Markup: z-panel > z-table__bar, z-table__scroll > table.z-table, z-table__foot. The scroll wrapper makes the table scroll
+   inside the panel (never the page) on a narrow screen. Sort buttons, select-all, search and paging come from table.js;
+   without it the table renders every row, in order, and is read as it is. State is ARIA only: aria-sort on the th,
+   aria-selected on the row (the row checkbox mirrors it). No shape engine: nothing here is clipped. */
+.z-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  font-size: var(--z-fs-h4);
+  font-weight: 600;
+  color: var(--z-text);
+}
+.z-table__title > svg { width: calc(var(--z-space-4) + var(--z-space-1) * 1.5); height: calc(var(--z-space-4) + var(--z-space-1) * 1.5); fill: none; stroke: var(--z-focus); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-table__search { flex: 1 1 calc(var(--z-space-12) * 4.5); max-width: calc(var(--z-space-12) * 7); margin-inline-start: auto; }
+.z-table__actions { display: flex; gap: var(--z-space-2); }
+
+.z-table__scroll { overflow-x: auto; }
+.z-table__scroll:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -2); }
+
+.z-table { width: 100%; border-collapse: collapse; font-size: var(--z-fs-body); color: var(--z-text); }
+.z-table th {
+  padding: var(--z-space-3) var(--z-space-4) var(--z-space-3) var(--z-space-4);
+  text-align: start;
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  color: var(--z-text);
+  white-space: nowrap;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table td {
+  padding: calc(var(--z-space-2) + var(--z-space-1) / 2) var(--z-space-4);
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table tbody tr:last-child td { border-bottom: 0; }
+.z-table tbody tr { transition: background-color var(--z-hover), color var(--z-hover); }
+.z-table tbody tr:hover { background-color: var(--z-band-hover); }
+.z-table tbody tr[aria-selected="true"] { background-color: var(--z-band); color: var(--z-white); }
+
+/* the first and last columns start and end at the panel inset, so the text lines up with the bar and the foot
+   (two classes and an element beat the plain th/td padding above) */
+.z-table th:first-child, .z-table td:first-child { padding-inline-start: var(--z-inset); }
+.z-table th:last-child, .z-table td:last-child { padding-inline-end: var(--z-inset); }
+/* selection column: only as wide as the box; no end padding, the next column's own padding is the gap */
+.z-table th.z-table__check, .z-table td.z-table__check { width: 1%; padding-inline-end: 0; }
+
+/* numbers: tabular figures, aligned to the end (the header too, so the column reads as one); the sort button follows */
+.z-table th.z-table__num, .z-table td.z-table__num { text-align: end; font-variant-numeric: tabular-nums; }
+.z-table th.z-table__num .z-table__sort { justify-content: flex-end; }
+
+/* sort button inside the th */
+.z-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: calc(var(--z-space-1) / 2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.z-table__sort:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * 3); }
+.z-table__sort-icon {
+  width: calc(var(--z-space-3) + var(--z-hair) * 2);
+  height: calc(var(--z-space-3) + var(--z-hair) * 2);
+  fill: none;
+  stroke: var(--z-text-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--z-hover);
+}
+.z-table__sort:hover .z-table__sort-icon, th[aria-sort="ascending"] .z-table__sort-icon, th[aria-sort="descending"] .z-table__sort-icon { stroke: var(--z-focus); }
+
+/* the "nothing found" row */
+.z-table .z-table__empty td { padding: var(--z-space-5) var(--z-space-4); text-align: center; color: var(--z-text-2); }
+.z-table .z-table__empty:hover { background-color: transparent; }
+.z-table__empty[hidden] { display: none; }
+
+/* foot: summary on the start, bulk actions, then the pager on the end */
+.z-table__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  border-top: var(--z-hair) solid var(--z-divider);
+}
+.z-table__summary { display: inline-flex; align-items: center; gap: var(--z-space-3); font-size: var(--z-fs-caption); color: var(--z-text-2); }
+.z-table__pages { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--z-space-3); margin-inline-start: auto; font-size: var(--z-fs-caption); color: var(--z-text-2); }
+/* the page-size select inside the foot: a narrow field next to its label (an element class, so it beats the field's full width by order) */
+.z-table__size { width: calc(var(--z-space-12) * 1.75); }
+
+/* src/components/tabs.css */
+/* @shape: .z-tabs__tab::before, .z-tabs__tab::after */
+/* Tabs: a tablist (role="tablist") with a lavender baseline; the active tab rises out of it with a gradient wash, a light
+   underline and a soft glow. The tab is never clipped (so the glow is not cut): ::before is the active wash and ::after the
+   hover wash, both clipped to the top corners of the current shape (--z-pts-tl and --z-pts-tr; the bottom stays flat on the
+   baseline). Corner shape and size are the tab's own --z-corner, so the four shapes apply. State is aria-selected.
+   tabs.js adds arrows, Home/End, the roving tabindex and the panels' hidden; without it every panel is shown. */
+.z-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--z-space-1);
+  border-bottom: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 38%, transparent);
+}
+.z-tabs__tab {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 calc(var(--z-hair) * -1);
+  padding: var(--z-space-3) var(--z-space-5);
+  border: 0;
+  border-bottom: calc(var(--z-hair) * 2) solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--z-text-2);
+  font-family: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 calc(var(--z-space-1) * 1.5 * var(--z-glow)) var(--z-space-3) calc(var(--z-space-2) * -1) color-mix(in srgb, var(--z-focus) calc(45% * var(--z-glow)), transparent);
+  transition: color var(--z-hover), border-color var(--z-hover), --z-glow var(--z-glow-out);
+}
+.z-tabs__tab::before,
+.z-tabs__tab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(var(--z-pts-tl), var(--z-pts-tr), 100% 100%, 0 100%);
+}
+/* the active wash fades by opacity (a gradient does not interpolate) */
+.z-tabs__tab::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--z-focus) 4%, transparent), color-mix(in srgb, var(--z-focus) 24%, transparent));
+  opacity: 0;
+  transition: opacity var(--z-hover);
+}
+.z-tabs__tab::after {
+  background: color-mix(in srgb, var(--z-focus) 7%, transparent);
+  opacity: 0;
+  transition: opacity var(--z-hover);
+}
+.z-tabs__tab:hover:not([aria-selected="true"]) { color: var(--z-text); }
+.z-tabs__tab:hover:not([aria-selected="true"])::after { opacity: 1; }
+.z-tabs__tab[aria-selected="true"] {
+  --z-glow: 1;
+  color: var(--z-white);
+  font-weight: 600;
+  border-bottom-color: var(--z-range-thumb);
+  transition: color var(--z-hover), border-color var(--z-hover), --z-glow var(--z-glow-in);
+}
+.z-tabs__tab[aria-selected="true"]::before { opacity: 1; }
+.z-tabs__tab:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-space-1) * -0.75); }
+.z-tabs__tab:disabled { opacity: .45; cursor: not-allowed; }
+
+/* the panel: a layout class (z-stack) must not defeat hidden */
+.z-tabs__panel[hidden] { display: none; }
+
+/* src/components/textarea.css */
+/* @shape: .z-textarea */
+/* @ring: .z-textarea */
+/* Multi-line text field. Same ring, fill, glow, line fade and states as z-input (see input.css), with a <textarea> inside. */
+.z-textarea {
+  --z-corner: var(--z-space-1);
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  --_h: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hover-1) calc(var(--z-line-hover) * 100%), transparent), color-mix(in srgb, var(--z-control-hover-2) calc(var(--z-line-hover) * 100%), transparent) 45%, color-mix(in srgb, var(--z-control-hover-3) calc(var(--z-line-hover) * 100%), transparent));
+  --_f: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hot-1) calc(var(--z-line-hot) * 100%), transparent), color-mix(in srgb, var(--z-control-hot-2) calc(var(--z-line-hot) * 100%), transparent) 50%, color-mix(in srgb, var(--z-control-hot-3) calc(var(--z-line-hot) * 100%), transparent));
+  --_t: --z-line-hover var(--z-hover), --z-line-hot var(--z-hover);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  border: var(--z-hair) solid transparent;
+  color: var(--z-text);
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-1) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-textarea::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_f), var(--_h), var(--_line);
+  clip-path: var(--_rc);
+}
+.z-textarea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  box-shadow:
+    inset 0 var(--z-hair) 0 color-mix(in srgb, var(--z-cold-white) 4%, transparent),
+    inset 0 0 calc(var(--z-glow) * (var(--z-space-4) - var(--z-hair) * 2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * var(--z-opacity-glow) * 60%), transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-textarea > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: calc(var(--z-space-12) * 2);
+  margin: 0;
+  padding: var(--z-space-2) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .1px;
+}
+.z-textarea > textarea::placeholder { color: var(--z-control-placeholder); font-weight: 400; }
+
+/* states: same order as z-input */
+.z-textarea:hover:not(:has(textarea:disabled)) { --z-line-hover: 1; --z-glow: .4; transition: var(--_t), --z-glow var(--z-hover); }
+.z-textarea:has(textarea:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-textarea:has(textarea[readonly]) { --_line: var(--z-control-line-flat); --_h: none; --_f: none; --_fill: var(--z-control-fill-readonly); color: var(--z-text-2); }
+.z-field[data-state="ok"] .z-textarea { --_line: var(--z-control-line-ok); --_h: none; --_f: none; }
+.z-textarea:has(textarea[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-textarea:has(textarea:user-invalid) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-textarea:has(textarea:disabled) { opacity: var(--z-opacity-disabled); }
+.z-textarea:has(textarea:disabled) > textarea { cursor: not-allowed; resize: none; }
+}
+
+@layer zui.utilities {
+/* src/utilities/gap.css */
+/* Gap utilities: set --z-gap for .z-grid, .z-stack and .z-cluster. */
+.z-gap-1 { --z-gap: var(--z-space-1); }
+.z-gap-2 { --z-gap: var(--z-space-2); }
+.z-gap-3 { --z-gap: var(--z-space-3); }
+.z-gap-4 { --z-gap: var(--z-space-4); }
+.z-gap-5 { --z-gap: var(--z-space-5); }
+.z-gap-6 { --z-gap: var(--z-space-6); }
+.z-gap-8 { --z-gap: var(--z-space-8); }
+.z-gap-10 { --z-gap: var(--z-space-10); }
+.z-gap-12 { --z-gap: var(--z-space-12); }
+
+/* src/utilities/text.css */
+/* Typographic roles. Geometric (Space Grotesk): display, h1, h2, metric. Mono: controls, tables, navigation, data.
+   Sans (Inter): long reading. Weights 400 and 500. Tabular numbers on metrics. */
+.z-text-display { font: 500 var(--z-fs-display)/1.15 var(--z-font-geo); letter-spacing: -0.4px; }
+.z-text-h1 { font: 500 var(--z-fs-h1)/1.25 var(--z-font-geo); letter-spacing: -0.3px; }
+.z-text-h2 { font: 500 var(--z-fs-h2)/1.30 var(--z-font-geo); letter-spacing: -0.2px; }
+.z-text-h3 { font: 500 var(--z-fs-h3)/1.35 var(--z-font-mono); }
+.z-text-h4 { font: 500 var(--z-fs-h4)/1.40 var(--z-font-mono); }
+.z-text-body { font: 400 var(--z-fs-body)/1.60 var(--z-font-mono); }
+.z-text-reading { font: 400 var(--z-fs-h4)/1.70 var(--z-font-sans); }
+.z-text-label { font: 500 var(--z-fs-label)/1.40 var(--z-font-mono); }
+.z-text-caption { font: 400 var(--z-fs-caption)/1.50 var(--z-font-mono); }
+.z-text-micro { font: 400 var(--z-fs-micro)/1.40 var(--z-font-mono); letter-spacing: 0.2px; }
+.z-text-metric { font: 500 var(--z-fs-metric)/1.10 var(--z-font-geo); font-variant-numeric: tabular-nums; }
+.z-text-code { font: 400 var(--z-fs-code)/1.60 var(--z-font-mono); }
+
+.z-tone-1 { color: var(--z-text); }
+.z-tone-2 { color: var(--z-text-2); }
+.z-tone-3 { color: var(--z-text-3); }
+.z-tone-off { color: var(--z-text-off); }
+.z-tone-focus { color: var(--z-text-focus); }
+}
