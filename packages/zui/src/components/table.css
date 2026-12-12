@@ -1,0 +1,105 @@
+/* Data table. The panel (z-panel) is the frame; the table inside is flat. Tables are the one exception to the divider room
+   rule: rows, the bar's border and the foot's border run edge to edge, and the hover and selected bands are not inset.
+   Markup: z-panel > z-table__bar, z-table__scroll > table.z-table, z-table__foot. The scroll wrapper makes the table scroll
+   inside the panel (never the page) on a narrow screen. Sort buttons, select-all, search and paging come from table.js;
+   without it the table renders every row, in order, and is read as it is. State is ARIA only: aria-sort on the th,
+   aria-selected on the row (the row checkbox mirrors it). No shape engine: nothing here is clipped. */
+.z-table__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  font-size: var(--z-fs-h4);
+  font-weight: 600;
+  color: var(--z-text);
+}
+.z-table__title > svg { width: calc(var(--z-space-4) + var(--z-space-1) * 1.5); height: calc(var(--z-space-4) + var(--z-space-1) * 1.5); fill: none; stroke: var(--z-focus); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-table__search { flex: 1 1 calc(var(--z-space-12) * 4.5); max-width: calc(var(--z-space-12) * 7); margin-inline-start: auto; }
+.z-table__actions { display: flex; gap: var(--z-space-2); }
+
+.z-table__scroll { overflow-x: auto; }
+.z-table__scroll:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -2); }
+
+.z-table { width: 100%; border-collapse: collapse; font-size: var(--z-fs-body); color: var(--z-text); }
+.z-table th {
+  padding: var(--z-space-3) var(--z-space-4) var(--z-space-3) var(--z-space-4);
+  text-align: start;
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  color: var(--z-text);
+  white-space: nowrap;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table td {
+  padding: calc(var(--z-space-2) + var(--z-space-1) / 2) var(--z-space-4);
+  vertical-align: middle;
+  white-space: nowrap;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-table tbody tr:last-child td { border-bottom: 0; }
+.z-table tbody tr { transition: background-color var(--z-hover), color var(--z-hover); }
+.z-table tbody tr:hover { background-color: var(--z-band-hover); }
+.z-table tbody tr[aria-selected="true"] { background-color: var(--z-band); color: var(--z-white); }
+
+/* the first and last columns start and end at the panel inset, so the text lines up with the bar and the foot
+   (two classes and an element beat the plain th/td padding above) */
+.z-table th:first-child, .z-table td:first-child { padding-inline-start: var(--z-inset); }
+.z-table th:last-child, .z-table td:last-child { padding-inline-end: var(--z-inset); }
+/* selection column: only as wide as the box; no end padding, the next column's own padding is the gap */
+.z-table th.z-table__check, .z-table td.z-table__check { width: 1%; padding-inline-end: 0; }
+
+/* numbers: tabular figures, aligned to the end (the header too, so the column reads as one); the sort button follows */
+.z-table th.z-table__num, .z-table td.z-table__num { text-align: end; font-variant-numeric: tabular-nums; }
+.z-table th.z-table__num .z-table__sort { justify-content: flex-end; }
+
+/* sort button inside the th */
+.z-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: calc(var(--z-space-1) / 2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.z-table__sort:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * 3); }
+.z-table__sort-icon {
+  width: calc(var(--z-space-3) + var(--z-hair) * 2);
+  height: calc(var(--z-space-3) + var(--z-hair) * 2);
+  fill: none;
+  stroke: var(--z-text-2);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--z-hover);
+}
+.z-table__sort:hover .z-table__sort-icon, th[aria-sort="ascending"] .z-table__sort-icon, th[aria-sort="descending"] .z-table__sort-icon { stroke: var(--z-focus); }
+
+/* the "nothing found" row */
+.z-table .z-table__empty td { padding: var(--z-space-5) var(--z-space-4); text-align: center; color: var(--z-text-2); }
+.z-table .z-table__empty:hover { background-color: transparent; }
+.z-table__empty[hidden] { display: none; }
+
+/* foot: summary on the start, bulk actions, then the pager on the end */
+.z-table__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  border-top: var(--z-hair) solid var(--z-divider);
+}
+.z-table__summary { display: inline-flex; align-items: center; gap: var(--z-space-3); font-size: var(--z-fs-caption); color: var(--z-text-2); }
+.z-table__pages { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--z-space-3); margin-inline-start: auto; font-size: var(--z-fs-caption); color: var(--z-text-2); }
+/* the page-size select inside the foot: a narrow field next to its label (an element class, so it beats the field's full width by order) */
+.z-table__size { width: calc(var(--z-space-12) * 1.75); }
