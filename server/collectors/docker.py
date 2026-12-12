@@ -42,6 +42,7 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         return CollectResult(status="unavailable", error="docker indisponível (ausente ou sem permissão)")
     res = CollectResult()
     states: dict[str, str] = {}
+    clean: set[str] = set()      # parou com saída 0: parada de propósito (sob demanda ou pelo Hil), não é falha
     for line in raw.splitlines()[:MAX_CONTAINERS]:
         line = line.strip()
         if not line:
@@ -50,18 +51,22 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             obj = json.loads(line)
             names = str(obj["Names"]).split(",")
             state = str(obj.get("State") or "").lower() or "unknown"
+            clean_stop = state == "exited" and str(obj.get("Status") or "").startswith("Exited (0)")
         except (ValueError, KeyError, TypeError, AttributeError):
             res.warnings.append("linha de docker ps ilegível")
             continue
         for n in names:
             states[n.strip()] = state
+            if clean_stop:
+                clean.add(n.strip())
     running = sum(1 for s in states.values() if s == "running")
     mapped = {}
     for slug, container in mapping.items():
         st = states.get(container)
         mapped[slug] = {"container": container, "state": st or "ausente", "running": st == "running"}
-    down = sorted(n for n, s in states.items() if s != "running")[:20]
+    down = sorted(n for n, s in states.items() if s != "running" and n not in clean)[:20]
+    stopped = sorted(clean)[:20]
     res.items = len(states)
-    res.detail = {"total": len(states), "running": running, "down": down, "mapped": mapped}
+    res.detail = {"total": len(states), "running": running, "down": down, "stopped": stopped, "mapped": mapped}
     res.warnings = res.warnings[:5]
     return res

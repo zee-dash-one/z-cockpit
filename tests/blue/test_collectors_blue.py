@@ -307,6 +307,16 @@ def test_docker_collector_parses_and_maps(conn, now):
     assert res.warnings
 
 
+def test_docker_clean_exit_is_stopped_not_down(conn, now):
+    out = ('{"Names":"web","State":"running","Status":"Up 2 hours"}\n'
+           '{"Names":"box","State":"exited","Status":"Exited (0) 5 hours ago"}\n'
+           '{"Names":"api","State":"exited","Status":"Exited (1) 5 hours ago"}\n'
+           '{"Names":"loop","State":"restarting","Status":"Restarting (1) 3 seconds ago"}\n')
+    res = docker.run(conn, now=now, sources={"docker_ps": lambda: out, "docker_map": {}})
+    assert res.detail["down"] == ["api", "loop"]       # falha de verdade: saída diferente de 0 ou reiniciando
+    assert res.detail["stopped"] == ["box"]            # saída 0: parada de propósito, sem alerta
+
+
 def test_docker_unavailable_is_not_green(conn, now):
     def boom():
         raise FileNotFoundError("docker")

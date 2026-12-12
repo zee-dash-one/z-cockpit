@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 168798,
+ "tokens_total": 168843,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -535,9 +535,9 @@
    ],
    "parent": "cockpit.agendamento",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 9585,
-   "tokens": 2739,
+   "updated": "2026-12-12",
+   "bytes": 9741,
+   "tokens": 2784,
    "sections": [
     {
      "anchor": "contexto",
@@ -550,7 +550,7 @@
      "anchor": "código-execução-e-detectores",
      "title": "Código, execução e detectores",
      "level": 2,
-     "tokens": 482,
+     "tokens": 526,
      "summary": "Código: server/alerts.py (motor, catálogo, configuração, canais, regras, resumo), server/alert_detectors.py"
     },
     {"anchor": "regras-em-vigor", "title": "Regras em vigor", "level": 2, "tokens": 878, "summary": "Valem hoje (o Hil pode mudar qualquer uma):"},

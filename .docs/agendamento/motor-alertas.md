@@ -6,7 +6,7 @@ kind: reference
 tags: [agendamento, alertas, canais]
 parent: cockpit.agendamento
 status: stable
-updated: 2026-12-07
+updated: 2026-12-12
 ---
 
 # Alertas: motor, detectores e entregas
@@ -32,7 +32,7 @@ só enfileira.
 aprovação, publicação homol/prod (`deploys` com `env` e `project_changes` de homol/prod), tarefa em danger (três
 casos), cofre broker fora (motivo `broker_fora` gravado pelo coletor `vault`), cofre trancado com rotina que precisa
 dele (flag `uses_vault` da ação; nenhuma ação usa hoje, então nunca dispara), backup atrasado e certificado
-(`derive.py` e faixas do usuário), serviço e contêiner fora (último `infra_samples` e detalhe do coletor `docker`),
+(`derive.py` e faixas do usuário), serviço e contêiner fora (último `infra_samples` e detalhe do coletor `docker`; contêiner parado com saída 0, como o `zlab-box` sob demanda, vai para `stopped` e não alerta, só saída diferente de 0 ou reinício contam como `down`),
 cota de agente e login falhando em série (`login_attempts`).
 
 **Não implementado** (motivo também no catálogo): acesso incomum ao cofre (sem definição de "incomum" nem fonte).
