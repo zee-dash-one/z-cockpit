@@ -1,0 +1,73 @@
+/* @shape: .z-textarea */
+/* @ring: .z-textarea */
+/* Multi-line text field. Same ring, fill, glow, line fade and states as z-input (see input.css), with a <textarea> inside. */
+.z-textarea {
+  --z-corner: var(--z-space-1);
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  --_h: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hover-1) calc(var(--z-line-hover) * 100%), transparent), color-mix(in srgb, var(--z-control-hover-2) calc(var(--z-line-hover) * 100%), transparent) 45%, color-mix(in srgb, var(--z-control-hover-3) calc(var(--z-line-hover) * 100%), transparent));
+  --_f: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hot-1) calc(var(--z-line-hot) * 100%), transparent), color-mix(in srgb, var(--z-control-hot-2) calc(var(--z-line-hot) * 100%), transparent) 50%, color-mix(in srgb, var(--z-control-hot-3) calc(var(--z-line-hot) * 100%), transparent));
+  --_t: --z-line-hover var(--z-hover), --z-line-hot var(--z-hover);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  width: 100%;
+  border: var(--z-hair) solid transparent;
+  color: var(--z-text);
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-1) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-textarea::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_f), var(--_h), var(--_line);
+  clip-path: var(--_rc);
+}
+.z-textarea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  box-shadow:
+    inset 0 var(--z-hair) 0 color-mix(in srgb, var(--z-cold-white) 4%, transparent),
+    inset 0 0 calc(var(--z-glow) * (var(--z-space-4) - var(--z-hair) * 2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * var(--z-opacity-glow) * 60%), transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-textarea > textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  min-height: calc(var(--z-space-12) * 2);
+  margin: 0;
+  padding: var(--z-space-2) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  resize: vertical;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: .1px;
+}
+.z-textarea > textarea::placeholder { color: var(--z-control-placeholder); font-weight: 400; }
+
+/* states: same order as z-input */
+.z-textarea:hover:not(:has(textarea:disabled)) { --z-line-hover: 1; --z-glow: .4; transition: var(--_t), --z-glow var(--z-hover); }
+.z-textarea:has(textarea:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-textarea:has(textarea[readonly]) { --_line: var(--z-control-line-flat); --_h: none; --_f: none; --_fill: var(--z-control-fill-readonly); color: var(--z-text-2); }
+.z-field[data-state="ok"] .z-textarea { --_line: var(--z-control-line-ok); --_h: none; --_f: none; }
+.z-textarea:has(textarea[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-textarea:has(textarea:user-invalid) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-textarea:has(textarea:disabled) { opacity: var(--z-opacity-disabled); }
+.z-textarea:has(textarea:disabled) > textarea { cursor: not-allowed; resize: none; }

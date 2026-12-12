@@ -1,0 +1,7 @@
+/* Field: label, control and hint stacked. Works on <label> (the whole block focuses its control) or <div>. */
+.z-field { display: grid; gap: calc(var(--z-space-1) * 1.5); min-width: 0; align-content: start; }
+.z-field__label { font-size: var(--z-fs-label); font-weight: 500; letter-spacing: .2px; color: var(--z-text); }
+.z-field[data-required] .z-field__label::after { content: " obrigatório"; font-size: var(--z-fs-micro); font-weight: 400; color: var(--z-text-2); }
+.z-field__hint { margin: 0; font-size: var(--z-fs-micro); line-height: 1.45; color: var(--z-text-2); }
+.z-field__error { margin: 0; font-size: var(--z-fs-micro); line-height: 1.45; color: var(--z-fail-text); }
+.z-field[data-state="ok"] .z-field__hint { color: var(--z-ok); }
