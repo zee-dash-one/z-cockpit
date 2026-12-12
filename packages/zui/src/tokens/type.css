@@ -1,0 +1,18 @@
+/* Type tokens: families and the text.* scale. */
+:root {
+  --z-font-mono: "IBM Plex Mono", "JetBrains Mono", ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+  --z-font-geo: "Space Grotesk", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --z-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --z-fs-micro: 11px;
+  --z-fs-caption: 12px;
+  --z-fs-label: 13px;
+  --z-fs-body: 14px;
+  --z-fs-h4: 16px;
+  --z-fs-h3: 20px;
+  --z-fs-h2: 24px;
+  --z-fs-h1: 32px;
+  --z-fs-metric: 36px;
+  --z-fs-display: 40px;
+  --z-fs-code: 13px;
+}

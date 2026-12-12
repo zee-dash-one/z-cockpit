@@ -1,0 +1,22 @@
+/* Motion: three durations and one curve that starts fast and ends slow.
+   --z-glow is the glow intensity (0..1); entering a state overshoots slightly, leaving fades. */
+@property --z-glow { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-line-hover { syntax: "<number>"; inherits: true; initial-value: 0; } /* 0..1: how much of the hover line shows (fields) */
+@property --z-line-hot { syntax: "<number>"; inherits: true; initial-value: 0; }   /* 0..1: how much of the focus line shows (fields) */
+@property --z-ring-color { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+:root {
+  --z-dur-fast: 400ms;
+  --z-dur-med: 800ms;
+  --z-dur-slow: 1600ms;
+  --z-ease: cubic-bezier(.2, .8, .2, 1);
+  --z-hover: var(--z-dur-fast) var(--z-ease);
+  --z-glow-in: var(--z-dur-fast) cubic-bezier(.25, 1.9, .5, 1);
+  --z-glow-out: var(--z-dur-med) var(--z-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --z-dur-fast: 0ms; --z-dur-med: 0ms; --z-dur-slow: 0ms; }
+}
+
+@keyframes z-glow-settle { from { --z-glow: 0; } to { --z-glow: 1; } }

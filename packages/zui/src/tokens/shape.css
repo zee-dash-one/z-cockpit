@@ -1,0 +1,22 @@
+/* Corner shape: html[data-z-shape] = chamfer (default) | semi | round | square.
+   Per-corner factors (0 = straight chamfer, 1 = round) and a size scale (0 = square corner).
+   Registered so the switch between shapes animates. */
+@property --z-k-tl { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-tr { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-br { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-k-bl { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --z-corner-scale { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+:root {
+  --z-k-tl: 0; --z-k-tr: 0; --z-k-br: 0; --z-k-bl: 0; --z-corner-scale: 1;
+  transition:
+    --z-k-tl var(--z-dur-fast) var(--z-ease), --z-k-tr var(--z-dur-fast) var(--z-ease),
+    --z-k-br var(--z-dur-fast) var(--z-ease), --z-k-bl var(--z-dur-fast) var(--z-ease),
+    --z-corner-scale var(--z-dur-fast) var(--z-ease);
+}
+:root[data-z-shape="semi"] { --z-k-tl: 0; --z-k-tr: 1; --z-k-br: 0; --z-k-bl: 1; }
+:root[data-z-shape="round"] { --z-k-tl: 1; --z-k-tr: 1; --z-k-br: 1; --z-k-bl: 1; }
+:root[data-z-shape="square"] { --z-corner-scale: 0; }
+
+/* default corner sizes of the panel, its small variant and its double frame */
+:root { --z-corner-panel: 14px; --z-corner-panel-sm: 8px; --z-corner-frame: 18px; }

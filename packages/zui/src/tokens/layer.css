@@ -1,0 +1,4 @@
+/* Stacking: a popup (select, combobox) lifts its host above the fields that follow it. */
+:root {
+  --z-layer-popup: 30;
+}
