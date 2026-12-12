@@ -73,3 +73,17 @@ Modelo de job "Revisão pesada do z-cockpit" (claude, somente leitura). Sem camp
 ```text
 Revise o repositório z-cockpit em busca de bugs e riscos de segurança. Somente leitura: apenas relate os achados.
 ```
+
+## Executor de tarefas agendadas
+
+Envoltório que o `run-task.sh` da MALICE (z-cron) põe ao redor do prompt de cada tarefa agendada. Campos: `{name}`, `{task_id}`, `{summary}`, `{workdir}`, `{paths}`, `{prompt}` (o prompt da própria tarefa). Hoje não há tarefa agendada nesse executor; o texto fica aqui para quando houver. Sem o campo `{prompt}` ou com chave desconhecida, o script usa o texto de reserva dele.
+
+```text
+[Tarefa agendada: {name} ({task_id})]
+Resumo: {summary}
+Diretório de trabalho: {workdir}
+Pastas/arquivos alvo (paths): {paths}
+
+Instruções:
+{prompt}
+```
