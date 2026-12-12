@@ -1,0 +1,63 @@
+/* 12-column grid, mobile first. Children without a column class take the full row.
+   Gap from --z-gap (set it with .z-gap-N), default --z-space-5.
+   .z-grid--auto fills columns of at least --z-grid-min (default 250px). */
+.z-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--z-gap, var(--z-space-5)); }
+/* 11 gaps between 12 tracks: cap the column gap so a large gap never overflows a narrow screen */
+.z-grid { column-gap: min(var(--z-gap, var(--z-space-5)), var(--z-gap-cap)); }
+.z-grid > * { grid-column: 1 / -1; min-width: 0; }
+.z-grid--auto { column-gap: var(--z-gap, var(--z-space-5)); grid-template-columns: repeat(auto-fill, minmax(min(var(--z-grid-min, 250px), 100%), 1fr)); }
+.z-grid--auto > * { grid-column: auto; }
+.z-grid > .z-col-1 { grid-column: span 1; }
+.z-grid > .z-col-2 { grid-column: span 2; }
+.z-grid > .z-col-3 { grid-column: span 3; }
+.z-grid > .z-col-4 { grid-column: span 4; }
+.z-grid > .z-col-5 { grid-column: span 5; }
+.z-grid > .z-col-6 { grid-column: span 6; }
+.z-grid > .z-col-7 { grid-column: span 7; }
+.z-grid > .z-col-8 { grid-column: span 8; }
+.z-grid > .z-col-9 { grid-column: span 9; }
+.z-grid > .z-col-10 { grid-column: span 10; }
+.z-grid > .z-col-11 { grid-column: span 11; }
+.z-grid > .z-col-12 { grid-column: span 12; }
+@media (min-width: 640px) {
+  .z-grid > .z-col-sm-1 { grid-column: span 1; }
+  .z-grid > .z-col-sm-2 { grid-column: span 2; }
+  .z-grid > .z-col-sm-3 { grid-column: span 3; }
+  .z-grid > .z-col-sm-4 { grid-column: span 4; }
+  .z-grid > .z-col-sm-5 { grid-column: span 5; }
+  .z-grid > .z-col-sm-6 { grid-column: span 6; }
+  .z-grid > .z-col-sm-7 { grid-column: span 7; }
+  .z-grid > .z-col-sm-8 { grid-column: span 8; }
+  .z-grid > .z-col-sm-9 { grid-column: span 9; }
+  .z-grid > .z-col-sm-10 { grid-column: span 10; }
+  .z-grid > .z-col-sm-11 { grid-column: span 11; }
+  .z-grid > .z-col-sm-12 { grid-column: span 12; }
+}
+@media (min-width: 960px) {
+  .z-grid > .z-col-md-1 { grid-column: span 1; }
+  .z-grid > .z-col-md-2 { grid-column: span 2; }
+  .z-grid > .z-col-md-3 { grid-column: span 3; }
+  .z-grid > .z-col-md-4 { grid-column: span 4; }
+  .z-grid > .z-col-md-5 { grid-column: span 5; }
+  .z-grid > .z-col-md-6 { grid-column: span 6; }
+  .z-grid > .z-col-md-7 { grid-column: span 7; }
+  .z-grid > .z-col-md-8 { grid-column: span 8; }
+  .z-grid > .z-col-md-9 { grid-column: span 9; }
+  .z-grid > .z-col-md-10 { grid-column: span 10; }
+  .z-grid > .z-col-md-11 { grid-column: span 11; }
+  .z-grid > .z-col-md-12 { grid-column: span 12; }
+}
+@media (min-width: 1280px) {
+  .z-grid > .z-col-lg-1 { grid-column: span 1; }
+  .z-grid > .z-col-lg-2 { grid-column: span 2; }
+  .z-grid > .z-col-lg-3 { grid-column: span 3; }
+  .z-grid > .z-col-lg-4 { grid-column: span 4; }
+  .z-grid > .z-col-lg-5 { grid-column: span 5; }
+  .z-grid > .z-col-lg-6 { grid-column: span 6; }
+  .z-grid > .z-col-lg-7 { grid-column: span 7; }
+  .z-grid > .z-col-lg-8 { grid-column: span 8; }
+  .z-grid > .z-col-lg-9 { grid-column: span 9; }
+  .z-grid > .z-col-lg-10 { grid-column: span 10; }
+  .z-grid > .z-col-lg-11 { grid-column: span 11; }
+  .z-grid > .z-col-lg-12 { grid-column: span 12; }
+}

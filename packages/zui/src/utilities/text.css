@@ -1,0 +1,20 @@
+/* Typographic roles. Geometric (Space Grotesk): display, h1, h2, metric. Mono: controls, tables, navigation, data.
+   Sans (Inter): long reading. Weights 400 and 500. Tabular numbers on metrics. */
+.z-text-display { font: 500 var(--z-fs-display)/1.15 var(--z-font-geo); letter-spacing: -0.4px; }
+.z-text-h1 { font: 500 var(--z-fs-h1)/1.25 var(--z-font-geo); letter-spacing: -0.3px; }
+.z-text-h2 { font: 500 var(--z-fs-h2)/1.30 var(--z-font-geo); letter-spacing: -0.2px; }
+.z-text-h3 { font: 500 var(--z-fs-h3)/1.35 var(--z-font-mono); }
+.z-text-h4 { font: 500 var(--z-fs-h4)/1.40 var(--z-font-mono); }
+.z-text-body { font: 400 var(--z-fs-body)/1.60 var(--z-font-mono); }
+.z-text-reading { font: 400 var(--z-fs-h4)/1.70 var(--z-font-sans); }
+.z-text-label { font: 500 var(--z-fs-label)/1.40 var(--z-font-mono); }
+.z-text-caption { font: 400 var(--z-fs-caption)/1.50 var(--z-font-mono); }
+.z-text-micro { font: 400 var(--z-fs-micro)/1.40 var(--z-font-mono); letter-spacing: 0.2px; }
+.z-text-metric { font: 500 var(--z-fs-metric)/1.10 var(--z-font-geo); font-variant-numeric: tabular-nums; }
+.z-text-code { font: 400 var(--z-fs-code)/1.60 var(--z-font-mono); }
+
+.z-tone-1 { color: var(--z-text); }
+.z-tone-2 { color: var(--z-text-2); }
+.z-tone-3 { color: var(--z-text-3); }
+.z-tone-off { color: var(--z-text-off); }
+.z-tone-focus { color: var(--z-text-focus); }

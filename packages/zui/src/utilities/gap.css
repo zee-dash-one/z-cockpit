@@ -1,0 +1,10 @@
+/* Gap utilities: set --z-gap for .z-grid, .z-stack and .z-cluster. */
+.z-gap-1 { --z-gap: var(--z-space-1); }
+.z-gap-2 { --z-gap: var(--z-space-2); }
+.z-gap-3 { --z-gap: var(--z-space-3); }
+.z-gap-4 { --z-gap: var(--z-space-4); }
+.z-gap-5 { --z-gap: var(--z-space-5); }
+.z-gap-6 { --z-gap: var(--z-space-6); }
+.z-gap-8 { --z-gap: var(--z-space-8); }
+.z-gap-10 { --z-gap: var(--z-space-10); }
+.z-gap-12 { --z-gap: var(--z-space-12); }
