@@ -1,0 +1,85 @@
+/* @shape: .z-pagination, .z-pagination__btn */
+/* @ring: .z-pagination, .z-pagination__btn */
+/* Pagination: « ‹ 1 2 3 … 8 › ». A thin frame (ring from ::before, fill from ::after, host unclipped like the panel) holds
+   borderless items; the current page is a lavender band with a glow, carried by the item (a clip would cut it on the
+   button). Each button is clipped to the shape and draws its ring on ::before in --z-ring-color. State: aria-current="page"
+   on the button, :disabled at the ends. pagination.js builds the list (and pager() is the API the table uses). */
+.z-pagination {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-width: 100%;
+  padding: calc(var(--z-space-1) * 2.5) var(--z-space-4);
+}
+.z-pagination::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-panel-line);
+  clip-path: var(--z-ring-1);
+}
+.z-pagination::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--z-pagination-fill);
+  clip-path: var(--z-clip-fill);
+}
+.z-pagination > ul { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: calc(var(--z-space-1) * 1.5); margin: 0; padding: 0; list-style: none; }
+.z-pagination__item { display: flex; }
+.z-pagination__item:has(> [aria-current="page"]) {
+  animation: z-glow-settle var(--z-glow-in) both;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * .75) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 40%), transparent));
+}
+.z-pagination__gap { display: grid; place-items: center; min-width: var(--z-space-10); height: var(--z-control-h-lg); color: var(--z-text-2); }
+.z-pagination__btn {
+  --z-corner: var(--z-space-2);
+  --z-ring-color: transparent;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: var(--z-control-h-lg);
+  height: var(--z-control-h-lg);
+  margin: 0;
+  padding: 0 var(--z-space-2);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text);
+  font: inherit;
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  cursor: pointer;
+  clip-path: var(--z-clip);
+  transition: background-color var(--z-hover), --z-ring-color var(--z-hover);
+}
+.z-pagination__btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--z-ring-color);
+  clip-path: var(--z-ring-1);
+}
+.z-pagination__btn:hover:not(:disabled, [aria-current="page"]) { background: color-mix(in srgb, var(--z-focus) 10%, transparent); --z-ring-color: var(--z-line-strong); }
+.z-pagination__btn[aria-current="page"] {
+  --z-ring-color: var(--z-range-hi);
+  color: var(--z-white);
+  font-weight: 700;
+  background: var(--z-page-current-fill);
+  cursor: default;
+}
+.z-pagination__btn:focus-visible { outline: none; --z-ring-color: var(--z-cold-white); }
+.z-pagination__btn:focus-visible::before { clip-path: var(--z-ring-2); }
+.z-pagination__btn:disabled { opacity: .35; cursor: not-allowed; }
+
+/* compact: the table footer */
+.z-pagination--sm { --z-corner: var(--z-space-2); padding: calc(var(--z-space-1) * 1.25) var(--z-space-2); }
+.z-pagination--sm > ul { gap: calc(var(--z-space-1) * .75); }
+.z-pagination--sm .z-pagination__btn { --z-corner: calc(var(--z-space-1) * 1.5); min-width: var(--z-space-8); height: var(--z-space-8); padding: 0 calc(var(--z-space-1) * 1.5); font-size: var(--z-fs-body); }
+.z-pagination--sm .z-pagination__gap { min-width: var(--z-space-6); height: var(--z-space-8); }
