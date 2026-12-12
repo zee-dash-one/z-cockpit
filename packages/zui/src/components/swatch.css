@@ -1,0 +1,76 @@
+/* @shape: .z-swatch__chip */
+/* @ring: .z-swatch__chip */
+/* Swatch: a color sample with its name, token, use and value, and a button that copies the value. The chip follows the corner
+   shape (host unclipped, ::before is the 1px ring, ::after the color, read from --z-swatch). The copy button is a z-btn with
+   data-z="copy" data-z-copy="#hex" and, optionally, data-z-copy-status="<id of a live region>"; copy.js gives it
+   data-state="copied" while "Copiado" shows, and the icon turns into a check. Without script the value is plain text to select.
+   .z-swatch--tile stacks a large chip over the text (identity colors); .z-swatch-list is a list of rows with a divider.
+   Markup of a row: <div class="z-swatch"> <span class="z-swatch__chip" style="--z-swatch:#0B0C12" aria-hidden="true"></span>
+   <div class="z-swatch__info"> <strong class="z-swatch__name">...</strong> <code class="z-swatch__token">...</code>
+   <span class="z-swatch__use">...</span> </div> <div class="z-swatch__value"> <span>#0B0C12</span> <button ...> </div> </div> */
+.z-swatch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-5);
+  min-width: 0;
+}
+.z-swatch__chip {
+  --z-corner: calc(var(--z-space-1) * 1.75);
+  --_size: calc(var(--z-space-12) + var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: var(--_size);
+  height: var(--_size);
+}
+.z-swatch__chip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--z-focus) 22%, transparent);
+  clip-path: var(--z-ring-1);
+}
+.z-swatch__chip::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--z-swatch, transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-swatch__info { display: grid; gap: calc(var(--z-space-1) / 2); min-width: 0; }
+.z-swatch__name { font-family: var(--z-font-mono); font-size: var(--z-fs-body); font-weight: 500; line-height: 1.35; color: var(--z-text); }
+.z-swatch__token { font-family: var(--z-font-mono); font-size: var(--z-fs-body); line-height: 1.45; color: var(--z-text-2); }
+.z-swatch__use { font-family: var(--z-font-mono); font-size: var(--z-fs-caption); line-height: 1.45; color: var(--z-text-3); }
+.z-swatch__value {
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--z-text);
+  white-space: nowrap;
+}
+.z-swatch__icon { width: var(--z-space-4); height: var(--z-space-4); fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-swatch__icon--done { display: none; }
+.z-swatch__value [data-state="copied"] { --_ink: var(--z-ok); --_ink-h: var(--z-ok); }
+.z-swatch__value [data-state="copied"] .z-swatch__icon--copy { display: none; }
+.z-swatch__value [data-state="copied"] .z-swatch__icon--done { display: block; }
+
+/* tile: a large chip over the text */
+.z-swatch--tile { grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--z-space-3); }
+.z-swatch--tile > .z-swatch__chip { --z-corner: var(--z-space-3); width: 100%; height: calc(var(--z-space-12) + var(--z-space-8) + var(--z-space-4) - var(--z-space-1)); }
+.z-swatch--tile > .z-swatch__chip::before { background: color-mix(in srgb, var(--z-focus) 30%, transparent); }
+
+/* list: rows inside a panel (<ul class="z-panel z-swatch-list">), a divider between rows at the panel inset */
+.z-swatch-list { list-style: none; margin: 0; padding: var(--z-space-2) 0; }
+.z-swatch-list > li, .z-swatch-list > .z-swatch { padding: var(--z-space-4) var(--z-inset); }
+.z-swatch-list > li + li, .z-swatch-list > .z-swatch + .z-swatch {
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 0 / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}

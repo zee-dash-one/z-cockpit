@@ -1,0 +1,70 @@
+/* Chip: a compact status or tag. A pill with a 1px border in the tone, a dark fill with a faint wash, and a dot. The pill
+   is the design (the shell draws it the same in every corner shape), so it does not follow the corner shape.
+   Meaning comes from the text. The status tones (ok, warn, fail) also swap the dot for a symbol (✓ △ ×), so the state
+   survives without color. The dot and the icon are decorative: mark them aria-hidden. No script. */
+.z-chip {
+  --_tone: var(--z-neutral);
+  --_sym: var(--_tone);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-3);
+  padding: var(--z-space-2) calc(var(--z-space-4) + var(--z-hair) * 2) var(--z-space-2) var(--z-space-4);
+  border: var(--z-hair) solid color-mix(in srgb, var(--_tone) 50%, transparent);
+  border-radius: 999px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--_tone) 14%, transparent), color-mix(in srgb, var(--_tone) 4%, transparent)), var(--z-chip-fill);
+  color: var(--z-text);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-label);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.z-chip__dot {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-2) + var(--z-hair));
+  height: calc(var(--z-space-2) + var(--z-hair));
+  border-radius: 50%;
+  background: var(--_tone);
+}
+.z-chip__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: var(--_tone);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* tones */
+.z-chip--ok { --_tone: var(--z-ok); }
+.z-chip--warn { --_tone: var(--z-warn); }
+.z-chip--fail { --_tone: var(--z-fail); --_sym: var(--z-fail-text); }
+.z-chip--info { --_tone: var(--z-info); }
+.z-chip--active { --_tone: var(--z-active); }
+.z-chip--neutral { --_tone: var(--z-neutral); border-color: color-mix(in srgb, var(--_tone) 40%, transparent); }
+.z-chip--neutral > .z-chip__dot { background: transparent; border: calc(var(--z-hair) * 1.5) solid var(--_tone); box-sizing: border-box; }
+.z-chip--new { --_tone: var(--z-focus); border-color: color-mix(in srgb, var(--_tone) 55%, transparent); background: var(--z-chip-fill); }
+
+/* the status tones show a symbol where the dot would be */
+.z-chip--ok > .z-chip__dot, .z-chip--warn > .z-chip__dot, .z-chip--fail > .z-chip__dot {
+  display: inline-grid;
+  place-items: center;
+  width: auto;
+  height: auto;
+  background: none;
+  color: var(--_sym);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  line-height: 1;
+}
+.z-chip--ok > .z-chip__dot::before { content: "✓"; }
+.z-chip--warn > .z-chip__dot::before { content: "△"; }
+.z-chip--fail > .z-chip__dot::before { content: "×"; }
+
+/* small */
+.z-chip--sm { gap: var(--z-space-2); padding: var(--z-space-1) calc(var(--z-space-3)) var(--z-space-1) calc(var(--z-space-3) - var(--z-hair) * 2); font-size: var(--z-fs-micro); }
+.z-chip--sm > .z-chip__dot { width: calc(var(--z-space-2) - var(--z-hair)); height: calc(var(--z-space-2) - var(--z-hair)); }
+.z-chip--sm.z-chip--ok > .z-chip__dot, .z-chip--sm.z-chip--warn > .z-chip__dot, .z-chip--sm.z-chip--fail > .z-chip__dot { width: auto; height: auto; font-size: var(--z-fs-micro); }
+.z-chip--sm > .z-chip__icon { width: var(--z-space-3); height: var(--z-space-3); }
