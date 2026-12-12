@@ -1,0 +1,2 @@
+/* Inline group that wraps, centered on the cross axis (--z-gap, default --z-space-3). */
+.z-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--z-gap, var(--z-space-3)); }

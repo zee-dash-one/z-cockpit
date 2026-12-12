@@ -1,0 +1,157 @@
+/* @shape: .z-input */
+/* @ring: .z-input */
+/* Text field wrapper. Like the button, the host is never clipped (so the glow is not cut): ::before draws the ring,
+   ::after the fill. The native input inside is transparent and borderless. The ring color is a gradient, so it lives in
+   --_line (a background) and not in --z-ring-color. State comes from the input inside, read with :has(). */
+.z-input {
+  --z-corner: var(--z-space-1);
+  --_line: var(--z-control-line);
+  --_fill: var(--z-control-fill);
+  --_rc: var(--z-ring-1);
+  --_glow: var(--z-focus);
+  /* hover and focus lines sit over the base line; --z-line-hover / --z-line-hot (0..1, registered) fade them in and out */
+  --_h: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hover-1) calc(var(--z-line-hover) * 100%), transparent), color-mix(in srgb, var(--z-control-hover-2) calc(var(--z-line-hover) * 100%), transparent) 45%, color-mix(in srgb, var(--z-control-hover-3) calc(var(--z-line-hover) * 100%), transparent));
+  --_f: linear-gradient(135deg, color-mix(in srgb, var(--z-control-hot-1) calc(var(--z-line-hot) * 100%), transparent), color-mix(in srgb, var(--z-control-hot-2) calc(var(--z-line-hot) * 100%), transparent) 50%, color-mix(in srgb, var(--z-control-hot-3) calc(var(--z-line-hot) * 100%), transparent));
+  --_t: --z-line-hover var(--z-hover), --z-line-hot var(--z-hover);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--z-control-h);
+  border: var(--z-hair) solid transparent;
+  color: var(--z-text);
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-1) * 1.25) color-mix(in srgb, var(--_glow) calc(var(--z-glow) * var(--z-opacity-glow) * 180%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-input::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_f), var(--_h), var(--_line);
+  clip-path: var(--_rc);
+}
+.z-input::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  /* top highlight and an inner glow that follows --z-glow */
+  box-shadow:
+    inset 0 var(--z-hair) 0 color-mix(in srgb, var(--z-cold-white) 4%, transparent),
+    inset 0 0 calc(var(--z-glow) * (var(--z-space-4) - var(--z-hair) * 2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * var(--z-opacity-glow) * 60%), transparent);
+  clip-path: var(--z-clip-fill);
+}
+.z-input > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: calc(var(--z-space-2) - var(--z-hair)) var(--z-space-4);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: .1px;
+}
+.z-input > input::placeholder { color: var(--z-control-placeholder); font-weight: 400; }
+.z-input > input[type="number"] { font-variant-numeric: tabular-nums; }
+
+/* parts */
+.z-input__icon {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) + var(--z-hair));
+  height: calc(var(--z-space-4) + var(--z-hair));
+  margin-inline-start: calc(var(--z-space-4) - var(--z-hair) * 2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--z-text-2);
+  pointer-events: none;
+  transition: color var(--z-hover);
+}
+.z-input__icon + input { padding-inline-start: calc(var(--z-space-3) - var(--z-hair) * 2); } /* text starts 42px from the edge, as in the shell */
+.z-input:focus-within .z-input__icon { color: var(--z-focus); }
+.z-input__reveal {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: var(--z-control-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--z-text-2);
+  cursor: pointer;
+  transition: color var(--z-hover);
+}
+.z-input__reveal[hidden] { display: none; }
+.z-input__reveal:hover { color: var(--z-text); }
+.z-input__reveal:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+.z-input__eye {
+  width: calc(var(--z-space-4) + var(--z-hair));
+  height: calc(var(--z-space-4) + var(--z-hair));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-input__reveal[aria-pressed="true"] .z-input__eye--on { display: none; }
+.z-input__reveal:not([aria-pressed="true"]) .z-input__eye--off { display: none; }
+
+/* native pickers, themed (date and time). The glyph is a mask over a token color, so no color lives in the URL. */
+.z-input > input[type="date"], .z-input > input[type="time"], .z-input > input[type="datetime-local"], .z-input > input[type="month"], .z-input > input[type="week"] { color-scheme: dark; }
+.z-input > input::-webkit-calendar-picker-indicator {
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  margin: 0 0 0 var(--z-space-2);
+  padding: 0;
+  opacity: .75;
+  cursor: pointer;
+  background: var(--z-control-icon);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center / var(--z-space-4) no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5' width='16' height='15' rx='2'/%3E%3Cpath d='M4 10h16M8 3v4M16 3v4'/%3E%3C/svg%3E") center / var(--z-space-4) no-repeat;
+}
+.z-input > input[type="time"]::-webkit-calendar-picker-indicator {
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8'/%3E%3Cpath d='M12 8v4l3 2'/%3E%3C/svg%3E");
+}
+.z-input > input::-webkit-calendar-picker-indicator:hover { opacity: 1; }
+.z-input > input[type="search"]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+  width: calc(var(--z-space-3) + var(--z-hair) * 2);
+  height: calc(var(--z-space-3) + var(--z-hair) * 2);
+  margin-left: var(--z-space-2);
+  opacity: .6;
+  cursor: pointer;
+  background: var(--z-control-clear);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.z-input > input[type="search"]::-webkit-search-cancel-button:hover { opacity: 1; }
+
+/* states: hover, then focus (2px ring, line and glow fade in), then read-only, ok, invalid (these three replace the line and drop the fading layers), disabled */
+.z-input:hover:not(:has(input:disabled)) { --z-line-hover: 1; --z-glow: .4; transition: var(--_t), --z-glow var(--z-hover); }
+.z-input:has(input:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-input:has(input[readonly]) { --_line: var(--z-control-line-flat); --_h: none; --_f: none; --_fill: var(--z-control-fill-readonly); color: var(--z-text-2); }
+.z-field[data-state="ok"] .z-input { --_line: var(--z-control-line-ok); --_h: none; --_f: none; }
+.z-input:has(input[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-input:has(input:user-invalid) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-input:has(input:disabled) { opacity: var(--z-opacity-disabled); }
+.z-input:has(input:disabled) > input { cursor: not-allowed; }

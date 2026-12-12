@@ -1,0 +1,2 @@
+/* Vertical flow with a gap (--z-gap, default --z-space-4). */
+.z-stack { display: flex; flex-direction: column; gap: var(--z-gap, var(--z-space-4)); }

@@ -1,0 +1,246 @@
+/* Lists: ordered, bullet, compact, actions, tree, timeline and key-value. No shape engine: nothing here is clipped. The
+   action icon is a z-btn, so it follows the corner shape through the button; the timeline marker is always a circle
+   (border-radius, never --z-clip). The tree is enhanced by tree.js; without it the markup renders as an open outline.
+   Every divider keeps --z-inset of room: the list sits in a z-panel__body (that padding is the room), and the full-bleed
+   rows (actions, tree) pull out by the inset and draw their dividers back inside it. */
+.z-list {
+  --_gutter: var(--z-space-8);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--z-fs-body);
+  color: var(--z-text-2);
+  counter-reset: z-it;
+}
+.z-list__item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--_gutter) minmax(0, 1fr);
+  align-items: baseline;
+  padding: var(--z-space-2) 0;
+  line-height: 1.45;
+  color: var(--z-text);
+}
+.z-list__title { grid-column: 2; min-width: 0; color: var(--z-text); }
+.z-list__meta {
+  grid-column: 2;
+  display: block;
+  font-size: var(--z-fs-caption);
+  color: var(--z-text-3);
+}
+.z-list__actions { display: flex; align-items: center; gap: calc(var(--z-space-1) * 1.5); }
+
+/* ordered: a zero-padded counter in the gutter */
+.z-list--ordered > .z-list__item { counter-increment: z-it; }
+.z-list--ordered > .z-list__item::before {
+  content: counter(z-it, decimal-leading-zero);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-caption);
+  font-weight: 500;
+  line-height: 1.9;
+  color: var(--z-focus);
+  font-variant-numeric: tabular-nums;
+}
+
+/* bullet: a round point that sits on the text baseline */
+.z-list--bullet > .z-list__item::before {
+  content: "";
+  width: calc(var(--z-space-1) * 1.5);
+  height: calc(var(--z-space-1) * 1.5);
+  margin: 0 0 var(--z-hair) calc(var(--z-space-1) * 1.5);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--z-accent) 85%, transparent);
+}
+
+/* compact: squares, a value at the end and near-invisible dividers (the body padding is the breathing room) */
+.z-list--compact > .z-list__item {
+  --_gutter: calc(var(--z-space-5) + var(--z-space-1) / 2);
+  grid-template-columns: var(--_gutter) minmax(0, 1fr) auto;
+  align-items: center;
+  padding: var(--z-space-1) 0;
+  font-size: var(--z-fs-label);
+  border-top: var(--z-hair) solid color-mix(in srgb, var(--z-divider) 60%, transparent);
+}
+.z-list--compact > .z-list__item:first-child { border-top: 0; }
+.z-list--compact > .z-list__item::before {
+  content: "";
+  width: calc(var(--z-space-1) * 1.5);
+  height: calc(var(--z-space-1) * 1.5);
+  margin-left: var(--z-space-1);
+  background: var(--z-geometry);
+}
+.z-list--compact > .z-list__item[data-on]::before { background: var(--z-accent); }
+.z-list--compact .z-list__meta {
+  grid-column: 3;
+  margin-left: auto;
+  padding-left: var(--z-space-3);
+  font-family: var(--z-font-mono);
+  font-size: inherit;
+  color: var(--z-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* actions: a decorative z-btn icon, title and meta, and a row of buttons; full-bleed hover band, inset dividers */
+.z-list--actions > .z-list__item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--z-space-4);
+  margin-inline: calc(var(--z-inset) * -1);
+  padding: var(--z-space-3) var(--z-inset);
+  background-color: transparent;
+  transition: background-color var(--z-hover);
+}
+.z-list--actions > .z-list__item + .z-list__item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--z-inset);
+  right: var(--z-inset);
+  height: var(--z-hair);
+  background: var(--z-divider);
+}
+.z-list--actions > .z-list__item:hover { background-color: var(--z-band-hover); }
+.z-list--actions > .z-list__item[aria-current="true"] { background-color: var(--z-band); }
+/* the icon is a button look with no action: it must not react to the pointer */
+.z-list--actions .z-list__item > [aria-hidden="true"] { pointer-events: none; }
+.z-list--actions .z-list__title, .z-list--actions .z-list__meta { grid-column: 2; }
+.z-list--actions .z-list__title { font-family: var(--z-font-mono); font-weight: 600; line-height: 1.35; }
+.z-list--actions .z-list__actions { grid-column: 3; grid-row: 1 / span 2; }
+
+/* tree: ARIA tree. The rows are div.z-list__item[role="treeitem"] inside li[role="none"]; a parent is followed by ul[role="group"] */
+.z-list--tree, .z-list--tree ul { list-style: none; margin: 0; padding: 0; }
+.z-list--tree { font-size: var(--z-fs-label); }
+.z-list--tree [role="group"][hidden] { display: none; }
+.z-list--tree .z-list__item {
+  --z-list-lv: 1;
+  --z-list-step: var(--z-space-5);
+  display: flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  min-height: var(--z-space-8);
+  margin-inline: calc(var(--z-inset) * -1);
+  padding: 0 var(--z-inset) 0 calc(var(--z-inset) + (var(--z-list-lv) - 1) * var(--z-list-step));
+  color: var(--z-text-2);
+  cursor: default;
+  user-select: none;
+  outline: none;
+  background-color: transparent;
+  background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--z-focus) 16%, transparent) 0 var(--z-hair), transparent var(--z-hair) var(--z-list-step));
+  background-repeat: no-repeat;
+  background-size: calc((var(--z-list-lv) - 1) * var(--z-list-step)) 100%;
+  background-position: calc(var(--z-inset) + var(--z-space-2)) 0;
+  transition: background-color var(--z-hover), color var(--z-hover);
+}
+.z-list--tree .z-list__item[aria-level="2"] { --z-list-lv: 2; }
+.z-list--tree .z-list__item[aria-level="3"] { --z-list-lv: 3; }
+.z-list--tree .z-list__item[aria-level="4"] { --z-list-lv: 4; }
+.z-list--tree .z-list__item[aria-level="5"] { --z-list-lv: 5; }
+.z-list--tree .z-list__item[aria-level="6"] { --z-list-lv: 6; }
+.z-list--tree .z-list__item[aria-level="7"] { --z-list-lv: 7; }
+.z-list--tree .z-list__item[aria-level="8"] { --z-list-lv: 8; }
+.z-list--tree .z-list__item:hover { background-color: var(--z-band-hover); color: var(--z-text); }
+.z-list--tree .z-list__item[aria-selected="true"] { background-color: var(--z-band); color: var(--z-white); }
+.z-list--tree .z-list__item:focus-visible { box-shadow: inset 0 0 0 calc(var(--z-hair) * 2) var(--z-focus); }
+.z-list__toggle {
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform var(--z-hover);
+}
+.z-list__item[aria-expanded="true"] > .z-list__toggle { transform: rotate(90deg); }
+/* a leaf has no aria-expanded: its toggle keeps the room so the icons line up, and is not drawn */
+.z-list--tree .z-list__item:not([aria-expanded]) > .z-list__toggle { visibility: hidden; }
+.z-list__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-list--tree .z-list__meta {
+  display: inline;
+  margin-left: auto;
+  font-family: var(--z-font-mono);
+  color: var(--z-text-3);
+}
+
+/* timeline: a circular marker and a connector. The marker never takes the corner shape. State is data-state on the marker. */
+.z-list--timeline > .z-list__item {
+  --_marker: calc(var(--z-space-6) + var(--z-space-1));
+  grid-template-columns: var(--_marker) minmax(0, 1fr);
+  gap: 0 var(--z-space-4);
+  align-items: start;
+  padding: 0 0 var(--z-space-6);
+}
+.z-list--timeline > .z-list__item:last-child { padding-bottom: 0; }
+.z-list--timeline > .z-list__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--_marker) / 2 - var(--z-hair));
+  top: var(--_marker);
+  bottom: 0;
+  width: calc(var(--z-hair) * 2);
+  background: color-mix(in srgb, var(--z-focus) 20%, transparent);
+}
+.z-list--timeline > .z-list__item:has(> .z-list__marker[data-state="done"]):not(:last-child)::before {
+  background: var(--z-timeline-done);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 40%, transparent);
+}
+.z-list__marker {
+  position: relative;
+  z-index: 1;
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--_marker);
+  height: var(--_marker);
+  border: calc(var(--z-hair) * 2) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: 50%;
+  background: var(--z-fill-cut-bottom);
+  transition: border-color var(--z-hover), box-shadow var(--z-hover);
+}
+.z-list__marker[data-state="done"], .z-list__marker[data-state="current"] {
+  border-color: var(--z-marker-ring);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-focus) 35%, transparent);
+}
+.z-list__marker[data-state="current"] {
+  border-color: var(--z-cold-white);
+  box-shadow: 0 0 calc(var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus) 60%, transparent);
+}
+.z-list__marker[data-state="done"]::after, .z-list__marker[data-state="current"]::after {
+  content: "";
+  width: calc(var(--z-space-4) - var(--z-hair) * 2);
+  height: calc(var(--z-space-4) - var(--z-hair) * 2);
+  border-radius: 50%;
+  background: var(--z-marker-core);
+}
+.z-list__marker[data-state="current"]::after {
+  background: var(--z-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-white) 60%, transparent);
+}
+.z-list--timeline .z-list__title { padding-top: calc(var(--z-hair) * 2); font-family: var(--z-font-mono); font-weight: 600; line-height: 1.35; }
+.z-list--timeline > .z-list__item:has(> .z-list__marker[data-state="todo"]) .z-list__title { color: var(--z-text-2); }
+.z-list--timeline .z-list__meta { margin-top: calc(var(--z-hair) * 2); font-family: var(--z-font-mono); line-height: 1.45; }
+
+/* key-value: a dl of pairs, key on the start and value on the end, a divider between pairs */
+.z-list--kv { display: grid; font-size: var(--z-fs-label); }
+.z-list--kv > .z-list__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  padding: var(--z-space-2) 0;
+  border-bottom: var(--z-hair) solid var(--z-divider);
+}
+.z-list--kv > .z-list__item:last-child { border-bottom: 0; }
+.z-list--kv dt { color: var(--z-text-2); }
+.z-list--kv dd { margin: 0; color: var(--z-text); }

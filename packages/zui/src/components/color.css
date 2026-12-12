@@ -1,0 +1,22 @@
+/* @shape: .z-color > input */
+/* Color picker: <span class="z-input z-color"><input type="color" aria-label="Cor"></span>. The host is a z-input (ring, fill, glow
+   and states come from input.css); the swatch inside is clipped to the corner shape, a notch smaller than the frame. */
+.z-color.z-color {
+  display: inline-flex;
+  width: auto;
+  min-height: calc(var(--z-control-h) + var(--z-space-1));
+  justify-self: start;
+  vertical-align: top;
+}
+.z-color > input[type="color"] {
+  --z-corner: calc(var(--z-space-1) * .75);
+  display: block;
+  flex: 0 0 auto;
+  width: calc(var(--z-space-12) + var(--z-space-6));
+  height: calc(var(--z-control-h) + var(--z-space-1) - var(--z-hair) * 2);
+  padding: var(--z-space-1);
+  cursor: pointer;
+}
+.z-color > input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.z-color > input[type="color"]::-webkit-color-swatch { border: 0; clip-path: var(--z-clip); }
+.z-color > input[type="color"]::-moz-color-swatch { border: 0; }

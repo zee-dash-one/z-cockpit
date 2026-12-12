@@ -1,0 +1,29 @@
+/* Forced colors (Windows high contrast): the focus rings of many components are painted with gradients, clipped
+   pseudo-elements and shadows, all of which the browser drops in this mode. This block puts a real outline back on the host
+   of each of them. It lives in the base layer, so it is !important to beat the `outline: none` of the component layer. */
+@media (forced-colors: active) {
+  .z-btn:focus-visible,
+  .z-btn--link:focus-visible,
+  .z-btn-group > .z-btn:focus-visible,
+  .z-input:has(input:focus-visible),
+  .z-input:has(.z-input__reveal:focus-visible),
+  .z-textarea:has(textarea:focus-visible),
+  .z-select:has(select:focus-visible, .z-select__trigger:focus-visible),
+  .z-multiselect:has(.z-multiselect__list:focus, select:focus-visible),
+  .z-combobox:has(> input:focus-visible),
+  .z-combobox__toggle:focus-visible,
+  .z-check > input:focus-visible,
+  .z-radio > input:focus-visible,
+  .z-switch > input:focus-visible,
+  .z-range:focus-visible,
+  .z-stepper__btn:focus-visible,
+  .z-tabs__tab:focus-visible,
+  .z-pagination__btn:focus-visible,
+  .z-accordion__head:focus-visible,
+  .z-table__sort:focus-visible,
+  .z-table__scroll:focus-visible,
+  .z-list--tree .z-list__item:focus-visible {
+    outline: calc(var(--z-hair) * 2) solid Highlight !important;
+    outline-offset: var(--z-hair) !important;
+  }
+}

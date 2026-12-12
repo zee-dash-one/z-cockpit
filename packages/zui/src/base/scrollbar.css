@@ -1,0 +1,7 @@
+/* Themed scrollbars: transparent track, discreet lavender thumb. */
+* { scrollbar-width: thin; scrollbar-color: rgba(183, 174, 220, 0.32) transparent; }
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(183, 174, 220, 0.32); border-radius: 8px; }
+}

@@ -1,0 +1,61 @@
+/* One option row for every choice control: the lists of select, combobox and multiselect.
+   Active ([data-active]: hover or keyboard) takes the full pick band; selected ([aria-selected="true"]) takes --z-band and a check.
+   State only through attributes. Modifiers: --grouped (indent under a group label), --check (checkbox mark, multiselect),
+   --enter (staggered entrance, combobox). */
+.z-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  margin: 0;
+  padding: var(--z-space-2) var(--z-space-4);
+  list-style: none;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--z-text);
+  cursor: pointer;
+  transition: background var(--z-hover), color var(--z-hover);
+}
+.z-option--enter {
+  animation: z-option-in var(--z-dur-fast) var(--z-ease) both;
+  animation-delay: calc(var(--i, 0) * var(--z-dur-fast) / 25 + var(--z-dur-fast) / 8);
+}
+@keyframes z-option-in { from { opacity: 0; transform: translateX(calc(var(--z-space-2) * -1)); } }
+
+.z-option__meta { font-size: var(--z-fs-micro); font-weight: 400; color: var(--z-text-2); white-space: nowrap; }
+.z-option mark { background: none; color: var(--z-focus); }
+
+/* selected, then active over it (active wins; both together keep a thin ring) */
+.z-option[aria-selected="true"] { background: var(--z-band); color: var(--z-cold-white); }
+.z-option[aria-selected="true"] .z-option__meta { color: var(--z-text-2); }
+.z-option[aria-selected="true"] .z-option__main::after { content: "  \2713" / ""; }
+.z-option:hover:not([aria-disabled="true"]), .z-option[data-active] { background: var(--z-pick); color: var(--z-pick-ink); }
+.z-option[aria-selected="true"][data-active] { box-shadow: inset 0 0 0 var(--z-hair) color-mix(in srgb, var(--z-pick-ink) 35%, transparent); }
+.z-option:hover:not([aria-disabled="true"]) .z-option__meta, .z-option[data-active] .z-option__meta { color: color-mix(in srgb, var(--z-pick-ink) 62%, transparent); }
+.z-option:hover:not([aria-disabled="true"]) mark, .z-option[data-active] mark { color: var(--z-pick-ink); font-weight: 700; text-decoration: underline; text-underline-offset: var(--z-space-1); }
+.z-option[aria-disabled="true"] { opacity: var(--z-opacity-disabled); cursor: not-allowed; }
+
+/* group label and indented options */
+.z-option-group { padding: calc(var(--z-space-2) + var(--z-hair)) var(--z-space-4) var(--z-space-1); list-style: none; font-size: var(--z-fs-caption); font-weight: 600; letter-spacing: .3px; color: var(--z-text-2); }
+.z-option--grouped { padding-inline-start: calc(var(--z-space-6) + var(--z-space-1)); }
+
+/* checkbox mark on the left (multiselect); it replaces the trailing check */
+.z-option--check { justify-content: flex-start; gap: var(--z-space-3); }
+.z-option--check .z-option__main::after, .z-option--check[aria-selected="true"] .z-option__main::after { content: none; }
+.z-option--check::before {
+  content: "";
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  border: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 50%, transparent);
+  border-radius: calc(var(--z-space-1) * var(--z-corner-scale));
+  font-size: var(--z-fs-micro);
+  line-height: 1;
+  color: var(--z-cold-white);
+}
+.z-option--check[aria-selected="true"]::before { content: "\2713"; border-color: var(--z-cold-white); background: color-mix(in srgb, var(--z-cold-white) 12%, transparent); }
+.z-option--check:hover:not([aria-disabled="true"])::before, .z-option--check[data-active]::before { border-color: var(--z-pick-ink); color: var(--z-pick-ink); }
+.z-option--check[aria-selected="true"]:hover:not([aria-disabled="true"])::before, .z-option--check[aria-selected="true"][data-active]::before { background: color-mix(in srgb, var(--z-pick-ink) 10%, transparent); }

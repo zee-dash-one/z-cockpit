@@ -1,0 +1,5 @@
+/* @shape: .z-shape */
+/* Shape utility: clips any box to the current corner shape. Size in --z-corner (default 8px).
+   .z-shape--fixed keeps a straight chamfer whatever the page shape is. */
+.z-shape { --z-corner: 8px; clip-path: var(--z-clip); }
+.z-shape--fixed { --z-k-tl: 0; --z-k-tr: 0; --z-k-br: 0; --z-k-bl: 0; --z-corner-scale: 1; }

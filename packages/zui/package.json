@@ -1,0 +1,13 @@
+{
+  "name": "zui",
+  "version": "0.1.0",
+  "description": "Terminal-style UI framework: layered CSS and progressive-enhancement JS, no dependencies.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "files": ["dist"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  }
+}

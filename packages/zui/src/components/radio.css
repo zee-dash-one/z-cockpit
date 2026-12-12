@@ -1,0 +1,15 @@
+/* Radio: <label class="z-radio"><input type="radio" name="g"> Text</label>. The box machinery lives in check.css.
+   The corner is half the box and the box is pinned round (check.css): always a circle. The dot is always round. */
+.z-radio {
+  --_corner: calc(var(--z-space-5) / 2);
+}
+.z-radio::before {
+  inset-inline-start: calc((var(--z-space-5) - var(--z-space-2)) / 2);
+  width: var(--z-space-2);
+  height: var(--z-space-2);
+  border-radius: 50%;
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-cold-white) 70%, transparent);
+  outline: var(--z-hair) solid color-mix(in srgb, var(--z-accent-focus) 65%, transparent);
+  outline-offset: calc(var(--z-space-1) - var(--z-hair));
+}
+.z-radio:has(> input:checked)::before { scale: 1; }

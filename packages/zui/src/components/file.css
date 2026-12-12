@@ -1,0 +1,45 @@
+/* @shape: .z-file__btn */
+/* File picker: <label class="z-input z-file"><span class="z-file__btn">Escolher arquivo</span><input type="file"></label>.
+   The host is a z-input (ring, fill, glow and states come from input.css) and the label is the click target and the name of the
+   input. The styled button is the span; the native button of the input is hidden and the input's own text is the file name, so
+   the chosen name shows with no JavaScript. z-file__name is an optional caption after the input (accepted types, size limit). */
+.z-file { cursor: pointer; }
+.z-file__btn {
+  flex: 0 0 auto;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: 0 var(--z-space-4);
+  border-inline-end: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 45%, transparent);
+  background: var(--z-control-fill-btn);
+  color: var(--z-text);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  white-space: nowrap;
+  clip-path: polygon(var(--z-pts-tl), 100% 0, 100% 100%, var(--z-pts-bl));
+}
+.z-file__btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: calc(var(--z-space-4) + var(--z-hair) * 2);
+  height: calc(var(--z-space-4) + var(--z-hair) * 2);
+  background: currentColor;
+  -webkit-mask: var(--z-glyph-upload) center / contain no-repeat;
+  mask: var(--z-glyph-upload) center / contain no-repeat;
+}
+.z-file > input[type="file"] {
+  padding-block: 0;
+  color: var(--z-text-3);
+  font-size: var(--z-fs-label);
+  font-weight: 400;
+  cursor: pointer;
+}
+.z-file > input[type="file"]::file-selector-button { display: none; }
+.z-file__name {
+  flex: 0 0 auto;
+  padding-inline-end: var(--z-space-4);
+  color: var(--z-text-3);
+  font-size: var(--z-fs-caption);
+  white-space: nowrap;
+}

@@ -1,0 +1,2 @@
+/* Centered page column with side gutters. */
+.z-container { width: 100%; max-width: var(--z-container-max); margin-inline: auto; padding-inline: var(--z-space-4); }

@@ -1,0 +1,30 @@
+/* Docs only: forced states so the documentation can show hover and focus without interaction.
+   State classes live here and never in src/components. Each component task adds its is-hover rules. */
+.is-focus { outline: 2px solid var(--z-focus); outline-offset: 2px; }
+
+/* z-btn: forced hover and focus (same declarations as the real states) */
+.z-btn.is-hover { --z-ring-color: var(--_ring-h); --_f: var(--_fill-h); color: var(--_ink-h); }
+.z-btn.is-focus { outline: none; --z-ring-color: var(--_ring-f); --_rc: var(--z-ring-2); --z-btn-rw: calc(var(--z-hair) * 2); }
+.z-btn--primary.is-hover { --z-glow: .7; }
+.z-btn--primary.is-focus { --z-glow: 1; }
+.z-btn--link.is-hover { text-decoration-thickness: calc(var(--z-hair) * 2); }
+.z-btn--link.is-focus { outline: calc(var(--z-hair) * 2) solid var(--z-accent-focus); outline-offset: calc(var(--z-hair) * 2); }
+input.z-btn.is-focus { box-shadow: inset 0 0 0 var(--z-hair) var(--z-ring-color); }
+.z-btn-group > .z-btn.is-focus { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+
+/* z-input, z-textarea: forced hover and focus; the class goes on the wrapper (the state lives on the inner field) */
+.z-input.is-hover, .z-textarea.is-hover { --z-line-hover: 1; --z-glow: .4; }
+.z-input.is-focus, .z-textarea.is-focus { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; }
+
+/* z-check, z-radio, z-switch: forced hover and focus on the label (the state lives on the input inside) */
+.z-check.is-hover > input:not(:checked, :indeterminate), .z-radio.is-hover > input:not(:checked), .z-switch.is-hover > input:not(:checked) { --_line: var(--z-control-line-hover); --z-glow: .35; }
+.z-check.is-focus, .z-radio.is-focus, .z-switch.is-focus { outline: none; }
+.z-check.is-focus > input, .z-radio.is-focus > input, .z-switch.is-focus > input { --_line: var(--z-control-line-hot); --_rc: var(--z-ring-2); --z-glow: 1; }
+
+/* z-range: forced focus (same declarations as :focus-visible) */
+.z-range.is-focus { outline: none; }
+.z-range.is-focus::-webkit-slider-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+.z-range.is-focus::-moz-range-thumb { box-shadow: 0 0 0 var(--z-space-1) color-mix(in srgb, var(--z-focus) 28%, transparent), 0 0 var(--z-space-4) color-mix(in srgb, var(--z-focus) 85%, transparent); }
+
+/* z-stepper: forced hover on a button */
+.z-stepper__btn.is-hover:not(:disabled) { color: var(--z-text); background: var(--z-focus-soft); }

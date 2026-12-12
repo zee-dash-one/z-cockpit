@@ -1,0 +1,240 @@
+/* @shape: .z-btn, .z-btn--cut::after */
+/* @ring: .z-btn */
+/* Button. The element is never clipped (so a glow is not cut): ::before draws the ring, ::after the fill.
+   Internal --_* properties hold the per-variant colors; states only pick which one to show.
+   <input class="z-btn"> has no pseudo-elements: it is clipped directly and its border is simulated by layered backgrounds. */
+.z-btn {
+  --z-corner: var(--z-space-1);
+  --_ring: var(--z-border);
+  --_ring-h: var(--z-accent-hover);
+  --_ring-f: var(--z-accent-focus);
+  --_fill: var(--z-elevated);
+  --_fill-h: var(--z-elevated);
+  --_fill-a: var(--z-surface-hover);
+  --_img: none;
+  --_under: none;
+  --_ink: var(--z-text);
+  --_ink-h: var(--_ink);
+  --_ba: var(--z-elevated);
+  --_bb: var(--z-flow-neutral);
+  --z-btn-rw: var(--z-hair);
+  --_rc: var(--z-ring-1);
+  --_t: --z-ring-color var(--z-hover), color var(--z-hover), translate var(--z-hover);
+  --_f: var(--_fill);
+  --z-ring-color: var(--_ring);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  padding: var(--z-space-2) var(--z-space-4);
+  border: var(--z-hair) solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--_ink);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-label);
+  line-height: 1.2;
+  cursor: pointer;
+  transition: var(--_t);
+}
+.z-btn::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--z-hair) * -1);
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-ring-color);
+  clip-path: var(--_rc);
+}
+.z-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--_f);
+  background-image: var(--_img);
+  clip-path: var(--z-clip-fill);
+  transition: background-color var(--z-hover);
+}
+
+/* parts */
+.z-btn__icon {
+  flex: 0 0 auto;
+  width: var(--z-space-4);
+  height: var(--z-space-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-btn[aria-pressed] .z-btn__icon--on { display: none; }
+.z-btn[aria-pressed="true"] .z-btn__icon--on { display: block; }
+.z-btn[aria-pressed="true"] .z-btn__icon--off { display: none; }
+
+/* cut: one corner (bottom right) follows the shape; the other three stay square */
+.z-btn--cut {
+  --_cut: calc(var(--z-space-2) * 1.25);
+  --z-corner: var(--_cut);
+  --_ring: color-mix(in srgb, var(--z-focus) 34%, transparent);
+  --_ring-h: color-mix(in srgb, var(--z-focus) 80%, transparent);
+  --_ring-f: var(--z-cold-white);
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_fill-a: transparent;
+  --_under: linear-gradient(180deg, var(--z-fill-cut-top), var(--z-fill-cut-bottom));
+  --_img: var(--_under);
+}
+/* the cut ring is a solid shape under the fill (not a hollow ring), so it sits below the label */
+.z-btn--cut::before { z-index: -1; clip-path: polygon(0 0, 100% 0, var(--z-pts-br), 0 100%); }
+.z-btn--cut::after {
+  inset: calc(var(--z-btn-rw) - var(--z-hair));
+  --z-corner: calc(var(--_cut) - var(--z-btn-rw) * (0.586 + 0.414 * var(--z-k-br)));
+  clip-path: polygon(0 0, 100% 0, var(--z-pts-br), 0 100%);
+}
+
+/* variants */
+.z-btn--primary {
+  --_ring: var(--z-accent-hover);
+  --_ring-h: var(--z-accent-focus);
+  --_fill: var(--z-accent);
+  --_fill-h: var(--z-accent-hover);
+  --_fill-a: var(--z-accent-pressed);
+  --_img: none;
+  --_under: none;
+  --_ink: var(--z-bg-deep);
+  --_ba: var(--z-accent-pressed);
+  --_bb: var(--z-accent-hover);
+  font-weight: 500;
+  filter: drop-shadow(0 0 calc(var(--z-glow) * var(--z-space-2) * 1.25) color-mix(in srgb, var(--z-focus-glow) calc(var(--z-glow) * 100%), transparent));
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-btn--ghost {
+  --_ring: transparent;
+  --_ring-h: var(--z-line-strong);
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_ink: var(--z-text-2);
+  --_ink-h: var(--z-text);
+  --_ba: transparent;
+  --_bb: color-mix(in srgb, var(--z-focus) 18%, transparent);
+}
+.z-btn--danger {
+  --_ring: transparent;
+  --_ring-h: var(--z-fail);
+  --_ring-f: var(--z-fail-ring);
+  --_fill: transparent;
+  --_fill-h: color-mix(in srgb, var(--z-fail) 10%, transparent);
+  --_ink: var(--z-fail-text);
+  --_ba: var(--z-fail-wash);
+  --_bb: var(--z-fail-flow);
+}
+.z-btn--cut.z-btn--danger {
+  --_ring: color-mix(in srgb, var(--z-fail) 55%, transparent);
+  --_fill-h: transparent;
+}
+.z-btn--link {
+  --_ring: transparent;
+  --_ring-h: transparent;
+  --_fill: transparent;
+  --_fill-h: transparent;
+  --_fill-a: transparent;
+  --_ink: var(--z-focus);
+  padding: var(--z-space-1) calc(var(--z-hair) * 2);
+  text-decoration: underline;
+  text-underline-offset: calc(var(--z-hair) * 3);
+}
+.z-btn--link::before, .z-btn--link::after { display: none; }
+.z-btn--link:hover:not(:disabled) { text-decoration-thickness: calc(var(--z-hair) * 2); }
+
+/* sizes, icon, block */
+.z-btn--sm {
+  gap: calc(var(--z-space-1) * 1.5);
+  padding: var(--z-space-1) calc(var(--z-space-3) - var(--z-hair));
+  font-size: var(--z-fs-micro);
+}
+.z-btn--sm .z-btn__icon { width: calc(var(--z-space-3) + var(--z-hair) * 2); height: calc(var(--z-space-3) + var(--z-hair) * 2); }
+.z-btn--lg {
+  gap: calc(var(--z-space-2) * 1.25);
+  padding: calc(var(--z-space-3) - var(--z-hair)) calc(var(--z-space-5) + var(--z-hair) * 2);
+  font-size: var(--z-fs-body);
+}
+.z-btn--lg .z-btn__icon { width: calc(var(--z-space-4) + var(--z-hair) * 2); height: calc(var(--z-space-4) + var(--z-hair) * 2); }
+.z-btn--icon { justify-content: center; width: var(--z-control-h); height: var(--z-control-h); padding: 0; }
+.z-btn--icon.z-btn--sm { width: var(--z-control-h-sm); height: var(--z-control-h-sm); }
+.z-btn--icon.z-btn--lg { width: var(--z-control-h-lg); height: var(--z-control-h-lg); }
+.z-btn--block { display: flex; justify-content: center; width: 100%; }
+
+/* toggle: the pressed button lights from inside, evenly on every side (a one-sided gradient read as a border once the
+   selected segment was the last one). The glow rides --z-glow: it comes in with the overshoot of --z-glow-in and fades
+   with --z-glow-out, like the hover/focus glow. --_inner is drawn on the fill (::after) or, in a group, on the segment. */
+.z-btn[aria-pressed] {
+  --_inner:
+    inset 0 0 calc(var(--z-glow) * var(--z-space-1)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 90%), transparent),
+    inset 0 0 calc(var(--z-glow) * var(--z-space-2)) color-mix(in srgb, var(--z-focus) calc(var(--z-glow) * 35%), transparent);
+  transition: var(--_t), --z-glow var(--z-glow-out);
+}
+.z-btn[aria-pressed="true"] {
+  --_ring: var(--z-accent-hover);
+  --_img: linear-gradient(color-mix(in srgb, var(--z-focus) 14%, transparent), color-mix(in srgb, var(--z-focus) 14%, transparent)), var(--_under);
+  --z-glow: 1;
+  transition: var(--_t), --z-glow var(--z-glow-in);
+}
+.z-btn[aria-pressed]::after { box-shadow: var(--_inner); }
+
+/* busy: a stripe of color runs right to left behind the label. The 240px tile repeats and slides one
+   whole period per cycle, so the loop has no jump. With reduced motion the duration is 0: it stays still. */
+.z-btn[aria-busy="true"] { cursor: progress; pointer-events: none; }
+.z-btn[aria-busy="true"]::after {
+  background-image: linear-gradient(90deg, var(--_ba) 0, var(--_bb) 50%, var(--_ba) 100%);
+  background-size: calc(var(--z-space-12) * 5) 100%;
+  background-repeat: repeat-x;
+  animation: z-btn-flow calc(var(--z-dur-med) * 1.4) linear infinite;
+}
+@keyframes z-btn-flow { to { background-position: calc(var(--z-space-12) * -5) 0; } }
+
+/* states (order matters: hover, then pressed, then focus) */
+.z-btn:hover:not(:disabled) { --z-ring-color: var(--_ring-h); --_f: var(--_fill-h); color: var(--_ink-h); }
+.z-btn:active:not(:disabled) { --_f: var(--_fill-a); translate: 0 var(--z-hair); }
+.z-btn:focus-visible:not(:disabled) { outline: none; --z-ring-color: var(--_ring-f); --_rc: var(--z-ring-2); --z-btn-rw: calc(var(--z-hair) * 2); }
+.z-btn:disabled { --_ink: var(--z-text-off); cursor: default; opacity: var(--z-opacity-disabled); }
+.z-btn--link:focus-visible:not(:disabled) { outline: calc(var(--z-hair) * 2) solid var(--z-accent-focus); outline-offset: calc(var(--z-hair) * 2); }
+
+/* glow of the primary: a drop-shadow on the unclipped element follows the pseudo-element shapes.
+   Light and quick on hover, with overshoot on focus, fading out on leave. */
+.z-btn--primary:hover:not(:disabled) { --z-glow: .7; transition: var(--_t), --z-glow var(--z-hover); }
+.z-btn--primary:focus-visible:not(:disabled) { --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+
+/* <input class="z-btn">: no pseudo-elements. Clipped directly, border simulated by layered backgrounds, no glow. */
+input.z-btn {
+  clip-path: var(--z-clip);
+  filter: none;
+  text-align: center;
+  appearance: none;
+  background:
+    linear-gradient(var(--_f), var(--_f)) padding-box,
+    linear-gradient(var(--z-ring-color), var(--z-ring-color)) border-box;
+}
+input.z-btn:focus-visible:not(:disabled) { box-shadow: inset 0 0 0 var(--z-hair) var(--z-ring-color); }
+
+/* in a group the pseudo-elements go away and the group draws the outline */
+/* in a group the segments touch: no divider, and no transparent border (the inset glow would stop 1px short of the
+   edge). The padding takes the border's pixel so the size stays the same. */
+.z-btn-group > .z-btn {
+  --_fill-h: var(--z-surface-hover);
+  border: 0;
+  padding: calc(var(--z-space-2) + var(--z-hair)) calc(var(--z-space-4) + var(--z-hair));
+  background-color: var(--_f);
+  background-image: var(--_img);
+  box-shadow: var(--_inner, none);
+  filter: none;
+}
+.z-btn-group > .z-btn::before, .z-btn-group > .z-btn::after { display: none; }
+.z-btn-group > .z-btn--sm { padding: calc(var(--z-space-1) + var(--z-hair)) var(--z-space-3); }
+.z-btn-group > .z-btn--lg { padding: var(--z-space-3) calc(var(--z-space-5) + var(--z-hair) * 3); }
+.z-btn-group > .z-btn--icon { padding: 0; }
+.z-btn-group > .z-btn:focus-visible:not(:disabled) { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-hair) * -3); }
+/* the display above would beat the browser's [hidden] rule (alert and reveal buttons ship hidden) */
+.z-btn[hidden] { display: none; }

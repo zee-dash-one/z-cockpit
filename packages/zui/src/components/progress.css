@@ -1,0 +1,46 @@
+/* Progress: the native <progress class="z-progress"> and <meter class="z-progress">, restyled as a pill track with a glowing fill.
+   The 25%, 50% and 75% marks are drawn on the track and the end of the value is a light line on the fill, so there is no
+   wrapper and no script. The pill is the design (it does not follow the corner shape). The meter takes its tone from its
+   low/high/optimum attributes: ok, warn, fail. The value also belongs in the text of the page, never only in the bar. */
+.z-progress {
+  --_marks: linear-gradient(90deg,
+    transparent calc(25% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(25% - var(--z-hair)) 25%,
+    transparent 25% calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(50% - var(--z-hair)) 50%,
+    transparent 50% calc(75% - var(--z-hair)), color-mix(in srgb, var(--z-cold-white) 28%, transparent) calc(75% - var(--z-hair)) 75%,
+    transparent 75%);
+  --_end: inset calc(var(--z-hair) * -1) 0 0 color-mix(in srgb, var(--z-cold-white) 85%, transparent);
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--z-space-3);
+  border: var(--z-hair) solid var(--z-line-strong);
+  border-radius: 999px;
+  background: var(--_marks), var(--z-rail);
+  overflow: hidden;
+}
+.z-progress::-webkit-progress-bar { background: transparent; border-radius: 999px; }
+.z-progress::-webkit-progress-value { border-radius: 999px; background: var(--z-progress-fill); box-shadow: var(--_end), 0 0 var(--z-space-3) color-mix(in srgb, var(--z-focus) 60%, transparent); }
+.z-progress::-moz-progress-bar { border-radius: 999px; background: var(--z-progress-fill); box-shadow: var(--_end); }
+
+/* native meter: ok, warn and fail by the low and high limits */
+meter.z-progress { height: calc(var(--z-space-3) - var(--z-hair) * 2); }
+meter.z-progress::-webkit-meter-bar { height: 100%; border: 0; border-radius: 999px; background: transparent; }
+meter.z-progress::-webkit-meter-optimum-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-ok) 65%, transparent), color-mix(in srgb, var(--z-ok) 60%, var(--z-white)));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-ok) 45%, transparent);
+}
+meter.z-progress::-webkit-meter-suboptimum-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-warn) 65%, transparent), color-mix(in srgb, var(--z-warn) 60%, var(--z-white)));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-warn) 45%, transparent);
+}
+meter.z-progress::-webkit-meter-even-less-good-value {
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-fail) 65%, transparent), var(--z-fail-ring));
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-fail) 45%, transparent);
+}
+meter.z-progress::-moz-meter-bar { border-radius: 999px; background: var(--z-ok); }
+meter.z-progress:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--z-warn); }
+meter.z-progress:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--z-fail); }

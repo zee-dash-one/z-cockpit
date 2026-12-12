@@ -1,0 +1,11 @@
+/* Opacity tokens (values inside the suggested ranges). */
+:root {
+  --z-opacity-geometry: .25;  /* 15–35%: decorative lines */
+  --z-opacity-wallpaper: .12; /* 5–20%: background image */
+  --z-opacity-preview: .30;   /* 15–40%: project capture */
+  --z-opacity-selection: .12; /* 8–15%: selected item */
+  --z-opacity-hover: .06;     /* 4–8%: peripheral interaction */
+  --z-opacity-glow: .20;      /* 15–25%: focus glow */
+  --z-opacity-disabled: .50;  /* 40–55%: unavailable controls */
+  --z-opacity-scrim: .75;     /* 65–85%: behind dialogs */
+}

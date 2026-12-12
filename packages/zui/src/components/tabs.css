@@ -1,0 +1,66 @@
+/* @shape: .z-tabs__tab::before, .z-tabs__tab::after */
+/* Tabs: a tablist (role="tablist") with a lavender baseline; the active tab rises out of it with a gradient wash, a light
+   underline and a soft glow. The tab is never clipped (so the glow is not cut): ::before is the active wash and ::after the
+   hover wash, both clipped to the top corners of the current shape (--z-pts-tl and --z-pts-tr; the bottom stays flat on the
+   baseline). Corner shape and size are the tab's own --z-corner, so the four shapes apply. State is aria-selected.
+   tabs.js adds arrows, Home/End, the roving tabindex and the panels' hidden; without it every panel is shown. */
+.z-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--z-space-1);
+  border-bottom: var(--z-hair) solid color-mix(in srgb, var(--z-focus) 38%, transparent);
+}
+.z-tabs__tab {
+  --z-corner: calc(var(--z-space-2) * 1.25);
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 calc(var(--z-hair) * -1);
+  padding: var(--z-space-3) var(--z-space-5);
+  border: 0;
+  border-bottom: calc(var(--z-hair) * 2) solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--z-text-2);
+  font-family: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 calc(var(--z-space-1) * 1.5 * var(--z-glow)) var(--z-space-3) calc(var(--z-space-2) * -1) color-mix(in srgb, var(--z-focus) calc(45% * var(--z-glow)), transparent);
+  transition: color var(--z-hover), border-color var(--z-hover), --z-glow var(--z-glow-out);
+}
+.z-tabs__tab::before,
+.z-tabs__tab::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: polygon(var(--z-pts-tl), var(--z-pts-tr), 100% 100%, 0 100%);
+}
+/* the active wash fades by opacity (a gradient does not interpolate) */
+.z-tabs__tab::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--z-focus) 4%, transparent), color-mix(in srgb, var(--z-focus) 24%, transparent));
+  opacity: 0;
+  transition: opacity var(--z-hover);
+}
+.z-tabs__tab::after {
+  background: color-mix(in srgb, var(--z-focus) 7%, transparent);
+  opacity: 0;
+  transition: opacity var(--z-hover);
+}
+.z-tabs__tab:hover:not([aria-selected="true"]) { color: var(--z-text); }
+.z-tabs__tab:hover:not([aria-selected="true"])::after { opacity: 1; }
+.z-tabs__tab[aria-selected="true"] {
+  --z-glow: 1;
+  color: var(--z-white);
+  font-weight: 600;
+  border-bottom-color: var(--z-range-thumb);
+  transition: color var(--z-hover), border-color var(--z-hover), --z-glow var(--z-glow-in);
+}
+.z-tabs__tab[aria-selected="true"]::before { opacity: 1; }
+.z-tabs__tab:focus-visible { outline: calc(var(--z-hair) * 2) solid var(--z-focus); outline-offset: calc(var(--z-space-1) * -0.75); }
+.z-tabs__tab:disabled { opacity: .45; cursor: not-allowed; }
+
+/* the panel: a layout class (z-stack) must not defeat hidden */
+.z-tabs__panel[hidden] { display: none; }

@@ -1,0 +1,24 @@
+/* --z-gap is set by .z-gap-N on a layout and must not leak into nested layouts. */
+@property --z-gap { syntax: "*"; inherits: false; }
+
+/* Spacing scale (4px base). Components use only these tokens for padding, margin and gap. */
+:root {
+  --z-space-1: 4px;
+  --z-space-2: 8px;
+  --z-space-3: 12px;
+  --z-space-4: 16px;
+  --z-space-5: 20px;
+  --z-space-6: 24px;
+  --z-space-8: 32px;
+  --z-space-10: 40px;
+  --z-space-12: 48px;
+
+  --z-hair: 1px;                 /* borders, ring offsets and 1px pseudo-element insets: not spacing */
+  --z-inset: var(--z-space-5);   /* inner padding of panels and the breathing room of dividers */
+  --z-control-h: 36px;           /* default control height (icon buttons, fields) */
+  --z-control-h-sm: 26px;
+  --z-control-h-lg: 44px;
+  --z-container-max: 1280px;
+  /* widest column gap of a 12-track grid: 11 gaps stay under half its width (resolves where used) */
+  --z-gap-cap: calc(100% / 24);
+}

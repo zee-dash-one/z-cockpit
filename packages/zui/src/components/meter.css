@@ -1,0 +1,79 @@
+/* Meter: a resource gauge of 30 segments (--z-meter-segments changes the count) with limits at 60% and 85%. It needs no script: the segments are CSS tiles and the
+   fill reads --z-value (0 to 100) from style, and the state is data-state="ok|warn|fail" with its word in .z-meter__state.
+   Below 60% the state is ok (✓ Normal), from 60 to 85% warn (△ Atenção), above 85% fail (× Crítico): the author sets
+   data-state, aria-valuenow and aria-valuetext together with --z-value.
+   Markup: <div class="z-meter" data-state="ok" role="meter" aria-label="Disco" aria-valuemin="0" aria-valuemax="100"
+   aria-valuenow="42" aria-valuetext="Normal, 42%" style="--z-value:42"> <div class="z-meter__head"> <span>Disco</span>
+   <span class="z-meter__state">Normal / 42%</span> </div> <div class="z-meter__bar" aria-hidden="true"></div> </div>. */
+.z-meter {
+  --_tone: var(--z-meter-tone, var(--z-ok));
+  --_ink: var(--z-meter-tone, var(--z-ok));
+  display: grid;
+  gap: var(--z-space-3);
+}
+.z-meter[data-state="warn"] { --_tone: var(--z-warn); --_ink: var(--z-warn); }
+.z-meter[data-state="fail"] { --_tone: var(--z-fail); --_ink: var(--z-fail-text); }
+
+.z-meter__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--z-space-4);
+  font-family: var(--z-font-mono);
+  font-size: var(--z-fs-h4);
+  font-weight: 500;
+  line-height: 1.3;
+}
+.z-meter__state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--z-space-2);
+  font-size: var(--z-fs-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--_ink);
+}
+/* the symbol comes from the state, so it survives without color */
+.z-meter__state::before { font-weight: 600; line-height: 1; }
+.z-meter[data-state="ok"] .z-meter__state::before { content: "✓"; }
+.z-meter[data-state="warn"] .z-meter__state::before { content: "△"; }
+.z-meter[data-state="fail"] .z-meter__state::before { content: "×"; }
+
+/* bar: 30 tiles of (width + gap) / 30, each drawn minus the gap; the ::before copy in the tone is cut at the filled tile;
+   the ::after draws the two limits */
+.z-meter__bar {
+  --_gap: calc(var(--z-hair) * 3);
+  --_n: var(--z-meter-segments, 30);
+  --_on: calc(var(--z-value, 0) / 100 * var(--_n));
+  --_tile: calc((100% + var(--_gap)) / var(--_n)) 100%;
+  position: relative;
+  height: var(--z-space-6);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--z-focus) 12%, transparent) calc(100% - var(--_gap)), transparent 0) 0 0 / var(--_tile);
+}
+@supports (width: calc(round(1.4, 1) * 1px)) {
+  .z-meter__bar { --_on: round(calc(var(--z-value, 0) / 100 * var(--_n)), 1); }
+}
+.z-meter__bar::before, .z-meter__bar::after { content: ""; position: absolute; pointer-events: none; }
+.z-meter__bar::before {
+  inset: 0;
+  background: linear-gradient(90deg, var(--_tone) calc(100% - var(--_gap)), transparent 0) 0 0 / var(--_tile);
+  clip-path: inset(0 calc(100% - (100% + var(--_gap)) * var(--_on) / var(--_n)) 0 0);
+}
+.z-meter__bar::after {
+  inset: calc(var(--z-space-1) * -1 - var(--z-hair)) 0;
+  background: linear-gradient(90deg,
+    transparent calc(60% - var(--z-hair)), color-mix(in srgb, var(--z-text) 55%, transparent) calc(60% - var(--z-hair)) calc(60% + var(--z-hair)),
+    transparent calc(60% + var(--z-hair)) calc(85% - var(--z-hair)), color-mix(in srgb, var(--z-text) 55%, transparent) calc(85% - var(--z-hair)) calc(85% + var(--z-hair)),
+    transparent calc(85% + var(--z-hair)));
+}
+
+/* inline: label, bar and value in one row, no head (the dial of z-orbit). The label column takes --z-meter-label-w when a
+   parent sets it, so several rows line up. The bar is thin; the limit marks and the state symbol are left out. */
+.z-meter--inline {
+  grid-template-columns: var(--z-meter-label-w, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--z-space-3);
+}
+.z-meter__label { font-size: var(--z-fs-label); color: var(--z-text-2); }
+.z-meter--inline .z-meter__bar { height: var(--z-space-2); }
+.z-meter--inline .z-meter__bar::after, .z-meter--inline .z-meter__state::before { display: none; }
+.z-meter--inline:not([data-state]) .z-meter__state { color: var(--z-text); }

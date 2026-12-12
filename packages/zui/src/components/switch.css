@@ -1,0 +1,24 @@
+/* Switch: <label class="z-switch"><input type="checkbox" role="switch"> Text</label>. The role is part of the pattern
+   (the selectors need it, so a plain checkbox in a z-switch is not styled as one). The box machinery lives in check.css.
+   The corner is half the height and the box is pinned round (check.css): always a pill. The knob is always round. */
+.z-switch {
+  --_w: var(--z-space-10);
+  --_h: calc(var(--z-space-5) + var(--z-hair) * 2);
+  --_corner: calc(var(--z-space-5) / 2 + var(--z-hair));
+  --_knob: calc(var(--z-space-4) - var(--z-hair) * 2);
+}
+.z-switch:has(> input[role="switch"])::before {
+  inset-inline-start: var(--z-space-1);
+  width: var(--_knob);
+  height: var(--_knob);
+  scale: 1;
+  border-radius: 50%;
+  background: var(--z-switch-knob);
+}
+.z-switch:has(> input[role="switch"]:checked)::before {
+  translate: calc(var(--z-space-5) - var(--z-hair) * 2) -50%;
+  background: var(--z-cold-white);
+  box-shadow: 0 0 var(--z-space-2) color-mix(in srgb, var(--z-cold-white) 60%, transparent);
+}
+.z-switch:has(> input[role="switch"]:disabled)::before { background: var(--z-switch-knob-off); }
+.z-switch > input[role="switch"]:checked { --_fill: var(--z-control-fill-switch-on); }

@@ -1,0 +1,103 @@
+/* @shape: .z-panel */
+/* @ring: .z-panel */
+/* Panel: a framed surface with an optional head, body and foot. Like the button, the host is never clipped: ::before draws
+   the 1px ring (--z-ring-1) and ::after the fill (--z-clip-fill), so a popup shadow or anything that overflows is not cut.
+   Ring and fill are gradients kept in --_line and --_fill, which a variant swaps (the select and combobox popups,
+   --tone and --frame all do). It has no script: without JS it is complete. */
+.z-panel {
+  --z-corner: var(--_corner, var(--z-corner-panel));
+  --_line: var(--z-panel-line);
+  --_fill: var(--z-panel-fill);
+  position: relative;
+  isolation: isolate;
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--z-text);
+}
+.z-panel[hidden] { display: none; }
+.z-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--z-ring-1);
+}
+.z-panel::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+
+/* head: title on the start, meta on the end, a divider that keeps the panel inset on both sides */
+.z-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  font-size: var(--z-fs-label);
+  font-weight: 600;
+  color: var(--z-text);
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 100% / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}
+.z-panel__title { display: inline-flex; align-items: center; gap: var(--z-space-3); min-width: 0; }
+.z-panel__title > svg { flex: 0 0 auto; width: var(--z-space-4); height: var(--z-space-4); fill: none; stroke: var(--z-text-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.z-panel__meta { font-size: var(--z-fs-caption); font-weight: 400; color: var(--z-text-3); }
+/* body: breathing room of --z-inset all around; after a head it opens --z-space-4, so the first item never sticks to the head */
+.z-panel__body { padding: var(--z-inset); }
+.z-panel__head + .z-panel__body { padding-top: var(--z-space-4); }
+.z-panel__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--z-space-3);
+  padding: var(--z-space-3) var(--z-inset);
+  background: linear-gradient(var(--z-divider), var(--z-divider)) var(--z-inset) 0 / calc(100% - 2 * var(--z-inset)) var(--z-hair) no-repeat;
+}
+
+/* fieldset: the legend is the head. Styling a legend needs it floated; the clear on its next sibling swallows that sibling's
+   top margin, so the gap to the head is padding (a body after a head already has it) */
+.z-panel > legend.z-panel__head { float: left; box-sizing: border-box; width: 100%; }
+fieldset.z-panel > legend + * { clear: both; padding-top: var(--z-space-4); }
+
+/* small corner */
+.z-panel--sm { --z-corner: var(--z-corner-panel-sm); }
+
+/* tone: --z-panel-tone (or data-tone) tints the ring and washes the fill; the base for the alert */
+.z-panel--tone {
+  --z-panel-tone: var(--z-accent);
+  --_line: linear-gradient(135deg, color-mix(in srgb, var(--z-panel-tone) 85%, transparent), color-mix(in srgb, var(--z-panel-tone) 28%, transparent) 50%, color-mix(in srgb, var(--z-panel-tone) 55%, transparent));
+  --_fill: linear-gradient(color-mix(in srgb, var(--z-panel-tone) 9%, transparent), color-mix(in srgb, var(--z-panel-tone) 9%, transparent)), var(--z-panel-fill);
+}
+.z-panel--tone[data-tone="ok"] { --z-panel-tone: var(--z-ok); }
+.z-panel--tone[data-tone="warn"] { --z-panel-tone: var(--z-warn); }
+.z-panel--tone[data-tone="fail"] { --z-panel-tone: var(--z-fail); }
+.z-panel--tone[data-tone="accent"] { --z-panel-tone: var(--z-accent); }
+
+/* double frame: a thin outline held away from the panel inside it (the padding is the gap), with marks in the corners:
+   three dots at the top start, /// at the top end, a diagonal trace at the bottom end. The marks are gradients over
+   token colors, so no color sits in a URL. */
+.z-panel--frame {
+  --z-corner: var(--z-corner-frame);
+  --_line: var(--z-frame-line);
+  --_dot: radial-gradient(circle, color-mix(in srgb, var(--z-focus) 60%, transparent) calc(var(--z-hair) * 1.2), transparent calc(var(--z-hair) * 1.7));
+  --_fill:
+    var(--_dot) calc(var(--z-space-6) + var(--z-space-4)) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    var(--_dot) calc(var(--z-space-6) + var(--z-space-2)) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    var(--_dot) var(--z-space-6) var(--z-space-2) / var(--z-space-2) var(--z-space-1) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-focus) 50%, transparent) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right calc(var(--z-space-6) + var(--z-space-4)) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), color-mix(in srgb, var(--z-focus) 75%, transparent) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right calc(var(--z-space-6) + var(--z-space-2)) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), var(--z-focus) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right var(--z-space-6) top var(--z-space-1) / var(--z-space-3) var(--z-space-3) no-repeat,
+    linear-gradient(to bottom right, transparent calc(50% - var(--z-hair)), var(--z-accent-focus) calc(50% - var(--z-hair)) calc(50% + var(--z-hair)), transparent calc(50% + var(--z-hair))) right var(--z-space-2) bottom var(--z-space-2) / var(--z-space-3) var(--z-space-3) no-repeat,
+    var(--z-frame-fill);
+  padding: var(--z-space-5);
+}

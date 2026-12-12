@@ -1,0 +1,126 @@
+/* Color tokens. Identity: obsidian, graphite, lavender, cold white.
+   Lavender means interaction, context and identity; it never means health or status. */
+:root {
+  color-scheme: dark;
+
+  /* structural */
+  --z-bg-deep: #0b0c12;          /* background.base */
+  --z-bg: #101119;               /* background.default */
+  --z-surface: #181a26;          /* surface.default: inputs and surfaces */
+  --z-elevated: #202230;         /* surface.elevated: dropdowns and dialogs */
+  --z-surface-hover: #292b3b;    /* surface.hover */
+  --z-surface-selected: #383348; /* surface.selected */
+  --z-border-subtle: #303140;    /* border.subtle */
+  --z-border: #555368;           /* border.default */
+  --z-divider: rgba(183, 174, 220, 0.13);
+  --z-line-strong: rgba(183, 174, 220, 0.30);
+  --z-geometry: #77738d;         /* geometry.default: arcs and connectors */
+
+  /* text contrast hierarchy */
+  --z-text: #e8e6f0;
+  --z-text-2: #b0adbf;
+  --z-text-3: #858196;
+  --z-text-off: #5d5b6a;
+  --z-text-focus: #c4b5ef;
+
+  /* accent */
+  --z-accent: #b6a4ec;
+  --z-accent-hover: #cfc1f6;
+  --z-accent-pressed: #8c79be;
+  --z-accent-muted: #3c3458;
+  --z-accent-focus: #e5dcfc;
+  --z-focus: #b7aedc;
+  --z-focus-glow: rgba(183, 174, 220, 0.45);
+  --z-focus-soft: rgba(183, 174, 220, 0.12);
+
+  /* list pick band (light, edge to edge, dark ink) and table selection band */
+  --z-pick: #d3cfe6;
+  --z-pick-ink: #14161f;
+  --z-band: #4b4381;
+  --z-band-hover: rgba(75, 67, 129, 0.55);
+
+  /* status: color-blind safe, always paired with a word and a shape (✓ △ ×) */
+  --z-ok: #75c4b7;
+  --z-warn: #d2af5f;
+  --z-fail: #d93526;
+  --z-fail-dark: #a53228;
+  --z-fail-text: #ff5a48;
+  --z-unknown: #777b8b;
+
+  /* charts: series 1–8 */
+  --z-chart-1: #b6a4ec;
+  --z-chart-2: #6fa8e8;
+  --z-chart-3: #d27ac0;
+  --z-chart-4: #a8bd6b;
+  --z-chart-5: #c99a5b;
+  --z-chart-6: #5fc3d9;
+  --z-chart-7: #e8a3b8;
+  --z-chart-8: #8c97b2;
+
+  /* button fills and busy stripes taken from the shell */
+  --z-fill-cut-top: #171a26;
+  --z-fill-cut-bottom: #12141d;
+  --z-flow-neutral: #353349;
+  --z-fail-wash: #1c1217;
+  --z-fail-flow: #5a2a3a;
+  --z-fail-ring: #ff6a57;
+  --z-cold-white: #f4f1ff;
+  /* text fields: opaque fill and gradient outlines (the ring is a clipped background, so a gradient is a valid ring color) */
+  --z-control-bg: rgba(11, 13, 19, 0.55);
+  --z-control-border: rgba(183, 174, 220, 0.26);
+  --z-control-fill: linear-gradient(180deg, #171a27, #10121a);
+  --z-control-fill-readonly: linear-gradient(#0e1018, #0e1018);
+  --z-control-line: linear-gradient(135deg, rgba(183, 174, 220, 0.52), rgba(183, 174, 220, 0.15) 45%, rgba(183, 174, 220, 0.30));
+  /* hover and hot lines are kept as stops too, so a component can fade each one by mixing the stops with transparent */
+  --z-control-hover-1: rgba(210, 203, 242, 0.75);
+  --z-control-hover-2: rgba(183, 174, 220, 0.28);
+  --z-control-hover-3: rgba(183, 174, 220, 0.48);
+  --z-control-hot-1: rgba(244, 241, 255, 0.98);
+  --z-control-hot-2: rgba(183, 174, 220, 0.60);
+  --z-control-hot-3: rgba(205, 198, 240, 0.90);
+  --z-control-line-hover: linear-gradient(135deg, var(--z-control-hover-1), var(--z-control-hover-2) 45%, var(--z-control-hover-3));
+  --z-control-line-hot: linear-gradient(135deg, var(--z-control-hot-1), var(--z-control-hot-2) 50%, var(--z-control-hot-3));
+  --z-control-icon: #9a97ad;     /* calendar and clock glyphs of the native pickers */
+  --z-control-clear: #e6e4ef;    /* search clear button */
+  --z-control-line-fail: linear-gradient(135deg, rgba(255, 106, 87, 0.95), rgba(217, 53, 38, 0.45) 55%, rgba(217, 53, 38, 0.75));
+  --z-control-line-ok: linear-gradient(135deg, rgba(140, 222, 207, 0.90), rgba(117, 196, 183, 0.40) 55%, rgba(117, 196, 183, 0.70));
+  --z-control-line-flat: linear-gradient(rgba(183, 174, 220, 0.18), rgba(183, 174, 220, 0.18));
+  --z-control-placeholder: rgba(154, 151, 173, 0.50);
+  /* panel (shell .fset, .tpanel) and its double frame (shell .dframe): ring gradient and fill */
+  --z-panel-line: linear-gradient(135deg, rgba(183, 174, 220, 0.50), rgba(183, 174, 220, 0.16) 50%, rgba(183, 174, 220, 0.34));
+  --z-panel-fill: linear-gradient(180deg, rgba(23, 26, 39, 0.96), rgba(14, 16, 24, 0.96));
+  --z-frame-line: linear-gradient(135deg, rgba(183, 174, 220, 0.30), rgba(183, 174, 220, 0.10) 50%, rgba(183, 174, 220, 0.22));
+  --z-frame-fill: rgba(9, 11, 17, 0.62);
+  /* popup panel of select and combobox (shell .combo-panel): a z-panel that swaps in these two */
+  --z-popup-line: linear-gradient(100deg, rgba(235, 231, 255, 0.55), rgba(183, 174, 220, 0.40));
+  --z-popup-fill: linear-gradient(180deg, #1b1e2b, #121420);
+  --z-popup-shadow: rgba(0, 0, 0, 0.55);
+  /* marks and values (check, radio, switch, range, file): exact values from the shell */
+  --z-control-fill-on: linear-gradient(180deg, rgba(150, 134, 232, 0.55), rgba(96, 84, 176, 0.38));
+  --z-control-fill-switch-on: linear-gradient(90deg, #8d7de0, #b5a9f0);
+  --z-control-fill-btn: linear-gradient(180deg, rgba(150, 134, 232, 0.45), rgba(96, 84, 176, 0.30));
+  --z-switch-knob: rgba(205, 198, 240, 0.85);
+  --z-switch-knob-off: rgba(154, 151, 173, 0.7);
+  --z-range-hi: #d6cffa;         /* start of the filled track and the thumb core */
+  --z-range-thumb: #cfc6ff;      /* thumb ring and the read-out */
+  --z-range-core: #161826;
+  --z-range-rail: rgba(183, 174, 220, 0.20);
+  --z-range-tick: rgba(183, 174, 220, 0.38);
+  /* list timeline: the done connector, and the marker ring and core (exact values from the shell) */
+  --z-white: #fff;
+  --z-marker-ring: #cfc3f7;
+  --z-marker-core: #c9b8ff;
+  --z-timeline-done: linear-gradient(180deg, #8f7fe3, #bfb3f5);
+  /* navigation: pagination frame fill and current-page band, accordion open item (exact values from the shell) */
+  --z-pagination-fill: rgba(12, 14, 21, 0.9);
+  --z-page-current-fill: linear-gradient(180deg, #7f73d6, #52489c);
+  --z-accordion-open-line: linear-gradient(135deg, rgba(214, 207, 250, 0.95), rgba(183, 174, 220, 0.42) 50%, rgba(205, 198, 240, 0.75));
+  --z-accordion-open-fill: linear-gradient(180deg, rgba(124, 108, 214, 0.20), rgba(124, 108, 214, 0.05)), #0f111a;
+  /* feedback: tones beside ok/warn/fail, the dark base of chips and alerts, the rail of progress bars (exact values from the shell) */
+  --z-info: #7c83e0;
+  --z-active: #aa8cf0;
+  --z-neutral: #9a97ad;
+  --z-chip-fill: #10121a;
+  --z-rail: #11131b;
+  --z-progress-fill: linear-gradient(90deg, #8f7fe3, #bfb3f5);
+}

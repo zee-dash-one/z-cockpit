@@ -1,0 +1,32 @@
+/* @shape: .z-multiselect__list */
+/* @ring: .z-multiselect */
+/* Multiselect: a z-input (ring, fill, glow from input.css) that holds a list instead of a text field: <span class="z-input z-multiselect">.
+   Without JS the native <select multiple> shows, themed. With JS it is hidden and an inline listbox (z-multiselect__list) replaces it.
+   Visible rows come from --z-rows (the select's size, default 4). The list is clipped to the inner corner shape so full-width bands follow it. */
+.z-multiselect > select, .z-multiselect__list {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  width: 100%;
+  max-height: calc(var(--z-rows, 4) * var(--z-control-h) + var(--z-space-3));
+  margin: 0;
+  padding: calc(var(--z-space-1) * 1.5) 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--z-fs-body);
+  font-weight: 500;
+  overflow-y: auto;
+  cursor: default;
+}
+.z-multiselect__list { clip-path: var(--z-clip-fill); }
+.z-multiselect > select option { padding: calc(var(--z-space-2) + var(--z-hair) * 2); background: var(--z-elevated); color: var(--z-text); }
+.z-multiselect > select option:checked { background: linear-gradient(var(--z-band), var(--z-band)); color: var(--z-cold-white); }
+
+/* host states: the list takes focus with the mouse too, so :focus (not only :focus-visible) lights the ring */
+.z-multiselect:has(.z-multiselect__list:focus, select:focus-visible) { --z-line-hot: 1; --_rc: var(--z-ring-2); --z-glow: 1; transition: var(--_t), --z-glow var(--z-glow-in); }
+.z-multiselect:has(select[aria-invalid="true"], select:user-invalid, .z-multiselect__list[aria-invalid="true"]) { --_line: var(--z-control-line-fail); --_h: none; --_f: none; --_glow: var(--z-fail); }
+.z-multiselect:has(select:disabled, .z-multiselect__list[aria-disabled="true"]) { opacity: var(--z-opacity-disabled); pointer-events: none; }
