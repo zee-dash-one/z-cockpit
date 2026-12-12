@@ -5,7 +5,7 @@ import { h } from "./dom.js";
 import { link, empty } from "./ui.js";
 import { docTable } from "./doc-list-ui.js";
 
-export const PROMPT_RULE = "Um prompt é um doc do `.docs/` com a tag `prompt` no cabeçalho. Quem roda lê o próprio doc na hora de usar: o que você salvar vale já na próxima execução. Para criar, use Novo documento na tela Conhecimento e ponha `prompt` nas tags.";
+export const PROMPT_RULE = "Um prompt é um documento da pasta .docs com a tag «prompt» no cabeçalho. Quem roda lê o próprio doc na hora de usar: o que você salvar vale já na próxima execução. Para criar, use Novo documento na tela Conhecimento e ponha «prompt» nas tags.";
 
 /** Groups from the API answer: [] when it has none. */
 export const promptGroups = (data) => (data && Array.isArray(data.groups) ? data.groups : []);
