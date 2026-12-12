@@ -29,7 +29,8 @@ navegador (LAN / Tailscale)
   │ https://${COCKPIT_HOST}.../cockpit/
   ▼
 nginx :443  (bloco TLS atual de /opt/zlab/nginx/nginx.conf)
-  ├─ /cockpit/                 → estático: casca da SPA (/opt/data/z-cockpit/www/)
+  ├─ /cockpit/                 → 301 para /cockpit/app/ (não há mais casca na raiz)
+  ├─ /cockpit/app/             → estático: front de web/app (/opt/data/z-cockpit/www/app/)
   ├─ /cockpit/snapshot.json    → estático: último snapshot gravado pelo timer
   └─ /cockpit/api/             → 127.0.0.1:9090/api/  (FastAPI)
                               │
@@ -39,6 +40,10 @@ nginx :443  (bloco TLS atual de /opt/zlab/nginx/nginx.conf)
                               └─ broker      /run/z-vault/broker.sock          (fase 2)
                                                  └─ z-vault  /opt/data/z-vault/vault.db
 ```
+
+Os blocos `/cockpit/` e `/cockpit/api/` só aceitam `GET POST PUT PATCH DELETE` (a UI usa `PUT` e `DELETE` em
+permissões, alvos de rede e bancos) e corpo de 16 KB; o editor do conhecimento (`/cockpit/api/knowledge`) sobe para 64 KB.
+A raiz `/cockpit/` responde 301 para `/cockpit/app/` desde 12/12/2026; o `www/index.html` antigo fica guardado como backup.
 
 Um processo HTTP, um banco, três unidades systemd, todas com o usuário de sistema `zcockpit` (sem `DynamicUser`):
 
@@ -139,7 +144,7 @@ O coletor de banco só lê: abre cada `databases.path` com `mode=ro` e `query_on
 
 O `index.html` do homelab tem os cards hardcoded num array `apps`. O caminho é:
 
-1. **Agora:** adicionar um card "Cockpit" apontando para `/cockpit/`.
+1. **Feito (12/12/2026):** card "Cockpit" apontando para `/cockpit/app/` (a raiz `/cockpit/` redireciona).
 2. **Depois:** o portal passa a gerar os cards a partir de `GET /api/projects?view=cards`, eliminando a duplicação.
 
 Não é pré-requisito do MVP.

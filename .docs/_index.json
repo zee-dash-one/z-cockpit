@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 168015,
+ "tokens_total": 168231,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -839,8 +839,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5719,
-   "tokens": 1634,
+   "bytes": 5930,
+   "tokens": 1695,
    "sections": [
     {
      "anchor": "contexto",
@@ -910,7 +910,7 @@
      "anchor": "agentes-execuções-e-visão-geral",
      "title": "Agentes: execuções e visão geral",
      "level": 2,
-     "tokens": 346,
+     "tokens": 406,
      "summary": "Estas rotas são registradas antes de /api/agents/{slug}, por isso runs e overview não viram slug"
     },
     {
@@ -924,7 +924,7 @@
      "anchor": "get-apiagentsoverview",
      "title": "`GET /api/agents/overview`",
      "level": 3,
-     "tokens": 208,
+     "tokens": 268,
      "summary": "recent_runs (10), failures_24h, queue (requested, approved, running), quota (última linha por provider e janela)"
     }
    ]
@@ -1832,8 +1832,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-11",
-   "bytes": 9736,
-   "tokens": 2782,
+   "bytes": 10232,
+   "tokens": 2924,
    "sections": [
     {
      "anchor": "contexto",
@@ -1843,13 +1843,13 @@
      "summary": "Arquitetura do cockpit: um processo HTTP (FastAPI), um banco SQLite, três unidades systemd e coletores em pull. Estado:…"
     },
     {"anchor": "como-ler-só-uma-parte", "title": "Como ler só uma parte", "level": 2, "tokens": 36, "summary": "python3 zk show cockpit.arquitetura --toc"},
-    {"anchor": "desenho", "title": "Desenho", "level": 2, "tokens": 420, "summary": "navegador (LAN / Tailscale)"},
+    {"anchor": "desenho", "title": "Desenho", "level": 2, "tokens": 551, "summary": "navegador (LAN / Tailscale)"},
     {"anchor": "stack", "title": "Stack", "level": 2, "tokens": 344, "summary": "Camada Escolha Motivo"},
     {"anchor": "componentes", "title": "Componentes", "level": 2, "tokens": 280, "summary": "Componente Responsabilidade"},
     {"anchor": "fluxo-de-leitura", "title": "Fluxo de leitura", "level": 2, "tokens": 121, "summary": "Coletor escreve linhas append-only (checks, deploys, agent_runs…)."},
     {"anchor": "fluxo-de-escrita-e-aprovação-duas-fases", "title": "Fluxo de escrita e aprovação (duas fases)", "level": 2, "tokens": 453, "summary": "produtor (agente/script) UI (você) runner"},
     {"anchor": "coletores", "title": "Coletores", "level": 2, "tokens": 463, "summary": "Coletor Cada Fonte"},
-    {"anchor": "integração-com-o-portal", "title": "Integração com o portal", "level": 2, "tokens": 96, "summary": "O index.html do homelab tem os cards hardcoded num array apps. O caminho é:"},
+    {"anchor": "integração-com-o-portal", "title": "Integração com o portal", "level": 2, "tokens": 106, "summary": "O index.html do homelab tem os cards hardcoded num array apps. O caminho é:"},
     {"anchor": "degradação", "title": "Degradação", "level": 2, "tokens": 170, "summary": "Falha Comportamento"},
     {"anchor": "fora-do-escopo", "title": "Fora do escopo", "level": 2, "tokens": 63, "summary": "webhook do GitHub (polling local basta; os repositórios são locais)"},
     {"anchor": "modos-de-falha", "title": "Modos de falha", "level": 2, "tokens": 134, "summary": "Falha Comportamento esperado"}
@@ -4532,14 +4532,14 @@
     "cockpit.web.testes"
    ],
    "updated": "2026-12-06",
-   "bytes": 3321,
-   "tokens": 949,
+   "bytes": 3364,
+   "tokens": 962,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 122,
+     "tokens": 134,
      "summary": "Front novo do cockpit, ao lado do protótipo web/shell/. Lê a API real e usa o zui para todos os componentes. Publicado…"
     },
     {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 584, "summary": "Nó O que tem Quando ler"},

@@ -13,7 +13,7 @@ updated: 2026-12-06
 
 ## Contexto
 
-Front novo do cockpit, ao lado do protótipo `web/shell/`. Lê a API real e usa o zui para todos os componentes. Publicado em **`/cockpit/app/`**; trocar o `/cockpit/` para este front fica para depois da aprovação do Hil.
+Front novo do cockpit, ao lado do protótipo `web/shell/`. Lê a API real e usa o zui para todos os componentes. Publicado em **`/cockpit/app/`**; desde 12/12/2026 a raiz `/cockpit/` responde 301 para `/cockpit/app/` (o `www/index.html` antigo fica só como backup).
 
 O zui é publicado em `/cockpit/zui/` a partir do `dist/` do projeto zui; o app só usa esse caminho publicado.
 

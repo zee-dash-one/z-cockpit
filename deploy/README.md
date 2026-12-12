@@ -265,6 +265,16 @@ Não é regeneração por modelo: em 06/12 o arquivo foi gravado às 15:01 idên
 Reaplicar (idempotente, com cópia, `nginx -t` e restauração se falhar): `bash deploy/nginx-cockpit.sh`. Blocos corretos em
 `deploy/nginx/cockpit-locations.conf` (repassam `Cookie`, `Authorization` e `Origin`; a cópia antiga de 03/12 os removia e quebraria o login).
 
+## Endereço do front e limites (12/12/2026)
+
+- `/cockpit`, `/cockpit/` e `/cockpit/index.html` respondem 301 para `/cockpit/app/`; o front continua em `www/app/`
+  (`www/index.html` antigo fica só como backup). O card do portal (`/opt/zlab/nginx/index.html`) aponta para `/cockpit/app/`.
+- `/cockpit/` e `/cockpit/api/`: `client_max_body_size 16k` e `limit_except GET POST PUT PATCH DELETE` (a UI usa `PUT`
+  e `DELETE`; `OPTIONS` e `TRACE` ficam barrados). `/cockpit/api/knowledge` mantém `64k` para o editor de docs.
+- Aplicado no host em 12/12/2026 com backup (`nginx.conf.bak-cockpit-app-*`), `nginx -t` e `nginx -s reload`.
+- Publicado no mesmo dia: código do commit `e9e6b08` em `/opt/z-cockpit/app`, front com `snapshot.js` em `www/app`,
+  `snapshot.json` real gerado pelo coletor e smoke test com o serviço parado (nginx serve o app e o snapshot, API em 502).
+
 ---
 
 # Gestão dos docs: executor `z-cockpit-docs-writer` (06/12/2026; INSTALADO e habilitado em 06/12, 21:27)
