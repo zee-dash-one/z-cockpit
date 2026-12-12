@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 105,
- "tokens_total": 168661,
+ "tokens_total": 168670,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4418,22 +4418,22 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5290,
-   "tokens": 1512,
+   "updated": "2026-12-12",
+   "bytes": 5321,
+   "tokens": 1521,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 84,
+     "tokens": 91,
      "summary": "Regras sobre segredos: nenhum segredo no banco (só nomes e referências), auditoria em events, bancos de outros projetos…"
     },
     {
-     "anchor": "exportador-do-9router-openrouter-por-conta-06122026-não-instalado",
-     "title": "Exportador do 9router (OpenRouter por conta; 06/12/2026; não instalado)",
+     "anchor": "exportador-do-9router-openrouter-por-conta-06122026-instalado-em-09122026",
+     "title": "Exportador do 9router (OpenRouter por conta; 06/12/2026; instalado em 09/12/202…",
      "level": 2,
-     "tokens": 433,
+     "tokens": 436,
      "summary": "O banco de uso do 9router só o root lê e a coluna providerConnections.data GUARDA CHAVES. Por isso a leitura é um"
     },
     {"anchor": "segredos", "title": "Segredos", "level": 2, "tokens": 81, "summary": "Nenhum segredo no banco. Só nomes, caminhos e referências."},

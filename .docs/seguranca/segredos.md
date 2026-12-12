@@ -6,16 +6,16 @@ kind: reference
 tags: [seguranca, segredos, cofre, 9router]
 parent: cockpit.seguranca
 status: stable
-updated: 2026-12-06
+updated: 2026-12-12
 ---
 
 # Segurança: segredos e o que não fazer
 
 ## Contexto
 
-Regras sobre segredos: nenhum segredo no banco (só nomes e referências), auditoria em `events`, bancos de outros projetos só em leitura e o cofre da fase 2. Inclui o exportador do 9router (não instalado). Cofre em [cofre.md](../cofre.md); bancos em [bancos.md](../bancos.md).
+Regras sobre segredos: nenhum segredo no banco (só nomes e referências), auditoria em `events`, bancos de outros projetos só em leitura e o cofre da fase 2. Inclui o exportador do 9router (instalado em 09/12/2026, timer ativo). Cofre em [cofre.md](../cofre.md); bancos em [bancos.md](../bancos.md).
 
-## Exportador do 9router (OpenRouter por conta; 06/12/2026; não instalado)
+## Exportador do 9router (OpenRouter por conta; 06/12/2026; instalado em 09/12/2026)
 
 - O banco de uso do 9router só o root lê e a coluna `providerConnections.data` GUARDA CHAVES. Por isso a leitura é um
   exportador mínimo (`deploy/bin/ninerouter-usage-export.py`), como root **só para isso**, em unidade própria:
