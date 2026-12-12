@@ -10,6 +10,7 @@ import { fillTodayFromSnapshot, snapshotAgeText, snapshotAgeS } from "../lib/sna
 import { workingList, sinceText } from "../lib/active-agents.js";
 import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
+import { refNode } from "../lib/refs.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -142,7 +143,7 @@ function agentsPanel(r) {
   const items = rows.slice(0, 4).map((x) => h("li", null,
     h("div", { class: "app-row" }, h("strong", null, x.agent), h("span", { class: "app-sub" }, WORK_WORD[x.group] || x.group), h("span", { class: "app-grow" }),
       x.group === "running" ? h("span", { class: "app-sub" }, `há ${sinceText(x.since, Date.now())}`) : null),
-    link("#/agentes/fila", `Tarefa ${x.task}`, { class: "app-link app-break" }),
+    h("span", { class: "app-break" }, "Tarefa ", refNode(x.task), " · ", link("#/agentes/fila", "fila", { class: "app-link" })),
     h("span", { class: "app-sub" }, x.limit ? `Limite: ${pctText(x.limit.pct)} usado (${x.limit.metric}, ${WINDOW_WORD[x.limit.window] || x.limit.window})` : "Limite: sem medição para este agente")));
   return panel({ title: "Agentes trabalhando", meta: countBadge(rows.length) },
     rows.length ? h("ul", { class: "app-items" }, items) : empty("Nenhum agente trabalhando agora."),

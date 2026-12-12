@@ -19,6 +19,7 @@ Mapa de `web/app/lib/`: cada módulo e o que ele faz, mais o agendador de atuali
 
 | Arquivo | Papel |
 | --- | --- |
+| `lib/refs.js` | única fonte do nome e do link de tarefa (`projeto#código`), documento e PRD; `linkifyRefs(texto)` vira links as referências e os links do cockpit que o agente escreve (nós DOM, nunca innerHTML). O lado do servidor é `server/taskref.py` (mesmo hash, conferido em `refs.test.js`). Quem mostra tarefa, execução ou relatório importa daqui; não monte `projeto/código` à mão |
 | `lib/refresh.js` | agendador central (puro: relógio, `document` e `navigator` entram por `env`; testado com relógio falso) |
 | `lib/config.js` | único lugar com os números de atualização (piso, 5 s, 30 s, recuo, jitter) |
 | `lib/net.js` | repassa o `AbortSignal` da carga às leituras (só GET) |

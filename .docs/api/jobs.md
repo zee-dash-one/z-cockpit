@@ -19,6 +19,8 @@ Nenhuma rota executa comando: o runner executa só jobs `approved`. Aprovar e re
 
 ## Jobs e aprovações (tarefa 03; no ar depois do deploy)
 
+Todo job `run_agent` traz `task_ref` (`projeto#código`, lido do `task_id` do payload) e `task_url` (abre a tarefa na tela). A tela e o runner usam esse campo; o resumo ("Tarefa x#y → agente") é só o plano B para job antigo. A lista de PRDs (`prds`) também traz `url` de cada documento.
+
 Nenhuma rota executa comando. O runner (`python -m server.runner --once`, timer de 1 min) executa só jobs `approved`,
 respeitando a concorrência global das rotinas (padrão: 1 `run_agent` e 2 scripts `running` ao mesmo tempo, e nunca
 dois jobs do mesmo agente; o resto espera `approved`). Job criado por rotina guarda o disparo em `jobs.routine_run_id`.

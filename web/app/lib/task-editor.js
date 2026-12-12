@@ -9,6 +9,7 @@ import { taskPatchBody, validateTask, TASK_STATUS, TASK_PRIORITY } from "./forms
 import { taskTextContext } from "./agent-ask.js";
 import { alertBox, confirmDialog } from "./ui.js";
 import { errorMessage } from "./errors.js";
+import { taskRefOf } from "./refs.js";
 
 export const STATUS_LABEL = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
 
@@ -16,7 +17,7 @@ export const draftOf = (t) => ({ title: t.title || "", body: t.body || "", statu
 /** What would be sent (PATCH body); empty object = nothing changed. */
 export const changesOf = (orig, draft) => taskPatchBody(orig, draft);
 export const isDirty = (orig, draft) => Object.keys(changesOf(orig, draft)).length > 0;
-export const refOf = (t) => (t.scope === "servidor" ? `servidor#${t.code}` : `${t.project}#${t.code}`);
+export const refOf = taskRefOf;
 export const crumbsOf = (t) => [{ label: "Tarefas", href: "#/tarefas" }, { label: t.scope === "servidor" ? "servidor" : t.project || "sem projeto" }, { label: `${t.code} · ${t.title}` }];
 
 /** What helps when writing a task; shown beside the text. */

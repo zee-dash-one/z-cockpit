@@ -14,6 +14,7 @@ import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatc
 import { runTask, followJob } from "../lib/job-toast.js";
 import { openTaskEditor } from "../lib/task-editor.js";
 import { askAgent } from "../lib/ask-panel.js";
+import { taskRefOf } from "../lib/refs.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -62,7 +63,7 @@ export const scheduleText = (t) => {
   return `${r.name} · ${when}${r.enabled ? "" : " (pausada)"}`;
 };
 /** The one name of a task everywhere (list, jobs, reports, agents): project#code, or servidor#code. */
-export const taskRef = (t) => t.ref || (t.scope === "servidor" || !t.project ? `servidor#${t.code}` : `${t.project}#${t.code}`);
+export const taskRef = taskRefOf;
 /** Sort key: numbers inside the code compare as numbers ("05" < "10", "S-02.01" < "S-02.10"). */
 export const refKey = (t) => taskRef(t).replace(/\d+/g, (n) => n.padStart(6, "0"));
 /** The tab that shows the task with this exact ref ("" = the simple list), or undefined when there is none. */
@@ -70,8 +71,6 @@ export const tabOfRef = (all, ref) => {
   const t = all.find((x) => taskRef(x).toLowerCase() === String(ref).toLowerCase());
   return !t ? undefined : (isSubtask(t) || kindOf(t) === "complexa") ? "complexas" : kindOf(t) === "recorrente" ? "recorrentes" : "";
 };
-/** The query as typed ("devotio#05", "devotio/5", "#5") turned into words the search understands. */
-export const queryFor = (q) => String(q || "").replace(/[#/]/g, " ");
 /** Terms of a code: itself and, when numeric, without leading zeros, so "5" finds "05". */
 const codeTerms = (code) => { const c = String(code || ""); return /^\d+$/.test(c) ? [c, String(Number(c))] : [c]; };
 const termsOf = (t) => [...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
@@ -103,7 +102,7 @@ export default {
     const slot = h("div", { class: "z-stack z-gap-3" });
     const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
     const paint = () => {
-      const q = queryFor(view.q);
+      const q = view.q;
       const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some((k) => filterList([k], q, termsOf).length); // a complex task also answers for its subtasks
       const shown = tabRows(all, tab).filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
         && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin))

@@ -7,6 +7,7 @@ import { progress } from "./job-progress.js";
 import { reportView } from "./run-report-ui.js";
 import { createWatcher } from "./job-watch.js";
 import { openRunDialog, canSendAgain } from "./run-dialog.js";
+import { linkifyRefs, taskRefOf, taskLink } from "./refs.js";
 
 const JOB_WORD = { requested: "aguardando aprovação", approved: "na fila", running: "em execução", done: "terminou", failed: "falhou", rejected: "recusada", expired: "expirou" };
 
@@ -51,7 +52,7 @@ export async function reportDialog(job, item = {}, api = defaultApi) {
   const agent = item.agent || (job && job.payload && job.payload.agent) || "";
   openRunDialog({
     title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
-    subtitle: task ? `Tarefa ${task.code} · ${task.title}` : "",
+    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title}`] : "",
     body: reportView(job.report),
     send: await sendOptions(api, task, job, agent),
   });
@@ -73,7 +74,7 @@ export async function taskDialog(api, item) {
     h("p", { class: "app-sub" }, h("a", { href: "#/agentes/fila", onclick: (e) => { const d = e.target.closest("dialog"); if (d) d.close(); } }, "Ver na fila de execuções")),
   ];
   openRunDialog({
-    title: task ? `Tarefa ${task.code} · ${task.title}` : "Tarefa",
+    title: task ? `Tarefa ${taskRefOf(task)} · ${task.title}` : "Tarefa",
     subtitle: task && task.project ? `Projeto ${task.project}` : "",
     body,
     send: await sendOptions(api, task, job, item.agent),
@@ -124,12 +125,12 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
   }
 
   function build(item, p) {
-    const text = h("span", { class: "z-alert__text app-break", "aria-live": "off" }, p.text);
+    const text = h("span", { class: "z-alert__text app-break", "aria-live": "off" }, ...linkifyRefs(p.text));
     const problem = h("span", { class: "z-alert__text", role: "alert" });
     const box = alertBox(p.tone, p.title, null, { role: "status" });
     const actions = p.actions.map((a) => actionButton(a, item));
     if (item.taskId && !p.actions.includes("failure")) actions.push(button("Ver tarefa", { onclick: () => taskDialog(api, item) }));
-    for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, [item.agent, item.label].filter(Boolean).join(" · ")),
+    for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),
       text, problem, h("div", { class: "app-actions" }, actions)]) box.children[1].appendChild(el);
     box.appendChild(h("button", { type: "button", class: "z-btn z-btn--sm app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
     return { box, text, problem };
@@ -142,7 +143,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now() });
       const signature = [p.title, p.tone, p.actions.join(), item.taskId].join("|");
       const old = nodes.get(item.key);
-      if (old && old.signature === signature) { old.text.textContent = p.text; continue; } // keep focus and buttons
+      if (old && old.signature === signature) { if (old.text.textContent !== p.text) old.text.replaceChildren(...linkifyRefs(p.text)); continue; } // keep focus and buttons
       const holder = old ? old.node : container.appendChild(h("div", { class: "app-toast" }));
       const fresh = build(item, p);
       holder.replaceChildren(fresh.box);

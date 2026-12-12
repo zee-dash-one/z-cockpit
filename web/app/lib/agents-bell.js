@@ -6,6 +6,7 @@ import { activeRuns, activeCount, limitOf, tone, sinceText, recentRuns } from ".
 import { reportLine, needsAttention } from "./run-report-ui.js";
 import { reportDialog } from "./job-toast.js";
 import { pctText, dateTimeText } from "./format.js";
+import { linkifyRefs, refNode } from "./refs.js";
 
 const ICON_BOT = "M8 4h8a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 4V2M9.5 10v1M14.5 10v1M9 20h6M3 9v3M21 9v3";
 const GROUP_WORD = { running: "Trabalhando", queued: "Na fila", waiting: "Esperando você" };
@@ -29,10 +30,10 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
 
   function row(run, full) {
     const when = run.notBefore ? `agendada para ${dateTimeText(run.notBefore)}` : run.group === "running" ? `há ${sinceText(run.since, now())}` : WHY[run.state] || "";
-    const reason = run.group !== "running" && run.reason ? h("span", { class: "bell__meta agbell__reason", "data-reason": "" }, run.reason) : null;
+    const reason = run.group !== "running" && run.reason ? h("span", { class: "bell__meta agbell__reason", "data-reason": "" }, ...linkifyRefs(run.reason)) : null;
     return h("li", { class: "agbell__item", "data-group": run.group },
       h("div", { class: "bell__row" }, h("strong", null, run.agent), h("span", { class: "bell__meta" }, GROUP_WORD[run.group])),
-      h("a", { class: "bell__title", href: "#/agentes/fila", onclick: () => { close(false); dlg && dlg.close(); } }, `Tarefa ${run.task}`),
+      h("span", { class: "bell__title" }, "Tarefa ", refNode(run.task, () => { close(false); dlg && dlg.close(); }), " · ", h("a", { class: "app-link", href: "#/agentes/fila", onclick: () => { close(false); dlg && dlg.close(); } }, "ver na fila")),
       h("span", { class: "bell__meta" }, [full && run.project ? `Projeto ${run.project} · ` : "", when].join("")),
       reason,
       bar(run));
@@ -45,7 +46,7 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
         const warn = r.state === "failed" || needsAttention(r.report);
         return h("li", { class: "agbell__item", "data-group": "ended", "data-state": r.state },
           h("div", { class: "bell__row" }, h("strong", null, r.agent), h("span", { class: "bell__meta" }, r.state === "failed" ? "Falhou" : warn ? "Concluída, com pendências" : "Concluída")),
-          h("span", { class: "bell__title" }, `Tarefa ${r.task}`),
+          h("span", { class: "bell__title" }, "Tarefa ", refNode(r.task, () => { close(false); dlg && dlg.close(); })),
           h("span", { class: "bell__meta" }, `${sinceText(r.endedAt, now())} atrás${r.report ? ` · ${reportLine(r.report)}` : ""}`),
           r.report ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { close(false); dlg && dlg.close(); reportDialog(r.job, { agent: r.agent }); } }, "Ver relatório") : null);
       })));

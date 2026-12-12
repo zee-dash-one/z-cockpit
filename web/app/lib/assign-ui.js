@@ -8,6 +8,7 @@ import { button, withBusy } from "./ui.js";
 import { SCREEN_AGENTS, DISABLED, isScreenAgent } from "./agents-view.js";
 import { taskCreateBody } from "./forms.js";
 import { TASK_TEMPLATES, templateLabel, templateById } from "./task-templates.js";
+import { taskRefOf } from "./refs.js";
 
 export const LAST_KEY = "cockpit.assign.last";
 export const OPEN_STATUS = ["proposta", "aberta", "em_andamento"];
@@ -104,7 +105,7 @@ export async function requestDispatch(ctx, api, taskId, v) {
   return true;
 }
 
-const taskLabel = (t) => `${t.scope === "servidor" ? t.code : `${t.project}/${t.code}`} ${t.title}`;
+const taskLabel = (t) => `${taskRefOf(t)} ${t.title}`;
 
 /** Short dialog: existing open task or a new one from a template, plus the agent. Saves with PATCH or POST tasks. */
 export async function assignDialog(ctx, { project = "", agent = "", tasks, projects, agents } = {}) {

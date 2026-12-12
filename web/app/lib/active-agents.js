@@ -2,6 +2,7 @@
 // limit is left. Fed by GET jobs and GET agents/overview (quota rows). No DOM here.
 import { parseTs, ageSince } from "./format.js";
 import { splitProvider } from "./pulse.js";
+import { jobTaskRef } from "./refs.js";
 
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with huge limits
 export const ACTIVE_STATES = ["running", "approved", "requested"];
@@ -23,12 +24,8 @@ export function activeRuns(jobs, now = Date.now()) {
 /** Number shown on the button: runs working or about to start (waiting for approval or a date do not count). */
 export const activeCount = (runs) => runs.filter((r) => r.group !== "waiting").length;
 
-/** "reserva-em-dia-bots#17" from the job summary ("Tarefa reserva-em-dia-bots#17 → malice"), else the summary itself. */
-export function taskRef(job) {
-  const s = String((job && job.summary) || "");
-  const m = /^Tarefa\s+(\S+#\S+)/.exec(s);
-  return m ? m[1] : s || "sem tarefa";
-}
+/** "reserva-em-dia-bots#17": the job's task ref (server field), else the summary itself. Single rule: lib/refs.js. */
+export const taskRef = (job) => jobTaskRef(job) || String((job && job.summary) || "") || "sem tarefa";
 
 /** The fullest real limit of an agent: { pct, label, used, limit } or null (no measured ceiling). `rows` = overview.quota. */
 export function limitOf(agent, rows) {

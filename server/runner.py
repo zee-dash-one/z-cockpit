@@ -32,6 +32,7 @@ from typing import Optional
 
 from server import jobs_core as jc
 from server import run_report, scaffold
+from server.taskref import job_task_ref
 from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
@@ -84,11 +85,11 @@ def wait_reason(conn: sqlite3.Connection, row: sqlite3.Row) -> Optional[str]:
 
     def who(j):
         try:
-            a = json.loads(j["payload_json"]).get("agent") or "outro agente"
+            payload = json.loads(j["payload_json"])
+            a = payload.get("agent") or "outro agente"
         except (ValueError, AttributeError):
-            a = "outro agente"
-        m = re.match(r"^Tarefa\s+(\S+#\S+)", j["summary"] or "")
-        return a, (m.group(1) if m else "outra tarefa")
+            payload, a = {}, "outro agente"
+        return a, (job_task_ref(conn, payload, j["summary"]) or "outra tarefa")
 
     for j in running:
         a, task = who(j)

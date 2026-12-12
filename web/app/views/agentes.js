@@ -19,6 +19,7 @@ import { loadExecutors } from "../lib/executors.js";
 import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS } from "../lib/agents-view.js";
+import { linkifyRefs, taskRefOf, taskLink } from "../lib/refs.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -197,7 +198,7 @@ function assignedList(r, agent, ctx) {
   if (!tasks.length) return empty(`Nenhuma tarefa aberta atribuída a ${agent}.`);
   const slugs = agentSlugs(r.agents && r.agents.ok ? r.agents.data.agents : []);
   return h("ul", { class: "app-items" }, tasks.map((t) => h("li", null, h("div", { class: "app-row" },
-    h("span", { class: "app-mono app-nowrap" }, t.scope === "servidor" ? t.code : `${t.project}/${t.code}`), h("span", { class: "app-break app-grow" }, t.title), assignInline(ctx, t, slugs)))));
+    taskLink(taskRefOf(t)), h("span", { class: "app-break app-grow" }, t.title), assignInline(ctx, t, slugs)))));
 }
 
 // ---- jobs
@@ -247,8 +248,8 @@ function jobsTable(res, ctx, { title, keep }) {
     columns: [
       { label: "#", num: true, value: (j) => j.id, cell: (j) => j.id },
       { label: "Tipo", value: (j) => j.kind, cell: (j) => j.kind },
-      { label: "Resumo", value: (j) => j.summary || "", cell: (j) => h("span", { class: "app-clamp" }, j.summary || "(sem resumo)") },
-      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.wait_reason ? h("span", { class: "app-sub app-break", "data-reason": "" }, j.wait_reason) : null, j.error ? h("span", { class: "app-sub" }, j.error) : null) },
+      { label: "Resumo", value: (j) => j.summary || "", cell: (j) => h("span", { class: "app-clamp" }, ...(j.summary ? linkifyRefs(j.summary) : ["(sem resumo)"])) },
+      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.wait_reason ? h("span", { class: "app-sub app-break", "data-reason": "" }, ...linkifyRefs(j.wait_reason)) : null, j.error ? h("span", { class: "app-sub" }, j.error) : null) },
       { label: "Pedido", value: (j) => j.requested_at || "", cell: (j) => h("span", { class: "app-sub" }, `${j.requested_by || "?"} · ${agoText(j.requested_at)}`) },
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
@@ -301,7 +302,7 @@ function runsPanel(res, { title = "Execuções recentes", search }) {
   const rows = runs.map((x) => ({ x, tr: h("tr", null,
     h("td", null, x.agent),
     h("td", null, flowState(x.status, RUN_TONE[x.status])),
-    h("td", null, h("span", { class: "app-clamp" }, x.task || "")),
+    h("td", null, h("span", { class: "app-clamp" }, ...linkifyRefs(x.task || ""))),
     h("td", null, dateTimeText(x.started_at)),
     h("td", null, durationText(x.started_at, x.ended_at) || (x.status === "running" ? "em curso" : "sem dado")),
     h("td", null, x.error ? h("span", { class: "app-clamp" }, x.error) : "")) }));

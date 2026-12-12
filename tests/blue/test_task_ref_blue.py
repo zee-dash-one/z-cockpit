@@ -31,3 +31,16 @@ def test_dispatch_prompts_tell_the_agent_how_to_cite():
     # o texto do prompt continua montando (sem chave solta)
     text = api_tasks.DISPATCH_PROMPT.format(ref="devotio#05", title="x", repo="/r", slug="devotio", body="b", followup="", cite=api_tasks.CITE)
     assert "devotio#05" in text and "nunca só o número" in text
+
+
+def test_job_carries_the_task_ref_and_prds_carry_the_doc_url(client):
+    from server.taskref import ref_from_summary, doc_url
+    t = client.post("/api/tasks", json={"scope": "projeto", "project": "alpha", "title": "Tarefa de teste", "assigned_to": "claude"}).json()
+    r = client.post(f"/api/tasks/{t['id']}/dispatch", json={"agent": "claude", "tier": "light"})
+    assert r.status_code in (200, 201, 202), r.text
+    job = r.json().get("job") or r.json()
+    assert job["task_ref"] == t["ref"] and job["task_url"] == t["url"]
+    got = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == job["id"])
+    assert got["task_ref"] == t["ref"]
+    assert ref_from_summary("Tarefa devotio#05 → codex") == "devotio#05" and ref_from_summary("outra coisa") is None
+    assert doc_url("cockpit.api.tarefas").endswith("#/conhecimento/cockpit.api.tarefas")

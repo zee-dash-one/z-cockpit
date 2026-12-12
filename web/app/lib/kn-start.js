@@ -2,6 +2,7 @@
 // A task body may carry "Próximo passo: ...", "Vez de: Hil|agente" and "Doc: <node id>". All text goes through h().
 import { h } from "./dom.js";
 import { docHash } from "./kn-data.js";
+import { taskRefOf, taskLink } from "./refs.js";
 
 const NODE_ID = /^[a-z0-9]+([.-][a-z0-9]+)*$/;
 const PRIORITY = { alta: 0, media: 1, baixa: 2 };
@@ -14,7 +15,7 @@ const field = (body, name) => {
 
 function item(task) {
   const doc = field(task.body, "Doc");
-  return { title: task.title, step: field(task.body, "Próximo passo"), doc: doc && doc.length <= 80 && NODE_ID.test(doc) ? doc : null, priority: task.priority };
+  return { ref: taskRefOf(task), title: task.title, step: field(task.body, "Próximo passo"), doc: doc && doc.length <= 80 && NODE_ID.test(doc) ? doc : null, priority: task.priority };
 }
 
 /** -> { owner, running, next }: waiting for the owner (a proposal, or "Vez de: Hil"), in progress, and open by priority. */
@@ -33,6 +34,7 @@ export function startSummary(tasks) {
 
 function line(x, project) {
   return h("li", null,
+    x.ref ? [taskLink(x.ref), " · "] : null,
     x.doc ? h("a", { class: "app-break", href: docHash({ id: x.doc, project }) }, x.title) : h("span", { class: "app-break" }, x.title),
     x.step ? h("span", { class: "app-sub app-break" }, ` → ${x.step}`) : null);
 }

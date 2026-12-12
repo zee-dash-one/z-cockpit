@@ -3,6 +3,8 @@
 O `id` numérico do banco é interno: só serve nos caminhos da API. Quem fala com uma pessoa (agente, relatório,
 mensagem) cita sempre o `ref` completo, com o `url`, porque o código sozinho (`05`) existe em todo projeto."""
 import os
+import re
+import sqlite3
 from typing import Optional
 from urllib.parse import quote
 
@@ -19,3 +21,23 @@ def task_url(ref: str) -> str:
 
 def doc_url(doc_id: str) -> str:
     return f"{APP_URL}#/conhecimento/{quote(doc_id, safe='.-_')}"
+
+
+_SUMMARY_RE = re.compile(r"^Tarefa\s+(\S+#\S+)")
+
+
+def ref_from_summary(summary: Optional[str]) -> Optional[str]:
+    """Só para job antigo, sem task_id: lê o ref do resumo ("Tarefa devotio#05 → codex")."""
+    m = _SUMMARY_RE.match(summary or "")
+    return m.group(1) if m else None
+
+
+def job_task_ref(conn: sqlite3.Connection, payload: object, summary: Optional[str]) -> Optional[str]:
+    """Ref da tarefa de um job de agente: lido pelo `task_id` do payload (fonte única); o resumo é só o plano B."""
+    tid = payload.get("task_id") if isinstance(payload, dict) else None
+    if isinstance(tid, int):
+        r = conn.execute("SELECT t.scope, t.code, p.slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+                         "WHERE t.id = ?", (tid,)).fetchone()
+        if r:
+            return task_ref(r["scope"], r["slug"], r["code"])
+    return ref_from_summary(summary)

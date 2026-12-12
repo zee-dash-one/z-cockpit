@@ -6,6 +6,7 @@ import { errorMessage } from "./errors.js";
 import { localToIso } from "./forms.js";
 import { ASK_AGENTS, askTask, placeholderFor, validateAsk } from "./agent-ask.js";
 import { jobToasts } from "./job-toast.js";
+import { taskRefOf } from "./refs.js";
 
 const MODES = [["now", "Aprovar e executar agora"], ["register", "Só registrar a tarefa"], ["schedule", "Agendar"]];
 const LAST_AGENT = "cockpit.ask.agent";
@@ -70,13 +71,13 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
       remember(chosen);
       close();
       // from here on the task exists: never send it twice, problems go to the toast
-      if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${task.code} para ${chosen}: para executar depois: página do projeto, Atribuir tarefa, tarefa existente, pedir execução.`); return; }
+      if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${taskRefOf(task)} para ${chosen}: para executar depois: página do projeto, Atribuir tarefa, tarefa existente, pedir execução.`); return; }
       await dispatch(task, chosen, mode === "schedule" ? localToIso(values.when) : null, say);
     }
 
     async function dispatch(task, chosen, notBefore, say) {
       const watcher = toasts();
-      const handle = watcher && watcher.start({ label: `Tarefa ${task.code}: ${task.title || ""}`, agent: chosen, taskId: task.id, docHref: context.docHref });
+      const handle = watcher && watcher.start({ label: `Tarefa ${taskRefOf(task)}: ${task.title || ""}`, agent: chosen, taskId: task.id, docHref: context.docHref });
       let job;
       try {
         ({ job } = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent: chosen, tier: "light", ...(notBefore ? { not_before: notBefore } : {}) } }));

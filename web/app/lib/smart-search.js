@@ -84,7 +84,7 @@ export function tokenMatchesTerm(token, term) {
   return words.some((w) => w.length >= 3 && (editDistance(token, w, 1) <= 1 || (w.length > token.length && editDistance(token, w.slice(0, token.length), 1) <= 1)));
 }
 
-export const queryTokens = (query) => normalize(query).split(/\s+/).filter(Boolean);
+export const queryTokens = (query) => normalize(query).replace(/[#/]/g, " ").split(/\s+/).filter(Boolean); // "devotio#05" = "devotio" + "05"
 
 /** [start, end) ranges of `text` (original indexes) where a query token matches as a plain substring (exact, accent-insensitive). */
 export function highlightRanges(text, query) {

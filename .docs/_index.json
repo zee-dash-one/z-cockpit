@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 106,
- "tokens_total": 170560,
+ "tokens_total": 170758,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1414,8 +1414,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 4106,
-   "tokens": 1174,
+   "bytes": 4399,
+   "tokens": 1257,
    "sections": [
     {
      "anchor": "contexto",
@@ -1428,8 +1428,8 @@
      "anchor": "jobs-e-aprovações-tarefa-03-no-ar-depois-do-deploy",
      "title": "Jobs e aprovações (tarefa 03; no ar depois do deploy)",
      "level": 2,
-     "tokens": 973,
-     "summary": "Nenhuma rota executa comando. O runner (python -m server.runner --once, timer de 1 min) executa só jobs approved,"
+     "tokens": 1056,
+     "summary": "Todo job run_agent traz task_ref (projeto#código, lido do task_id do payload) e task_url (abre a tarefa na tela). A tel…"
     },
     {
      "anchor": "post-apijobs-produtor",
@@ -5121,8 +5121,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7941,
-   "tokens": 2269,
+   "bytes": 8342,
+   "tokens": 2384,
    "sections": [
     {
      "anchor": "contexto",
@@ -5131,7 +5131,7 @@
      "tokens": 91,
      "summary": "Mapa de web/app/lib/: cada módulo e o que ele faz, mais o agendador de atualização ao vivo (lib/refresh.js, números em…"
     },
-    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 899, "summary": "Arquivo Papel"},
+    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 1014, "summary": "Arquivo Papel"},
     {
      "anchor": "atualização-ao-vivo",
      "title": "Atualização ao vivo",

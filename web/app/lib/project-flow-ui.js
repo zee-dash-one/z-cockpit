@@ -12,6 +12,7 @@ import { alertBox, button, panel, empty, withBusy } from "./ui.js";
 import { flowState } from "./status-ui.js";
 import { agoText } from "./format.js";
 import { projectSlug, nextStep, jobOfTask, needsSwap, runAgentFor } from "./project-flow.js";
+import { taskRefOf } from "./refs.js";
 
 const enc = encodeURIComponent;
 const CATEGORIES = [["outro", "Outro"], ["bot", "Bot"], ["saas", "SaaS"], ["game", "Jogo"], ["infra", "Infra"], ["devocional", "Devocional"]];
@@ -108,7 +109,7 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
       const run = button(job && job.state === "failed" ? "Executar de novo" : `Executar com ${agentName}`, { kind: "primary", onclick: () =>
         tracked(ctx, run, async () => {
           const out = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent, tier: "light" } });
-          followJob(out.job, { taskId: task.id, agent, label: `Tarefa ${task.code}: ${task.title}` });
+          followJob(out.job, { taskId: task.id, agent, label: `Tarefa ${taskRefOf(task)}: ${task.title}` });
         }) });
       actions.push(run);
     }
@@ -116,7 +117,7 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
       const ok = button("Aprovar execução", { kind: "primary", onclick: () =>
         tracked(ctx, ok, async () => {
           await api(`jobs/${job.id}/approve`, { method: "POST" });
-          followJob(job, { taskId: task.id, label: `Tarefa ${task.code}: ${task.title}` });
+          followJob(job, { taskId: task.id, label: `Tarefa ${taskRefOf(task)}: ${task.title}` });
         }) });
       const no = button("Recusar", { onclick: () => doWrite(ctx, no, () => api(`jobs/${job.id}/reject`, { method: "POST" }), "Recusada", "A tarefa continua aberta.") });
       actions.push(ok, no);

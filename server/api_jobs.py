@@ -34,6 +34,7 @@ from server.config import producer_token_file
 from server.auth import Principal, authorize, require_human_owner, require_principal
 from server.auth.agent import authenticate_agent_token, bearer_credential, looks_like_agent_token
 from server.deps import ACTOR_RE, get_conn, require_write
+from server.taskref import job_task_ref, task_url
 
 router = APIRouter(prefix="/api", tags=["jobs"])
 
@@ -110,9 +111,12 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         from server.collectors import parse_iso
         t = parse_iso(r["requested_at"])
         expires = iso(t + jc.EXPIRE_AFTER) if t else None
+    payload = json.loads(r["payload_json"])
+    tref = job_task_ref(conn, payload, r["summary"]) if r["kind"] == "run_agent" else None
     return {
         "id": r["id"], "kind": r["kind"], "state": r["state"], "summary": r["summary"],
-        "template_id": r["template_id"], "project": slug, "payload": json.loads(r["payload_json"]),
+        "task_ref": tref, "task_url": task_url(tref) if tref else None,
+        "template_id": r["template_id"], "project": slug, "payload": payload,
         "requested_by": r["requested_by"], "requested_at": r["requested_at"], "expires_at": expires,
         "approved_by": r["approved_by"], "approved_at": r["approved_at"], "started_at": r["started_at"],
         "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],

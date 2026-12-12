@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends
 from server.collectors import iso
 from server.deps import get_conn, project_row
 from server import jobs_core as jc
+from server.taskref import doc_url
 
 PRD_TAG = "prd"
 router = APIRouter(prefix="/api/projects/{slug}/prds", tags=["prd"])
@@ -39,7 +40,7 @@ def prd_list(conn: sqlite3.Connection, project_id: int) -> list[dict]:
         if r["parent_id"]:
             sections[r["parent_id"]] = sections.get(r["parent_id"], 0) + 1
     return [{"id": r["doc_id"], "title": r["title"], "summary": r["summary"], "status": r["status"], "updated": r["updated"],
-             "tokens": r["tokens"], "path": r["path"], "sections": sections.get(r["doc_id"], 0)}
+             "tokens": r["tokens"], "path": r["path"], "sections": sections.get(r["doc_id"], 0), "url": doc_url(r["doc_id"])}
             for r in rows if r["doc_id"] in tagged and r["parent_id"] not in tagged]
 
 

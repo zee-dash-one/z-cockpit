@@ -12,6 +12,7 @@ import { secretsPanel } from "../lib/secrets-view.js";
 import { prdTable, prdRows, PRD_RULE } from "../lib/prd-ui.js";
 import { newProjectDialog, activateButton, nextStepPanel } from "../lib/project-flow-ui.js";
 import { ACTIVE_LIMIT, OPEN, sortActive, sortParking, projectTerms, listCounters, lastCommitAt, summaryCounters } from "../lib/portfolio-view.js";
+import { taskRefOf, taskLink } from "../lib/refs.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
@@ -291,7 +292,7 @@ function tasksPanel(res, p) {
   const tasks = (res.data.tasks || []).filter((t) => OPEN.has(t.status));
   return panel({ title: "Tarefas abertas", meta: String(tasks.length) },
     tasks.length ? h("ul", { class: "app-items" }, tasks.map((t) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`), flowState(STATUS_WORD[t.status] || t.status, STATUS_TONE[t.status])),
+      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, taskLink(taskRefOf(t)), ` · ${t.title}`), flowState(STATUS_WORD[t.status] || t.status, STATUS_TONE[t.status])),
       t.priority ? h("span", { class: "app-sub" }, `prioridade ${t.priority}`) : null))) : empty("Nenhuma tarefa aberta."),
     h("p", { class: "app-sub" }, link("#/tarefas", "Abrir a tela de tarefas", { class: "app-link" })));
 }

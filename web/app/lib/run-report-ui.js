@@ -1,6 +1,7 @@
 // The final report of an agent run: what it did, what it did not do, what it needs from the user, and what git shows.
 // Shared by the toast, the agents panel and the task dialog. API text enters only through h().
 import { h } from "./dom.js";
+import { linkifyRefs } from "./refs.js";
 
 const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"]];
 
@@ -31,12 +32,12 @@ export function reportView(report, { title = "" } = {}) {
   if (title) kids.push(h("strong", null, title));
   if (!report.structured) {
     kids.push(h("p", { class: "app-sub" }, "O agente não usou o formato pedido. Este é o fim da resposta dele:"));
-    kids.push(h("pre", { class: "app-job-log" }, report.text || "(sem texto)"));
+    kids.push(h("pre", { class: "app-job-log" }, ...linkifyRefs(report.text || "(sem texto)")));
   } else {
     for (const [key, label] of SECTIONS) {
       const items = report[key] || [];
       if (!items.length) continue;
-      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, i)))));
+      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i))))));
     }
     if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
   }
