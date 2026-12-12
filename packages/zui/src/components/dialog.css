@@ -1,0 +1,108 @@
+/* @shape: .z-dialog, .z-dialog__icon */
+/* @ring: .z-dialog */
+/* Dialog: <dialog class="z-dialog"> holding .z-dialog__icon, .z-dialog__title, .z-dialog__body and .z-dialog__actions
+   (plus .z-dialog__close, a [data-z-close] icon button). The frame is the one of z-panel (14px corner): the host is never
+   clipped, ::before draws the ring and ::after the fill. A <form method="dialog" class="z-dialog__form"> may wrap the
+   content; its buttons close the dialog with their value as returnValue, with no script. The trigger is
+   <button data-z="dialog" data-z-target="id">: showModal() traps focus and Esc closes; the script adds the click on the
+   backdrop and gives focus back to the trigger. The browser positions a modal dialog (fixed, centered), so position is
+   never set here, and the grid is applied only while it is open. Open without showModal() (<dialog open>) it is a plain
+   block in the flow: the docs use that as the preview that reads without JS. z-dialog--danger tints it for a destructive
+   confirmation (the title and the actions still say it in words). */
+.z-dialog {
+  --z-corner: var(--_corner, var(--z-corner-panel));
+  --_line: var(--z-panel-line);
+  --_fill: var(--z-panel-fill);
+  --_tone: var(--z-focus);
+  --_ink: var(--z-focus);
+  isolation: isolate;
+  box-sizing: border-box;
+  width: min(calc(var(--z-space-10) * 14), calc(100vw - 2 * var(--z-space-4)));
+  max-width: none;
+  margin: auto;
+  padding: var(--z-space-6) var(--z-space-8) var(--z-space-6) var(--z-space-6);
+  border: 0;
+  color: var(--z-text);
+  background: transparent;
+  filter: drop-shadow(0 var(--z-space-4) var(--z-space-8) color-mix(in srgb, var(--z-bg-deep) 65%, transparent));
+}
+.z-dialog:not(:modal) { position: relative; margin: 0; }
+.z-dialog[open] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "icon title" "icon body" "icon actions";
+  grid-template-rows: auto auto auto;
+  column-gap: var(--z-space-5);
+  row-gap: var(--z-space-2);
+  align-items: center;
+}
+.z-dialog:modal[open] { animation: z-dialog-in var(--z-dur-fast) var(--z-ease); }
+@keyframes z-dialog-in { from { opacity: 0; transform: translateY(var(--z-space-2)) scale(.97); } }
+
+.z-dialog::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--_line);
+  clip-path: var(--z-ring-1);
+}
+.z-dialog::after {
+  content: "";
+  position: absolute;
+  inset: var(--z-hair);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--_fill);
+  clip-path: var(--z-clip-fill);
+}
+.z-dialog::backdrop {
+  background: color-mix(in srgb, var(--z-bg-deep) calc(var(--z-opacity-scrim) * 100%), transparent);
+  backdrop-filter: blur(calc(var(--z-space-1) * .75));
+}
+.z-dialog:modal[open]::backdrop { animation: z-dialog-fade var(--z-dur-fast) var(--z-ease); }
+@keyframes z-dialog-fade { from { opacity: 0; } }
+
+.z-dialog__form { display: contents; }
+
+/* icon tile: a small cut square that spans the rows of the text column */
+.z-dialog__icon {
+  --z-corner: var(--z-corner-panel-sm);
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: calc(var(--z-space-10) * 2 - var(--z-space-1));
+  height: calc(var(--z-space-10) * 2 - var(--z-space-1));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--_tone) 16%, transparent), color-mix(in srgb, var(--_tone) 4%, transparent));
+  clip-path: var(--z-clip);
+}
+.z-dialog__icon > svg {
+  width: var(--z-space-10);
+  height: var(--z-space-10);
+  fill: none;
+  stroke: var(--_ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.z-dialog__title { grid-area: title; margin: 0; padding-right: var(--z-space-4); font-size: var(--z-fs-h4); font-weight: 600; line-height: 1.3; }
+.z-dialog__body { grid-area: body; display: grid; gap: var(--z-space-2); min-width: 0; font-size: var(--z-fs-label); line-height: 1.5; color: var(--z-text-2); }
+.z-dialog__body > p { margin: 0; }
+.z-dialog__actions { grid-area: actions; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--z-space-3); margin-top: var(--z-space-3); }
+/* reverse: the primary submit comes first in the HTML (it is the default button of Enter), the row shows it last */
+.z-dialog__actions--reverse { flex-direction: row-reverse; justify-content: flex-start; }
+.z-dialog__close { position: absolute; top: var(--z-space-3); right: var(--z-space-4); z-index: 2; }
+@media (max-width: 520px) {
+  .z-dialog[open] { grid-template-columns: minmax(0, 1fr); grid-template-areas: "icon" "title" "body" "actions"; }
+  .z-dialog__icon { width: var(--z-space-12); height: var(--z-space-12); }
+  .z-dialog__icon > svg { width: var(--z-space-8); height: var(--z-space-8); }
+}
+
+/* destructive confirmation */
+.z-dialog--danger {
+  --_tone: var(--z-fail);
+  --_ink: var(--z-fail-text);
+  --_line: linear-gradient(135deg, color-mix(in srgb, var(--z-fail) 75%, transparent), color-mix(in srgb, var(--z-fail) 28%, transparent) 50%, color-mix(in srgb, var(--z-fail) 55%, transparent));
+  --_fill: linear-gradient(color-mix(in srgb, var(--z-fail) 7%, transparent), color-mix(in srgb, var(--z-fail) 7%, transparent)), var(--z-panel-fill);
+}
