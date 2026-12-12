@@ -1,0 +1,19 @@
+/* @shape: .z-btn-group */
+/* @ring: .z-btn-group */
+/* Segmented group: the group takes the corner shape and draws one outline; the buttons are plain segments (see btn.css). */
+.z-btn-group {
+  --z-corner: var(--z-space-1);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  clip-path: var(--z-clip);
+}
+.z-btn-group::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--z-border);
+  clip-path: var(--z-ring-1);
+}
