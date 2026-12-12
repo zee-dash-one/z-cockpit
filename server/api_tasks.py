@@ -38,6 +38,7 @@ router = APIRouter(prefix="/api/tasks", tags=["tarefas"])
 Status = Literal["proposta", "aberta", "em_andamento", "feita", "descartada"]
 Priority = Literal["alta", "media", "baixa"]
 Scope = Literal["servidor", "projeto"]
+Kind = Literal["tarefa", "complexa", "recorrente"]
 
 ACTOR_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 SERVER_CODE_PREFIX = "S-"
@@ -55,6 +56,9 @@ class TaskCreate(BaseModel):
     depends_on: list[str] = Field(default_factory=list, description="códigos de tarefas do mesmo escopo")
     code: Optional[str] = Field(default=None, description="código manual; se vazio, é gerado")
     assigned_to: Optional[str] = Field(default=None, description="responsável (slug de agente); vazio = sem responsável")
+    kind: Kind = Field(default="tarefa", description="tarefa | complexa (com subtarefas em sequência) | recorrente (ligada a uma rotina)")
+    parent: Optional[str] = Field(default=None, description="código da tarefa complexa de que esta é subtarefa (um nível só)")
+    routine: Optional[str] = Field(default=None, description="nome da rotina que dispara esta tarefa recorrente")
 
 
 class TaskPatch(BaseModel):
@@ -66,6 +70,7 @@ class TaskPatch(BaseModel):
     priority: Optional[Priority] = None
     depends_on: Optional[list[str]] = None
     assigned_to: Optional[str] = Field(default=None, description="responsável (slug de agente); vazio/null = limpa")
+    routine: Optional[str] = Field(default=None, description="recorrente: nome da rotina; vazio/null = desliga o vínculo")
 
 
 def _clean_assignee(conn: sqlite3.Connection, value: Optional[str]) -> Optional[str]:
@@ -102,8 +107,8 @@ def _task_row(conn: sqlite3.Connection, task_id: int) -> sqlite3.Row:
     return row
 
 
-def _task_dict(row: sqlite3.Row) -> dict:
-    return {
+def _task_dict(row: sqlite3.Row, conn: Optional[sqlite3.Connection] = None) -> dict:
+    out = {
         "id": row["id"],
         "scope": row["scope"],
         "project": row["project_slug"],
@@ -119,7 +124,33 @@ def _task_dict(row: sqlite3.Row) -> dict:
         "updated_at": row["updated_at"],
         "completed_at": row["completed_at"],
         "assigned_to": row["assigned_to"],
+        "kind": row["kind"],
+        "parent_id": row["parent_id"],
+        "routine_id": row["routine_id"],
     }
+    if conn is not None:
+        _decorate(conn, out)
+    return out
+
+
+def _decorate(conn: sqlite3.Connection, out: dict) -> None:
+    """Complementos de leitura: código da mãe, progresso das subtarefas (na ordem) e a rotina ligada."""
+    if out["parent_id"] is not None:
+        p = conn.execute("SELECT code FROM tasks WHERE id = ?", (out["parent_id"],)).fetchone()
+        out["parent"] = p["code"] if p else None
+    if out["kind"] == "complexa":
+        kids = conn.execute("SELECT id, code, title, status FROM tasks WHERE parent_id = ? ORDER BY id",
+                            (out["id"],)).fetchall()
+        live = [k for k in kids if k["status"] != "descartada"]
+        nxt = next((k for k in live if k["status"] != "feita"), None)
+        out["progress"] = {"total": len(live), "done": sum(1 for k in live if k["status"] == "feita"),
+                           "next": ({"id": nxt["id"], "code": nxt["code"], "title": nxt["title"]} if nxt else None)}
+        out["subtasks"] = [{"id": k["id"], "code": k["code"], "title": k["title"], "status": k["status"]} for k in kids]
+    if out["routine_id"] is not None:
+        r = conn.execute("SELECT name, enabled, trigger_kind, trigger_expr, timezone FROM routines WHERE id = ?",
+                         (out["routine_id"],)).fetchone()
+        out["routine"] = ({"name": r["name"], "enabled": bool(r["enabled"]), "trigger": {"kind": r["trigger_kind"],
+                          "expr": r["trigger_expr"], "timezone": r["timezone"]}} if r else None)
 
 
 def _ref(scope: str, project_slug: Optional[str], code: str) -> str:
@@ -146,12 +177,38 @@ def _next_code(conn: sqlite3.Connection, scope: str, project_id: Optional[int]) 
     return f"{prefix}{(max(numbers) + 1 if numbers else 1):02d}"
 
 
+def _routine_id(conn: sqlite3.Connection, name: str) -> int:
+    row = conn.execute("SELECT id FROM routines WHERE name = ? AND deleted_at IS NULL", (name,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="rotina não encontrada")
+    return row["id"]
+
+
+def _parent_for(conn: sqlite3.Connection, body: "TaskCreate", project_id: Optional[int]):
+    """Linha da tarefa complexa onde a subtarefa entra (ou None). Um nível só; a mãe não pode estar encerrada."""
+    if not body.parent:
+        return None
+    if body.kind != "tarefa":
+        raise HTTPException(status_code=422, detail="subtarefa é uma tarefa simples (kind='tarefa')")
+    row = conn.execute("SELECT * FROM tasks WHERE scope = ? AND project_id IS ? AND code = ?",
+                       (body.scope, project_id, body.parent)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail="tarefa complexa não encontrada neste escopo")
+    if row["parent_id"] is not None or row["kind"] == "recorrente":
+        raise HTTPException(status_code=422, detail="só tarefa simples ou complexa recebe subtarefas (um nível só)")
+    if row["status"] in ("feita", "descartada"):
+        raise HTTPException(status_code=409, detail="a tarefa complexa já está encerrada")
+    return row
+
+
 @router.get("", summary="Listar tarefas")
 def list_tasks(
     scope: Optional[Scope] = None,
     project: Optional[str] = None,
     status: Optional[Status] = None,
     assigned_to: Optional[str] = Query(default=None, max_length=64, description="slug do responsável, ou 'none'"),
+    kind: Optional[Kind] = None,
+    parent: Optional[str] = Query(default=None, max_length=40, description="código da tarefa complexa: só as subtarefas dela"),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     sql = (
@@ -173,9 +230,15 @@ def list_tasks(
     elif assigned_to:
         sql += " AND t.assigned_to = ?"
         args.append(assigned_to)
+    if kind:
+        sql += " AND t.kind = ?"
+        args.append(kind)
+    if parent:
+        sql += " AND t.parent_id IN (SELECT id FROM tasks WHERE code = ? AND (t.scope = scope) AND (t.project_id IS project_id))"
+        args.append(parent)
     sql += " ORDER BY t.scope, p.slug, t.code"
     rows = conn.execute(sql, args).fetchall()
-    return {"tasks": [_task_dict(r) for r in rows]}
+    return {"tasks": [_task_dict(r, conn) for r in rows]}
 
 
 @router.get("/{task_id}/reports", summary="Relatórios finais das execuções de agentes nesta tarefa (mais recentes primeiro)")
@@ -190,7 +253,7 @@ def task_reports(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> 
 
 @router.get("/{task_id}", summary="Ler uma tarefa")
 def get_task(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    return _task_dict(_task_row(conn, task_id))
+    return _task_dict(_task_row(conn, task_id), conn)
 
 
 @router.post("", status_code=201, summary="Criar tarefa ou proposta", dependencies=[Depends(require_write)])
@@ -228,11 +291,24 @@ def create_task(
         # atribuir é editar: agente sem 'editar' no escopo não atribui (nem a si mesmo)
         authorize(conn, principal, "editar", perm_scope, project_id)
 
-    code = body.code or _next_code(conn, body.scope, project_id)
+    parent_row = _parent_for(conn, body, project_id)
+    routine_id = _routine_id(conn, body.routine) if body.routine else None
+    if routine_id is not None and body.kind != "recorrente":
+        raise HTTPException(status_code=422, detail="só tarefa recorrente leva rotina (kind='recorrente')")
+    depends = list(body.depends_on)
+    if parent_row is not None:
+        kids = conn.execute("SELECT code, status FROM tasks WHERE parent_id = ? ORDER BY id", (parent_row["id"],)).fetchall()
+        code = body.code or f"{parent_row['code']}.{len(kids) + 1:02d}"
+        prev = [k["code"] for k in kids if k["status"] != "descartada"]
+        if not depends and prev:
+            depends = [prev[-1]]   # em sequência: só começa quando a subtarefa anterior estiver feita
+    else:
+        code = body.code or _next_code(conn, body.scope, project_id)
     try:
         cur = conn.execute(
             "INSERT INTO tasks (scope, project_id, code, title, status, priority, body, depends_on, "
-            "proposed_by, origin, completed_at, assigned_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)",
+            "proposed_by, origin, completed_at, assigned_to, kind, parent_id, routine_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?)",
             (
                 body.scope,
                 project_id,
@@ -241,14 +317,21 @@ def create_task(
                 status,
                 body.priority,
                 body.body,
-                json.dumps(body.depends_on) if body.depends_on else None,
+                json.dumps(depends) if depends else None,
                 actor if status == "proposta" else None,
                 f"api:{actor}",
                 assignee,
+                body.kind,
+                parent_row["id"] if parent_row is not None else None,
+                routine_id,
             ),
         )
     except sqlite3.IntegrityError:
         raise HTTPException(status_code=409, detail=f"já existe tarefa com código {code} neste escopo")
+    if parent_row is not None:
+        if parent_row["kind"] == "tarefa":
+            conn.execute("UPDATE tasks SET kind = 'complexa', updated_at = ? WHERE id = ?", (_now(), parent_row["id"]))
+        jc.sync_parent(conn, cur.lastrowid)
 
     action = "propose" if status == "proposta" else "create"
     _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, action,
@@ -257,7 +340,7 @@ def create_task(
         _event(conn, cur.lastrowid, _ref(body.scope, project_slug, code), actor, "update",
                {"assigned_to": [None, assignee], "message": f"atribuída a {assignee}"})
     conn.commit()
-    out = _task_dict(_task_row(conn, cur.lastrowid))
+    out = _task_dict(_task_row(conn, cur.lastrowid), conn)
     if note:
         out["note"] = note
     return out
@@ -307,6 +390,14 @@ def patch_task(
                 detail[field] = [old[field], value]
             sets.append(f"{field} = ?")
             args.append(value)
+    if "routine" in changes:
+        if row["kind"] != "recorrente":
+            raise HTTPException(status_code=422, detail="só tarefa recorrente leva rotina")
+        new_routine = _routine_id(conn, changes["routine"]) if changes["routine"] else None
+        if new_routine != row["routine_id"]:
+            sets.append("routine_id = ?")
+            args.append(new_routine)
+            detail["routine"] = [row["routine_id"], new_routine]
     if "depends_on" in changes:
         sets.append("depends_on = ?")
         args.append(json.dumps(changes["depends_on"]) if changes["depends_on"] else None)
@@ -320,12 +411,14 @@ def patch_task(
         args.append(_now() if new == "feita" else None)
 
     if not sets:
-        return _task_dict(row)
+        return _task_dict(row, conn)
 
     sets.append("updated_at = ?")
     args.append(_now())
     args.append(task_id)
     conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ?", args)
+    if "status" in detail:
+        jc.sync_parent(conn, task_id)
 
     new_status = changes.get("status", old["status"])
     if "status" in detail:
@@ -334,7 +427,7 @@ def patch_task(
         action = "update"
     _event(conn, task_id, _ref(row["scope"], row["project_slug"], row["code"]), actor, action, detail)
     conn.commit()
-    return _task_dict(_task_row(conn, task_id))
+    return _task_dict(_task_row(conn, task_id), conn)
 
 
 @router.post("/{task_id}/approve", summary="Aprovar proposta (vira tarefa aberta)",
@@ -352,7 +445,7 @@ def approve_task(
     _event(conn, task_id, _ref(row["scope"], row["project_slug"], row["code"]), actor, "approve",
            {"status": ["proposta", "aberta"], "proposed_by": row["proposed_by"]})
     conn.commit()
-    return _task_dict(_task_row(conn, task_id))
+    return _task_dict(_task_row(conn, task_id), conn)
 
 
 # ---------------------------------------------------------------- despacho para execução (tarefa 32)
@@ -501,6 +594,15 @@ def dispatch_task(
     actor = principal.id
     row = _task_row(conn, task_id)
     instruction = (body.instruction or "").strip() or None
+    if row["kind"] == "complexa":
+        nxt = conn.execute("SELECT code FROM tasks WHERE parent_id = ? AND status NOT IN ('feita', 'descartada') "
+                           "ORDER BY id LIMIT 1", (task_id,)).fetchone()
+        raise HTTPException(status_code=409, detail="tarefa complexa não é despachada: despache a subtarefa"
+                                                    + (f" {nxt['code']}" if nxt else ""))
+    if row["parent_id"] is not None:
+        from server.routine_dispatch import _deps_done
+        if not _deps_done(conn, row):
+            raise HTTPException(status_code=409, detail="subtarefa fora de ordem: a anterior ainda não está feita")
     reopen = row["status"] == "feita" and instruction is not None
     if row["status"] not in DISPATCHABLE and not reopen:
         raise HTTPException(status_code=409, detail="só tarefas 'aberta' ou 'em_andamento' podem ser despachadas "
@@ -531,6 +633,6 @@ def dispatch_task(
         detail["status"] = [before, "em_andamento"]
     _event(conn, task_id, ref, actor, "update", detail)
     conn.commit()
-    return {"task": _task_dict(_task_row(conn, task_id)),
+    return {"task": _task_dict(_task_row(conn, task_id), conn),
             "job": _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()),
             "approval": approval}

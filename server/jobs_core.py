@@ -283,3 +283,35 @@ def release_task(conn: sqlite3.Connection, payload_json, now: Optional[datetime]
     if busy is None:
         conn.execute("UPDATE tasks SET status = 'aberta', updated_at = ? WHERE id = ? AND status = 'em_andamento'",
                      (iso(now or utcnow()), task_id))
+
+
+def sync_parent(conn: sqlite3.Connection, task_id) -> None:
+    """Tarefa complexa: o status da mãe vem das subtarefas (todas feitas = feita; alguma andando ou feita =
+    em_andamento; senão aberta). Não mexe em mãe `proposta` ou `descartada`. Não faz commit."""
+    if not isinstance(task_id, int) or isinstance(task_id, bool):
+        return
+    row = conn.execute("SELECT parent_id FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    if row is None or row["parent_id"] is None:
+        return
+    parent = conn.execute("SELECT id, status, scope, project_id, code FROM tasks WHERE id = ?",
+                          (row["parent_id"],)).fetchone()
+    if parent is None or parent["status"] in ("proposta", "descartada"):
+        return
+    live = [r["status"] for r in conn.execute(
+        "SELECT status FROM tasks WHERE parent_id = ? AND status != 'descartada'", (parent["id"],))]
+    if live and all(st == "feita" for st in live):
+        new = "feita"
+    elif any(st in ("em_andamento", "feita") for st in live):
+        new = "em_andamento"
+    else:
+        new = "aberta"
+    if new == parent["status"]:
+        return
+    now = iso(utcnow())
+    conn.execute("UPDATE tasks SET status = ?, updated_at = ?, completed_at = ? WHERE id = ?",
+                 (new, now, now if new == "feita" else None, parent["id"]))
+    ref = (f"{conn.execute('SELECT slug FROM projects WHERE id = ?', (parent['project_id'],)).fetchone()['slug']}#"
+           if parent["scope"] == "projeto" else "servidor#") + parent["code"]
+    conn.execute("INSERT INTO task_events (task_id, task_ref, ts, actor, action, detail_json) VALUES (?, ?, ?, 'cockpit', ?, ?)",
+                 (parent["id"], ref, now, "complete" if new == "feita" else "update",
+                  json.dumps({"message": f"subtarefas: {new.replace('_', ' ')}", "status": new})))

@@ -3,9 +3,10 @@
 const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { blockError, dataTable, button, alertBox } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, meter } from "../lib/ui.js";
+import { SECTIONS } from "../lib/sections.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
-import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY } from "../lib/forms.js";
+import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY, TASK_KINDS } from "../lib/forms.js";
 import { agoText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
@@ -42,11 +43,30 @@ export const originCell = (t) => h("div", { class: "z-stack z-gap-1" },
   t.proposed_by ? h("span", { class: "app-sub" }, `proposta de ${t.proposed_by}`) : null);
 /** replaceChildren() turns null into the text "null": keep only real nodes. */
 export const slotChildren = (...children) => children.filter((c) => c !== null && c !== undefined && c !== false);
+
+// ---- três visões: tarefas (simples), complexas (subtarefas em sequência) e recorrentes (ligadas a uma rotina)
+export const TABS = [{ id: null, label: "Tarefas" }, { id: "complexas", label: "Complexas" }, { id: "recorrentes", label: "Recorrentes" }];
+const KIND_LABEL = { tarefa: "tarefa", complexa: "complexa", recorrente: "recorrente" };
+export const kindOf = (t) => t.kind || "tarefa";
+export const isSubtask = (t) => t.parent_id !== null && t.parent_id !== undefined;
+export const tabFor = (route) => (route && route.section && SECTIONS.tarefas.includes(route.section) ? route.section : null);
+/** Rows of a tab: simple tasks (no subtasks of others), complex tasks, recurring tasks. Subtasks live inside their complex task. */
+export const tabRows = (all, tab) => all.filter((t) => (tab === "complexas" ? kindOf(t) === "complexa" : tab === "recorrentes" ? kindOf(t) === "recorrente" : kindOf(t) === "tarefa" && !isSubtask(t)));
+export const subtasksOf = (all, parent) => all.filter((t) => t.parent_id === parent.id).sort((a, b) => a.id - b.id);
+export const progressText = (t) => (t.progress && t.progress.total ? `${t.progress.done} de ${t.progress.total}` : "sem subtarefas");
+export const progressPct = (t) => (t.progress && t.progress.total ? (100 * t.progress.done) / t.progress.total : 0);
+export const scheduleText = (t) => {
+  const r = t.routine;
+  if (!r) return "sem rotina ligada";
+  const when = r.trigger && r.trigger.kind === "intervalo" ? `a cada ${r.trigger.expr} min` : `cron ${r.trigger ? r.trigger.expr : "?"}`;
+  return `${r.name} · ${when}${r.enabled ? "" : " (pausada)"}`;
+};
 const taskRef = (t) => (t.scope === "servidor" ? t.code : `${t.project}/${t.code}`);
-const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel"];
+const termsOf = (t) => [t.code, t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
 
 export default {
   title: "Tarefas",
+  titleFor: (route) => (tabFor(route) ? `Tarefas · ${TABS.find((x) => x.id === tabFor(route)).label}` : "Tarefas"),
   load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents") }); },
 
   render(r, route, ctx) {
@@ -55,17 +75,20 @@ export default {
     const all = r.tasks.data.tasks || [];
     const slugs = r.projects.ok ? r.projects.data.projects.map((p) => p.slug).sort() : [...new Set(all.map((t) => t.project).filter(Boolean))].sort();
     const origins = [...new Set(all.map(originKind))].sort();
+    const tab = tabFor(route);
     const propostas = all.filter((t) => t.status === "proposta").length;
     const agents = agentSlugs(r.agents.ok ? r.agents.data.agents : []);
     const slot = h("div", { class: "z-stack z-gap-3" });
     const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
     const paint = () => {
-      const shown = filterList(all.filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
+      const shown = filterList(tabRows(all, tab).filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
         && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin)), view.q, termsOf);
       slot.replaceChildren(...slotChildren(
-        h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${all.length}`),
+        h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
-        dataTableNoSearch({
+        tab === "complexas" ? complexList(ctx, shown, all, agents, slugs)
+          : tab === "recorrentes" ? recurringTable(ctx, shown, agents)
+          : dataTableNoSearch({
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
             { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
@@ -87,18 +110,68 @@ export default {
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
     paint();
     return h("div", { class: "app-screen" },
+      tabBar(all, tab),
       h("div", { class: "app-toolbar" },
         h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
         filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: view.status, onChange: (v) => { set({ status: v }); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: view.origin, onChange: (v) => { set({ origin: v }); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
         h("span", { class: "app-grow" }), countBadge(propostas, "info"), r.tasks.data.sampled_at ? status({ kind: "ok", at: r.tasks.data.sampled_at, live: true }) : null,
-        button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs) })),
+        button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs, { kind: tab === "complexas" ? "complexa" : tab === "recorrentes" ? "recorrente" : "tarefa" }) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       slot,
       h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou."));
   },
 };
+
+function tabBar(all, active) {
+  const count = (id) => tabRows(all, id).length;
+  return h("nav", { class: "app-tabs", "aria-label": "Abas de Tarefas" },
+    TABS.map((t) => h("a", { class: "app-tab", href: t.id ? `#/tarefas/${t.id}` : "#/tarefas", "aria-current": (t.id || null) === (active || null) ? "page" : null },
+      t.label, h("span", { class: "app-sub" }, ` ${count(t.id)}`))));
+}
+
+/** Complex tasks: one panel each, with progress and the subtasks in the order they must be done (one by one). */
+function complexList(ctx, shown, all, agents, slugs) {
+  if (!shown.length) return h("p", { class: "app-sub" }, "Nenhuma tarefa complexa. Em «Nova tarefa», escolha o tipo complexa; depois acrescente as subtarefas, que são feitas em sequência, uma por vez.");
+  return h("div", { class: "z-stack z-gap-3" }, shown.map((p) => {
+    const kids = subtasksOf(all, p);
+    const nextId = p.progress && p.progress.next ? p.progress.next.id : null;
+    return h("section", { class: "z-panel app-complex", "data-task": String(p.id), "aria-label": `Tarefa complexa ${taskRef(p)}` },
+      h("div", { class: "app-toolbar" },
+        h("strong", { class: "app-mono app-nowrap" }, taskRef(p)), h("span", { class: "app-break" }, p.title),
+        flowState(STATUS_WORD[p.status] || p.status, STATUS_FLOW_TONE[p.status]), h("span", { class: "app-grow" }),
+        button("Nova subtarefa", { onclick: () => createTask(ctx, slugs, { kind: "tarefa", parent: p.code, scope: p.scope, project: p.project || "" }) }),
+        button("Editar", { onclick: () => editTask(ctx, p) })),
+      meter({ label: "Progresso", pct: progressPct(p), text: progressText(p) }),
+      kids.length
+        ? h("ol", { class: "app-subtasks" }, kids.map((s) => h("li", { class: "app-toolbar", "data-task": String(s.id), "aria-current": s.id === nextId ? "step" : null },
+          h("span", { class: "app-mono app-nowrap" }, s.code), h("span", { class: "app-break" }, s.title),
+          flowState(STATUS_WORD[s.status] || s.status, STATUS_FLOW_TONE[s.status]),
+          s.id === nextId ? h("span", { class: "app-sub" }, "próxima") : null,
+          h("span", { class: "app-grow" }), responsibleCell(s),
+          assignInline(ctx, s, agents), button("Editar", { onclick: () => editTask(ctx, s) }), taskMenu(ctx, s, agents))))
+        : h("p", { class: "app-sub" }, "Sem subtarefas ainda. Use «Nova subtarefa»: elas são feitas em sequência, uma por vez."));
+  }));
+}
+
+/** Recurring tasks: the routine (cron) that fires each one, by name, with its schedule. */
+function recurringTable(ctx, shown, agents) {
+  return h("div", { class: "z-stack z-gap-2" },
+    h("p", { class: "app-sub" }, "A rotina (cron) é o relógio central do servidor: ela dispara a tarefa no horário. Veja e crie rotinas em ", h("a", { href: "#/rotinas" }, "Rotinas"), "."),
+    dataTableNoSearch({
+      title: "Tarefas recorrentes", label: "Tabela de tarefas recorrentes", searchLabel: "Buscar tarefa recorrente", keep: "tasks-rec", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa recorrente. Em «Nova tarefa», escolha o tipo recorrente e a rotina que a dispara.",
+      columns: [
+        { label: "Código", value: (t) => taskRef(t), cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+        { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
+        { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
+        { label: "Rotina (cron)", value: (t) => (t.routine ? t.routine.name : ""), cell: (t) => (t.routine ? h("a", { class: "app-break", href: "#/rotinas" }, scheduleText(t)) : dashCell("sem rotina ligada")) },
+        { label: "Responsável", value: (t) => t.assigned_to || "", cell: responsibleCell },
+        { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
+        { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" }, assignInline(ctx, t, agents), button("Editar", { onclick: () => editTask(ctx, t) }), taskMenu(ctx, t, agents)) },
+      ],
+    }));
+}
 
 /** dataTable with its own search hidden: the search box above the toolbar is the only one (ui.js is not touched). */
 function dataTableNoSearch(opts) {
@@ -119,7 +192,7 @@ function taskMenu(ctx, t, agents) {
   const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
   return h("details", { class: "app-menu" }, h("summary", { class: "z-btn z-btn--sm", "aria-label": "Mais ações", title: "Mais ações" }, "..."),
     h("div", { class: "app-menu__list" },
-      canRun(t) ? button("Executar", { kind: "primary", onclick: () => runDialog(ctx, t, agents) }) : null,
+      canRun(t) && kindOf(t) !== "complexa" ? button("Executar", { kind: "primary", onclick: () => runDialog(ctx, t, agents) }) : null,
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") }))));
 }
@@ -142,11 +215,16 @@ async function runDialog(ctx, t, agents) {
   if (result !== null && job) followJob(job, { taskId: t.id, agent: chosen });
 }
 
-function createTask(ctx, slugs) {
+async function createTask(ctx, slugs, preset = {}) {
   const project = viewStore.load(storage()).project;
+  const routines = await api("routines").then((x) => (Array.isArray(x) ? x : (x && x.routines) || [])).catch(() => []);
   return runForm(ctx, {
-    title: "Nova tarefa", submitLabel: "Criar tarefa", values: { scope: "projeto", status: "aberta", project: project && project !== "__servidor" ? project : "" },
+    title: preset.parent ? `Nova subtarefa de ${preset.parent}` : "Nova tarefa", submitLabel: preset.parent ? "Criar subtarefa" : "Criar tarefa",
+    values: { scope: preset.scope || "projeto", status: "aberta", kind: preset.kind || "tarefa", parent: preset.parent || "", routine: "", project: preset.project || (project && project !== "__servidor" ? project : "") },
     fields: [
+      { name: "kind", label: "Tipo", type: "select", options: TASK_KINDS.map((k) => ({ value: k, label: { tarefa: "tarefa", complexa: "complexa (com subtarefas em sequência)", recorrente: "recorrente (disparada por uma rotina)" }[k] })), show: () => !preset.parent },
+      { name: "parent", label: "Subtarefa de (código)", type: "text", readonly: true, show: () => Boolean(preset.parent), hint: "Entra no fim da fila: só começa quando a anterior estiver feita." },
+      { name: "routine", label: "Rotina (cron) que a dispara", type: "select", options: [{ value: "", label: "ligar depois" }, ...routines.map((r) => ({ value: r.name, label: r.name }))], show: (v) => v.kind === "recorrente" },
       { name: "scope", label: "Escopo", type: "select", options: [{ value: "projeto", label: "projeto" }, { value: "servidor", label: "servidor (sem projeto)" }] },
       { name: "project", label: "Projeto", type: "select", options: [{ value: "", label: "escolha..." }, ...slugs.map((s) => ({ value: s, label: s }))], show: (v) => v.scope === "projeto" },
       { name: "title", label: "Título", type: "text", maxlength: 200, hint: "3 a 200 caracteres." },

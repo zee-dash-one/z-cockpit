@@ -582,10 +582,14 @@ CREATE TABLE IF NOT EXISTS tasks (
     created_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     updated_at    TEXT    NOT NULL DEFAULT (datetime('now')),
     completed_at  TEXT,
+    kind          TEXT    NOT NULL DEFAULT 'tarefa', -- tarefa | complexa (tem subtarefas em sequência) | recorrente (ligada a uma rotina)
+    parent_id     INTEGER REFERENCES tasks(id) ON DELETE CASCADE, -- subtarefa: id da tarefa complexa (um nível só)
+    routine_id    INTEGER REFERENCES routines(id) ON DELETE SET NULL, -- recorrente: a rotina (cron) que a dispara
     assigned_to   TEXT,                              -- responsável: agente de jobs_core.AGENTS ou agents.slug ativo (sem FK); NULL = sem responsável
     CHECK (status IN ('proposta', 'aberta', 'em_andamento', 'feita', 'descartada')),
     CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
     CHECK (scope IN ('servidor', 'projeto')),
+    CHECK (kind IN ('tarefa', 'complexa', 'recorrente')),
     CHECK ((scope = 'projeto' AND project_id IS NOT NULL) OR (scope = 'servidor' AND project_id IS NULL))
 );
 -- Código único dentro do escopo: por projeto, ou entre as tarefas de servidor.
@@ -593,6 +597,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_projeto ON tasks(project_id, code) WH
 CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_servidor ON tasks(code) WHERE scope = 'servidor';
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(scope, project_id, status);
 CREATE INDEX IF NOT EXISTS idx_tasks_assigned ON tasks(assigned_to, status);
+CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
 
 -- Auditoria. Não usa cascata: o histórico continua mesmo se a tarefa for apagada.
 CREATE TABLE IF NOT EXISTS task_events (

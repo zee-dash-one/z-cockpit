@@ -21,6 +21,7 @@ function range(errors, field, value, min, max, label) {
 
 export const TASK_STATUS = ["proposta", "aberta", "em_andamento", "feita", "descartada"];
 export const TASK_PRIORITY = ["alta", "media", "baixa"];
+export const TASK_KINDS = ["tarefa", "complexa", "recorrente"];
 
 export function parseCodes(value) {
   return text(value).split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
@@ -37,6 +38,12 @@ export function validateTask(v, { editing = false } = {}) {
     if (!["aberta", "proposta"].includes(v.status)) e.status = "Na criação, use aberta ou proposta.";
   } else if (!TASK_STATUS.includes(v.status)) e.status = "Estado fora da lista.";
   if (v.priority && !TASK_PRIORITY.includes(v.priority)) e.priority = "Prioridade fora da lista.";
+  if (!editing) {
+    const kind = v.kind || "tarefa";
+    if (!TASK_KINDS.includes(kind)) e.kind = "Tipo fora da lista.";
+    else if (trim(v.parent) && kind !== "tarefa") e.parent = "Subtarefa é uma tarefa simples.";
+    else if (trim(v.routine) && kind !== "recorrente") e.routine = "Só tarefa recorrente leva rotina.";
+  }
   return e;
 }
 
@@ -48,6 +55,9 @@ export function taskCreateBody(v) {
   const deps = parseCodes(v.depends_on);
   if (deps.length) body.depends_on = deps;
   if (v.assigned_to) body.assigned_to = trim(v.assigned_to);
+  if (v.kind && v.kind !== "tarefa") body.kind = v.kind;
+  if (trim(v.parent)) body.parent = trim(v.parent);
+  if (trim(v.routine)) body.routine = trim(v.routine);
   return body;
 }
 

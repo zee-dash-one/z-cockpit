@@ -117,7 +117,7 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
     jc.expire_stale(conn, now)
     tasks = conn.execute(
         "SELECT t.*, p.slug AS project_slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
-        "WHERE t.status = 'aberta' AND t.assigned_to IS NOT NULL").fetchall()
+        "WHERE t.status = 'aberta' AND t.assigned_to IS NOT NULL AND t.kind = 'tarefa'").fetchall()
     for task in sorted(tasks, key=_priority_key):
         if len(result["created"]) >= max_jobs:
             result["stopped"] = "limite de jobs por disparo"

@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 105,
- "tokens_total": 168843,
+ "count": 106,
+ "tokens_total": 170389,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -100,7 +100,7 @@
   "busca": ["cockpit.api.conhecimento"],
   "canais": ["cockpit.agendamento.motor-alertas", "cockpit.agendamento.regras-alertas", "cockpit.api.alertas", "cockpit.modelo-dados.rotinas-alertas", "cockpit.seguranca.rotinas-alertas"],
   "casca": ["cockpit.design.casca", "cockpit.design.prd.prototipo", "cockpit.web.casca"],
-  "cerebro": ["cockpit.cerebro"],
+  "cerebro": ["cockpit.cerebro", "cockpit.cerebro-tipos-de-tarefa"],
   "certificados": ["cockpit.infra-rede.certificados"],
   "charts": ["cockpit.design.graficos"],
   "chips": ["cockpit.design.principios"],
@@ -130,6 +130,7 @@
   "contexto": ["cockpit.api.agentes"],
   "cores": ["cockpit.design.prd.fundamentos"],
   "cpu": ["cockpit.infra-rede.trafego"],
+  "cron": ["cockpit.cerebro-tipos-de-tarefa"],
   "crud": ["cockpit.web.crud"],
   "csrf": ["cockpit.seguranca.autenticacao"],
   "dados": ["cockpit.zui.orbit.dados"],
@@ -262,6 +263,7 @@
   "pulse": ["cockpit.web.infra"],
   "quotas": ["cockpit.design.plano.tarefas-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
+  "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
   "rede": ["cockpit.api.rede", "cockpit.infra-rede", "cockpit.infra-rede.rede", "cockpit.web.infra-grafico"],
   "referencia": ["cockpit.api"],
   "refresh": ["cockpit.web.libs"],
@@ -276,6 +278,7 @@
    "cockpit.agendamento.nucleo",
    "cockpit.agendamento.operacao",
    "cockpit.api.rotinas",
+   "cockpit.cerebro-tipos-de-tarefa",
    "cockpit.modelo-dados.rotinas-alertas",
    "cockpit.seguranca.rotinas-alertas",
    "cockpit.web.rotinas"
@@ -300,12 +303,21 @@
   "sondas": ["cockpit.infra-rede.rede"],
   "sqlite": ["cockpit.api.bancos", "cockpit.bancos", "cockpit.modelo-dados", "cockpit.modelo-dados.tabelas"],
   "status": ["cockpit.design.principios"],
+  "subtarefas": ["cockpit.cerebro-tipos-de-tarefa"],
   "svg": ["cockpit.zui.orbit.anatomia"],
   "sync": ["cockpit.api.coleta"],
   "systemd": ["cockpit.arquitetura"],
   "tabelas": ["cockpit.modelo-dados.tabelas"],
   "tailscale": ["cockpit.acesso-windows-corporativo", "cockpit.infra-rede.rede"],
-  "tarefas": ["cockpit.api.tarefas", "cockpit.cerebro", "cockpit.design.plano.tarefas-quotas", "cockpit.web.atribuir-tarefa", "cockpit.web.editor-documento", "cockpit.web.fluxo-projeto"],
+  "tarefas": [
+   "cockpit.api.tarefas",
+   "cockpit.cerebro",
+   "cockpit.cerebro-tipos-de-tarefa",
+   "cockpit.design.plano.tarefas-quotas",
+   "cockpit.web.atribuir-tarefa",
+   "cockpit.web.editor-documento",
+   "cockpit.web.fluxo-projeto"
+  ],
   "telas": ["cockpit.design.casca", "cockpit.design.plano.telas", "cockpit.design.prd.telas"],
   "termos": ["cockpit.glossario"],
   "testes": ["cockpit.web.testes"],
@@ -1767,8 +1779,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7622,
-   "tokens": 2178,
+   "bytes": 8724,
+   "tokens": 2493,
    "sections": [
     {
      "anchor": "contexto",
@@ -1781,7 +1793,7 @@
      "anchor": "tarefas",
      "title": "Tarefas",
      "level": 2,
-     "tokens": 1965,
+     "tokens": 2280,
      "summary": "Tarefas de servidor (scope=servidor) são genéricas, sem projeto, com código S-01, S-02… Tarefas de projeto (scope=proje…"
     },
     {
@@ -1799,6 +1811,13 @@
      "level": 3,
      "tokens": 247,
      "summary": "Altera title, body, status, priority, depends_on ou assigned_to. Campos desconhecidos geram 422; corpo vazio gera 400."
+    },
+    {
+     "anchor": "tipos-de-tarefa-kind-parent-routine",
+     "title": "Tipos de tarefa: `kind`, `parent`, `routine`",
+     "level": 3,
+     "tokens": 315,
+     "summary": "Desenho em cerebro-tipos-de-tarefa.md. A leitura de toda tarefa traz kind (tarefa, complexa ou recorrente), parent_id e…"
     },
     {
      "anchor": "post-apitasksidapprove-escrita",
@@ -1934,10 +1953,10 @@
     "decisoes"
    ],
    "parent": "cockpit",
-   "children": [],
+   "children": ["cockpit.cerebro-tipos-de-tarefa"],
    "updated": "2026-12-06",
-   "bytes": 10523,
-   "tokens": 3007,
+   "bytes": 10681,
+   "tokens": 3052,
    "sections": [
     {
      "anchor": "contexto",
@@ -1957,7 +1976,7 @@
      "anchor": "relação-com-outros-documentos",
      "title": "Relação com outros documentos",
      "level": 2,
-     "tokens": 73,
+     "tokens": 118,
      "summary": "Decisões técnicas do próprio cockpit continuam em arquitetura.md e modelo-dados.md."
     },
     {
@@ -1994,6 +2013,58 @@
      "level": 2,
      "tokens": 103,
      "summary": "Tarefa de servidor: genérica do host, sem projeto. Ex.: rotacionar backup, renovar certificado."
+    }
+   ]
+  },
+  {
+   "id": "cockpit.cerebro-tipos-de-tarefa",
+   "path": ".docs/cerebro-tipos-de-tarefa.md",
+   "title": "Tipos de tarefa: simples, complexa e recorrente",
+   "summary": "Três tipos de tarefa: simples, complexa (subtarefas em sequência, uma por vez) e recorrente (ligada a uma rotina cron). Leia ao criar tarefa, dividir trabalho grande ou agendar.",
+   "kind": "decision",
+   "status": "stable",
+   "tags": [
+    "cerebro",
+    "tarefas",
+    "subtarefas",
+    "recorrentes",
+    "rotinas",
+    "cron"
+   ],
+   "parent": "cockpit.cerebro",
+   "children": [],
+   "updated": "2026-12-12",
+   "bytes": 3579,
+   "tokens": 1023,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 98,
+     "summary": "Decisão do Hil em 12/12/2026: o cockpit é o lugar único de trabalho e de agendamento. Toda tarefa é de um de três tipos…"
+    },
+    {"anchor": "os-três-tipos", "title": "Os três tipos", "level": 2, "tokens": 169, "summary": "Tipo (kind) O que é Como termina"},
+    {
+     "anchor": "subtarefas-tarefa-complexa",
+     "title": "Subtarefas (tarefa complexa)",
+     "level": 2,
+     "tokens": 295,
+     "summary": "Criar: POST /api/tasks com parent = código da tarefa complexa. A mãe vira complexa na primeira subtarefa."
+    },
+    {
+     "anchor": "tarefas-recorrentes-e-rotinas",
+     "title": "Tarefas recorrentes e rotinas",
+     "level": 2,
+     "tokens": 193,
+     "summary": "Criar: kind: \"recorrente\" e, se a rotina já existe, routine = nome dela. Dá para ligar depois: PATCH com routine; vazio…"
+    },
+    {
+     "anchor": "o-que-um-agente-faz",
+     "title": "O que um agente faz",
+     "level": 2,
+     "tokens": 131,
+     "summary": "Trabalho grande: propor uma tarefa complexa com subtarefas, e não uma tarefa enorme. Proposta de agente continua nascen…"
     }
    ]
   },
@@ -4071,8 +4142,8 @@
    "parent": "cockpit.modelo-dados",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5703,
-   "tokens": 1630,
+   "bytes": 6141,
+   "tokens": 1755,
    "sections": [
     {
      "anchor": "contexto",
@@ -4081,7 +4152,14 @@
      "tokens": 73,
      "summary": "Tabelas base do cockpit: núcleo (projetos, tarefas), observação append-only, bancos, espelho de metadados do cofre, açõ…"
     },
-    {"anchor": "núcleo", "title": "Núcleo", "level": 2, "tokens": 372, "summary": "Tabela Papel"},
+    {"anchor": "núcleo", "title": "Núcleo", "level": 2, "tokens": 498, "summary": "Tabela Papel"},
+    {
+     "anchor": "tarefas-tipo-subtarefas-e-rotina",
+     "title": "Tarefas: tipo, subtarefas e rotina",
+     "level": 3,
+     "tokens": 126,
+     "summary": "tasks.kind (tarefa padrão, complexa, recorrente), tasks.parent_id (subtarefa: id da complexa; um nível só; ON DELETE CA…"
+    },
     {
      "anchor": "tarefas-responsável",
      "title": "Tarefas: responsável",
@@ -4787,8 +4865,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5604,
-   "tokens": 1602,
+   "bytes": 5740,
+   "tokens": 1640,
    "sections": [
     {
      "anchor": "contexto",
@@ -4797,7 +4875,7 @@
      "tokens": 91,
      "summary": "Tabela única: para cada tela, as leituras (GET) e as escritas (que exigem sessão), mais o mapa do z-orbit do Hoje. Leia…"
     },
-    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1401, "summary": "Tela Leitura Escrita (exige sessão)"}
+    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1440, "summary": "Tela Leitura Escrita (exige sessão)"}
    ]
   },
   {

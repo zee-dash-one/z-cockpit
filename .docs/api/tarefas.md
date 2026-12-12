@@ -68,6 +68,16 @@ Altera `title`, `body`, `status`, `priority`, `depends_on` ou `assigned_to`. Cam
 - Mudar para `feita` grava `completed_at`. Reabrir limpa o campo.
 - Cada alteração gera um evento de auditoria (`create`, `propose`, `approve`, `update`, `complete`, `discard`).
 
+### Tipos de tarefa: `kind`, `parent`, `routine`
+
+Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md). A leitura de toda tarefa traz `kind` (`tarefa`, `complexa` ou `recorrente`), `parent_id` e `routine_id`.
+
+- `GET /api/tasks?kind=&parent=`: filtra por tipo ou pelas subtarefas de uma tarefa complexa (`parent` = código dela).
+- `POST /api/tasks` aceita `kind` (padrão `tarefa`), `parent` (código da complexa; cria a subtarefa `<mãe>.NN`, que depende da anterior) e `routine` (nome; só com `kind: "recorrente"`). Erros: 404 mãe ou rotina inexistente; 422 mãe que é subtarefa ou recorrente, ou `parent` com `kind` diferente de `tarefa`, ou `routine` em tarefa que não é recorrente; 409 mãe já `feita` ou `descartada`.
+- `PATCH /api/tasks/{id}` aceita `routine` (só em recorrente; vazio desliga). Mudar o estado de uma subtarefa recalcula o da mãe.
+- Complexa lida: `progress` (`total`, `done`, `next`) e `subtasks`. Recorrente lida: `routine` (`name`, `enabled`, `trigger`).
+- Despacho: tarefa complexa dá 409 (despache a subtarefa); subtarefa fora de ordem dá 409.
+
 ### `POST /api/tasks/{id}/approve` (escrita)
 
 Transforma uma proposta em tarefa `aberta`. Outros status geram **409**.

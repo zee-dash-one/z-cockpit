@@ -34,6 +34,10 @@ Campos importantes de `projects`:
 
 Não há `status` nem `milestone`/`milestone_at` em `projects`: o estado do projeto é `stage` + `is_active`/`parking_lot`, e os marcos vivem só na tabela `milestones`.
 
+### Tarefas: tipo, subtarefas e rotina
+
+`tasks.kind` (`tarefa` padrão, `complexa`, `recorrente`), `tasks.parent_id` (subtarefa: id da complexa; um nível só; `ON DELETE CASCADE`) e `tasks.routine_id` (recorrente: a rotina que a dispara; `ON DELETE SET NULL`). Índice `idx_tasks_parent`. O estado da complexa é derivado das subtarefas (`jobs_core.sync_parent`). Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md).
+
 ### Tarefas: responsável
 
 `tasks.assigned_to` (`TEXT`, nulo = sem responsável) guarda o slug do agente a quem a tarefa foi atribuída. É só dado: atribuir não executa nada, e os agentes leem em `GET /api/agent/context` (`assigned_to_me`). Sem chave estrangeira: a API valida contra a união de `jobs_core.AGENTS` e `agents.slug` ativos (`revoked_at IS NULL`). Índice `idx_tasks_assigned (assigned_to, status)`. A coluna entra em bancos existentes por `COLUMN_MIGRATIONS` (idempotente).

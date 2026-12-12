@@ -274,6 +274,7 @@ def _task_status(conn: sqlite3.Connection, task_id, from_states: tuple, to: str)
                      "VALUES (?, ?, ?, 'cockpit', ?, ?)",
                      (task_id, _task_ref(conn, task_id) or f"tarefa #{task_id}", now, "complete" if to == "feita" else "update",
                       json.dumps({"message": f"execução: {to.replace('_', ' ')}", "status": to})))
+        jc.sync_parent(conn, task_id)
     conn.commit()
 
 

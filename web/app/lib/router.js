@@ -48,7 +48,7 @@ export function parseHash(hash) {
     if (s !== null && SLUG.test(s)) slug = s;
   }
   let params;
-  if (name === "infra" || name === "conhecimento" || name === "notificacoes") {
+  if (name === "infra" || name === "conhecimento" || name === "notificacoes" || name === "tarefas") {
     section = sectionFor(name, decode(rest[0]));
   }
   // #/conhecimento/<id>?projeto=&secao=&inteiro=1, #/conhecimento?caminho=<.md>: a node (or path doc) of the docs tree.
