@@ -106,3 +106,15 @@ def test_job_template_prompt_comes_from_the_doc_with_the_code_text_as_fallback(c
     assert t.payload_dict()["prompt"] == default and t.payload_dict(conn)["prompt"] == default   # doc de produção ausente no teste: padrão
     monkeypatch.setattr(jt, "PROMPT_DOCS", {"agent-triage-light": PromptRef("alpha", "alpha.prompts-x", "modelo")})
     assert t.payload_dict(conn)["prompt"] == "TEXTO DO DOC"
+
+
+def test_every_prompt_ref_in_the_code_exists_in_the_real_doc():
+    """As âncoras do código (acento incluso) existem no doc do repositório: erro de grafia faria o cockpit usar o plano B sem avisar."""
+    import pathlib
+    from server import job_templates as jt
+    from server.api_tasks import PROMPT_CITE, PROMPT_DISPATCH, PROMPT_MALICE
+    doc = (pathlib.Path(__file__).resolve().parents[2] / ".docs" / "prompts-despacho.md").read_text(encoding="utf-8")
+    import re
+    anchors = {re.sub(r"[^\wÀ-ÿ]+", "-", h.strip().lower()).strip("-") for h in re.findall(r"^## (.+)$", doc, re.M)}
+    for ref in (PROMPT_CITE, PROMPT_DISPATCH, PROMPT_MALICE, *jt.PROMPT_DOCS.values()):
+        assert ref.doc_id == "cockpit.prompts-despacho" and ref.section in anchors, ref

@@ -35,7 +35,7 @@ class Template:
 # O prompt de cada modelo de agente vive no doc de prompts (tag `prompt`), editável na tela Conhecimento.
 PROMPT_DOCS = {
     "agent-triage-light": PromptRef("z-cockpit", "cockpit.prompts-despacho", "modelo-triagem-leve"),
-    "agent-review-heavy": PromptRef("z-cockpit", "cockpit.prompts-despacho", "modelo-revisao-pesada"),
+    "agent-review-heavy": PromptRef("z-cockpit", "cockpit.prompts-despacho", "modelo-revisão-pesada"),
 }
 
 TEMPLATES: tuple[Template, ...] = (
