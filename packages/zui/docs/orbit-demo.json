@@ -1,0 +1,108 @@
+{
+  "title": "Projeto (foco)",
+  "listTitle": "Projetos ativos",
+  "selected": "uzstore",
+  "items": [
+    {
+      "id": "uzstore",
+      "name": "UZStore",
+      "icon": "box",
+      "active": true,
+      "progress": 68,
+      "status": {
+        "label": "Estágio",
+        "value": "Em movimento",
+        "state": "ok"
+      },
+      "groups": [
+        {
+          "label": "Operacional",
+          "value": 100,
+          "unit": "%"
+        },
+        {
+          "label": "Progresso",
+          "value": 68,
+          "unit": "%"
+        }
+      ],
+      "action": {
+        "label": "definir melhoria no checkout",
+        "href": "#orbit-acao"
+      },
+      "summary": "op 100% | prog 68%"
+    },
+    {
+      "id": "z-cockpit",
+      "name": "z-cockpit",
+      "icon": "layers",
+      "active": true,
+      "progress": 42,
+      "summary": "op 87% | prog 42%"
+    },
+    {
+      "id": "homelab",
+      "name": "Homelab",
+      "icon": "server",
+      "active": true,
+      "progress": 61,
+      "summary": "op 100% | prog 61%"
+    },
+    {
+      "id": "z-arquivo",
+      "name": "z-arquivo",
+      "active": false,
+      "updated": "2026-10-14"
+    },
+    {
+      "id": "z-cron",
+      "name": "z-cron",
+      "active": false,
+      "updated": "2026-08-01"
+    },
+    {
+      "id": "legado",
+      "name": "legado",
+      "active": false,
+      "updated": "2026-02-10"
+    },
+    {
+      "id": "z-lab",
+      "name": "z-lab",
+      "active": false,
+      "updated": "2026-11-20"
+    }
+  ],
+  "infra": [
+    {
+      "id": "cpu",
+      "label": "CPU",
+      "value": 34
+    },
+    {
+      "id": "mem",
+      "label": "Memória",
+      "value": 71
+    },
+    {
+      "id": "disk-root",
+      "label": "Partição /",
+      "value": 55
+    },
+    {
+      "id": "nas",
+      "label": "NAS",
+      "value": 92
+    },
+    {
+      "id": "net",
+      "label": "Rede",
+      "value": 12
+    },
+    {
+      "id": "wan",
+      "label": "Internet",
+      "value": 30
+    }
+  ]
+}
