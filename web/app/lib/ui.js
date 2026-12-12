@@ -188,3 +188,27 @@ if (typeof document !== "undefined" && typeof window !== "undefined") {
 }
 
 export { parseTs };
+
+/**
+ * Tabs of a screen in the ZUI pattern (z-tabs / z-tabs__tab, ARIA tablist) where each tab is a page of its own in the hash
+ * (#/tarefas/complexas). Anchors, so the address can be opened and shared; the selected tab follows the route.
+ * tabs: [{ id, label, href, count? }]; `active` = the id of the current tab; `panelId` = the id of the content that follows.
+ * Arrows, Home and End move to a tab like the ZUI tabs do (zui tabs.js cannot be used: it toggles panels that are all here one).
+ */
+export function routeTabs({ label, tabs, active, panelId }) {
+  const list = h("div", { class: "z-tabs app-route-tabs", role: "tablist", "aria-label": label },
+    tabs.map((t) => h("a", { class: "z-tabs__tab", role: "tab", href: t.href, id: `${panelId}-tab-${t.id || "inicio"}`, "aria-controls": panelId,
+      "aria-selected": (t.id || null) === (active || null) ? "true" : "false", tabindex: (t.id || null) === (active || null) ? "0" : "-1" },
+      t.label, t.count === undefined || t.count === null ? null : h("span", { class: "app-sub" }, ` ${t.count}`))));
+  list.addEventListener("keydown", (e) => {
+    const all = Array.from(list.querySelectorAll('[role="tab"]'));
+    const at = all.indexOf(e.target.closest ? e.target.closest('[role="tab"]') : null);
+    if (at < 0) return;
+    const to = e.key === "ArrowRight" ? (at + 1) % all.length : e.key === "ArrowLeft" ? (at - 1 + all.length) % all.length : e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : -1;
+    if (to < 0) return;
+    e.preventDefault();
+    all[to].focus();
+    all[to].click();
+  });
+  return list;
+}

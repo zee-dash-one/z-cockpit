@@ -612,3 +612,7 @@ body:has(.app-kn-window) { overflow: hidden; }
 .app-db-grid { overflow: auto; max-height: calc(100vh - 320px); min-height: 160px; border: 1px solid var(--z-border-subtle); }
 .app-db-grid thead th { position: sticky; top: 0; background: var(--z-surface); white-space: nowrap; }
 .app-db-grid td { max-width: 40ch; }
+
+/* Tabs of a screen in the ZUI pattern, routed by the hash: the anchors need no underline and keep the page spacing. */
+.app-route-tabs { margin-bottom: var(--z-space-3); }
+a.z-tabs__tab { text-decoration: none; display: inline-flex; align-items: baseline; gap: var(--z-space-1); }

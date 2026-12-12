@@ -98,6 +98,7 @@ Cada `AGENTS.md` de projeto ganha a regra:
 - Decisões técnicas do próprio cockpit continuam em [arquitetura.md](arquitetura.md) e [modelo-dados.md](modelo-dados.md).
 - O modelo de dados ganha as tabelas de agentes, concessões, tarefas e eventos de tarefa.
 - Tipos de tarefa (simples, complexa com subtarefas em sequência, recorrente ligada a uma rotina): [cerebro-tipos-de-tarefa.md](cerebro-tipos-de-tarefa.md).
+- Prompts de despacho (o texto que o agente recebe com a tarefa, editável; a aba Prompts de Tarefas lista os de todos os projetos): [prompts-despacho.md](prompts-despacho.md).
 
 ## Memória de mudanças por projeto
 

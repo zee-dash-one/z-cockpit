@@ -29,12 +29,13 @@ def _tags(raw) -> list:
     return [t for t in v if isinstance(t, str)] if isinstance(v, list) else []
 
 
-def prd_list(conn: sqlite3.Connection, project_id: int) -> list[dict]:
-    """PRDs do projeto, sem o corpo: os docs com a tag `prd` cujo pai não a tem."""
+def tagged_docs(conn: sqlite3.Connection, project_id: int, tag: str) -> list[dict]:
+    """Docs do projeto com a tag, sem o corpo e sem as seções: um doc cujo pai tem a tag não entra (é parte do pai).
+    Única regra para PRD e para Prompt (e qualquer outra lista de docs por tag)."""
     rows = conn.execute(
         "SELECT doc_id, path, title, summary, status, updated, tokens, tags_json, parent_id FROM knowledge_docs "
         "WHERE project_id = ? AND doc_id IS NOT NULL ORDER BY path", (project_id,)).fetchall()
-    tagged = {r["doc_id"] for r in rows if PRD_TAG in _tags(r["tags_json"])}
+    tagged = {r["doc_id"] for r in rows if tag in _tags(r["tags_json"])}
     sections: dict[str, int] = {}
     for r in rows:
         if r["parent_id"]:
@@ -42,6 +43,11 @@ def prd_list(conn: sqlite3.Connection, project_id: int) -> list[dict]:
     return [{"id": r["doc_id"], "title": r["title"], "summary": r["summary"], "status": r["status"], "updated": r["updated"],
              "tokens": r["tokens"], "path": r["path"], "sections": sections.get(r["doc_id"], 0), "url": doc_url(r["doc_id"])}
             for r in rows if r["doc_id"] in tagged and r["parent_id"] not in tagged]
+
+
+def prd_list(conn: sqlite3.Connection, project_id: int) -> list[dict]:
+    """PRDs do projeto: os docs com a tag `prd`."""
+    return tagged_docs(conn, project_id, PRD_TAG)
 
 
 @router.get("", summary="PRDs do projeto (docs com a tag prd no .docs/, sem o corpo)")

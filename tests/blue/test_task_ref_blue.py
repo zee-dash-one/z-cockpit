@@ -26,10 +26,11 @@ def test_ref_helpers():
 
 
 def test_dispatch_prompts_tell_the_agent_how_to_cite():
-    assert "código completo" in api_tasks.CITE and APP_URL in api_tasks.CITE and "nunca só o número" in api_tasks.CITE
-    assert "{cite}" in api_tasks.DISPATCH_PROMPT and "{cite}" in api_tasks.MALICE_PROMPT
-    # o texto do prompt continua montando (sem chave solta)
-    text = api_tasks.DISPATCH_PROMPT.format(ref="devotio#05", title="x", repo="/r", slug="devotio", body="b", followup="", cite=api_tasks.CITE)
+    for default in (api_tasks.DEFAULT_DISPATCH, api_tasks.DEFAULT_MALICE):
+        assert "{cite}" in default and "{body}" in default
+    cite = api_tasks.DEFAULT_CITE.format(app=APP_URL)
+    assert "código completo" in cite and APP_URL in cite and "nunca só o número" in cite
+    text = api_tasks.DEFAULT_DISPATCH.format(ref="devotio#05", title="x", repo="/r", slug="devotio", body="b", followup="", cite=cite)
     assert "devotio#05" in text and "nunca só o número" in text
 
 

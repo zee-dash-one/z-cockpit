@@ -11,8 +11,9 @@ const kidB = { id: 6, kind: "tarefa", parent_id: 3, code: "03.02" };
 const rec = { id: 7, kind: "recorrente", code: "04", routine: { name: "reset-cotas", enabled: true, trigger: { kind: "cron", expr: "5 0 * * *" } } };
 const all = [simple, legacy, parent, kidB, kidA, rec];
 
-test("três abas, a primeira sem sufixo na rota", () => {
-  assert.deepEqual(TABS.map((t) => t.id), [null, "complexas", "recorrentes"]);
+test("quatro abas (tarefas, complexas, recorrentes, prompts), a primeira sem sufixo na rota", () => {
+  assert.deepEqual(TABS.map((t) => t.id), [null, "complexas", "recorrentes", "prompts"]);
+  assert.equal(tabFor({ section: "prompts" }), "prompts");
   assert.equal(tabFor({ section: "complexas" }), "complexas");
   assert.equal(tabFor({ section: "recorrentes" }), "recorrentes");
   assert.equal(tabFor({ section: "outra" }), null);

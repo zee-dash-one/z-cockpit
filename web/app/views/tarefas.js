@@ -3,7 +3,7 @@
 const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { blockError, dataTable, button, alertBox, meter } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, meter, routeTabs } from "../lib/ui.js";
 import { SECTIONS } from "../lib/sections.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY, TASK_KINDS } from "../lib/forms.js";
@@ -15,6 +15,7 @@ import { runTask, followJob } from "../lib/job-toast.js";
 import { openTaskEditor } from "../lib/task-editor.js";
 import { askAgent } from "../lib/ask-panel.js";
 import { taskRefOf } from "../lib/refs.js";
+import { promptsView, promptCount } from "../lib/prompts-ui.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
@@ -46,7 +47,7 @@ export const originCell = (t) => h("div", { class: "z-stack z-gap-1" },
 export const slotChildren = (...children) => children.filter((c) => c !== null && c !== undefined && c !== false);
 
 // ---- três visões: tarefas (simples), complexas (subtarefas em sequência) e recorrentes (ligadas a uma rotina)
-export const TABS = [{ id: null, label: "Tarefas" }, { id: "complexas", label: "Complexas" }, { id: "recorrentes", label: "Recorrentes" }];
+export const TABS = [{ id: null, label: "Tarefas" }, { id: "complexas", label: "Complexas" }, { id: "recorrentes", label: "Recorrentes" }, { id: "prompts", label: "Prompts" }];
 const KIND_LABEL = { tarefa: "tarefa", complexa: "complexa", recorrente: "recorrente" };
 export const kindOf = (t) => t.kind || "tarefa";
 export const isSubtask = (t) => t.parent_id !== null && t.parent_id !== undefined;
@@ -78,7 +79,7 @@ const termsOf = (t) => [...codeTerms(t.code), taskRef(t), t.title, t.project || 
 export default {
   title: "Tarefas",
   titleFor: (route) => (tabFor(route) ? `Tarefas · ${TABS.find((x) => x.id === tabFor(route)).label}` : "Tarefas"),
-  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents") }); },
+  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents"), prompts: () => api("prompts") }); },
 
   render(r, route, ctx) {
     if (!r.tasks.ok) return h("div", { class: "app-screen" }, blockError("Tarefas indisponíveis", r.tasks.error));
@@ -129,12 +130,17 @@ export default {
           ],
         })));
     };
+    if (tab === "prompts") {
+      return h("div", { class: "app-screen" }, tabBar(all, tab, r.prompts),
+        panelOf(tab, r.prompts.ok ? promptsView(r.prompts.data) : blockError("Prompts indisponíveis", r.prompts.error)));
+    }
     const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
     searchEl = search;
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
     paint();
     return h("div", { class: "app-screen" },
-      tabBar(all, tab),
+      tabBar(all, tab, r.prompts),
+      panelOf(tab,
       h("div", { class: "app-toolbar" },
         h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
         filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
@@ -144,16 +150,18 @@ export default {
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs, { kind: tab === "complexas" ? "complexa" : tab === "recorrentes" ? "recorrente" : "tarefa" }) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       slot,
-      h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou."));
+      h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou.")));
   },
 };
 
-function tabBar(all, active) {
-  const count = (id) => tabRows(all, id).length;
-  return h("nav", { class: "app-tabs", "aria-label": "Abas de Tarefas" },
-    TABS.map((t) => h("a", { class: "app-tab", href: t.id ? `#/tarefas/${t.id}` : "#/tarefas", "aria-current": (t.id || null) === (active || null) ? "page" : null },
-      t.label, h("span", { class: "app-sub" }, ` ${count(t.id)}`))));
+const PANEL_ID = "tarefas-painel";
+/** The four pages of Tarefas as ZUI tabs (routed by the hash); the content that follows is their one panel. */
+function tabBar(all, active, prompts) {
+  const count = (id) => (id === "prompts" ? (prompts && prompts.ok ? promptCount(prompts.data) : null) : tabRows(all, id).length);
+  return routeTabs({ label: "Abas de Tarefas", active, panelId: PANEL_ID,
+    tabs: TABS.map((t) => ({ id: t.id, label: t.label, href: t.id ? `#/tarefas/${t.id}` : "#/tarefas", count: count(t.id) })) });
 }
+const panelOf = (tab, ...children) => h("div", { class: "z-tabs__panel z-stack z-gap-3", role: "tabpanel", id: PANEL_ID, "aria-labelledby": `${PANEL_ID}-tab-${tab || "inicio"}` }, ...children);
 
 /** Complex tasks: one panel each, with progress and the subtasks in the order they must be done (one by one). */
 function complexList(ctx, shown, all, agents, slugs) {

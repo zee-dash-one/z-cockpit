@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 106,
- "tokens_total": 170758,
+ "count": 107,
+ "tokens_total": 171679,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -34,6 +34,7 @@
    "cockpit.fonte-unica",
    "cockpit.glossario",
    "cockpit.opencode-quotas",
+   "cockpit.prompts-despacho",
    "cockpit.web.gestao-agentes",
    "cockpit.web.permissoes"
   ],
@@ -258,6 +259,7 @@
   "prioridade": ["cockpit.design.prd.telas"],
   "produto": ["cockpit.visoes"],
   "projetos": ["cockpit.api.configuracoes", "cockpit.api.projetos", "cockpit.web.fluxo-projeto"],
+  "prompt": ["cockpit.prompts-despacho"],
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
@@ -314,6 +316,7 @@
    "cockpit.cerebro",
    "cockpit.cerebro-tipos-de-tarefa",
    "cockpit.design.plano.tarefas-quotas",
+   "cockpit.prompts-despacho",
    "cockpit.web.atribuir-tarefa",
    "cockpit.web.editor-documento",
    "cockpit.web.fluxo-projeto"
@@ -1960,10 +1963,10 @@
     "decisoes"
    ],
    "parent": "cockpit",
-   "children": ["cockpit.cerebro-tipos-de-tarefa"],
+   "children": ["cockpit.cerebro-tipos-de-tarefa", "cockpit.prompts-despacho"],
    "updated": "2026-12-06",
-   "bytes": 10681,
-   "tokens": 3052,
+   "bytes": 10858,
+   "tokens": 3103,
    "sections": [
     {
      "anchor": "contexto",
@@ -1983,7 +1986,7 @@
      "anchor": "relação-com-outros-documentos",
      "title": "Relação com outros documentos",
      "level": 2,
-     "tokens": 118,
+     "tokens": 169,
      "summary": "Decisões técnicas do próprio cockpit continuam em arquitetura.md e modelo-dados.md."
     },
     {
@@ -4221,6 +4224,42 @@
      "level": 2,
      "tokens": 141,
      "summary": "Teto diário opcional do OpenCode, como faixa definida pelo usuário (ex.: pedidos/dia). Sem valor padrão no código, já q…"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.prompts-despacho",
+   "path": ".docs/prompts-despacho.md",
+   "title": "Prompts de despacho de tarefa",
+   "summary": "Texto que o cockpit entrega ao agente ao despachar uma tarefa (projeto e MALICE) e a regra de citar tarefa e documento. Editável aqui.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "prompt",
+    "agentes",
+    "tarefas"
+   ],
+   "parent": "cockpit.cerebro",
+   "children": [],
+   "updated": "2026-12-12",
+   "bytes": 3042,
+   "tokens": 870,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 289,
+     "summary": "Estes textos são a fonte: o servidor lê cada seção na hora de despachar uma tarefa (agora, sem reiniciar). Edite na tel…"
+    },
+    {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 152, "summary": "Campos: {ref} (projeto#código), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
+    {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 192, "summary": "Campos: {ref}, {title}, {host} (acesso SSH ao servidor), {repo}, {cite}, {body}, {followup}."},
+    {
+     "anchor": "citar-tarefa-e-documento",
+     "title": "Citar tarefa e documento",
+     "level": 2,
+     "tokens": 133,
+     "summary": "Campo: {app} (endereço da tela do cockpit). Este trecho entra no lugar de {cite} nas duas seções acima."
     }
    ]
   },

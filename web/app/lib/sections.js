@@ -6,7 +6,7 @@ export const SECTIONS = {
   portfolio: ["tarefas", "saude", "bancos", "segredos", "memoria", "prds"],
   agentes: ["fila", "execucoes", "propostas", "acessos"],
   conhecimento: ["incidentes", "eventos"],
-  tarefas: ["complexas", "recorrentes"],
+  tarefas: ["complexas", "recorrentes", "prompts"],
   rotinas: ["pipe"],
   notificacoes: ["canais", "regras", "catalogo"],
 };
