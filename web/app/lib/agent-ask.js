@@ -50,6 +50,7 @@ const PLACEHOLDER = {
   documento: "Ex.: completar os objetivos com metas mensuráveis para o MVP",
   projeto: "Ex.: revisar o plano e criar as tarefas que faltam para o MVP",
   tarefa: "Ex.: resumir o texto e agrupar os itens por tela",
+  sync: "Ex.: explicar o conflito e resolver",
   skill: "Ex.: encurtar os passos e deixar a descrição mais clara sobre quando usar",
 };
 export const placeholderFor = (context) => PLACEHOLDER[context.origin] || "Ex.: investigar e explicar o que está acontecendo";
@@ -91,5 +92,17 @@ export function skillTextContext({ skill = null } = {}) {
     items: [item("tela", "Tela", "Agentes · Skills"), item("projeto", "Projeto", "z-skills"),
       ...(skill ? [item("arquivo", "Arquivo", `z-skills/${skill.id}`), item("alvo", "O que mexer", `só esta skill. ${rules}`)]
         : [item("alvo", "O que criar", `uma skill nova na categoria certa, com entrada no README.md e no CATALOGO.md. ${rules}`)])],
+  };
+}
+
+/** Context of a sync conflict: the agent explains and resolves it on the PR branch, in a worktree, and never merges. */
+export function syncConflictContext({ repo, project, conflict }) {
+  return {
+    origin: "sync", project, subject: `conflito de sincronia em ${repo}`, docHref: null,
+    request: "Explique em português simples o que entrou em conflito (o que mudou no servidor e o que mudou no GitHub) e resolva.",
+    items: [item("tela", "Tela", "Portfólio · GitHub"), item("repositorio", "Repositório", `/data/git/z-one/${repo}`),
+      item("branch", "Branch do conflito", `${conflict.branch} (destino: ${conflict.base})`), item("pr", "PR", conflict.url),
+      item("arquivos", "Arquivos em conflito", (conflict.files || []).join(", ") || "ver o git"),
+      item("alvo", "Como resolver", `trabalhe em um git worktree da branch ${conflict.branch} em /tmp, nunca na pasta do repositório; faça git merge de origin/${conflict.base} (não use rebase), resolva, rode os testes, faça push na mesma branch e escreva a explicação no resultado. Não faça o merge do PR: o Hil confere e junta.`)],
   };
 }

@@ -1,0 +1,21 @@
+[Unit]
+Description=Z-Cockpit: sincronia dos repositórios com o GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Como melchior: tem a chave SSH e o gh.
+# O grupo zcockpit dá acesso à caixa de entrada em /opt/data/z-cockpit/git.
+User=melchior
+Group=zcockpit
+SupplementaryGroups=zdev
+WorkingDirectory=/opt/z-cockpit/app
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.git_sync
+TimeoutStartSec=1800
+UMask=0002
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes

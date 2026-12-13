@@ -99,3 +99,7 @@ janelas de taxa locais (1 min e 30 min) continuam.
 ## Skills (Agentes · Skills)
 
 Fonte: repositório `z-skills`. `GET /api/skills` (acervo, quem tem instalada, e as nossas fora dele), `GET /api/skills/item?id=`, `POST /api/skills/requests` (só o hil: `save`, `create`, `install`, `import`) e `GET /api/skills/requests/{id}`. A API só grava o pedido em `/opt/data/z-cockpit/skills/inbox`; quem aplica, commita, envia e faz o inventário é `z-cockpit-skills.service` (usuário `melchior`, `server/skills_sync.py`). Contêineres (MALICE, CUBU) são só leitura.
+
+## Sincronia com o GitHub (Portfólio)
+
+`GET /api/git`, `POST /api/git/sync {repo?, check?}` (só o hil) e `GET /api/git/sync/{id}`. Quem roda o git é `z-cockpit-git.service` (usuário `melchior`, `server/git_sync.py`): commita o que está solto, traz com rebase e envia a branch atual (nunca troca de branch nem força). Em conflito desfaz o rebase, envia `sync/<host>-<sha>` e abre o PR (`gh`; sem login, mostra o link). Junte o PR com **merge**, não squash. Recusa segredo, arquivo acima de 50 MB, repositório de outro dono e projeto com agente rodando.

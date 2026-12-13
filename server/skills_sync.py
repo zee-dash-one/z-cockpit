@@ -32,8 +32,9 @@ def home() -> Path:
 
 
 def git(repo: Path, *args: str, check: bool = True) -> str:
-    r = subprocess.run(["git", "-C", str(repo), "-c", "user.name=hilderney", "-c", "user.email=hilderney@gmail.com", *args],
-                       capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["git", "-C", str(repo), *args],
+                       capture_output=True, text=True, timeout=120,
+                       env={"EMAIL": "z-cockpit@localhost", **os.environ})   # só vale sem identidade configurada
     if check and r.returncode:
         raise Refused(f"git {args[0]} falhou: {redact((r.stderr or r.stdout).strip())[:200]}")
     return r.stdout.strip()

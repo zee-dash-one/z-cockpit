@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 107,
- "tokens_total": 172637,
+ "tokens_total": 172798,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -854,8 +854,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 6443,
-   "tokens": 1841,
+   "bytes": 7004,
+   "tokens": 2002,
    "sections": [
     {
      "anchor": "contexto",
@@ -948,6 +948,13 @@
      "level": 2,
      "tokens": 147,
      "summary": "Fonte: repositório z-skills. GET /api/skills (acervo, quem tem instalada, e as nossas fora dele), GET /api/skills/item?…"
+    },
+    {
+     "anchor": "sincronia-com-o-github-portfólio",
+     "title": "Sincronia com o GitHub (Portfólio)",
+     "level": 2,
+     "tokens": 160,
+     "summary": "GET /api/git, POST /api/git/sync {repo?, check?} (só o hil) e GET /api/git/sync/{id}. Quem roda o git é z-cockpit-git.s…"
     }
    ]
   },

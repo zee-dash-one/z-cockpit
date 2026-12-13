@@ -1,0 +1,9 @@
+[Unit]
+Description=Z-Cockpit: atende o pedido de sincronia assim que chega
+
+[Path]
+PathExistsGlob=/opt/data/z-cockpit/git/inbox/*.json
+Unit=z-cockpit-git.service
+
+[Install]
+WantedBy=paths.target

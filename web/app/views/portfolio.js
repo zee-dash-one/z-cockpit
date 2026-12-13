@@ -26,8 +26,12 @@ const TABS = [
 ];
 
 const viewStore = makeViewStore("cockpit.portfolio.view", { q: "" });
-const store = () => { try { return sessionStorage; } catch (_) { return null; } };
+const store = () => { try { return sessionStorage; } catch (_) { return null; } };import { gitPanel } from "../lib/git-ui.js";
+import { askAgent } from "../lib/ask-panel.js";
+
 const enc = encodeURIComponent;
+const gitBlock = (r, ctx, projects, only = null) => (r.git && r.git.ok
+  ? gitPanel(r.git.data, { api, notify: ctx.notify, reload: ctx.reload, askAgent, only, projects: projects.map((p) => p.slug) }) : null);
 const hrefOf = (slug, tab) => `#/portfolio/${enc(slug)}${tab ? `/${tab}` : ""}`;
 
 export default {
@@ -36,7 +40,7 @@ export default {
   load(route) {
     const slug = route.slug;
     const base = { projects: () => api("projects"), agents: () => api("agents") };
-    if (!slug) return loadAll({ ...base, folders: () => api("projects/folders") });
+    if (!slug) return loadAll({ ...base, folders: () => api("projects/folders"), git: () => api("git") });
     const q = enc(slug);
     switch (route.section) {
       case "tarefas": return loadAll({ ...base, tasks: () => api(`tasks?project=${q}`) });
@@ -46,21 +50,21 @@ export default {
       case "prds": return loadAll({ ...base, prds: () => api(`projects/${q}/prds`) });
       case "saude": return loadAll(base);
       default: return loadAll({ ...base, databases: () => api("databases"), tasks: () => api(`tasks?project=${q}`),
-        jobs: () => api("jobs?limit=200"), repo: () => api(`projects/${q}/repo`) });
+        jobs: () => api("jobs?limit=200"), repo: () => api(`projects/${q}/repo`), git: () => api("git") });
     }
   },
 
   render(r, route, ctx) {
     if (!r.projects.ok) return h("div", { class: "app-screen" }, blockError("Projetos indisponíveis", r.projects.error));
     const projects = r.projects.data.projects || [];
-    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, listView(projects, ctx, activeAgents(r), r.folders && r.folders.ok ? r.folders.data : {})); }
+    if (!route.slug) { installSlashShortcut(null); return h("div", { class: "app-screen" }, gitBlock(r, ctx, projects), listView(projects, ctx, activeAgents(r), r.folders && r.folders.ok ? r.folders.data : {})); }
     installSlashShortcut(null);
     const project = projects.find((p) => p.slug === route.slug);
     if (!project) return h("div", { class: "app-screen" }, link("#/portfolio", "Voltar para os projetos", { class: "app-back" }),
       alertBox("warn", "Projeto não encontrado", `Não há projeto com o nome "${route.slug}" (arquivados não aparecem aqui).`),
       h("p", null, link("#/portfolio", "Ver a lista de projetos", { class: "app-link" })));
     if (route.section) return h("div", { class: "app-screen" }, tabPage(project, route.section, r));
-    return h("div", { class: "app-screen" }, summaryView(project, r, ctx));
+    return h("div", { class: "app-screen" }, summaryView(project, r, ctx), gitBlock(r, ctx, projects, project.slug));
   },
 };
 
