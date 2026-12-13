@@ -30,6 +30,16 @@ OUTSIDE_DIRS = {"z-server-01/scripts/hermes/box-tools/skills": "box (instalador 
                 "cubu_bot/core/hermes/skills": "cubu_bot"}
 CATEGORIES = ("conteudo/textos", "conteudo/localizacao", "engenharia", "midia/audio", "midia/imagem", "midia/video",
               "operacao", "projetos/devotio")
+FLOWS = "fluxos"
+# Tema é o que a tela agrupa (pela finalidade, não pela pasta). A ordem aqui é a ordem na tela.
+THEMES = (("noticias", "Notícias"), ("textos", "Textos"), ("imagens", "Imagens"), ("audio", "Áudio"), ("video", "Vídeo"),
+          ("engenharia", "Engenharia"), ("operacao", "Operação"), ("projetos", "Projetos"), ("outros", "Outros"))
+_BY_FOLDER = {"midia/imagem": "imagens", "midia/audio": "audio", "midia/video": "video", "conteudo/textos": "textos",
+              "conteudo/localizacao": "textos", "engenharia": "engenharia", "operacao": "operacao"}
+_BY_WORD = (("noticias", r"noticia|desmistific|reserva"), ("imagens", r"imagem|imagens|image|leonardo|tensor"),
+            ("audio", r"audio|tts|music|suno"), ("video", r"video"), ("textos", r"texto|post|e-?mail-profissional|capitulo|editorial|escrever"),
+            ("operacao", r"google|gmail|agenda|^box-|arquivos|senha|delegate|pc$"),
+            ("engenharia", r"usabilidade|smoke|pr-flow|estrutura|plan-"))
 
 
 def repo_dir() -> Path:
@@ -72,11 +82,16 @@ def front_matter(text: str) -> dict:
     return out if i < len(lines) else {}
 
 
-def problems(text: str) -> list[str]:
-    """Por que este texto não pode ser gravado como SKILL.md (vazio = pode)."""
+def problems(text: str, *, flow: bool = False) -> list[str]:
+    """Por que este texto não pode ser gravado como SKILL.md ou fluxo (vazio = pode)."""
     if len(text.encode()) > MAX_TEXT:
         return ["o texto passa de 200 KB"]
     meta = front_matter(text)
+    if flow:
+        if not str(meta.get("titulo", "")).strip() or not str(meta.get("quando", "")).strip():
+            return ["o fluxo precisa de titulo e quando no cabeçalho"]
+        count, _ = steps_of(text)
+        return [] if 2 <= count <= 15 else [f"o fluxo precisa de 2 a 15 passos numerados (tem {count})"]
     if not meta:
         return ["falta o cabeçalho entre linhas --- (name e description)"]
     out = []
@@ -90,10 +105,35 @@ def problems(text: str) -> list[str]:
     return out
 
 
+def theme_of(name: str, category: str) -> str:
+    for theme, words in _BY_WORD[:1]:   # notícia é tema próprio mesmo morando em conteudo/textos
+        if re.search(words, name):
+            return theme
+    if category in _BY_FOLDER:
+        return _BY_FOLDER[category]
+    if category.startswith("projetos"):
+        return "projetos"
+    return next((theme for theme, words in _BY_WORD if re.search(words, name)), "outros")
+
+
+def is_flow(rel: str) -> bool:
+    return str(rel).startswith(FLOWS + "/")
+
+
+def steps_of(text: str) -> tuple[int, list[str]]:
+    """(passos numerados, skills citadas em `(skills: a, b)`) depois do cabeçalho."""
+    body = re.split(r"(?m)^---\s*$", text.replace("\r\n", "\n"), maxsplit=2)[-1]
+    steps = re.findall(r"(?m)^\s*\d+[.)]\s+.*$", body)
+    used = [n.strip().lower() for step in steps for group in re.findall(r"\(skills?:\s*([^)]*)\)", step) for n in group.split(",")]
+    return len(steps), sorted({n for n in used if n})
+
+
 def skill_path(repo: Path, rel: str) -> Path:
-    """`categoria/nome/SKILL.md` dentro do acervo, sem fuga nem link simbólico. Levanta ValueError."""
+    """`categoria/nome/SKILL.md` ou `fluxos/nome.md` dentro do acervo, sem fuga nem link simbólico. Levanta ValueError."""
     parts = str(rel).split("/")
-    if len(parts) < 3 or parts[-1] != "SKILL.md" or not all(SEGMENT.match(p) for p in parts[:-1]):
+    flow = len(parts) == 2 and parts[0] == FLOWS and parts[1].endswith(".md") and bool(SEGMENT.match(parts[1][:-3]))
+    skill = len(parts) >= 3 and parts[-1] == "SKILL.md" and all(SEGMENT.match(p) for p in parts[:-1])
+    if not (flow or skill):
         raise ValueError("caminho de skill inválido")
     path = repo.joinpath(*parts)
     probe = repo
@@ -124,9 +164,28 @@ def repo_skills(repo: Path) -> list[dict]:
             continue
         meta = front_matter(text)
         parts = rel.split("/")
-        out.append({"id": rel, "name": parts[-2], "category": "/".join(parts[:-2]), "title": str(meta.get("name") or parts[-2]),
+        out.append({"id": rel, "kind": "skill", "theme": theme_of(parts[-2], "/".join(parts[:-2])),
+                    "name": parts[-2], "category": "/".join(parts[:-2]), "title": str(meta.get("name") or parts[-2]),
                     "description": str(meta.get("description") or ""), "sha": sha(f.read_bytes()), "tree": tree_sha(f.parent),
                     "updated_at": int(f.stat().st_mtime)})
+    return out
+
+
+def repo_flows(repo: Path, skill_names: set[str]) -> list[dict]:
+    out = []
+    for f in sorted((repo / FLOWS).glob("*.md")):
+        rel = f"{FLOWS}/{f.name}"
+        try:
+            skill_path(repo, rel)
+            text = f.read_text(encoding="utf-8", errors="replace")
+        except (ValueError, OSError):
+            continue
+        meta = front_matter(text)
+        count, used = steps_of(text)
+        out.append({"id": rel, "kind": "fluxo", "theme": theme_of(f.stem, FLOWS), "name": f.stem, "category": FLOWS,
+                    "title": str(meta.get("titulo") or f.stem), "description": str(meta.get("quando") or ""), "source": "z-skills",
+                    "sha": sha(f.read_bytes()), "steps": count, "uses": used,
+                    "missing": [u for u in used if u not in skill_names], "problems": problems(text, flow=True), "installed": []})
     return out
 
 
@@ -157,11 +216,14 @@ def catalog(repo: Optional[Path] = None) -> dict:
     for i in installed:
         if i.get("name") in names or not i.get("ours"):
             continue
-        row = outside.setdefault(i["name"], {"id": f"fora:{i['name']}", "name": i["name"], "category": "fora do z-skills",
+        row = outside.setdefault(i["name"], {"id": f"fora:{i['name']}", "kind": "skill", "theme": theme_of(i["name"], ""),
+                                             "name": i["name"], "category": "fora do z-skills",
                                              "title": i["name"], "description": i.get("description") or "", "source": "fora",
                                              "installed": []})
         row["installed"].append({"agent": i["agent"], "state": "fora", "local": i["agent"] in AGENT_DIRS})
     for s in skills:
         s.pop("tree", None)
-    return {"sampled_at": inv.get("sampled_at"), "skills": skills + sorted(outside.values(), key=lambda x: x["name"]),
+    flows = repo_flows(repo, names | set(outside))
+    return {"sampled_at": inv.get("sampled_at"), "skills": skills + flows + sorted(outside.values(), key=lambda x: x["name"]),
+            "themes": [{"id": t, "label": label} for t, label in THEMES],
             "agents": agents(), "categories": list(CATEGORIES)}

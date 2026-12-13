@@ -723,3 +723,8 @@ dialog.z-docedit > .app-ask { position: fixed; inset: auto var(--z-space-4) var(
 .app-git__preview { display: flex; flex-direction: column; gap: var(--z-space-2); max-height: 50vh; overflow: auto; }
 .app-git__files { font-size: .85rem; overflow-wrap: anywhere; }
 .app-git__deploy { color: var(--z-warn, #e2b86b); }
+.app-sk__themes { display: flex; flex-wrap: wrap; gap: var(--z-space-2); }
+.app-sk__part { margin-bottom: var(--z-space-3); }
+.app-sk__kind { margin: 0 0 var(--z-space-2); font-size: .8rem; font-weight: 600; opacity: .65; }
+.app-sk__item[data-kind="fluxo"] .app-sk__open { border-left: 3px solid var(--z-accent); }
+.app-sk__badge[data-state="fluxo"] { color: var(--z-accent); border-color: var(--z-accent); }

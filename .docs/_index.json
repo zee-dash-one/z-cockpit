@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 107,
- "tokens_total": 172798,
+ "tokens_total": 172819,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -854,8 +854,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 7004,
-   "tokens": 2002,
+   "bytes": 7079,
+   "tokens": 2023,
    "sections": [
     {
      "anchor": "contexto",
@@ -946,8 +946,8 @@
      "anchor": "skills-agentes--skills",
      "title": "Skills (Agentes · Skills)",
      "level": 2,
-     "tokens": 147,
-     "summary": "Fonte: repositório z-skills. GET /api/skills (acervo, quem tem instalada, e as nossas fora dele), GET /api/skills/item?…"
+     "tokens": 168,
+     "summary": "Fonte: repositório z-skills (skills e fluxos de fluxos/, agrupados por tema em skills_core.THEMES). GET /api/skills (ac…"
     },
     {
      "anchor": "sincronia-com-o-github-portfólio",

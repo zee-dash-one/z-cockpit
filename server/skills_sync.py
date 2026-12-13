@@ -136,9 +136,9 @@ def _commit(repo: Path, paths: list[str], message: str) -> str:
     return "gravado, commitado e enviado"
 
 
-def _text_ok(text: str) -> str:
+def _text_ok(text: str, *, flow: bool = False) -> str:
     text = str(text).replace("\r\n", "\n")
-    bad = sk.problems(text)
+    bad = sk.problems(text, flow=flow)
     if SECRET.search(text):
         bad.append("o texto parece conter uma chave ou senha")
     if bad:
@@ -154,8 +154,9 @@ def op_save(repo: Path, req: dict) -> str:
         raise Refused("a skill não existe mais")
     if sk.sha(path.read_bytes()) != req.get("base_sha"):
         raise Refused("a skill mudou desde que você abriu; reabra para não apagar a mudança")
-    path.write_text(_text_ok(req["text"]), encoding="utf-8")
-    return _commit(repo, [req["path"]], f"skills: update {path.parent.name} (cockpit)")
+    flow = sk.is_flow(req["path"])
+    path.write_text(_text_ok(req["text"], flow=flow), encoding="utf-8")
+    return _commit(repo, [req["path"]], f"skills: update {path.stem if flow else path.parent.name} (cockpit)")
 
 
 def _index(repo: Path, rel: str, name: str, category: str, description: str) -> list[str]:
@@ -184,11 +185,11 @@ def _index(repo: Path, rel: str, name: str, category: str, description: str) -> 
 
 def _new_rel(req: dict) -> str:
     category, name = str(req.get("category", "")), str(req.get("name", ""))
-    if category not in sk.CATEGORIES:
+    if category not in (*sk.CATEGORIES, sk.FLOWS):
         raise Refused("categoria fora da lista")
     if not sk.SEGMENT.match(name):
         raise Refused("nome com letras minúsculas, números e hífen")
-    return f"{category}/{name}/SKILL.md"
+    return f"{category}/{name}.md" if category == sk.FLOWS else f"{category}/{name}/SKILL.md"
 
 
 def op_create(repo: Path, req: dict) -> str:
@@ -196,17 +197,24 @@ def op_create(repo: Path, req: dict) -> str:
     path = sk.skill_path(repo, rel)
     _clean(repo, "README.md", "CATALOGO.md", rel)
     _sync(repo)
-    if any(s["name"] == req["name"] for s in sk.repo_skills(repo)):
-        raise Refused("já existe uma skill com esse nome")
+    flow = sk.is_flow(rel)
+    if path.exists() or (not flow and any(s["name"] == req["name"] for s in sk.repo_skills(repo))):
+        raise Refused("já existe um com esse nome")
     desc = " ".join(str(req.get("description", "")).split())
-    text = _text_ok(f"---\nname: {req['name']}\ndescription: {json.dumps(desc, ensure_ascii=False)}\n---\n\n# {req['name']}\n\n"
-                    "## Quando usar\n\n\n## Passos\n\n1. \n\n## Como saber que ficou bom\n\n")
+    if flow:
+        title = req["name"].replace("-", " ").capitalize()
+        text = _text_ok(f"---\ntitulo: {title}\nquando: {desc}\n---\n1. Entenda o pedido antes de começar.\n2. Faça o trabalho e mostre o resultado.\n", flow=True)
+    else:
+        text = _text_ok(f"---\nname: {req['name']}\ndescription: {json.dumps(desc, ensure_ascii=False)}\n---\n\n# {req['name']}\n\n"
+                        "## Quando usar\n\n\n## Passos\n\n1. \n\n## Como saber que ficou bom\n\n")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
     return _commit(repo, [rel, *_index(repo, rel, req["name"], req["category"], desc)], f"skills: add {req['name']} (cockpit)")
 
 
 def op_install(repo: Path, req: dict) -> str:
+    if sk.is_flow(req["path"]):
+        raise Refused("fluxo não se instala em pasta de agente; o instalador do bot cuida dele")
     source = sk.skill_path(repo, req["path"]).parent
     agent = req.get("agent")
     if agent not in sk.AGENT_DIRS:

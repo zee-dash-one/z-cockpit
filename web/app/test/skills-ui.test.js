@@ -19,7 +19,7 @@ test("situação: desatualizada, sem agente e fora do z-skills", () => {
     { source: "z-skills", installed: [{ state: "diferente" }] }, { source: "z-skills", installed: [] },
     { source: "z-skills", installed: [{ state: "em_dia" }] }, { source: "fora", installed: [{ state: "fora" }] },
   ];
-  assert.deepEqual(summary(skills), { total: 3, diferente: 1, sem: 1, fora: 1 });
+  assert.deepEqual(summary(skills), { total: 3, diferente: 1, sem: 1, fora: 1, fluxos: 0 });
   assert.ok(matchesStatus(skills[0], "diferente") && !matchesStatus(skills[2], "diferente"));
 });
 
@@ -29,4 +29,13 @@ test("o pedido é acompanhado até terminar; recusa vira erro com o motivo", asy
   assert.equal(await requestChange(api, {}, { every: 1 }), "gravado");
   const no = async (path) => (path === "skills/requests" ? { id: "a" } : { state: "failed", message: "mudou desde que você abriu" });
   await assert.rejects(requestChange(no, {}, { every: 1 }), /mudou desde/);
+});
+
+test("fluxos: `quando` é escrito sem aspas e não conta como skill sem agente", () => {
+  const flow = "---\ntitulo: T\nquando: antes\n---\n1. a\n";
+  const out = setDescription(flow, "depois: com dois pontos", "quando");
+  assert.ok(out.includes("\nquando: depois: com dois pontos\n"));
+  assert.equal(getDescription(out, "quando"), "depois: com dois pontos");
+  const counts = summary([{ source: "z-skills", kind: "fluxo", installed: [] }]);
+  assert.deepEqual([counts.total, counts.sem, counts.fluxos], [0, 0, 1]);
 });

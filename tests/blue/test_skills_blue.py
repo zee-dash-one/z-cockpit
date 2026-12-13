@@ -125,3 +125,22 @@ def test_other_peoples_uncommitted_work_is_left_alone(world):
     new = SKILL + "\nmais\n"
     assert ask(state, op="save", path="operacao/resumo/SKILL.md", text=new, base_sha=skill("resumo")["sha"])["state"] == "done"
     assert (repo / "CATALOGO.md").read_text() == "# mexendo\n" and "CATALOGO.md" in git(repo, "status", "--porcelain")
+
+
+def test_flows_are_listed_by_theme_edited_and_created(world):
+    repo, _, state = world
+    flow = "---\ntitulo: Gerar imagens\nquando: pedirem uma imagem\n---\n1. Entenda. (skills: resumo, nao-existe)\n2. Gere.\n"
+    (repo / "fluxos").mkdir()
+    (repo / "fluxos" / "gerar-imagens.md").write_text(flow)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "fluxo")
+    row = skill("gerar-imagens")
+    assert (row["kind"], row["theme"], row["steps"], row["missing"], row["problems"]) == ("fluxo", "imagens", 2, ["nao-existe"], [])
+    assert skill("resumo")["theme"] == "operacao"
+    assert ask(state, op="save", path="fluxos/gerar-imagens.md", text=flow + "3. Entregue.\n", base_sha=row["sha"])["state"] == "done"
+    one_step = "---\ntitulo: a\nquando: b\n---\n1. só.\n"
+    assert ask(state, op="save", path="fluxos/gerar-imagens.md", text=one_step, base_sha=skill("gerar-imagens")["sha"])["state"] == "failed"
+    assert ask(state, op="install", path="fluxos/gerar-imagens.md", agent="claude")["state"] == "failed"
+    made = ask(state, op="create", category="fluxos", name="resumir-noticia", description="pedirem um resumo de noticia")
+    assert made["state"] == "done", made
+    assert skill("resumir-noticia")["theme"] == "noticias" and "resumir-noticia" in (repo / "CATALOGO.md").read_text()

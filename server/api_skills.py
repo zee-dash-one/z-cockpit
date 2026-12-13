@@ -52,8 +52,8 @@ def get_skill(id: str = Query(max_length=300), principal: Principal = Depends(re
     row = next((s for s in sk.catalog()["skills"] if s["id"] == id), None)
     if row is None:
         raise HTTPException(status_code=404, detail="skill não encontrada")
-    files = sorted(f.relative_to(path.parent).as_posix() for f in path.parent.rglob("*")
-                   if f.is_file() and f.name != "SKILL.md" and "__pycache__" not in f.parts)[:40]
+    files = [] if sk.is_flow(id) else sorted(f.relative_to(path.parent).as_posix() for f in path.parent.rglob("*")
+                                             if f.is_file() and f.name != "SKILL.md" and "__pycache__" not in f.parts)[:40]
     return {**row, "text": data.decode("utf-8", "replace"), "sha": sk.sha(data), "files": files, "agents": sk.agents()}
 
 
@@ -64,7 +64,7 @@ def create_request(body: SkillRequest, owner: Principal = Depends(require_human_
     if missing:
         raise HTTPException(status_code=422, detail=f"faltam campos: {', '.join(missing)}")
     if body.op == "save":
-        bad = sk.problems(body.text or "")
+        bad = sk.problems(body.text or "", flow=sk.is_flow(body.path or ""))
         if bad:
             raise HTTPException(status_code=422, detail="; ".join(bad))
     inbox = sk.state_dir() / "inbox"

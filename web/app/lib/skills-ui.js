@@ -19,26 +19,31 @@ export const STATUS_FILTERS = [
   { value: "sem", label: "não instaladas em nenhum" }, { value: "fora", label: "fora do z-skills" },
 ];
 
+export const matchesKind = (s, kind) => !kind || (s.kind || "skill") === kind;
+export const matchesTheme = (s, theme) => !theme || s.theme === theme;
 export const matchesStatus = (s, f) => !f || (f === "fora" ? s.source === "fora"
   : f === "diferente" ? s.installed.some((i) => i.state === "diferente")
-  : s.source === "z-skills" && !s.installed.length);
+  : (s.kind || "skill") === "skill" && s.source === "z-skills" && !s.installed.length);
 
 export const matchesAgent = (s, agent) => !agent || s.installed.some((i) => i.agent === agent);
 
 export function summary(skills) {
-  const ours = skills.filter((s) => s.source === "z-skills");
+  const ours = skills.filter((s) => s.source === "z-skills" && (s.kind || "skill") === "skill");
   return { total: ours.length, diferente: ours.filter((s) => matchesStatus(s, "diferente")).length,
-    sem: ours.filter((s) => matchesStatus(s, "sem")).length, fora: skills.length - ours.length };
+    sem: ours.filter((s) => matchesStatus(s, "sem")).length, fora: skills.filter((s) => s.source === "fora").length,
+    fluxos: skills.filter((s) => s.kind === "fluxo").length };
 }
 
 /** Troca (ou cria) o `description` do cabeçalho sem tocar no resto do texto. */
-export function setDescription(text, description) {
+export function setDescription(text, description, key = "description") {
   const lines = String(text).split("\n");
   if (lines[0].trim() !== "---") return text;
   const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
   if (end < 0) return text;
-  const entry = `description: ${JSON.stringify(String(description).replace(/\s+/g, " ").trim())}`;
-  const at = lines.findIndex((l, i) => i > 0 && i < end && /^description:/.test(l));
+  const value = String(description).replace(/\s+/g, " ").trim();
+  // o leitor dos fluxos nos bots não entende aspas: `quando` vai sem elas
+  const entry = key === "description" ? `${key}: ${JSON.stringify(value)}` : `${key}: ${value}`;
+  const at = lines.findIndex((l, i) => i > 0 && i < end && l.startsWith(`${key}:`));
   if (at < 0) { lines.splice(end, 0, entry); return lines.join("\n"); }
   let stop = at + 1;
   while (stop < end && (/^\s/.test(lines[stop]) || !lines[stop].trim())) stop += 1; // bloco >- em várias linhas
@@ -46,13 +51,13 @@ export function setDescription(text, description) {
   return lines.join("\n");
 }
 
-export function getDescription(text) {
+export function getDescription(text, key = "description") {
   const lines = String(text).split("\n");
   if (lines[0].trim() !== "---") return "";
   const end = lines.findIndex((l, i) => i > 0 && l.trim() === "---");
-  const at = lines.findIndex((l, i) => i > 0 && i < end && /^description:/.test(l));
+  const at = lines.findIndex((l, i) => i > 0 && i < end && l.startsWith(`${key}:`));
   if (end < 0 || at < 0) return "";
-  let value = lines[at].slice("description:".length).trim();
+  let value = lines[at].slice(key.length + 1).trim();
   if (/^[>|]/.test(value)) {
     const block = [];
     for (let i = at + 1; i < end && (/^\s/.test(lines[i]) || !lines[i].trim()); i += 1) block.push(lines[i].trim());
@@ -78,18 +83,24 @@ export async function requestChange(api, body, { tries = 90, every = 1000 } = {}
 
 const failure = (err) => (err && err.status === 403 ? "Só a sua sessão (hil) pode mudar skills." : (err && err.status ? errorMessage(err) : String((err && err.message) || err)));
 
-const view = { q: "", status: "", agent: "" }; // sobrevive ao redesenho periódico da tela
+const view = { q: "", status: "", agent: "", theme: "", kind: "" }; // sobrevive ao redesenho periódico da tela
 
 const badge = (i) => h("span", { class: "app-sk__badge", "data-state": i.state, title: i.state === "em_dia" ? `${agentLabel(i.agent)}: igual ao z-skills` : i.state === "diferente" ? `${agentLabel(i.agent)}: diferente do z-skills` : `${agentLabel(i.agent)}: fora do z-skills` },
   agentLabel(i.agent), i.state === "diferente" ? " ≠" : i.state === "em_dia" ? " ✓" : "");
 
 function skillCard(s, deps) {
+  const flow = s.kind === "fluxo";
   const open = () => (s.source === "fora" ? adopt(s, deps) : openSkill(s.id, deps));
-  return h("li", { class: "app-sk__item", "data-skill": s.id, "data-source": s.source },
+  const badges = flow
+    ? [h("span", { class: "app-sk__badge", "data-state": "fluxo" }, `fluxo · ${s.steps} passos`),
+      s.problems && s.problems.length ? h("span", { class: "app-sk__badge", "data-state": "diferente", title: s.problems.join("; ") }, "precisa de ajuste") : null,
+      s.missing && s.missing.length ? h("span", { class: "app-sk__badge", "data-state": "diferente", title: s.missing.join(", ") }, `cita ${s.missing.length} skill que não existe`) : null]
+    : s.installed.length ? s.installed.map(badge) : [h("span", { class: "app-sk__badge", "data-state": "sem" }, "não instalada")];
+  return h("li", { class: "app-sk__item", "data-skill": s.id, "data-source": s.source, "data-kind": s.kind },
     h("button", { type: "button", class: "app-sk__open", onclick: open, "aria-label": `${s.source === "fora" ? "Ver" : "Editar"} ${s.name}` },
-      h("strong", { class: "app-sk__name" }, s.name),
-      h("span", { class: "app-sk__desc" }, s.description || "Sem descrição: os agentes não sabem quando usar."),
-      h("span", { class: "app-sk__badges" }, s.installed.length ? s.installed.map(badge) : h("span", { class: "app-sk__badge", "data-state": "sem" }, "não instalada"))));
+      h("strong", { class: "app-sk__name" }, flow ? s.title : s.name),
+      h("span", { class: "app-sk__desc" }, s.description || (flow ? "Sem o campo quando: o bot não sabe quando usar." : "Sem descrição: os agentes não sabem quando usar.")),
+      h("span", { class: "app-sk__badges" }, badges)));
 }
 
 /** `deps`: { api, notify, reload, askAgent }. */
@@ -98,17 +109,31 @@ export function skillsView(data, deps) {
   const all = data.skills || [];
   const counts = summary(all);
   const slot = h("div", { class: "z-stack z-gap-4" });
+  const themes = data.themes || [];
+  const themeBar = h("div", { class: "app-sk__themes", role: "group", "aria-label": "Tema" });
+  const kindBar = h("div", { class: "app-sk__themes", role: "group", "aria-label": "Tipo" });
+  const chip = (label, n, on, onclick) => h("button", { type: "button", class: "app-sk__stat", "aria-pressed": String(on), onclick }, `${label} `, h("strong", null, String(n)));
   const paint = () => {
-    const shown = all.filter((s) => matchesStatus(s, view.status) && matchesAgent(s, view.agent))
+    const base = all.filter((s) => matchesStatus(s, view.status) && matchesAgent(s, view.agent))
       .filter((s) => !view.q.trim() || filterList([s], view.q, (x) => [x.name, x.title, x.description, x.category, ...x.installed.map((i) => agentLabel(i.agent))]).length);
-    const groups = new Map();
-    for (const s of shown) { if (!groups.has(s.category)) groups.set(s.category, []); groups.get(s.category).push(s); }
+    const inKind = base.filter((s) => matchesKind(s, view.kind));
+    const inTheme = base.filter((s) => matchesTheme(s, view.theme));
+    const shown = inKind.filter((s) => matchesTheme(s, view.theme));
+    kindBar.replaceChildren(...[["", "Tudo"], ["skill", "Skills"], ["fluxo", "Fluxos"]].map(([id, label]) =>
+      chip(label, inTheme.filter((s) => matchesKind(s, id)).length, view.kind === id, () => { view.kind = id; paint(); })));
+    themeBar.replaceChildren(chip("Todos os temas", inKind.length, !view.theme, () => { view.theme = ""; paint(); }),
+      ...themes.map((t) => [t, inKind.filter((s) => s.theme === t.id).length]).filter(([t, n]) => n || view.theme === t.id)
+        .map(([t, n]) => chip(t.label, n, view.theme === t.id, () => { view.theme = view.theme === t.id ? "" : t.id; paint(); })));
+    const groups = themes.map((t) => [t, shown.filter((s) => s.theme === t.id)]).filter(([, list]) => list.length);
     slot.replaceChildren(
       h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${all.length}`),
-      ...(shown.length ? [...groups].map(([category, list]) => h("section", { "aria-label": category },
-        h("h3", { class: "app-sk__category" }, category, h("span", { class: "app-sub" }, ` ${list.length}`)),
-        h("ul", { class: "app-sk__grid" }, list.map((s) => skillCard(s, deps)))))
-        : [h("p", { class: "app-sub" }, "Nenhuma skill com esses filtros.")]));
+      ...(groups.length ? groups.map(([t, list]) => h("section", { "aria-label": t.label, "data-theme-group": t.id },
+        h("h3", { class: "app-sk__category" }, t.label, h("span", { class: "app-sub" }, ` ${list.length}`)),
+        ...[["fluxo", "Fluxos"], ["skill", "Skills"]].map(([kind, label]) => {
+          const part = list.filter((s) => matchesKind(s, kind));
+          return part.length ? h("div", { class: "app-sk__part" }, h("h4", { class: "app-sk__kind" }, label), h("ul", { class: "app-sk__grid" }, part.map((s) => skillCard(s, deps)))) : null;
+        })))
+        : [h("p", { class: "app-sub" }, "Nada com esses filtros.")]));
   };
   const search = searchBox({ id: "skills-busca", value: view.q, placeholder: "Buscar por nome, assunto ou agente", onInput: (q) => { view.q = q; paint(); } });
   installSlashShortcut(() => (search.isConnected !== false ? search : null));
@@ -125,7 +150,7 @@ export function skillsView(data, deps) {
   paint();
   return h("div", { class: "z-stack z-gap-3" },
     h("p", { class: "app-sub" }, "O z-skills é a fonte: o que você salvar aqui é gravado, commitado e enviado. Copiar para um agente é um clique dentro da skill."),
-    h("div", { class: "app-sk__stats" }, h("span", { class: "app-sk__stat" }, h("strong", null, String(counts.total)), " no z-skills"),
+    h("div", { class: "app-sk__stats" }, h("span", { class: "app-sk__stat" }, h("strong", null, String(counts.total)), " skills e ", h("strong", null, String(counts.fluxos)), " fluxos no z-skills"),
       quick("desatualizadas", counts.diferente, "diferente"), quick("sem agente", counts.sem, "sem"), quick("fora do z-skills", counts.fora, "fora")),
     h("div", { class: "app-toolbar app-filters" },
       h("div", { class: "z-field app-filters__search" }, h("label", { class: "z-field__label", for: "skills-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
@@ -133,7 +158,9 @@ export function skillsView(data, deps) {
       select("Agente", view.agent, [{ value: "", label: "todos" }, ...(data.agents || []).map((a) => ({ value: a.id, label: a.label }))], (v) => { view.agent = v; paint(); }),
       h("span", { class: "app-grow" }),
       button("Criar com um agente", { small: false, onclick: () => deps.askAgent(skillTextContext(), { notify: deps.notify }) }),
+      button("Novo fluxo", { small: false, onclick: () => createFlow(deps) }),
       button("Nova skill", { kind: "primary", small: false, onclick: () => createSkill(data, deps) })),
+    kindBar, themeBar,
     data.sampled_at ? null : alertBox("warn", "Ainda sem inventário dos agentes", "O serviço que lê o que cada agente tem instalado não rodou. As skills do z-skills aparecem; o estado nos agentes, não."),
     slot);
 }
@@ -158,6 +185,28 @@ async function createSkill(data, deps) {
         await requestChange(deps.api, { op: "create", name: v.name.trim(), category: v.category, description: v.description.trim() });
       } catch (err) { throw new Error(failure(err)); }
       made = `${v.category}/${v.name.trim()}/SKILL.md`;
+    },
+    mapError: (err) => ({ general: (err && err.message) || "falha ao criar", fields: {} }),
+  });
+  if (made) { deps.reload(); openSkill(made, deps); }
+}
+
+async function createFlow(deps) {
+  let made = null;
+  await formDialog({
+    title: "Novo fluxo", intro: "Um fluxo é a receita de uma tarefa: passos numerados, cada um com as skills que usa. Cria o esqueleto e abre para você escrever.",
+    submitLabel: "Criar e abrir",
+    fields: [
+      { name: "name", label: "Nome do arquivo", placeholder: "gerar-capa-de-artigo", hint: "Letras minúsculas, números e hífen." },
+      { name: "description", label: "Quando usar", type: "textarea", rows: 3, counter: true, maxlength: 300, placeholder: "o usuário pedir ..." },
+    ],
+    validate: (v) => ({
+      ...(/^[a-z0-9][a-z0-9-]{0,63}$/.test(v.name.trim()) ? {} : { name: "Use letras minúsculas, números e hífen." }),
+      ...(v.description.trim().length >= 10 ? {} : { description: "Diga quando usar (pelo menos 10 caracteres)." }),
+    }),
+    onSubmit: async (v) => {
+      try { await requestChange(deps.api, { op: "create", name: v.name.trim(), category: "fluxos", description: v.description.trim() }); } catch (err) { throw new Error(failure(err)); }
+      made = `fluxos/${v.name.trim()}.md`;
     },
     mapError: (err) => ({ general: (err && err.message) || "falha ao criar", fields: {} }),
   });
@@ -193,20 +242,28 @@ export async function openSkill(id, deps) {
   let original = skill.text;
   let text = skill.text;
   let busy = false;
+  const flow = skill.kind === "fluxo";
+  const key = flow ? "quando" : "description";
   const problem = h("div", { class: "z-docedit__notice", role: "status" });
   const dirty = () => text !== original;
 
   const desc = h("textarea", { rows: 6, "aria-label": "Quando o agente deve usar", class: "app-sk__descfield" });
   const count = h("span", { class: "z-field__hint" });
   const paintCount = () => { const n = desc.value.length; count.textContent = `${n} de ${MAX_DESCRIPTION} caracteres`; count.setAttribute("data-over", String(n > MAX_DESCRIPTION)); };
-  desc.value = getDescription(text);
+  desc.value = getDescription(text, key);
   paintCount();
 
-  const ed = docEditor({ text, label: "Texto da skill em markdown", placeholder: "Escreva a skill", onText: (t) => { text = t; if (document.activeElement !== desc) { desc.value = getDescription(t); paintCount(); } touch(); } });
-  desc.addEventListener("input", () => { text = setDescription(text, desc.value); ed.setText(text); paintCount(); touch(); });
+  const ed = docEditor({ text, label: "Texto da skill em markdown", placeholder: "Escreva a skill", onText: (t) => { text = t; if (document.activeElement !== desc) { desc.value = getDescription(t, key); paintCount(); } touch(); } });
+  desc.addEventListener("input", () => { text = setDescription(text, desc.value, key); ed.setText(text); paintCount(); touch(); });
 
   const where = h("div", { class: "z-stack z-gap-2" });
   function paintWhere() {
+    if (flow) {
+      where.replaceChildren(...((skill.uses || []).length ? skill.uses.map((name) => h("div", { class: "app-sk__where", "data-state": (skill.missing || []).includes(name) ? "diferente" : "em_dia" },
+        h("strong", null, name), h("span", { class: "z-field__hint" }, (skill.missing || []).includes(name) ? "não existe no z-skills" : "")))
+        : [h("p", { class: "z-field__hint" }, "Nenhuma skill citada. Cite com (skills: nome) no fim do passo.")]));
+      return;
+    }
     const rows = [...new Set([...localAgents, ...skill.installed.map((i) => i.agent)])];
     where.replaceChildren(...rows.map((agent) => {
       const i = skill.installed.find((x) => x.agent === agent);
@@ -221,10 +278,10 @@ export async function openSkill(id, deps) {
   }
 
   const aside = [
-    h("h3", { class: "z-docedit__aside-title" }, "Quando usar (description)"),
+    h("h3", { class: "z-docedit__aside-title" }, `Quando usar (${key})`),
     h("div", { class: "z-textarea" }, desc), count,
-    h("h3", { class: "z-docedit__aside-title" }, "Onde está instalada"), where,
-    h("h3", { class: "z-docedit__aside-title" }, "Como escrever uma boa skill"),
+    h("h3", { class: "z-docedit__aside-title" }, flow ? "Skills que o fluxo usa" : "Onde está instalada"), where,
+    h("h3", { class: "z-docedit__aside-title" }, flow ? "Como escrever um bom fluxo" : "Como escrever uma boa skill"),
     h("p", null, h("strong", null, "Descrição: "), "diga quando usar e quando não usar; é só ela que o agente lê antes de escolher."),
     h("p", null, h("strong", null, "Corpo: "), "passos curtos, um exemplo do resultado esperado, nada que o agente já saiba."),
     h("p", null, h("strong", null, "Nunca: "), "senha, chave ou dado pessoal."),
@@ -232,7 +289,7 @@ export async function openSkill(id, deps) {
   ];
 
   const win = docWindow({
-    title: skill.name, crumbs: [{ label: "Agentes", href: "#/agentes" }, { label: "Skills", href: "#/agentes/skills" }, { label: `${skill.category} / ${skill.name}` }],
+    title: flow ? skill.title : skill.name, crumbs: [{ label: "Agentes", href: "#/agentes" }, { label: "Skills", href: "#/agentes/skills" }, { label: `${skill.category} / ${skill.name}` }],
     notice: problem, toolbar: ed.toolbar, tabs: ed.tabs, onTab: ed.onTab, footer: ed.meta, aside,
     ask: { label: "Pedir a um agente", title: "Um agente melhora ou reescreve esta skill, commita e envia", onclick: () => deps.askAgent(skillTextContext({ skill }), { notify }) },
     primary: { label: "Salvar", disabled: true, onclick: () => save() },
@@ -291,7 +348,7 @@ export async function openSkill(id, deps) {
     await refresh();
     original = text = skill.text;
     ed.setText(text);
-    desc.value = getDescription(text);
+    desc.value = getDescription(text, key);
     paintCount();
     touch();
   }

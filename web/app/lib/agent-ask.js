@@ -88,9 +88,11 @@ export function validateAsk({ request, mode, when }, now = Date.now()) {
 export function skillTextContext({ skill = null } = {}) {
   const rules = "Siga o formato das outras skills do z-skills (cabeçalho com name e description; corpo curto e só com o que o agente precisa), rode `python3 tests/validar_links.py`, faça commit e push na main. Nunca grave senha, chave ou dado pessoal.";
   return {
-    origin: "skill", project: "z-skills", subject: skill ? `skill ${skill.name}` : "nova skill", docHref: null,
+    origin: "skill", project: "z-skills", subject: skill ? `${skill.kind === "fluxo" ? "fluxo" : "skill"} ${skill.name}` : "nova skill", docHref: null,
     items: [item("tela", "Tela", "Agentes · Skills"), item("projeto", "Projeto", "z-skills"),
-      ...(skill ? [item("arquivo", "Arquivo", `z-skills/${skill.id}`), item("alvo", "O que mexer", `só esta skill. ${rules}`)]
+      ...(skill ? [item("arquivo", "Arquivo", `z-skills/${skill.id}`), item("alvo", "O que mexer", skill.kind === "fluxo"
+        ? "só este fluxo: cabeçalho com titulo e quando, 2 a 15 passos numerados com (skills: ...), rode `python3 tests/validar_fluxos.py`, faça commit e push na main. Nunca grave senha, chave ou dado pessoal."
+        : `só esta skill. ${rules}`)]
         : [item("alvo", "O que criar", `uma skill nova na categoria certa, com entrada no README.md e no CATALOGO.md. ${rules}`)])],
   };
 }
