@@ -95,3 +95,7 @@ passageira do coletor não mudar a decisão). **Uma regra só** (`codex_quota.co
 elas vale o teto local mensal (`codex:tokens`, `codex:requests`), que é o limite do plano gratuito. Com conta paga o coletor de cotas não
 grava as linhas `codex:*` do agent-control, e cada leitor (`overview.quota`, Infra, alertas e a pior cota) ignora as já gravadas. As
 janelas de taxa locais (1 min e 30 min) continuam.
+
+## Skills (Agentes · Skills)
+
+Fonte: repositório `z-skills`. `GET /api/skills` (acervo, quem tem instalada, e as nossas fora dele), `GET /api/skills/item?id=`, `POST /api/skills/requests` (só o hil: `save`, `create`, `install`, `import`) e `GET /api/skills/requests/{id}`. A API só grava o pedido em `/opt/data/z-cockpit/skills/inbox`; quem aplica, commita, envia e faz o inventário é `z-cockpit-skills.service` (usuário `melchior`, `server/skills_sync.py`). Contêineres (MALICE, CUBU) são só leitura.

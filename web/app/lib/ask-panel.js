@@ -12,15 +12,28 @@ const MODES = [["now", "Aprovar e executar agora"], ["register", "Só registrar 
 const LAST_AGENT = "cockpit.ask.agent";
 
 export function createAskPanel({ container, api, toasts, notify, storage = null, now = () => Date.now() }) {
-  let current = null; // { node, context, request }
+  let current = null; // { node, context, request, host }
+  // `container` may be a function: inside a full screen (modal) window the panel has to live in that window, or it is hidden behind it.
+  const hostNow = () => (typeof container === "function" ? container() : container);
 
-  const close = () => { if (current) container.removeChild(current.node); current = null; };
+  const close = () => { if (current) current.host.removeChild(current.node); current = null; };
+  /** After sending from inside a window, the toasts are behind it: leave the answer where the person is looking. */
+  function confirmInside(host, text) {
+    const note = h("section", { class: "z-panel app-ask app-ask--sent", role: "status" });
+    note.append(h("p", { class: "app-ask__sent" }, text), h("div", { class: "app-actions app-ask__actions" }, button("Ok", { onclick: () => host.removeChild(note) })));
+    host.appendChild(note);
+  }
   const remember = (agent) => { try { storage?.setItem(LAST_AGENT, agent); } catch (_) { /* private mode */ } };
   const remembered = () => { try { return storage?.getItem(LAST_AGENT); } catch (_) { return null; } };
 
   function open(context, { notify: say = notify } = {}) {
     // typed text is never thrown away: the window stays as it was
-    if (current && (current.context.subject === context.subject || String(current.request.value || "").trim())) { current.request.focus?.(); return; }
+    if (current && (current.context.subject === context.subject || String(current.request.value || "").trim())) {
+      const host = hostNow();
+      if (current.host !== host) { host.appendChild(current.node); current.host = host; }
+      current.request.focus?.();
+      return;
+    }
     close();
     let items = [...context.items];
     const titleId = nextId("ask-t"), agentId = nextId("ask-a"), textId = nextId("ask-r");
@@ -69,7 +82,9 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
         return;
       }
       remember(chosen);
+      const host = current.host;
       close();
+      if (host.tagName === "DIALOG") confirmInside(host, `Pedido enviado: tarefa ${taskRefOf(task)} para ${chosen}. Acompanhe no sino ou em Agentes; quando terminar, reabra para ver o texto novo.`);
       // from here on the task exists: never send it twice, problems go to the toast
       if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${taskRefOf(task)} para ${chosen}: para executar depois: página do projeto, Atribuir tarefa, tarefa existente, pedir execução.`); return; }
       await dispatch(task, chosen, mode === "schedule" ? localToIso(values.when) : null, say);
@@ -111,8 +126,9 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
       h("button", { type: "button", class: "z-btn z-btn--sm", "aria-label": "Fechar", onclick: close }, "×")));
     node.appendChild(body);
     node.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); if (!request.value.trim()) close(); } });
-    container.appendChild(node);
-    current = { node, context, request };
+    const host = hostNow();
+    host.appendChild(node);
+    current = { node, context, request, host };
     request.focus?.();
   }
 
@@ -123,7 +139,7 @@ let shared = null;
 /** Opens the window from any screen. `notify` is the screen's toast. */
 export function askAgent(context, { notify = () => {} } = {}) {
   if (!shared) {
-    const container = document.getElementById("toasts");
+    const container = () => [...document.querySelectorAll("dialog.z-docedit[open]")].pop() || document.getElementById("toasts");
     const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
     shared = createAskPanel({ container, api, toasts: jobToasts, notify, storage: window.localStorage });
   }

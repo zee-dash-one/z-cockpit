@@ -42,6 +42,8 @@ RULES = [
     "(existe em todo projeto) nem o `id` (é interno da API).",
     "Se a resposta do registro trouxer needs_summary=true, quem concluiu a tarefa escreve o resumo em "
     "POST /api/projects/{slug}/changes/summaries.",
+    "Skill mora no repositório z-skills (fonte única; aparece em Agentes · Skills). Skill nova ou mudada é feita lá, "
+    "com commit e push, não na pasta do agente.",
     "Nada de crontab: agendamento é rotina do cockpit. Para sugerir uma, POST /api/routines/propose (nasce desligada; "
     "o Hil liga na tela Rotinas).",
 ]

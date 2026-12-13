@@ -4,7 +4,7 @@ import { INFRA_SECTION_IDS, INFRA_SECTION_ALIASES } from "./pulse.js";
 export const SECTIONS = {
   infra: INFRA_SECTION_IDS,
   portfolio: ["tarefas", "saude", "bancos", "segredos", "memoria", "prds"],
-  agentes: ["fila", "execucoes", "propostas", "acessos"],
+  agentes: ["fila", "execucoes", "propostas", "acessos", "skills"],
   conhecimento: ["incidentes", "eventos"],
   tarefas: ["complexas", "recorrentes", "prompts"],
   rotinas: ["pipe"],

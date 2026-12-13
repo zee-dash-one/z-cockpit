@@ -50,6 +50,7 @@ const PLACEHOLDER = {
   documento: "Ex.: completar os objetivos com metas mensuráveis para o MVP",
   projeto: "Ex.: revisar o plano e criar as tarefas que faltam para o MVP",
   tarefa: "Ex.: resumir o texto e agrupar os itens por tela",
+  skill: "Ex.: encurtar os passos e deixar a descrição mais clara sobre quando usar",
 };
 export const placeholderFor = (context) => PLACEHOLDER[context.origin] || "Ex.: investigar e explicar o que está acontecendo";
 
@@ -80,4 +81,15 @@ export function validateAsk({ request, mode, when }, now = Date.now()) {
     if (!(t > now && t <= now + SCHEDULE_MAX_DAYS * 86_400_000)) errors.when = `Escolha data e hora no futuro (até ${SCHEDULE_MAX_DAYS} dias).`;
   }
   return errors;
+}
+
+/** Context of the skill editor: the agent works on one SKILL.md of the z-skills repo (the source of truth), commits and pushes. */
+export function skillTextContext({ skill = null } = {}) {
+  const rules = "Siga o formato das outras skills do z-skills (cabeçalho com name e description; corpo curto e só com o que o agente precisa), rode `python3 tests/validar_links.py`, faça commit e push na main. Nunca grave senha, chave ou dado pessoal.";
+  return {
+    origin: "skill", project: "z-skills", subject: skill ? `skill ${skill.name}` : "nova skill", docHref: null,
+    items: [item("tela", "Tela", "Agentes · Skills"), item("projeto", "Projeto", "z-skills"),
+      ...(skill ? [item("arquivo", "Arquivo", `z-skills/${skill.id}`), item("alvo", "O que mexer", `só esta skill. ${rules}`)]
+        : [item("alvo", "O que criar", `uma skill nova na categoria certa, com entrada no README.md e no CATALOGO.md. ${rules}`)])],
+  };
 }

@@ -1,0 +1,9 @@
+[Unit]
+Description=Z-Cockpit: aplica o pedido de skill assim que chega
+
+[Path]
+PathExistsGlob=/opt/data/z-cockpit/skills/inbox/*.json
+Unit=z-cockpit-skills.service
+
+[Install]
+WantedBy=paths.target

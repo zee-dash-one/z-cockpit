@@ -4,7 +4,7 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll, errorMessage } from "../lib/errors.js";
 import { rawPost } from "../lib/raw.js";
-import { panel, alertBox, blockError, empty, dataTable, meter, button, link, withBusy, confirmDialog } from "../lib/ui.js";
+import { panel, alertBox, blockError, empty, dataTable, meter, button, link, withBusy, confirmDialog, routeTabs } from "../lib/ui.js";
 import { status, flowState, countBadge } from "../lib/status-ui.js";
 import { agoText, dateTimeText, durationText, pctText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
@@ -20,10 +20,12 @@ import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
 import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS } from "../lib/agents-view.js";
 import { linkifyRefs, taskRefOf, taskLink } from "../lib/refs.js";
+import { skillsView } from "../lib/skills-ui.js";
+import { askAgent } from "../lib/ask-panel.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
-const TAB_LABEL = { fila: "Fila", execucoes: "Execuções", propostas: "Propostas", acessos: "Acessos" };
+const TAB_LABEL = { fila: "Fila", execucoes: "Execuções", propostas: "Propostas", acessos: "Acessos", skills: "Skills" };
 const JOB_TONE = { requested: "warn", failed: "fail" }; // only these two carry colour
 const RUN_TONE = { failure: "fail", failed: "fail", running: "active" };
 const thOf = (r) => (r.thresholds && r.thresholds.ok ? (r.thresholds.data.effective || {}).quota || null : null);
@@ -38,6 +40,7 @@ const LOADERS = {
   execucoes: () => ({ runs: () => api("agents/runs?limit=50") }),
   propostas: () => ({ proposals: () => api("tasks?status=proposta") }),
   acessos: () => ({ agents: () => api("agents"), grants: () => api("grants") }),
+  skills: () => ({ skills: () => api("skills") }),
 };
 const agentLoader = (agent) => ({ runs: () => api(`agents/runs?agent=${encodeURIComponent(agent)}&limit=50`), jobs: () => api("jobs?limit=100"), assigned: () => api(`tasks?assigned_to=${encodeURIComponent(agent)}`), agents: () => api("agents"), overview: () => api("agents/overview"), thresholds: () => api("settings/thresholds"),
   runGrant: () => (runsUnattended(agent) ? api(`agents/${encodeURIComponent(agent)}/run-grant`) : Promise.resolve(null)), session: () => api("auth/me", { redirectOn401: false }) });
@@ -63,16 +66,17 @@ export default {
     else if (tab === "execucoes") body = runsPanel(r.runs, { search: true });
     else if (tab === "propostas") body = proposalsPanel(r, ctx);
     else if (tab === "acessos") body = accessPanel(r);
+    else if (tab === "skills") body = r.skills.ok ? skillsView(r.skills.data, { api, notify: ctx.notify, reload: ctx.reload, askAgent }) : blockError("Skills indisponíveis", r.skills.error);
     else body = dashboard(r, ctx);
     return h("div", { class: "app-screen" }, tabBar(agent ? null : tab), unknown ? alertBox("warn", "Agente não encontrado", `"${unknown}" não é um agente executável (${SCREEN_AGENTS.join(", ")}).`) : null,
-      h("div", { class: "z-stack z-gap-3", "data-tab": agent ? "agente" : tab || "dashboard" }, body));
+      h("div", { class: "z-stack z-gap-3", role: "tabpanel", id: "agentes-painel", "data-tab": agent ? "agente" : tab || "dashboard" }, body));
   },
 };
 
 function tabBar(active) {
   const tabs = [{ id: null, label: "Dashboard" }, ...SECTIONS.agentes.map((id) => ({ id, label: TAB_LABEL[id] }))];
-  return h("nav", { class: "app-tabs", "aria-label": "Abas de Agentes" },
-    tabs.map((t) => h("a", { class: "app-tab", href: t.id ? `#/agentes/${t.id}` : "#/agentes", "aria-current": (t.id || null) === (active || null) ? "page" : null }, t.label)));
+  return routeTabs({ label: "Abas de Agentes", active, panelId: "agentes-painel",
+    tabs: tabs.map((t) => ({ id: t.id, label: t.label, href: t.id ? `#/agentes/${t.id}` : "#/agentes" })) });
 }
 
 // ---- dashboard
