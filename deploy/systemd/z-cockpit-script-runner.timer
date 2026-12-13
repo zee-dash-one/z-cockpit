@@ -1,0 +1,10 @@
+[Unit]
+Description=Z-Cockpit: relógio do runner de scripts
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=60s
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target
