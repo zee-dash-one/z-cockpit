@@ -3,7 +3,7 @@
 const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
-import { blockError, dataTable, button, alertBox, meter, routeTabs } from "../lib/ui.js";
+import { blockError, dataTable, button, alertBox, routeTabs } from "../lib/ui.js";
 import { SECTIONS } from "../lib/sections.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY, TASK_KINDS } from "../lib/forms.js";
@@ -17,6 +17,7 @@ import { askAgent } from "../lib/ask-panel.js";
 import { taskRefOf } from "../lib/refs.js";
 import { promptsView, promptCount } from "../lib/prompts-ui.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
+import { complexCards } from "../lib/complex-ui.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
@@ -141,8 +142,8 @@ export default {
     return h("div", { class: "app-screen" },
       tabBar(all, tab, r.prompts),
       panelOf(tab,
-      h("div", { class: "app-toolbar" },
-        h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
+      h("div", { class: "app-toolbar app-filters" },
+        h("div", { class: "z-field app-filters__search" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
         filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: view.status, onChange: (v) => { set({ status: v }); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: view.origin, onChange: (v) => { set({ origin: v }); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
@@ -150,7 +151,7 @@ export default {
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs, { kind: tab === "complexas" ? "complexa" : tab === "recorrentes" ? "recorrente" : "tarefa" }) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       slot,
-      h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou.")));
+      tab === "complexas" ? null : h("p", { class: "app-sub" }, "A API não guarda nem devolve o histórico de alterações da tarefa; só quem criou (origem) e quando mudou.")));
   },
 };
 
@@ -163,28 +164,17 @@ function tabBar(all, active, prompts) {
 }
 const panelOf = (tab, ...children) => h("div", { class: "z-tabs__panel z-stack z-gap-3", role: "tabpanel", id: PANEL_ID, "aria-labelledby": `${PANEL_ID}-tab-${tab || "inicio"}` }, ...children);
 
-/** Complex tasks: one panel each, with progress and the subtasks in the order they must be done (one by one). */
+/** Complex tasks: one card each (lib/complex-ui.js draws it); here only the actions are wired. */
 function complexList(ctx, shown, all, agents, slugs) {
   if (!shown.length) return h("p", { class: "app-sub" }, "Nenhuma tarefa complexa. Em «Nova tarefa», escolha o tipo complexa; depois acrescente as subtarefas, que são feitas em sequência, uma por vez.");
-  return h("div", { class: "z-stack z-gap-3" }, shown.map((p) => {
-    const kids = subtasksOf(all, p);
-    const nextId = p.progress && p.progress.next ? p.progress.next.id : null;
-    return h("section", { class: "z-panel app-complex", "data-task": String(p.id), "aria-label": `Tarefa complexa ${taskRef(p)}` },
-      h("div", { class: "app-toolbar" },
-        h("strong", { class: "app-mono app-nowrap" }, taskRef(p)), h("span", { class: "app-break" }, p.title),
-        flowState(STATUS_WORD[p.status] || p.status, STATUS_FLOW_TONE[p.status]), h("span", { class: "app-grow" }),
-        button("Nova subtarefa", { onclick: () => createTask(ctx, slugs, { kind: "tarefa", parent: p.code, scope: p.scope, project: p.project || "" }) }),
-        button("Editar", { onclick: () => editTask(ctx, p) })),
-      meter({ label: "Progresso", pct: progressPct(p), text: progressText(p) }),
-      kids.length
-        ? h("ol", { class: "app-subtasks" }, kids.map((s) => h("li", { class: "app-toolbar", "data-task": String(s.id), "aria-current": s.id === nextId ? "step" : null },
-          h("span", { class: "app-mono app-nowrap" }, s.code), h("span", { class: "app-break" }, s.title),
-          flowState(STATUS_WORD[s.status] || s.status, STATUS_FLOW_TONE[s.status]),
-          s.id === nextId ? h("span", { class: "app-sub" }, "próxima") : null,
-          h("span", { class: "app-grow" }), responsibleCell(s),
-          assignInline(ctx, s, agents), button("Editar", { onclick: () => editTask(ctx, s) }), taskMenu(ctx, s, agents))))
-        : h("p", { class: "app-sub" }, "Sem subtarefas ainda. Use «Nova subtarefa»: elas são feitas em sequência, uma por vez."));
-  }));
+  return complexCards(shown, (p) => subtasksOf(all, p), {
+    ref: taskRef, statusWord: (s) => STATUS_WORD[s] || s, ago: agoText, button, canRun,
+    assign: (t) => assignInline(ctx, t, agents),
+    menu: (t) => taskMenu(ctx, t, agents),
+    onOpen: (t) => editTask(ctx, t),
+    onRun: (t) => runDialog(ctx, t, agents),
+    onNew: (p) => createTask(ctx, slugs, { kind: "tarefa", parent: p.code, scope: p.scope, project: p.project || "" }),
+  });
 }
 
 /** Recurring tasks: the routine (cron) that fires each one, by name, with its schedule. */
