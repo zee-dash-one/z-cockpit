@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 107,
- "tokens_total": 172577,
+ "tokens_total": 172491,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2857,8 +2857,8 @@
    "parent": "cockpit.design.plano",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 5625,
-   "tokens": 1608,
+   "bytes": 5572,
+   "tokens": 1592,
    "sections": [
     {
      "anchor": "contexto",
@@ -2871,7 +2871,7 @@
      "anchor": "7-senha-do-cockpit-f",
      "title": "7. Senha do cockpit (F)",
      "level": 2,
-     "tokens": 223,
+     "tokens": 208,
      "summary": "Pendência com plano na tarefa 16. Resumo: enquanto o stub durar, qualquer cliente da LAN ou do Tailscale vira hil (o X-…"
     },
     {
@@ -3635,8 +3635,8 @@
    "parent": "cockpit.design",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 10697,
-   "tokens": 3057,
+   "bytes": 10617,
+   "tokens": 3034,
    "sections": [
     {
      "anchor": "contexto",
@@ -3652,7 +3652,7 @@
      "tokens": 164,
      "summary": "Norma do front (web/app). Extraída do que já está construído em Infra & Quotas (views/infra.js, lib/quota-ui.js, lib/qu…"
     },
-    {"anchor": "os-dez-princípios", "title": "Os dez princípios", "level": 2, "tokens": 1493, "summary": ""},
+    {"anchor": "os-dez-princípios", "title": "Os dez princípios", "level": 2, "tokens": 1470, "summary": ""},
     {
      "anchor": "1-dashboard-simples-primeiro",
      "title": "1. Dashboard simples primeiro",
@@ -3678,7 +3678,7 @@
      "anchor": "4-poucos-chips-status-único-com-ícone--cor--tempo",
      "title": "4. Poucos chips; status único com ícone + cor + tempo",
      "level": 3,
-     "tokens": 289,
+     "tokens": 279,
      "summary": "No máximo 1 a 2 chips por bloco, e só quando combinam dado + ícone + cor (ex.: contador \"3\" no cabeçalho de \"Aprovações…"
     },
     {
@@ -3695,7 +3695,7 @@
      "tokens": 80,
      "summary": "Todo gráfico temporal segue padroes-graficos.md (entrada acima, saída abaixo, lacuna quebra a linha, teto 1/2/5, texto…"
     },
-    {"anchor": "7-busca-inteligente", "title": "7. Busca inteligente", "level": 3, "tokens": 184, "summary": "Listas com mais de ~8 itens têm campo de busca:"},
+    {"anchor": "7-busca-inteligente", "title": "7. Busca inteligente", "level": 3, "tokens": 171, "summary": "Listas com mais de ~8 itens têm campo de busca:"},
     {
      "anchor": "8-atualização-ao-vivo-só-com-a-tela-visível",
      "title": "8. Atualização ao vivo só com a tela visível",
@@ -5434,11 +5434,11 @@
    "parent": "cockpit",
    "children": ["cockpit.zui.desenho", "cockpit.zui.decisoes", "cockpit.zui.estado", "cockpit.zui.estado-revisao", "cockpit.zui.orbit"],
    "updated": "2026-12-06",
-   "bytes": 1711,
-   "tokens": 489,
+   "bytes": 1642,
+   "tokens": 470,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 131, "summary": "Desenho aprovado em 02/12/2026. Fonte: a página Design system de web/shell/index.html."},
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 249, "summary": "Nó O que tem Quando ler"}
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 229, "summary": "Nó O que tem Quando ler"}
    ]
   },
   {
@@ -5580,8 +5580,8 @@
    "parent": "cockpit.zui",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 9317,
-   "tokens": 2662,
+   "bytes": 9262,
+   "tokens": 2647,
    "sections": [
     {
      "anchor": "contexto",
@@ -5590,13 +5590,13 @@
      "tokens": 97,
      "summary": "Registro do que foi entregue, verificado e deixado pendente nos planos 1 (fundação) e 2 (componentes) do zui, ambos em…"
     },
-    {"anchor": "fundação-pronta-plano-1", "title": "Fundação pronta (plano 1)", "level": 2, "tokens": 299, "summary": "02/12/2026 — fundação pronta (plano 1, .todo/10-zui-fundacao.md)."},
+    {"anchor": "fundação-pronta-plano-1", "title": "Fundação pronta (plano 1)", "level": 2, "tokens": 291, "summary": "02/12/2026 — fundação pronta (plano 1, tarefa antiga 10-zui-fundacao.md)."},
     {
      "anchor": "componentes-prontos-plano-2",
      "title": "Componentes prontos (plano 2)",
      "level": 2,
-     "tokens": 44,
-     "summary": "02/12/2026 — componentes prontos (plano 2, .todo/11-zui-componentes.md)."
+     "tokens": 36,
+     "summary": "02/12/2026 — componentes prontos (plano 2, tarefa antiga 11-zui-componentes.md)."
     },
     {"anchor": "componentes-plano-2-verificado", "title": "Componentes (plano 2): verificado", "level": 2, "tokens": 766, "summary": "Verificado:"},
     {"anchor": "componentes-plano-2-decisões", "title": "Componentes (plano 2): decisões", "level": 2, "tokens": 411, "summary": "Decisões tomadas na execução:"},
@@ -5619,8 +5619,8 @@
    "parent": "cockpit.zui",
    "children": [],
    "updated": "2026-12-06",
-   "bytes": 4558,
-   "tokens": 1303,
+   "bytes": 4535,
+   "tokens": 1296,
    "sections": [
     {
      "anchor": "contexto",
@@ -5640,8 +5640,8 @@
      "anchor": "z-orbit-pronto-plano-3",
      "title": "z-orbit pronto (plano 3)",
      "level": 2,
-     "tokens": 760,
-     "summary": "03/12/2026 — z-orbit pronto (plano 3, .todo/12-zui-orbit.md; spec em .docs/zui-orbit.md)."
+     "tokens": 753,
+     "summary": "03/12/2026 — z-orbit pronto (plano 3, tarefa antiga 12-zui-orbit.md; spec em .docs/zui-orbit.md)."
     }
    ]
   },
@@ -5660,10 +5660,10 @@
    "parent": "cockpit.zui",
    "children": ["cockpit.zui.orbit.desenho", "cockpit.zui.orbit.anatomia", "cockpit.zui.orbit.dados", "cockpit.zui.orbit.construcao"],
    "updated": "2026-12-06",
-   "bytes": 1332,
-   "tokens": 381,
+   "bytes": 1312,
+   "tokens": 375,
    "sections": [
-    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 119, "summary": "Estado: aprovado pelo Hil em 03/12/2026. Plano em .todo/12-zui-orbit.md."},
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 114, "summary": "Estado: aprovado pelo Hil em 03/12/2026. Plano em tarefa antiga 12-zui-orbit.md."},
     {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 154, "summary": "Nó O que tem Quando ler"}
    ]
   },

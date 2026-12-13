@@ -17,7 +17,7 @@ Registro do que foi entregue, verificado e deixado pendente nos planos 1 (funda�
 
 ## Fundação pronta (plano 1)
 
-**02/12/2026 — fundação pronta (plano 1, [`.todo/10-zui-fundacao.md`](../../.todo/10-zui-fundacao.md)).**
+**02/12/2026 — fundação pronta (plano 1, `tarefa antiga 10-zui-fundacao.md`).**
 
 - **Verificado:** `packages/zui/` com build em Node puro, tokens `--z-*`, base, fontes, motor de forma (`tools/shape.mjs`, marcadores `@shape`/`@ring`), grid de 12 colunas, `z-stack`, `z-cluster`, `z-gap-N`, registro JS (`data-z`) e troca de forma. 27 testes (`npm test`) e lint sem achados. Na página `packages/zui/docs/`: console limpo, grid lado a lado a 1024px e empilhado a 375px sem rolagem horizontal, troca de forma com valor intermediário aos 60ms, CSS do projeto fora de camada vencendo o zui, página legível sem JS.
 - **Decisões tomadas na execução:** tokens de campo (`--ctl-*`), raios (`--r-*`) e classes de papel tipográfico ficam para o plano 11, junto dos componentes que os usam.
@@ -25,7 +25,7 @@ Registro do que foi entregue, verificado e deixado pendente nos planos 1 (funda�
 
 ## Componentes prontos (plano 2)
 
-**02/12/2026 — componentes prontos (plano 2, [`.todo/11-zui-componentes.md`](../../.todo/11-zui-componentes.md)).**
+**02/12/2026 — componentes prontos (plano 2, `tarefa antiga 11-zui-componentes.md`).**
 
 ## Componentes (plano 2): verificado
 

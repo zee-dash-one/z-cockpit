@@ -25,7 +25,7 @@ Registro de 03/12/2026: correções da revisão final do plano 11 e entrega do z
 
 ## z-orbit pronto (plano 3)
 
-**03/12/2026 — z-orbit pronto (plano 3, [`.todo/12-zui-orbit.md`](../../.todo/12-zui-orbit.md); spec em [`.docs/zui-orbit.md`](../zui-orbit.md)).**
+**03/12/2026 — z-orbit pronto (plano 3, `tarefa antiga 12-zui-orbit.md`; spec em [`.docs/zui-orbit.md`](../zui-orbit.md)).**
 
 - **Verificado:**
   - `npm test` com 318 testes verdes, `npm run build` e lint de `dist/zui.css` sem achados.

@@ -27,4 +27,4 @@ Transforma o design system do cockpit num framework **genérico** (qualquer proj
 | [estado-revisao.md](zui/estado-revisao.md) | revisão final do plano 11 e z-orbit (plano 3) | ao retomar menores adiados |
 | [zui-orbit.md](zui-orbit.md) | spec do z-orbit, herói do Hoje | ao mexer no orbit |
 
-Planos: [`.todo/10-zui-fundacao.md`](../.todo/10-zui-fundacao.md), [`.todo/11-zui-componentes.md`](../.todo/11-zui-componentes.md), [`.todo/12-zui-orbit.md`](../.todo/12-zui-orbit.md).
+Planos: `tarefa antiga 10-zui-fundacao.md`, `tarefa antiga 11-zui-componentes.md`, `tarefa antiga 12-zui-orbit.md`.

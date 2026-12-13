@@ -17,7 +17,7 @@ Ordem e salvaguardas do plano de 04/12/2026: a pendência da senha (enquanto o `
 
 ## 7. Senha do cockpit (F)
 
-Pendência com plano na tarefa [16](../../.todo/16-senha-reativar-e-mitigacao-stub.md). Resumo: enquanto o `stub` durar, **qualquer cliente da LAN ou do Tailscale vira `hil`** (o `X-Actor` não é prova): pode criar job de modelo (inclusive `restart-cockpit`), aprovar (o `confirm_token` vai para quem chama) e o runner executa no minuto seguinte. Mitigação recomendada ao Hil: **parar `z-cockpit-runner.timer` e `z-cockpit-agent-runner.timer` durante a janela** (ele mesmo, não um agente), não aprovar job, não criar token de agente; antes de um reboot, voltar o env à mão (o timer de retorno é transitório). Depois do retorno: conferir modo `local`, auditar `jobs`, `agent_grants`, `agents` e `events` criados na janela, religar os timers.
+Pendência com plano na tarefa 16. Resumo: enquanto o `stub` durar, **qualquer cliente da LAN ou do Tailscale vira `hil`** (o `X-Actor` não é prova): pode criar job de modelo (inclusive `restart-cockpit`), aprovar (o `confirm_token` vai para quem chama) e o runner executa no minuto seguinte. Mitigação recomendada ao Hil: **parar `z-cockpit-runner.timer` e `z-cockpit-agent-runner.timer` durante a janela** (ele mesmo, não um agente), não aprovar job, não criar token de agente; antes de um reboot, voltar o env à mão (o timer de retorno é transitório). Depois do retorno: conferir modo `local`, auditar `jobs`, `agent_grants`, `agents` e `events` criados na janela, religar os timers.
 
 ## 8. Ondas de execução
 

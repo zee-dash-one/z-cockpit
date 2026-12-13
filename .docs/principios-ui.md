@@ -56,7 +56,7 @@ O detalhe tem botão **"Voltar para ..."** no lugar da busca (link real, não `h
 - **Falha**: ícone × + cor danger + tempo. **Desatualizado**: ícone △ + cor warn + tempo. **Sem dado**: ícone ○ neutro + "sem dado".
 - **Não repetir selo de idade em cada linha**: uma indicação por bloco quando todas as linhas compartilham o horário; por linha só quando divergem (`sharedTs` em `lib/quota-view.js`).
 - Invariante herdada (testada em `lib/pulse.js`): **nunca verde sem `state=ok`**. Desatualizado, falha e sem dado nunca viram check.
-- Implementação única: `lib/status-ui.js` (tarefa [17](../.todo/17-status-ui-helper.md)). Nenhuma tela monta chip de estado à mão.
+- Implementação única: `lib/status-ui.js` (tarefa 17). Nenhuma tela monta chip de estado à mão.
 
 ### 5. Medidores: Meter nativo para os ~3 mais importantes, resto em números
 
@@ -76,7 +76,7 @@ Listas com mais de ~8 itens têm campo de busca:
 - minúsculas sem acento, substring, **aliases** (agente/provedor, estado, janela), 1 erro de digitação em termos de 4+ letras;
 - atalho **`/`** foca, **Esc** limpa; contador "N de M"; estado vazio com botão "Limpar filtros"; realce com `<mark>` só em nós de texto;
 - estado (busca, filtros, ordem) em **`sessionStorage`**, relido a cada desenho; filtrar **redesenha no lugar**, sem depender de busca nova à API.
-- Implementação genérica: `lib/smart-search.js` (tarefa [18](../.todo/18-busca-inteligente-generica.md)), extraída de `lib/quota-search.js`.
+- Implementação genérica: `lib/smart-search.js` (tarefa 18), extraída de `lib/quota-search.js`.
 
 ### 8. Atualização ao vivo só com a tela visível
 

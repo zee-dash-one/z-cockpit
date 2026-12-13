@@ -13,7 +13,7 @@ updated: 2026-12-06
 
 ## Contexto
 
-Estado: **aprovado pelo Hil em 03/12/2026**. Plano em [`.todo/12-zui-orbit.md`](../.todo/12-zui-orbit.md).
+Estado: **aprovado pelo Hil em 03/12/2026**. Plano em `tarefa antiga 12-zui-orbit.md`.
 
 O z-orbit é o painel central do Hoje: um **círculo** com o item em foco e, em volta, o estado de todos os projetos e da infra, ligado por conectores a uma **lista** em chevron. Nasce para o caso do Hil, mas é componente do zui; outros dashboards usam o **modo básico**. Pai: [zui](zui.md).
 
