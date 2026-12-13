@@ -108,9 +108,9 @@ def _clean(repo: Path, *paths: str) -> None:
 
 
 def _sync(repo: Path) -> None:
-    """Traz a origem antes de escrever (se houver); falha aqui não impede a gravação local."""
-    if git(repo, "remote"):
-        git(repo, "pull", "-q", "--rebase", "--autostash", check=False)
+    """Traz a origem antes de escrever, só com a árvore inteira limpa: nunca mexe no que outra pessoa não commitou."""
+    if git(repo, "remote") and not git(repo, "status", "--porcelain"):
+        git(repo, "pull", "-q", "--ff-only", check=False)
 
 
 def _commit(repo: Path, paths: list[str], message: str) -> str:
@@ -147,8 +147,8 @@ def _text_ok(text: str) -> str:
 
 def op_save(repo: Path, req: dict) -> str:
     path = sk.skill_path(repo, req["path"])
-    _sync(repo)
     _clean(repo, req["path"])
+    _sync(repo)
     if not path.is_file():
         raise Refused("a skill não existe mais")
     if sk.sha(path.read_bytes()) != req.get("base_sha"):
@@ -193,8 +193,8 @@ def _new_rel(req: dict) -> str:
 def op_create(repo: Path, req: dict) -> str:
     rel = _new_rel(req)
     path = sk.skill_path(repo, rel)
-    _sync(repo)
     _clean(repo, "README.md", "CATALOGO.md", rel)
+    _sync(repo)
     if any(s["name"] == req["name"] for s in sk.repo_skills(repo)):
         raise Refused("já existe uma skill com esse nome")
     desc = " ".join(str(req.get("description", "")).split())
@@ -241,14 +241,41 @@ def op_import(repo: Path, req: dict) -> str:
     rel = found["id"] if found else _new_rel({"category": req.get("category"), "name": name})
     target = sk.skill_path(repo, rel).parent
     folder = rel.rsplit("/", 1)[0]
-    _sync(repo)
     _clean(repo, "README.md", "CATALOGO.md", folder)
+    _sync(repo)
     shutil.copytree(source, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
     extra = [] if found else _index(repo, rel, name, req["category"], sk.front_matter(text).get("description", ""))
     return _commit(repo, [folder, *extra], f"skills: import {name} from {agent} (cockpit)")
 
 
 OPS = {"save": op_save, "create": op_create, "install": op_install, "import": op_import}
+
+
+def _inventory_safely() -> None:
+    try:
+        write_inventory()
+    except Exception as exc:  # noqa: BLE001 - sem inventário os pedidos ainda têm resposta
+        print(f"inventário falhou: {type(exc).__name__}", file=sys.stderr)
+
+
+def _apply(f: Path, done: Path) -> None:
+    """O pedido sai da caixa de entrada antes de rodar: um que derrube o processo não dispara o serviço em laço."""
+    working = f.with_suffix(".processing")
+    os.replace(f, working)
+    result = {"state": "failed", "message": "o serviço parou no meio do pedido"}
+    try:
+        req = json.loads(working.read_text(encoding="utf-8"))
+        result = {"state": "done", "message": OPS[req["op"]](sk.repo_dir(), req)}
+    except Refused as exc:
+        result = {"state": "failed", "message": str(exc)}
+    except Exception as exc:  # noqa: BLE001 - um pedido ruim não derruba os outros
+        result = {"state": "failed", "message": f"falha ao aplicar ({type(exc).__name__})"}
+    finally:
+        _inventory_safely()
+        out = done / f.name
+        out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+        os.chmod(out, 0o664)
+        working.unlink(missing_ok=True)
 
 
 def run() -> int:
@@ -258,26 +285,14 @@ def run() -> int:
         d.mkdir(parents=True, exist_ok=True)
     with open(state / ".lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        count = 0
-        for f in sorted(inbox.glob("*.json")):
-            try:
-                req = json.loads(f.read_text(encoding="utf-8"))
-                result = {"state": "done", "message": OPS[req["op"]](sk.repo_dir(), req)}
-            except Refused as exc:
-                result = {"state": "failed", "message": str(exc)}
-            except Exception as exc:  # noqa: BLE001 - um pedido ruim não derruba os outros
-                result = {"state": "failed", "message": f"falha ao aplicar ({type(exc).__name__})"}
-            write_inventory()
-            out = done / f.name
-            out.write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
-            os.chmod(out, 0o664)
-            f.unlink(missing_ok=True)
-            count += 1
-        write_inventory()
+        pending = sorted(inbox.glob("*.json"))
+        for f in pending:
+            _apply(f, done)
+        _inventory_safely()
         for old in done.glob("*.json"):
             if time.time() - old.stat().st_mtime > 86400:
                 old.unlink(missing_ok=True)
-    return count
+    return len(pending)
 
 
 if __name__ == "__main__":

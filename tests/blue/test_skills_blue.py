@@ -106,3 +106,22 @@ def test_only_the_hil_session_can_ask_for_changes(client, conn, local_mode, worl
     assert r.status_code == 202, r.text
     assert client.get(f"/api/skills/requests/{r.json()['id']}", headers=agent).json()["state"] == "pending"
     assert client.get("/api/skills/item", params={"id": "../../x"}, headers=agent).status_code == 404
+
+
+def test_broken_inventory_never_leaves_the_request_in_the_inbox(world, monkeypatch):
+    _, _, state = world
+
+    def boom():
+        raise OSError("disco")
+
+    monkeypatch.setattr(skills_sync, "scan", boom)
+    result = ask(state, op="save", path="operacao/resumo/SKILL.md", text=SKILL, base_sha="0" * 64)
+    assert result["state"] == "failed" and not list((state / "inbox").iterdir())
+
+
+def test_other_peoples_uncommitted_work_is_left_alone(world):
+    repo, _, state = world
+    (repo / "CATALOGO.md").write_text("# mexendo\n")
+    new = SKILL + "\nmais\n"
+    assert ask(state, op="save", path="operacao/resumo/SKILL.md", text=new, base_sha=skill("resumo")["sha"])["state"] == "done"
+    assert (repo / "CATALOGO.md").read_text() == "# mexendo\n" and "CATALOGO.md" in git(repo, "status", "--porcelain")
