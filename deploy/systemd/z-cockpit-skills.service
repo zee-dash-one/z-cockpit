@@ -1,0 +1,21 @@
+[Unit]
+Description=Z-Cockpit: skills (inventário do que cada agente tem e gravação no z-skills)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Como melchior: lê as pastas dos agentes, lê os contêineres (grupo docker) e tem a credencial de push.
+# O grupo zcockpit dá acesso à caixa de entrada em /opt/data/z-cockpit/skills.
+User=melchior
+Group=zcockpit
+SupplementaryGroups=docker zdev
+WorkingDirectory=/opt/z-cockpit/app
+ExecStart=/opt/z-cockpit/venv/bin/python -m server.skills_sync
+TimeoutStartSec=600
+UMask=0002
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
