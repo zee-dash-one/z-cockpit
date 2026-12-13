@@ -7,7 +7,8 @@ import { errorMessage } from "./errors.js";
 
 const run = { busy: null, error: "" }; // sobrevive ao redesenho periódico: null, "*" (todos) ou o nome do repositório
 
-export const needsAttention = (r) => !!(r.dirty || r.ahead || r.behind
+// Repositório que a sincronia não toca (outro dono, branch sem origem) não pede atenção: só aparece na lista própria.
+export const needsAttention = (r) => !r.blocked && !!(r.dirty || r.ahead || r.behind
   || (r.last && (r.last.status !== "ok" || r.last.committed || r.last.sent || r.last.received)));
 
 export function facts(r) {
@@ -16,9 +17,10 @@ export function facts(r) {
 }
 
 export function headline(rows) {
-  const dirty = rows.filter((r) => r.dirty).length;
-  const pending = rows.filter((r) => !r.dirty && (r.ahead || r.behind)).length;
-  const conflict = rows.filter((r) => r.last && r.last.status === "conflict").length;
+  const open = rows.filter((r) => !r.blocked);
+  const dirty = open.filter((r) => r.dirty).length;
+  const pending = open.filter((r) => !r.dirty && (r.ahead || r.behind)).length;
+  const conflict = open.filter((r) => r.last && r.last.status === "conflict").length;
   return [conflict ? `${conflict} em conflito` : "", dirty ? `${dirty} com arquivos não salvos` : "",
     pending ? `${pending} fora de dia` : ""].filter(Boolean).join(" · ") || "Tudo em dia com o GitHub";
 }
@@ -41,7 +43,7 @@ const failure = (err) => (err && err.status === 403 ? "Só a sua sessão (hil) p
 /** O que o clique vai commitar (e o que publica), para a pessoa ver antes. null = nada a confirmar. */
 export function preview(rows) {
   const dirty = rows.filter((r) => r.dirty && !r.blocked);
-  const deploys = rows.filter((r) => r.deploys && !r.blocked && (r.dirty || r.ahead));
+  const deploys = rows.filter((r) => r.deploys && r.branch === "main" && !r.blocked && (r.dirty || r.ahead));
   return dirty.length || deploys.length ? { dirty, deploys } : null;
 }
 
@@ -84,12 +86,12 @@ export function gitPanel(data, { api, notify = () => {}, reload = () => {}, askA
 
   function line(r) {
     const c = r.last && r.last.status === "conflict" ? r.last.conflict : null;
-    const state = c ? "conflict" : r.last && r.last.status === "skipped" ? "skipped" : r.dirty || r.ahead || r.behind ? "pending" : "ok";
+    const state = r.blocked ? "ok" : c ? "conflict" : r.last && r.last.status === "skipped" ? "skipped" : r.dirty || r.ahead || r.behind ? "pending" : "ok";
     return h("li", { class: "app-git__row", "data-repo": r.repo, "data-state": state },
       h("div", { class: "app-git__main" },
         h("strong", null, r.repo), r.branch && r.branch !== "main" ? h("span", { class: "app-git__branch", title: "Sincroniza a própria branch; a main não é tocada" }, r.branch) : null,
         h("span", { class: "app-sub" }, r.blocked || facts(r)),
-        r.last ? h("span", { class: "app-git__last" }, r.last.message) : null),
+        r.last && !r.blocked ? h("span", { class: "app-git__last" }, r.last.message) : null),
       h("div", { class: "app-git__actions" },
         c && c.url ? h("a", { class: "z-btn z-btn--sm z-btn--primary", href: c.url, target: "_blank", rel: "noopener noreferrer" }, c.opened ? "Ver PR" : "Abrir PR") : null,
         c ? button("Pedir a um agente", { title: "Um agente explica o conflito e resolve na branch do PR (não use a MALICE: ela não enxerga os repositórios)",
@@ -99,7 +101,8 @@ export function gitPanel(data, { api, notify = () => {}, reload = () => {}, askA
 
   function draw() {
     const shown = only ? rows : rows.filter(needsAttention);
-    const rest = only ? [] : rows.filter((r) => !needsAttention(r));
+    const rest = only ? [] : rows.filter((r) => !r.blocked && !needsAttention(r));
+    const off = only ? [] : rows.filter((r) => r.blocked);
     node.replaceChildren(
       h("div", { class: "z-panel__head app-git__head" },
         h("h2", { class: "z-panel__title app-grow" }, "GitHub"),
@@ -108,7 +111,8 @@ export function gitPanel(data, { api, notify = () => {}, reload = () => {}, askA
       h("div", { class: "app-git__body" },
         run.error ? alertBox("fail", "Não foi possível sincronizar", run.error) : null,
         shown.length ? h("ul", { class: "app-git__list" }, shown.map(line)) : null,
-        rest.length ? h("details", { class: "app-git__rest" }, h("summary", null, `${rest.length} em dia`), h("ul", { class: "app-git__list" }, rest.map(line))) : null));
+        rest.length ? h("details", { class: "app-git__rest" }, h("summary", null, `${rest.length} em dia`), h("ul", { class: "app-git__list" }, rest.map(line))) : null,
+        off.length ? h("details", { class: "app-git__rest" }, h("summary", null, `${off.length} não sincronizado${off.length > 1 ? "s" : ""}`), h("ul", { class: "app-git__list" }, off.map(line))) : null));
   }
   draw();
   return node;

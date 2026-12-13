@@ -16,6 +16,8 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
   // `container` may be a function: inside a full screen (modal) window the panel has to live in that window, or it is hidden behind it.
   const hostNow = () => (typeof container === "function" ? container() : container);
 
+  // texto que veio pronto com o contexto não é "o que a pessoa digitou": só a mudança dele segura a janela aberta
+  const edited = (w) => String(w.request.value || "").trim() !== String(w.context.request || "").trim();
   const close = () => { if (current) current.host.removeChild(current.node); current = null; };
   /** After sending from inside a window, the toasts are behind it: leave the answer where the person is looking. */
   function confirmInside(host, text) {
@@ -28,7 +30,7 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
 
   function open(context, { notify: say = notify } = {}) {
     // typed text is never thrown away: the window stays as it was
-    if (current && (current.context.subject === context.subject || String(current.request.value || "").trim())) {
+    if (current && (current.context.subject === context.subject || edited(current))) {
       const host = hostNow();
       if (current.host !== host) { host.appendChild(current.node); current.host = host; }
       current.request.focus?.();

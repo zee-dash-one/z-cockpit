@@ -130,3 +130,14 @@ test("panel: the text box sits inside the design system frame, like every other 
   assert.equal(box.getAttribute("class"), null);
   assert.equal(box.parentNode.getAttribute("class"), "z-textarea");
 });
+
+test("o texto que veio pronto não prende a janela: outro pedido toma o lugar dele", () => {
+  const { panel, container, type } = setup();
+  panel.open({ ...CTX(), request: "Explique e resolva o conflito." });
+  assert.equal(control(container, "request").value, "Explique e resolva o conflito.");
+  panel.open({ ...CTX(), subject: "outro pedido" });
+  assert.equal(control(container, "request").value, "");
+  type("request", "digitado pela pessoa");
+  panel.open({ ...CTX(), subject: "terceiro" });
+  assert.equal(control(container, "request").value, "digitado pela pessoa");
+});

@@ -28,3 +28,10 @@ test("o pedido é acompanhado e o conflito leva o agente à branch do PR, sem ju
   assert.ok(how.includes("worktree") && how.includes("Não faça o merge"));
   assert.ok(c.request.length > 5);
 });
+
+test("repositório que a sincronia não toca não pede atenção nem entra no resumo", () => {
+  const off = row({ blocked: "o remoto é de outra pessoa", dirty: 2, last: { status: "skipped" } });
+  assert.ok(!needsAttention(off));
+  assert.equal(headline([off]), "Tudo em dia com o GitHub");
+  assert.equal(preview([row({ ahead: 1, deploys: true, branch: "feat/x" })]), null);
+});
