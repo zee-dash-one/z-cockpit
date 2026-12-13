@@ -86,3 +86,12 @@ def test_agent_can_only_propose_a_disabled_routine(client, conn, local_mode):
     assert client.post("/api/routines", json={**body, "name": "direta"}, headers=head).status_code == 403
     assert client.patch(f"/api/routines/{rid}", json={"enabled": True}, headers=head).status_code == 403
     assert client.post("/api/routines/propose", json={**body, "name": "sem-token"}).status_code == 401
+
+
+def test_agent_routine_that_dispatches_nothing_fails_with_the_reason(conn, clock, repos):
+    tid = add_task(conn)                                   # sem permissão para o agente
+    rid = make_routine(conn, action="rodar_agente", params={"agente": "codex", "tier": "light", "tarefa_id": tid})
+    make_due(conn, rid)
+    routines.tick()
+    run = runs(conn, rid)[0]
+    assert jobs(conn) == [] and run["state"] == "falhou", dict(run)

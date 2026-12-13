@@ -324,7 +324,8 @@ def _run_agente(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlite3.
                                only={"task_id": params.tarefa_id, "agent": params.agente, "tier": params.tier})
     if out["created"]:
         return {"job_id": out["created"][0]["job_id"]}
-    return out
+    # nada foi entregue: o disparo falha com o motivo, em vez de aparecer como "deu certo"
+    raise ValueError("; ".join(s["reason"] for s in out["skipped"]) or out["stopped"] or "nada foi despachado")
 
 
 ACTIONS: dict[str, ActionSpec] = {
