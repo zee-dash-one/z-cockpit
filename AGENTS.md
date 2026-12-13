@@ -17,7 +17,7 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 
 ## Ordem de leitura
 
-[`README.md`](README.md) → este arquivo → [`.docs/INDEX.md`](.docs/INDEX.md) (mapa por níveis; regra 7) → [`.todo/README.md`](.todo/README.md) → documento do assunto.
+[`README.md`](README.md) → este arquivo → [`.docs/INDEX.md`](.docs/INDEX.md) (mapa por níveis; regra 7) → documento do assunto.
 
 ## Documentação
 
@@ -54,19 +54,7 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 
 ### Tarefas
 
-Índice em [.todo/README.md](.todo/README.md).
-
-| Tarefa | Assunto |
-| --- | --- |
-| [01](.todo/01-fundacao.md) | fundação: schema, API e Hoje |
-| [02](.todo/02-coletores.md) | coletores e RAG |
-| [03](.todo/03-agentes-aprovacoes.md) | agentes e aprovações |
-| [04](.todo/04-infra-conhecimento.md) | infra e conhecimento |
-| [05](.todo/05-publicacao.md) | publicação: nginx, systemd e portal |
-| [06](.todo/06-bancos-sqlite.md) | bancos SQLite por projeto |
-| [07](.todo/07-cofre.md) | cofre (fase 2) |
-| [08](.todo/08-cerebro-tarefas.md) | cérebro de tarefas e decisões |
-| [09](.todo/09-agendamento-alertas.md) | agendamento e alertas |
+Tarefas e decisões ficam no z-cockpit (fonte única): `curl -s "http://127.0.0.1:9090/api/agent/context?project=z-cockpit"`. Não existe mais `.todo/`.
 
 ## Onde fica cada coisa
 
@@ -104,7 +92,6 @@ Publicar o front: `deploy/publish-web.sh` copia `web/app/` para `/opt/data/z-coc
 | Componentes e fluxo | `.docs/arquitetura.md` |
 | Schema | `db/schema.sql` e `.docs/modelo-dados.md` |
 | Contrato da API | `.docs/api.md` |
-| Tarefas abertas | `.todo/README.md` e o arquivo da tarefa |
 
 ## Tarefas e decisões (z-cockpit)
 
