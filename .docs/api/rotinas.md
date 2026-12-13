@@ -107,3 +107,11 @@ deleted|due|notice`, `rule.set|deleted`, `settings.updated`, `gate.passed|queued
 `alert_settings.updated`, `delivery.failed` (o motor de alertas grava estes e nunca os consome) e `seed.examples`
 (comando de operador `python -m server.routines_cli`, ver [agendamento.md](../agendamento.md)). `run.failed` traz
 `detail.nova_tentativa` (true = ainda vai repetir; o alerta só abre na falha final). Retenção: 90 dias.
+
+## Rotinas no lugar do cron (13/12/2026)
+
+- Ações: `script_zcron` cria job `script` com alvo da lista `script` de `/etc/z-cockpit/job-targets.json`; quem roda é `z-cockpit-script-runner` (usuário `melchior`). `rodar_agente` entrega uma tarefa simples ou recorrente a um agente, pelas permissões dele; a recorrente volta a `aberta`.
+- Gatilho `evento`: `tarefa_aprovada`, `execucao_terminou` ou `alerta_aberto`.
+- `POST /api/routines/propose`: agente propõe; a rotina nasce desligada e só o hil liga (até 5 esperando por autor).
+- Resets de cota: rotinas ligadas às tarefas servidor#S-03, S-04 e S-05 (antes eram 3 linhas de crontab).
+

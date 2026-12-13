@@ -341,7 +341,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     heartbeat_at TEXT,                               -- último batimento do runner enquanto `running`
     not_before   TEXT,                               -- agendamento: o runner só pega a partir daqui (UTC)
     report_json  TEXT,                               -- relatório final do agente: feito, não feito, precisa do Hil, git
-    CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup', 'docs_write')),
+    CHECK (kind IN ('run_agent', 'deploy', 'restart_service', 'backup', 'docs_write', 'script')),
     CHECK (state IN ('requested', 'approved', 'rejected', 'running', 'done', 'failed', 'expired'))
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_state ON jobs(state);

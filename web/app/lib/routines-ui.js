@@ -132,7 +132,7 @@ export function routineForm({ routine, catalog, names = [], disabled = false, on
 
   const trigSel = selectOf(R.TRIGGER_KINDS.map((t) => ({ value: t.value, label: t.label, enabled: t.enabled })), v.triggerKind, disabled, (x) => { v.triggerKind = x; exprHint.textContent = hintFor(); }, "Gatilho");
   add(trigSel.childNodes[0]);
-  const hintFor = () => (v.triggerKind === "intervalo" ? `Minutos entre disparos, de 1 a ${R.INTERVAL_MAX}.` : "Cinco campos: minuto hora dia mês dia-da-semana. Ex.: 0 7 * * * = todo dia às 07:00.");
+  const hintFor = () => (v.triggerKind === "evento" ? `Um destes: ${Object.keys(R.EVENT_TRIGGERS).join(", ")}.` : v.triggerKind === "intervalo" ? `Minutos entre disparos, de 1 a ${R.INTERVAL_MAX}.` : "Cinco campos: minuto hora dia mês dia-da-semana. Ex.: 0 7 * * * = todo dia às 07:00.");
   const exprIn = textInput(v.expr, disabled, (x) => { v.expr = x; }, { label: "Expressão do gatilho", mono: true });
   add(exprIn.inp);
   const exprHint = h("span", { class: "z-field__hint" }, hintFor());

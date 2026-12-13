@@ -24,9 +24,10 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from server import gate, routines
 from server.api_run_grants import local_owner_dependency
-from server.auth import Principal
+from server.auth import Principal, require_principal
 from server.deps import get_conn, require_write
 
+MAX_PROPOSALS = 5        # propostas de rotina esperando o hil, por autor
 router = APIRouter(prefix="/api", tags=["rotinas"])
 
 BODY_MAX = 16_384
@@ -231,6 +232,27 @@ async def create_routine(request: Request, owner: Principal = Depends(require_ow
         rid = routines.create_routine(conn, data, actor=owner.id)
     except routines.RoutineError as exc:
         raise _http(exc) from None
+    return _routine_out(conn, _routine_or_404(conn, rid))
+
+
+@router.post("/routines/propose", status_code=201, dependencies=[Depends(require_write)],
+             summary="Agente (ou o hil) propõe uma rotina: ela nasce desligada e só o hil liga")
+async def propose_routine(request: Request, principal: Principal = Depends(require_principal),
+                          conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    data = await _body(request)
+    if not isinstance(data, dict):
+        raise HTTPException(status_code=422, detail=[{"field": "(corpo)", "message": "precisa ser um objeto JSON"}])
+    waiting = conn.execute("SELECT COUNT(*) FROM routines WHERE deleted_at IS NULL AND enabled = 0 "
+                           "AND created_by = ?", (principal.id,)).fetchone()[0]
+    if waiting >= MAX_PROPOSALS:
+        raise HTTPException(status_code=429, detail="muitas propostas de rotina esperando o hil")
+    try:
+        rid = routines.create_routine(conn, {**data, "enabled": False}, actor=principal.id)
+    except routines.RoutineError as exc:
+        raise _http(exc) from None
+    routines.emit(conn, "routine.notice", f"rotina proposta por {principal.id}: ligue em Rotinas para valer",
+                  severity="aviso", routine_id=rid)
+    conn.commit()
     return _routine_out(conn, _routine_or_404(conn, rid))
 
 

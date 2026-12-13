@@ -302,7 +302,7 @@ test("formulário da rotina: desabilitado sem permissão; ação não implementa
   assert.match(rodar.textContent, /ainda não implementada/);
   assert.notEqual(rodar.getAttribute("disabled"), null);
   assert.equal(opts.find((o) => o.textContent === "despachar_tarefas").getAttribute("disabled"), null);
-  assert.ok(!opts.some((o) => /evento/.test(o.textContent) && o.getAttribute("disabled") === null));
+  assert.ok(opts.some((o) => /evento/.test(o.textContent) && o.getAttribute("disabled") === null));
   // 422 do servidor aparece no campo
   open.showErrors({ "trigger.expr": "a expressão nunca dispara", "action.params.max_jobs": "acima do máximo permitido" }, "");
   const shown = tags(open.el, "span").filter((s) => s.getAttribute("class") === "z-field__error" && s.textContent);

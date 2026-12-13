@@ -217,7 +217,7 @@ def _build(kind: str, payload: dict) -> list[str]:
     targets = jc.load_targets()
     if kind == "restart_service":
         return [systemctl_path(), "restart", targets[kind][payload["target"]]]
-    if kind in ("deploy", "backup"):
+    if kind in ("deploy", "backup", "script"):
         return [targets[kind][payload["target"]]]
     raise LookupError("kind sem comando")
 
@@ -234,7 +234,7 @@ def _finish(conn, row, state: str, exit_code: Optional[int], log_path: Optional[
         return
     record_deploy(conn, row, ok=state == "done", output=output)
     undo = {"deploy": "reverter o deploy manualmente (ver o log)", "restart_service": "iniciar a unidade de novo se parou",
-            "backup": "nada a desfazer", "run_agent": "descartar o artefato do agente",
+            "backup": "nada a desfazer", "script": "ver o log do script", "run_agent": "descartar o artefato do agente",
             "docs_write": "git revert do commit gravado"}.get(row["kind"], "ver o log")
     summary = redact(row["summary"])[:120]
     jc.add_event(conn, row["project_id"],
@@ -265,6 +265,8 @@ def _task_status(conn: sqlite3.Connection, task_id, from_states: tuple, to: str)
     if not isinstance(task_id, int) or isinstance(task_id, bool):
         return
     now = iso(jc.utcnow())
+    if to == "feita" and conn.execute("SELECT 1 FROM tasks WHERE id = ? AND kind = 'recorrente'", (task_id,)).fetchone():
+        to = "aberta"                 # recorrente nunca se conclui: fica pronta para a próxima vez
     marks = ", completed_at = ?" if to == "feita" else ""
     args = (to, now, now) if to == "feita" else (to, now)
     q = ",".join("?" * len(from_states))

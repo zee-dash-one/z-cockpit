@@ -56,9 +56,9 @@ def _deps_done(conn: sqlite3.Connection, task: sqlite3.Row) -> bool:
     return True
 
 
-def _guard(task_id: int, now: datetime):
+def _guard(task_id: int, now: datetime, window: timedelta = RETRY_WINDOW):
     """Guarda executada dentro da transação do INSERT: sem job de despacho aberto ou recente da tarefa."""
-    cutoff = iso(now - RETRY_WINDOW)
+    cutoff = iso(now - window)
 
     def guard(c: sqlite3.Connection) -> None:
         marks = ",".join("?" * len(OPEN_STATES))
@@ -106,7 +106,8 @@ def _choose_tier(conn: sqlite3.Connection, task: sqlite3.Row, now: datetime) -> 
 def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] = None,
         approval: str = "automatica_por_permissao", sensitive: Optional[str] = None,
         routine_name: str = DEFAULT_ROUTINE, routine_id: Optional[int] = None,
-        run_id: Optional[int] = None) -> dict:
+        run_id: Optional[int] = None, only: Optional[dict] = None) -> dict:
+    """`only` = {"task_id", "agent", "tier"}: despacha só essa tarefa (ação rodar_agente), simples ou recorrente."""
     from fastapi import HTTPException
 
     from server.api_tasks import _event, build_dispatch
@@ -115,19 +116,27 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
     result: dict = {"created": [], "skipped": [], "paused_agents": [], "stopped": None}
     now = now or jc.utcnow()
     jc.expire_stale(conn, now)
-    tasks = conn.execute(
-        "SELECT t.*, p.slug AS project_slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
-        "WHERE t.status = 'aberta' AND t.assigned_to IS NOT NULL AND t.kind = 'tarefa'").fetchall()
+    base = "SELECT t.*, p.slug AS project_slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+    if only is None:
+        tasks = conn.execute(base + "WHERE t.status = 'aberta' AND t.assigned_to IS NOT NULL "
+                             "AND t.kind = 'tarefa'").fetchall()
+    else:
+        tasks = conn.execute(base + "WHERE t.id = ? AND t.status = 'aberta' AND t.kind IN ('tarefa', 'recorrente')",
+                             (only["task_id"],)).fetchall()
+        if not tasks:
+            result["skipped"].append({"task_id": only["task_id"], "ref": None,
+                                      "reason": "tarefa não existe, não está aberta ou não é simples nem recorrente"})
     for task in sorted(tasks, key=_priority_key):
         if len(result["created"]) >= max_jobs:
             result["stopped"] = "limite de jobs por disparo"
             break
         ref = f"{task['project_slug'] or 'servidor'}#{task['code']}"
+        window = timedelta(0) if task["kind"] == "recorrente" else RETRY_WINDOW
 
         def skip(reason: str) -> None:
             result["skipped"].append({"task_id": task["id"], "ref": ref, "reason": reason})
 
-        agent = task["assigned_to"]
+        agent = only["agent"] if only else task["assigned_to"]
         g, reason = run_grants.vigente(conn, agent, now)
         if g is None:
             skip(reason)
@@ -142,7 +151,7 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
             skip("dependência não concluída")
             continue
         try:
-            _guard(task["id"], now)(conn)
+            _guard(task["id"], now, window)(conn)
         except run_grants.Skipped as exc:
             skip(str(exc))
             continue
@@ -159,14 +168,14 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
         if not force and g["daily_limit"] is not None and run_grants.used_today(conn, agent, now) >= g["daily_limit"]:
             skip("limite diário do agente atingido")
             continue
-        tier = _choose_tier(conn, task, now)
+        tier = only["tier"] if only else _choose_tier(conn, task, now)
         try:
             ref, payload, project_id = build_dispatch(conn, task, agent, tier)
             job_id, approval_info = run_grants.create_dispatch_job(
                 conn, payload=payload, project_id=project_id, task=task, require_grant=True,
                 force_requested=force, routine_run_id=run_id,
                 summary=f"Tarefa {ref} → {agent} (rotina {routine_name})"[:200], requested_by=actor,
-                guard=_guard(task["id"], now))
+                guard=_guard(task["id"], now, window))
         except run_grants.Skipped as exc:
             skip(str(exc))
             continue

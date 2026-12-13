@@ -290,6 +290,43 @@ def _run_resumo(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlite3.
     return alerts.daily_summary_action(conn, now=now, timezone=routine["timezone"], routine_id=routine["id"])
 
 
+def _run_script(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlite3.Row, decision: gate.Decision,
+                now: datetime) -> dict:
+    """Cria o job do script fixo (alvo da lista do servidor). Quem executa é o runner de scripts."""
+    name = ScriptZcronParams.model_validate(json.loads(routine["action_params_json"])).script
+    if name not in jc.load_targets()["script"]:
+        raise ValueError(f"script {name} fora da allowlist do servidor")
+    ask = decision.approval == "sempre_humana"
+    actor, ts = f"rotina:{routine['name']}", iso(now)
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        job_id = conn.execute(
+            "INSERT INTO jobs (kind, summary, payload_json, state, requested_by, requested_at, approved_by, "
+            "approved_at, routine_run_id) VALUES ('script', ?, ?, ?, ?, ?, ?, ?, ?)",
+            (f"Script {name} (rotina {routine['name']})"[:200], json.dumps({"target": name}),
+             "requested" if ask else "approved", actor, ts, None if ask else actor, None if ask else ts,
+             run["id"])).lastrowid
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+    return {"job_id": job_id}
+
+
+def _run_agente(conn: sqlite3.Connection, *, routine: sqlite3.Row, run: sqlite3.Row, decision: gate.Decision,
+                now: datetime) -> dict:
+    """Entrega uma tarefa (simples ou recorrente) a um agente, pelas mesmas permissões do despacho."""
+    from server import routine_dispatch
+
+    params = RodarAgenteParams.model_validate(json.loads(routine["action_params_json"]))
+    out = routine_dispatch.run(conn, max_jobs=1, now=now, approval=decision.approval, sensitive=decision.sensitive,
+                               routine_name=routine["name"], routine_id=routine["id"], run_id=run["id"],
+                               only={"task_id": params.tarefa_id, "agent": params.agente, "tier": params.tier})
+    if out["created"]:
+        return {"job_id": out["created"][0]["job_id"]}
+    return out
+
+
 ACTIONS: dict[str, ActionSpec] = {
     "despachar_tarefas": ActionSpec(
         "despachar_tarefas", DespacharParams, implemented=True, idempotent=True, single_job=False, uses_agent=False,
@@ -301,11 +338,13 @@ ACTIONS: dict[str, ActionSpec] = {
                     "cota e mudanças, e entrega pelos canais do resumo (sininho e e-mail)",
         run=_run_resumo),
     "rodar_agente": ActionSpec(
-        "rodar_agente", RodarAgenteParams, implemented=False, idempotent=False, single_job=True, uses_agent=True,
-        description="roda um agente numa tarefa existente (modelada; vem depois)"),
+        "rodar_agente", RodarAgenteParams, implemented=True, idempotent=False, single_job=True, uses_agent=True,
+        description="entrega uma tarefa (simples ou recorrente) a um agente, pelas permissões dele",
+        run=_run_agente),
     "script_zcron": ActionSpec(
-        "script_zcron", ScriptZcronParams, implemented=False, idempotent=False, single_job=True, uses_agent=False,
-        description="script fixo da allowlist do servidor (modelada; vem depois)"),
+        "script_zcron", ScriptZcronParams, implemented=True, idempotent=True, single_job=True, uses_agent=False,
+        description="roda um script fixo da allowlist do servidor (substitui o cron), sem agente",
+        run=_run_script),
     "coletor": ActionSpec(
         "coletor", ColetorParams, implemented=False, idempotent=True, single_job=True, uses_agent=False,
         description="pede uma coleta (modelada; vem depois)"),
@@ -330,6 +369,19 @@ def validate_action(kind: Any, params: Any) -> dict:
 
 # ---------------------------------------------------------------- gatilho e próximo disparo
 
+# Gatilhos por evento: nome -> SELECT do instante do acontecimento mais novo depois do cursor. Jobs e alertas que
+# nasceram de rotinas por evento ficam de fora, para uma não acordar a outra em círculo.
+_EVENT_ROUTINES = "SELECT id FROM routines WHERE trigger_kind = 'evento'"
+EVENTS: dict[str, str] = {
+    "tarefa_aprovada": "SELECT MAX(ts) FROM task_events WHERE action = 'approve' AND julianday(ts) > julianday(?)",
+    "execucao_terminou": "SELECT MAX(ended_at) FROM jobs WHERE kind = 'run_agent' AND state IN ('done', 'failed') "
+                         "AND julianday(ended_at) > julianday(?) AND COALESCE(routine_run_id, 0) NOT IN "
+                         f"(SELECT id FROM routine_runs WHERE routine_id IN ({_EVENT_ROUTINES}))",
+    "alerta_aberto": "SELECT MAX(first_at) FROM alerts WHERE julianday(first_at) > julianday(?) "
+                     f"AND COALESCE(routine_id, 0) NOT IN ({_EVENT_ROUTINES})",
+}
+
+
 def validate_trigger(kind: Any, expr: Any, tz: Any) -> tuple[str, str, str]:
     try:
         tz = cronexpr.check_timezone(tz)
@@ -346,8 +398,10 @@ def validate_trigger(kind: Any, expr: Any, tz: Any) -> tuple[str, str, str]:
                                  "message": f"intervalo em minutos, de 1 a {INTERVAL_MAX_MIN} (só dígitos)"}])
         return kind, str(int(expr)), tz
     if kind == "evento":
-        raise RoutineError([{"field": "trigger.kind", "message": "gatilho evento modelado, ainda não implementado"}])
-    raise RoutineError([{"field": "trigger.kind", "message": "gatilho fora da lista (cron, intervalo)"}])
+        if expr not in EVENTS:
+            raise RoutineError([{"field": "trigger.expr", "message": f"evento fora da lista ({', '.join(EVENTS)})"}])
+        return kind, expr, tz
+    raise RoutineError([{"field": "trigger.kind", "message": "gatilho fora da lista (cron, intervalo, evento)"}])
 
 
 def compute_next(trigger_kind: str, expr: str, tz: str, now: datetime) -> Optional[datetime]:
@@ -846,6 +900,23 @@ def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[int]
             emit(conn, "routine.due", f"rotina {r['name']} venceu ({r['next_due_at']})"
                  + (" com atraso; disparos perdidos não são repetidos" if late else ""),
                  routine_id=r["id"], run_id=cur.lastrowid, detail={"proximo": iso(nxt) if nxt else None})
+            ids.append(cur.lastrowid)
+        for r in conn.execute("SELECT * FROM routines WHERE deleted_at IS NULL AND enabled = 1 AND paused_at IS NULL "
+                              "AND trigger_kind = 'evento' ORDER BY id").fetchall():
+            if len(ids) >= cap or r["trigger_expr"] not in EVENTS:
+                continue
+            since = r["last_due_at"] or r["updated_at"]
+            at = conn.execute(EVENTS[r["trigger_expr"]], (since,)).fetchone()[0]
+            if at is None:
+                continue
+            conn.execute("UPDATE routines SET last_due_at = ? WHERE id = ?", (at, r["id"]))
+            cur = conn.execute("INSERT OR IGNORE INTO routine_runs (routine_id, scheduled_for, attempt, state, "
+                               "created_at, started_at) VALUES (?, ?, 1, 'processando', ?, ?)",
+                               (r["id"], at, iso(now), iso(now)))
+            if cur.rowcount != 1:
+                continue
+            emit(conn, "routine.due", f"rotina {r['name']}: evento {r['trigger_expr']}", routine_id=r["id"],
+                 run_id=cur.lastrowid)
             ids.append(cur.lastrowid)
         conn.commit()
     except BaseException:

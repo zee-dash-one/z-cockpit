@@ -154,7 +154,7 @@ def test_job_kinds_unchanged():
 
     # docs_write (gestão dos docs, 06/12/2026) é o quinto tipo: grava só em `.docs/`, nunca abre o cofre e não tem
     # modelo fixo (nasce só de POST /api/knowledge/changes).
-    assert set(KINDS) == {"run_agent", "deploy", "restart_service", "backup", "docs_write"}
+    assert set(KINDS) == {"run_agent", "deploy", "restart_service", "backup", "docs_write", "script"}   # script: rotinas no lugar do cron
     assert all(t.kind != "docs_write" for t in TEMPLATES)
 
 

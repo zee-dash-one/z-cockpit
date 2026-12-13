@@ -156,7 +156,7 @@ def _rebuild_routines_check(conn: sqlite3.Connection) -> None:
 
 
 def _rebuild_jobs_check(conn: sqlite3.Connection) -> None:
-    _rebuild_check(conn, "jobs", "'docs_write'")
+    _rebuild_check(conn, "jobs", "'script'")
 
 
 def migrate(path: str | None = None) -> None:

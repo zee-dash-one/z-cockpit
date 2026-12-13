@@ -278,16 +278,14 @@ def test_action_outside_vocabulary_refused(conn, clock, action):
         make_routine(conn, action=action)
 
 
-@pytest.mark.parametrize("action,params", [("rodar_agente", {"agente": "codex", "tier": "light", "tarefa_id": 1}),
-                                           ("script_zcron", {"script": "backup"}),
-                                           ("coletor", {"coletor": "git"})])
+@pytest.mark.parametrize("action,params", [("coletor", {"coletor": "git"})])
 def test_modeled_actions_not_implemented_yet(conn, clock, action, params):
     with pytest.raises(routines.RoutineError, match="ainda não implementada"):
         make_routine(conn, action=action, params=params)
 
 
-def test_event_trigger_modeled_not_accepted_yet(conn, clock):
-    with pytest.raises(routines.RoutineError, match="ainda não implementado"):
+def test_event_trigger_outside_list_refused(conn, clock):
+    with pytest.raises(routines.RoutineError, match="evento fora da lista"):
         make_routine(conn, trigger="evento", expr="git.main_changed")
 
 
@@ -309,8 +307,7 @@ def test_tampered_action_in_db_is_skipped(conn, clock, repos):
 
 def test_modeled_action_in_db_is_skipped(conn, clock, repos):
     rid = make_routine(conn)
-    conn.execute("UPDATE routines SET action_kind = 'rodar_agente', "
-                 "action_params_json = '{\"agente\": \"codex\", \"tier\": \"light\", \"tarefa_id\": 1}' WHERE id = ?",
+    conn.execute("UPDATE routines SET action_kind = 'coletor', action_params_json = '{\"coletor\": \"git\"}' WHERE id = ?",
                  (rid,))
     conn.commit()
     make_due(conn, rid)
@@ -740,7 +737,7 @@ def hil(client, conn, local_mode):
     {**GOOD, "action": {"kind": "shell", "params": {"cmd": "id"}}},
     {**GOOD, "action": {"kind": "despachar_tarefas", "params": {"max_jobs": 5, "approved": True}}},
     {**GOOD, "action": {"kind": "despachar_tarefas", "command": "ls", "params": {}}},
-    {**GOOD, "action": {"kind": "rodar_agente", "params": {"agente": "codex", "tier": "light", "tarefa_id": 1}}},
+    {**GOOD, "action": {"kind": "coletor", "params": {"coletor": "git"}}},
     {**GOOD, "enabled": "true"},
     {**GOOD, "max_retries": 4},
     {**GOOD, "max_retries": -1},

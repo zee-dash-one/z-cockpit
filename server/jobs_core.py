@@ -18,7 +18,7 @@ from server import executors
 from server.collectors import iso
 from server.config import job_targets_file
 
-KINDS = ("run_agent", "deploy", "restart_service", "backup", "docs_write")
+KINDS = ("run_agent", "deploy", "restart_service", "backup", "docs_write", "script")
 # `docs_write` (gestão dos docs, fase 2) só nasce de `POST /api/knowledge/changes` (hil, sessão local), só é aprovado
 # por `POST /api/knowledge/changes/{id}/approve` e só roda no executor próprio (`python -m server.docs_writer`, unidade
 # z-cockpit-docs-writer). Nenhum outro caminho (produtor, modelo, rotina, despacho, runner genérico) o aceita.
@@ -79,7 +79,7 @@ def load_targets() -> dict[str, dict[str, str]]:
     projeto e o ambiente servem só para gravar a publicação em `deploys` (ver `deploy_target_meta`); aqui só o
     script conta. Entrada inválida é descartada. Sem arquivo, nenhum alvo (deploy/backup/restart recusados).
     """
-    out: dict[str, dict[str, str]] = {"deploy": {}, "restart_service": {}, "backup": {}}
+    out: dict[str, dict[str, str]] = {"deploy": {}, "restart_service": {}, "backup": {}, "script": {}}
     data = _read_targets_file()
     for kind in out:
         section = data.get(kind)

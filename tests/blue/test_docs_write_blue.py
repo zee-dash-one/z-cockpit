@@ -263,7 +263,7 @@ def test_expired_job_expires_the_change(client, conn, docs_env, hil, monkeypatch
 def test_docs_write_is_the_fifth_kind():
     from server import jobs_core as jc
 
-    assert jc.KINDS == ("run_agent", "deploy", "restart_service", "backup", "docs_write")
+    assert jc.KINDS == ("run_agent", "deploy", "restart_service", "backup", "docs_write", "script")
     assert "docs_write" not in jc.RUNNER_KINDS
 
 
@@ -278,7 +278,7 @@ def test_old_jobs_table_is_rebuilt_to_accept_docs_write(tmp_path):
     assert "'docs_write'" in sql
     c.execute("PRAGMA foreign_keys = OFF")
     c.execute("DROP TABLE jobs")
-    c.execute(sql.replace(", 'docs_write'", ""))           # a tabela como era antes (sem o quinto tipo)
+    c.execute(sql.replace(", 'docs_write', 'script'", ""))  # a tabela como era antes (só os 4 primeiros tipos)
     c.execute("INSERT INTO jobs (id, kind, summary, payload_json, state, requested_by) VALUES "
               "(7, 'backup', 'b', '{\"target\": \"x\"}', 'done', 'hil'), "
               "(9, 'backup', 'c', '{\"target\": \"y\"}', 'requested', 'hil')")

@@ -18,9 +18,10 @@ export const OWNERS_FALLBACK = [];   // the owners come from routines/catalog (t
 export const TRIGGER_KINDS = [
   { value: "cron", label: "Horário (cron)", enabled: true },
   { value: "intervalo", label: "A cada N minutos", enabled: true },
-  { value: "evento", label: "Quando um evento acontece (ainda não implementado)", enabled: false },
+  { value: "evento", label: "Quando um evento acontece", enabled: true },
 ];
 export const PAGE_SIZE = 25;
+export const EVENT_TRIGGERS = { tarefa_aprovada: "uma tarefa é aprovada", execucao_terminou: "uma execução de agente termina", alerta_aberto: "um alerta abre" };
 
 /** Cópia mínima do vocabulário, só para a tela não ficar muda se o catálogo falhar. A verdade é `routines/catalog`. */
 export const CATALOG_FALLBACK = {
@@ -83,7 +84,7 @@ export function triggerText(t) {
   if (!t) return "sem gatilho";
   if (t.kind === "intervalo") { const n = Number(t.expr); return `a cada ${n === 1 ? "1 minuto" : n % 60 === 0 && n >= 60 ? `${n / 60} h` : `${t.expr} min`}`; }
   if (t.kind === "cron") return `cron ${t.expr}${t.timezone ? ` (${t.timezone})` : ""}`;
-  return `evento ${t.expr || ""}`.trim();
+  return `quando ${EVENT_TRIGGERS[t.expr] || `o evento ${t.expr || ""}`}`.trim();
 }
 
 export function actionText(a) { return a ? a.kind + (a.implemented === false ? " (não implementada)" : "") : "sem ação"; }
@@ -312,7 +313,7 @@ export function formFromRoutine(r) {
   const t = x.trigger || { kind: "cron", expr: "0 7 * * *", timezone: TZ_DEFAULT };
   return {
     name: x.name || "", description: x.description || "", owner: x.owner || "servidor",
-    triggerKind: t.kind === "intervalo" ? "intervalo" : "cron", expr: t.expr || "", timezone: t.timezone || TZ_DEFAULT,
+    triggerKind: ["intervalo", "evento"].includes(t.kind) ? t.kind : "cron", expr: t.expr || "", timezone: t.timezone || TZ_DEFAULT,
     actionKind: (x.action && x.action.kind) || "despachar_tarefas", params: (x.action && x.action.params) || {},
     enabled: r ? !!x.enabled : true,
     retriesMode: x.max_retries == null ? "default" : "own", retries: x.max_retries == null ? "" : String(x.max_retries),
@@ -334,7 +335,9 @@ export function validateRoutineForm(v, ctx = {}) {
     else if (!act.implemented) e["action.kind"] = `A ação ${v.actionKind} está modelada, mas ainda não foi implementada.`;
   }
   if (String(v.description || "").length > 1000) e.description = "No máximo 1000 caracteres.";
-  if (v.triggerKind === "intervalo") {
+  if (v.triggerKind === "evento") {
+    if (!EVENT_TRIGGERS[String(v.expr || "").trim()]) e["trigger.expr"] = `Use um destes: ${Object.keys(EVENT_TRIGGERS).join(", ")}.`;
+  } else if (v.triggerKind === "intervalo") {
     const s = String(v.expr || "").trim();
     if (!/^[0-9]{1,5}$/.test(s) || Number(s) < 1 || Number(s) > INTERVAL_MAX) e["trigger.expr"] = `Minutos, de 1 a ${INTERVAL_MAX} (só dígitos).`;
   } else {
