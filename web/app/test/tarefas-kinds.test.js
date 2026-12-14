@@ -68,3 +68,17 @@ test("task ref is one name everywhere and the search understands it", async () =
   assert.deepEqual(keys.map((k) => Number(k.split("#")[1])), [2, 9, 10]);
   assert.ok(refKey({ ref: "servidor#S-02.02" }) < refKey({ ref: "servidor#S-02.10" }));
 });
+
+test("IDs visíveis ajudam a localizar tarefas por número e preservam a busca por referência", async () => {
+  const { tabOfRef, taskMatches, taskCodeCell } = await import("../views/tarefas.js");
+  const { installFakeDom } = await import("./fake-dom.js");
+  installFakeDom();
+  const malice = { id: 73, code: "12", project: "custo-zero", scope: "projeto", title: "Estudo com MALICE" };
+  const hy4 = { ...rec, id: 74, project: "custo-zero", scope: "projeto", code: "13", title: "Estudo com Hy4" };
+  assert.equal(taskMatches(malice, "73"), true);
+  assert.equal(taskMatches(hy4, "74"), true);
+  assert.equal(taskMatches(malice, "74"), false);
+  assert.equal(taskMatches(malice, "custo-zero#12"), true);
+  assert.equal(tabOfRef([malice, hy4], "74"), "recorrentes");
+  assert.match(taskCodeCell(malice).textContent, /custo-zero#12.*ID 73/);
+});

@@ -68,14 +68,23 @@ export const scheduleText = (t) => {
 export const taskRef = taskRefOf;
 /** Sort key: numbers inside the code compare as numbers ("05" < "10", "S-02.01" < "S-02.10"). */
 export const refKey = (t) => taskRef(t).replace(/\d+/g, (n) => n.padStart(6, "0"));
-/** The tab that shows the task with this exact ref ("" = the simple list), or undefined when there is none. */
+/** The tab that shows the task with this exact ref or ID ("" = the simple list), or undefined when there is none. */
+const taskById = (all, query) => {
+  const id = String(query || "").trim();
+  return /^\d+$/.test(id) ? all.find((t) => String(t.id) === id) : undefined;
+};
 export const tabOfRef = (all, ref) => {
-  const t = all.find((x) => taskRef(x).toLowerCase() === String(ref).toLowerCase());
+  const t = taskById(all, ref) || all.find((x) => taskRef(x).toLowerCase() === String(ref).toLowerCase());
   return !t ? undefined : (isSubtask(t) || kindOf(t) === "complexa") ? "complexas" : kindOf(t) === "recorrente" ? "recorrentes" : "";
 };
 /** Terms of a code: itself and, when numeric, without leading zeros, so "5" finds "05". */
 const codeTerms = (code) => { const c = String(code || ""); return /^\d+$/.test(c) ? [c, String(Number(c))] : [c]; };
-const termsOf = (t) => [...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
+const termsOf = (t) => [String(t.id ?? ""), ...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
+export const taskMatches = (t, query) => filterList([t], query, termsOf).length > 0;
+export const taskCodeCell = (t) => h("div", null,
+  h("span", { class: "app-mono app-nowrap" }, taskRef(t)),
+  t.id == null ? null : h("small", { class: "app-sub app-nowrap" }, " · ID "+t.id));
+
 
 export default {
   title: "Tarefas",
@@ -105,10 +114,13 @@ export default {
     const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
     const paint = () => {
       const q = view.q;
-      const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some((k) => filterList([k], q, termsOf).length); // a complex task also answers for its subtasks
-      const shown = tabRows(all, tab).filter((t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
-        && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin))
-        .filter((t) => !q.trim() || filterList([t], q, termsOf).length > 0 || kidMatch(t));
+      const idMatch = taskById(all, q);
+      const matches = (t) => idMatch ? t.id === idMatch.id : taskMatches(t, q);
+      const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some(matches);
+      const matchesFilters = (t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
+        && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin);
+      const shown = tabRows(all, tab)
+        .filter((t) => (idMatch || matchesFilters(t)) && (!q.trim() || matches(t) || kidMatch(t)));
       slot.replaceChildren(...slotChildren(
         h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
@@ -117,7 +129,7 @@ export default {
           : dataTableNoSearch({
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
-            { label: "Código", value: refKey, cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+            { label: "Código", value: refKey, cell: taskCodeCell },
             { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
             { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
             { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: priorityCell },
@@ -135,7 +147,7 @@ export default {
       return h("div", { class: "app-screen" }, tabBar(all, tab, r.prompts),
         panelOf(tab, r.prompts.ok ? promptsView(r.prompts.data) : blockError("Prompts indisponíveis", r.prompts.error)));
     }
-    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
+    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (ID, código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
     searchEl = search;
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
     paint();
@@ -184,7 +196,7 @@ function recurringTable(ctx, shown, agents) {
     dataTableNoSearch({
       title: "Tarefas recorrentes", label: "Tabela de tarefas recorrentes", searchLabel: "Buscar tarefa recorrente", keep: "tasks-rec", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa recorrente. Em «Nova tarefa», escolha o tipo recorrente e a rotina que a dispara.",
       columns: [
-        { label: "Código", value: refKey, cell: (t) => h("span", { class: "app-mono app-nowrap" }, taskRef(t)) },
+        { label: "Código", value: refKey, cell: taskCodeCell },
         { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
         { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
         { label: "Rotina (cron)", value: (t) => (t.routine ? t.routine.name : ""), cell: (t) => (t.routine ? h("a", { class: "app-break", href: "#/rotinas" }, scheduleText(t)) : dashCell("sem rotina ligada")) },
