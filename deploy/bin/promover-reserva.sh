@@ -1,3 +1,7 @@
 #!/bin/sh
 # Alvo da rotina "promover-reserva": promove a main do Reserva em Dia para a produção quando o app muda (autorizado pelo Hil em 14/12/2026).
+# O executor de rotinas roda sem HOME e com PATH mínimo: os dois vêm do usuário que roda o script.
+export HOME="${HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}"
+NODE_BIN="$(ls -d "$HOME"/.nvm/versions/node/*/bin 2>/dev/null | sort -V | tail -1)"
+export PATH="${NODE_BIN:+$NODE_BIN:}/usr/local/bin:/usr/bin:/bin:$PATH"
 exec /data/git/z-one/custo-zero/produtos/reserva-em-dia/portal/modulos/noticias/app/deploy/promover_producao.sh
