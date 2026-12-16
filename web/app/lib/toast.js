@@ -25,7 +25,7 @@ export function showToast(container, tone, title, text, opts = {}) {
   const box = alertBox(tone, title, text);
   box.appendChild(h("button", {
     type: "button",
-    class: "z-btn z-btn--sm app-toast-close",
+    class: "app-toast-close",
     "aria-label": "Dispensar aviso",
     title: "Dispensar aviso",
     onclick: dismiss,

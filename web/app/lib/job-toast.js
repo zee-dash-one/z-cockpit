@@ -132,7 +132,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     if (item.taskId && !p.actions.includes("failure")) actions.push(button("Ver tarefa", { onclick: () => taskDialog(api, item) }));
     for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),
       text, problem, h("div", { class: "app-actions" }, actions)]) box.children[1].appendChild(el);
-    box.appendChild(h("button", { type: "button", class: "z-btn z-btn--sm app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
+    box.appendChild(h("button", { type: "button", class: "app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
     return { box, text, problem };
   }
 

@@ -30,8 +30,10 @@
 .app-toasts { max-height: calc(100vh - 2 * var(--z-space-5)); overflow-y: auto; }
 .app-toasts > * { pointer-events: auto; }
 .app-toast { position: relative; flex: 0 0 auto; }
-.app-toast .z-alert__body { display: flex; flex-direction: column; gap: var(--z-space-2); min-width: 0; padding-right: var(--z-space-6); }
-.app-toast-close { position: absolute; top: var(--z-space-2); right: var(--z-space-2); }
+.app-toast .z-alert__body { display: flex; flex-direction: column; gap: var(--z-space-2); min-width: 0; padding-right: var(--z-space-8); }
+.app-toast-close { position: absolute; top: var(--z-space-3); right: var(--z-space-3); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--z-text-2); font-size: 1.15rem; line-height: 1; cursor: pointer; border-radius: 4px; }
+.app-toast-close:hover { color: var(--z-text); background: var(--z-surface-hover); }
+.app-toast-close:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 .app-job-log { max-height: 14rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-ask { flex: 0 0 auto; display: flex; flex-direction: column; gap: var(--z-space-3); padding: var(--z-space-4); background: var(--z-elevated, var(--z-surface)); box-shadow: 0 8px 24px rgb(0 0 0 / .4); }
 .app-ask__head { display: flex; align-items: center; gap: var(--z-space-2); }
