@@ -14,6 +14,7 @@ import { fingerprint, errorMessage, mergeResults, allBlocksFailed } from "./lib/
 import { ageText } from "./lib/format.js";
 import { h, mount } from "./lib/dom.js";
 import { alertBox, loading, button } from "./lib/ui.js";
+import { showToast } from "./lib/toast.js";
 import { flowState } from "./lib/status-ui.js";
 import { captureTables, restoreTables } from "./lib/tablestate.js";
 import { captureFocus, restoreFocus } from "./lib/focus.js";
@@ -39,9 +40,7 @@ const mobileNav = initMobileNav(document.querySelector(".app-side"), document.ge
 const state = { route: null, view: null, node: null, fp: null, data: null, stale: [], sched: null, seq: 0, loadCtrl: null, statusKey: "" };
 
 function notify(tone, title, text) {
-  const box = alertBox(tone, title, text);
-  toasts.appendChild(box);
-  setTimeout(() => box.remove(), tone === "fail" ? 15_000 : 7_000);
+  showToast(toasts, tone, title, text);
 }
 
 function markNav(route) {
