@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 107,
- "tokens_total": 172819,
+ "count": 108,
+ "tokens_total": 174745,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -31,6 +31,7 @@
    "cockpit.conhecimento",
    "cockpit.conhecimento.consumo",
    "cockpit.conhecimento.escrita",
+   "cockpit.engenharia",
    "cockpit.fonte-unica",
    "cockpit.glossario",
    "cockpit.opencode-quotas",
@@ -91,7 +92,7 @@
    "cockpit.web.testes"
   ],
   "aprovacao": ["cockpit.api.jobs", "cockpit.seguranca.execucao"],
-  "arquitetura": ["cockpit.arquitetura"],
+  "arquitetura": ["cockpit.arquitetura", "cockpit.engenharia"],
   "atribuir": ["cockpit.web.atribuir-tarefa"],
   "autenticacao": ["cockpit.api.acesso"],
   "auth": ["cockpit.seguranca", "cockpit.seguranca.autenticacao"],
@@ -173,6 +174,7 @@
   "edge": ["cockpit.acesso-windows-corporativo"],
   "editor": ["cockpit.web.editor-documento"],
   "endpoints": ["cockpit.web.endpoints"],
+  "engenharia": ["cockpit.engenharia"],
   "entregas": ["cockpit.api.alertas"],
   "erros": ["cockpit.api.erros"],
   "escopo": ["cockpit.design.prd.visao"],
@@ -189,6 +191,7 @@
   "front": ["cockpit.web"],
   "geometria": ["cockpit.design.prd.geometria"],
   "gestao": ["cockpit.conhecimento.gestao"],
+  "git": ["cockpit.engenharia"],
   "glossario": ["cockpit.glossario"],
   "graficos": ["cockpit.design.graficos", "cockpit.web.infra-grafico"],
   "hoje": ["cockpit.api.projetos"],
@@ -323,7 +326,7 @@
   ],
   "telas": ["cockpit.design.casca", "cockpit.design.plano.telas", "cockpit.design.prd.telas"],
   "termos": ["cockpit.glossario"],
-  "testes": ["cockpit.web.testes"],
+  "testes": ["cockpit.engenharia", "cockpit.web.testes"],
   "tipografia": ["cockpit.design.prd.fundamentos"],
   "tls": ["cockpit.infra-rede.certificados"],
   "tokens": ["cockpit.api.agentes", "cockpit.design.prd.fundamentos", "cockpit.zui.decisoes"],
@@ -1984,10 +1987,10 @@
     "decisoes"
    ],
    "parent": "cockpit",
-   "children": ["cockpit.cerebro-tipos-de-tarefa", "cockpit.prompts-despacho"],
-   "updated": "2026-12-06",
-   "bytes": 10858,
-   "tokens": 3103,
+   "children": ["cockpit.engenharia", "cockpit.cerebro-tipos-de-tarefa", "cockpit.prompts-despacho"],
+   "updated": "2026-12-16",
+   "bytes": 10963,
+   "tokens": 3133,
    "sections": [
     {
      "anchor": "contexto",
@@ -1996,7 +1999,7 @@
      "tokens": 220,
      "summary": "O z-cockpit vira o registro central de tarefas dos projetos e o cérebro compartilhado dos agentes. Antes de implementar…"
     },
-    {"anchor": "princípios", "title": "Princípios", "level": 2, "tokens": 117, "summary": "O cockpit manda. A fonte das tarefas é o banco. Não existe outra fonte."},
+    {"anchor": "princípios", "title": "Princípios", "level": 2, "tokens": 147, "summary": "Para desenvolvimento e revisão, consulte o padrão de engenharia dos agentes."},
     {"anchor": "o-que-o-cérebro-guarda", "title": "O que o cérebro guarda", "level": 2, "tokens": 203, "summary": "Parte Conteúdo Quem escreve"},
     {"anchor": "consulta-pelo-agente", "title": "Consulta pelo agente", "level": 2, "tokens": 101, "summary": "API de leitura com token próprio por agente, revogável. O token fica fora do repo."},
     {"anchor": "permissões-de-escrita", "title": "Permissões de escrita", "level": 2, "tokens": 320, "summary": "Dois níveis, ambos existem:"},
@@ -3749,6 +3752,56 @@
    ]
   },
   {
+   "id": "cockpit.engenharia",
+   "path": ".docs/engenharia-agentes.md",
+   "title": "Padrão de engenharia dos agentes",
+   "summary": "Como planejar, programar, revisar e entregar por serviço. Inclui a instalação do padrão por agente e o piloto de adoção.",
+   "kind": "decision",
+   "status": "stable",
+   "tags": [
+    "agentes",
+    "engenharia",
+    "git",
+    "testes",
+    "arquitetura"
+   ],
+   "parent": "cockpit.cerebro",
+   "children": [],
+   "updated": "2026-12-16",
+   "bytes": 6727,
+   "tokens": 1922,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 130,
+     "summary": "Esta é a referência comum para quem entrega software pelo cockpit. Vale para trabalho novo e para o trecho que uma corr…"
+    },
+    {
+     "anchor": "entrega",
+     "title": "Entrega",
+     "level": 2,
+     "tokens": 591,
+     "summary": "Leia o pedido, a decisão vigente e o AGENTS.md do projeto. Descreva o resultado observável em uma frase. Identifique o…"
+    },
+    {
+     "anchor": "arquitetura",
+     "title": "Arquitetura",
+     "level": 2,
+     "tokens": 569,
+     "summary": "Código semântico e Clean Code. Use o vocabulário do domínio. Prefira registrarLeituraAtiva a processarDados. Explicite…"
+    },
+    {
+     "anchor": "adoção",
+     "title": "Adoção",
+     "level": 2,
+     "tokens": 525,
+     "summary": "Instalação individual. O executor identifica o usuário, ambiente e arquivo persistente efetivamente lido no modo do run…"
+    }
+   ]
+  },
+  {
    "id": "cockpit.fonte-unica",
    "path": ".docs/fonte-unica.md",
    "title": "Regra: uma única fonte de verdade para cada dado",
@@ -4262,9 +4315,9 @@
    ],
    "parent": "cockpit.cerebro",
    "children": [],
-   "updated": "2026-12-12",
-   "bytes": 5539,
-   "tokens": 1583,
+   "updated": "2026-12-16",
+   "bytes": 5447,
+   "tokens": 1557,
    "sections": [
     {
      "anchor": "contexto",
@@ -4273,13 +4326,13 @@
      "tokens": 289,
      "summary": "Estes textos são a fonte: o servidor lê cada seção na hora de despachar uma tarefa (agora, sem reiniciar). Edite na tel…"
     },
-    {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 152, "summary": "Campos: {ref} (projeto#código), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
-    {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 192, "summary": "Campos: {ref}, {title}, {host} (acesso SSH ao servidor), {repo}, {cite}, {body}, {followup}."},
+    {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 128, "summary": "Campos: {ref} (projeto#código), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
+    {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 180, "summary": "Campos: {ref}, {title}, {host} (acesso SSH ao servidor), {repo}, {cite}, {body}, {followup}."},
     {
      "anchor": "citar-tarefa-e-documento",
      "title": "Citar tarefa e documento",
      "level": 2,
-     "tokens": 133,
+     "tokens": 142,
      "summary": "Campo: {app} (endereço da tela do cockpit). Este trecho entra no lugar de {cite} nas duas seções acima."
     },
     {

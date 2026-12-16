@@ -6,7 +6,7 @@ kind: decision
 tags: [cerebro, tarefas, agentes, permissoes, decisoes]
 parent: cockpit
 status: stable
-updated: 2026-12-06
+updated: 2026-12-16
 ---
 
 # Cérebro de tarefas e decisões
@@ -20,6 +20,8 @@ Decisões tomadas pelo Hil em 01/12/2026. Itens marcados **pendente** ainda não
 **TL;DR:** o cockpit é a fonte única de tarefas; agentes consultam antes de editar e só escrevem com concessão do Hil. Detalhe: [princípios](#princípios), [permissões](#permissões-de-escrita), [fluxo](#fluxo-de-escrita), [migração dos `.todo/`](#migração-dos-todo-existentes), [memória de mudanças](#memória-de-mudanças-por-projeto), [acesso](#acesso-dos-agentes-aos-projetos), [regra dos projetos](#regra-que-vai-no-agentsmd-de-cada-projeto).
 
 ## Princípios
+
+Para desenvolvimento e revisão, consulte o [padrão de engenharia dos agentes](engenharia-agentes.md).
 
 - **O cockpit manda.** A fonte das tarefas é o banco. Não existe outra fonte.
 - **Consultar antes de implementar.** Cada `AGENTS.md` de projeto manda o agente consultar o cockpit antes de editar a pasta. É instrução obrigatória, não sugestão.
