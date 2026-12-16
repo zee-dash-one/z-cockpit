@@ -32,6 +32,7 @@ const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", i
 
 const main = document.getElementById("view");
 const toasts = document.getElementById("toasts");
+const pageAlertsEl = document.getElementById("page-alerts");
 const updatedEl = document.getElementById("updated");
 const titleEl = document.getElementById("page-title");
 const banner = document.getElementById("banner");
@@ -49,6 +50,7 @@ function markNav(route) {
     else a.removeAttribute("aria-current");
   }
   mobileNav.close();
+  if (pageAlertsEl) pageAlertsEl.replaceChildren();
 }
 
 /** True while the user is doing something a re-render would destroy: a dialog, a focused field, a text selection, a busy button. */

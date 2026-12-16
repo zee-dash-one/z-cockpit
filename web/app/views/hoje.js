@@ -1,7 +1,7 @@
 // Hoje: hero orbit with the real projects and infra, plus attention, approvals, cognitive load and incidents.
 // Loaded lazily so the pure helpers can be imported by the node tests.
 const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
-import { h } from "../lib/dom.js";
+import { h, icon } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
 import { alertBox, panel, blockError, empty, link } from "../lib/ui.js";
@@ -39,9 +39,10 @@ export default {
     const orbitHost = reuseOrbit(ctx.prev) || h("div", { class: "z-orbit", "data-z-seed": "cockpit-hoje" });
     const hero = h("section", { class: "app-hero", "aria-label": "Projetos e infraestrutura" }, orbitSlot(r, orbitHost));
     drawOrbit(orbitHost, r);
+    mountTodayAlertsIcon(r, ctx && ctx.notify);
     return h("div", { class: "app-screen" },
       snapshotBanner(r),
-      warningsBlock(r),
+      r.today.ok ? null : blockError("Hoje indisponível", r.today.error),
       hero,
       h("div", { class: "app-cols" }, pulseCard(r.pulse), attentionPanel(r), approvalsPanel(r), agentsPanel(r), loadPanel(r), incidentsPanel(r)));
   },
@@ -85,27 +86,67 @@ async function drawOrbit(host, r) {
   }
 }
 
-/** Filters out generic warnings that are already rendered as dedicated alert boxes (critical DBs, >ACTIVE_LIMIT active projects). */
+/** Filters out duplicate/stale generic warnings (critical DBs, old active-limit warnings handled by ACTIVE_LIMIT). */
 export function dedupeTodayWarnings(today) {
   const warnings = (today && today.warnings) || [];
   const hasDbAlerts = ((today && today.database_alerts) || []).length > 0;
-  const overActiveLimit = ((today && today.active) || []).length > ACTIVE_LIMIT;
   return warnings.filter((w) => {
     const s = String(w || "");
     if (hasDbAlerts && s.startsWith("Banco crítico em vermelho:")) return false;
-    if (overActiveLimit && s.includes("projetos ativos (limite recomendado:")) return false;
+    if (s.includes("projetos ativos (limite recomendado:")) return false;
     return true;
   });
+}
+
+/** Collects all screen-level alerts for Hoje without pushing page content down. */
+export function collectTodayAlerts(r) {
+  const out = [];
+  if (!r || !r.today || !r.today.ok) return out;
+  for (const w of dedupeTodayWarnings(r.today.data)) out.push({ tone: "warn", title: "Aviso", text: w });
+  for (const a of r.today.data.database_alerts || []) {
+    out.push({ tone: "fail", title: "Banco crítico", text: typeof a === "string" ? a : `${a.label || a.id}: ${a.reason || "vermelho"}` });
+  }
+  for (const a of r.today.data.secret_alerts || []) {
+    out.push({ tone: "fail", title: "Segredo crítico", text: `${a.project} · ${a.env}/${a.key}: ${a.reason || "ausente ou vencido"}` });
+  }
+  const n = (r.today.data.active || []).length;
+  if (n > ACTIVE_LIMIT) {
+    out.push({ tone: "warn", title: `Regra dos ${ACTIVE_LIMIT} ativos`, text: `Há ${n} projetos ativos; o combinado é no máximo ${ACTIVE_LIMIT}. O resto vai para o parking lot.` });
+  }
+  return out;
+}
+
+/** Compact "!" alert trigger button mounted in the top header next to the bell. Clicking opens a dismissible toast. */
+export function buildAlertsTrigger(alerts, notifyFn) {
+  if (!alerts.length) return null;
+  const worstTone = alerts.some((a) => a.tone === "fail") ? "fail" : "warn";
+  const count = alerts.length;
+  const label = count === 1 ? "1 alerta nesta tela" : `${count} alertas nesta tela`;
+  const lines = alerts.map((a) => `• ${a.title}: ${a.text}`).join("\n");
+  return h("button", {
+    type: "button",
+    class: "bell__btn",
+    "data-tone": worstTone,
+    "aria-label": label,
+    title: label,
+    onclick: () => notifyFn && notifyFn(worstTone, label, lines),
+  },
+    icon("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z", "M12 8v5", "M12 16h.01"),
+    h("span", { class: "bell__count" }, String(count)));
+}
+
+function mountTodayAlertsIcon(r, notifyFn) {
+  const slot = typeof document !== "undefined" && document.getElementById("page-alerts");
+  if (!slot) return;
+  const btn = buildAlertsTrigger(collectTodayAlerts(r), notifyFn);
+  if (btn) slot.replaceChildren(btn);
+  else slot.replaceChildren();
 }
 
 export function warningsBlock(r) {
   const out = [];
   if (r.today.ok) {
-    for (const w of dedupeTodayWarnings(r.today.data)) out.push(alertBox("warn", "Aviso", w));
-    for (const a of r.today.data.database_alerts || []) out.push(alertBox("fail", "Banco crítico", typeof a === "string" ? a : `${a.label || a.id}: ${a.reason || "vermelho"}`));
-    for (const a of r.today.data.secret_alerts || []) out.push(alertBox("fail", "Segredo crítico", `${a.project} · ${a.env}/${a.key}: ${a.reason || "ausente ou vencido"}`));
-    const n = (r.today.data.active || []).length;
-    if (n > ACTIVE_LIMIT) out.push(alertBox("warn", `Regra dos ${ACTIVE_LIMIT} ativos`, `Há ${n} projetos ativos; o combinado é no máximo ${ACTIVE_LIMIT}. O resto vai para o parking lot.`));
+    for (const a of collectTodayAlerts(r)) out.push(alertBox(a.tone, a.title, a.text));
   } else {
     out.push(blockError("Hoje indisponível", r.today.error));
   }

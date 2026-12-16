@@ -31,6 +31,7 @@
 .app-toasts > * { pointer-events: auto; }
 .app-toast { position: relative; flex: 0 0 auto; }
 .app-toast .z-alert__body { display: flex; flex-direction: column; gap: var(--z-space-2); min-width: 0; padding-right: var(--z-space-8); }
+.app-toast .z-alert__text { white-space: pre-line; overflow-wrap: anywhere; }
 .app-toast-close { position: absolute; top: var(--z-space-3); right: var(--z-space-3); display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--z-text-2); font-size: 1.15rem; line-height: 1; cursor: pointer; border-radius: 4px; }
 .app-toast-close:hover { color: var(--z-text); background: var(--z-surface-hover); }
 .app-toast-close:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
