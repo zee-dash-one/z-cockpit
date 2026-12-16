@@ -11,6 +11,7 @@ import { fillTodayFromSnapshot, snapshotAgeText, snapshotAgeS } from "../lib/sna
 import { workingList, sinceText } from "../lib/active-agents.js";
 import { pulseCard } from "../lib/pulse-ui.js";
 import { REFRESH } from "../lib/config.js";
+import { ACTIVE_LIMIT } from "../lib/portfolio-view.js";
 import { refNode } from "../lib/refs.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
@@ -84,11 +85,11 @@ async function drawOrbit(host, r) {
   }
 }
 
-/** Filters out generic warnings that are already rendered as dedicated alert boxes (critical DBs, >3 active projects). */
+/** Filters out generic warnings that are already rendered as dedicated alert boxes (critical DBs, >ACTIVE_LIMIT active projects). */
 export function dedupeTodayWarnings(today) {
   const warnings = (today && today.warnings) || [];
   const hasDbAlerts = ((today && today.database_alerts) || []).length > 0;
-  const overActiveLimit = ((today && today.active) || []).length > 3;
+  const overActiveLimit = ((today && today.active) || []).length > ACTIVE_LIMIT;
   return warnings.filter((w) => {
     const s = String(w || "");
     if (hasDbAlerts && s.startsWith("Banco crítico em vermelho:")) return false;
@@ -104,7 +105,7 @@ export function warningsBlock(r) {
     for (const a of r.today.data.database_alerts || []) out.push(alertBox("fail", "Banco crítico", typeof a === "string" ? a : `${a.label || a.id}: ${a.reason || "vermelho"}`));
     for (const a of r.today.data.secret_alerts || []) out.push(alertBox("fail", "Segredo crítico", `${a.project} · ${a.env}/${a.key}: ${a.reason || "ausente ou vencido"}`));
     const n = (r.today.data.active || []).length;
-    if (n > 3) out.push(alertBox("warn", "Regra dos 3 ativos", `Há ${n} projetos ativos; o combinado é no máximo 3. O resto vai para o parking lot.`));
+    if (n > ACTIVE_LIMIT) out.push(alertBox("warn", `Regra dos ${ACTIVE_LIMIT} ativos`, `Há ${n} projetos ativos; o combinado é no máximo ${ACTIVE_LIMIT}. O resto vai para o parking lot.`));
   } else {
     out.push(blockError("Hoje indisponível", r.today.error));
   }

@@ -3,7 +3,7 @@ import { STATE_TERMS } from "./smart-search.js";
 import { stageLabel } from "./format.js";
 import { statusOfLevel } from "./status-ui.js";
 
-export const ACTIVE_LIMIT = 3; // the "rule of 3"
+export const ACTIVE_LIMIT = 9; // active projects limit
 export const OPEN = new Set(["proposta", "aberta", "em_andamento"]);
 const RANK = { red: 3, yellow: 2, green: 1, unknown: 0 };
 const LEVEL_WORD = { green: "em dia", yellow: "atencao", red: "perigo", unknown: "sem dado" };

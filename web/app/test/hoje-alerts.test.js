@@ -39,15 +39,15 @@ test("warningsBlock: shows critical DB alert once (fail) instead of twice (warn 
   assert.match(node.textContent, /anima: CUBU/);
 });
 
-test("dedupeTodayWarnings: avoids duplicating active limit warning when > 3 active projects", () => {
+test("dedupeTodayWarnings: avoids duplicating active limit warning when > 9 active projects", () => {
   const today = {
-    active: [{ slug: "a" }, { slug: "b" }, { slug: "c" }, { slug: "d" }],
+    active: Array.from({ length: 10 }, (_, i) => ({ slug: `p${i}` })),
     warnings: [
-      "4 projetos ativos (limite recomendado: 3). Aviso, não bloqueio.",
-      "Ativos sem próxima ação: d",
+      "10 projetos ativos (limite recomendado: 9). Aviso, não bloqueio.",
+      "Ativos sem próxima ação: p9",
     ],
     database_alerts: [],
     secret_alerts: [],
   };
-  assert.deepEqual(dedupeTodayWarnings(today), ["Ativos sem próxima ação: d"]);
+  assert.deepEqual(dedupeTodayWarnings(today), ["Ativos sem próxima ação: p9"]);
 });

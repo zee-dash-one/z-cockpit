@@ -13,7 +13,7 @@ from typing import Optional
 from server import derive
 from server.collectors import iso
 
-ACTIVE_LIMIT = 3
+ACTIVE_LIMIT = 9
 
 
 def now_iso(now: Optional[datetime] = None) -> str:

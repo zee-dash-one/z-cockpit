@@ -18,9 +18,11 @@ test("sortActive: worst health first, then name; only active; no mutation", () =
   assert.equal(JSON.stringify(P), copy);
 });
 
-test("listCounters: rule of 3, parking, alerts, no data", () => {
+test("listCounters: active limit (9), parking, alerts, no data", () => {
   assert.deepEqual(listCounters(P), { active: 3, overLimit: false, parking: 2, withAlert: 2, noData: 1 });
-  assert.equal(listCounters([...P, { slug: "f", is_active: true, rag: "green" }]).overLimit, true);
+  const nineActive = Array.from({ length: 9 }, (_, i) => ({ slug: `p${i}`, is_active: true, rag: "green" }));
+  assert.equal(listCounters(nineActive).overLimit, false);
+  assert.equal(listCounters([...nineActive, { slug: "p9", is_active: true, rag: "green" }]).overLimit, true);
   assert.deepEqual(listCounters([]), { active: 0, overLimit: false, parking: 0, withAlert: 0, noData: 0 });
   assert.equal(listCounters([{ slug: "x", is_active: false }]).noData, 1);
 });

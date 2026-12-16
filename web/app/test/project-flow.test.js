@@ -32,8 +32,8 @@ test("jobOfTask: newest job of that task", () => {
 
 test("needsSwap: only when activating would pass the limit", () => {
   const ps = (n) => Array.from({ length: n }, (_, i) => ({ slug: `p${i}`, is_active: 1 }));
-  assert.equal(needsSwap(ps(2)), false);
-  assert.equal(needsSwap(ps(3)), true);
+  assert.equal(needsSwap(ps(8)), false);
+  assert.equal(needsSwap(ps(9)), true);
 });
 
 test("nextStep: a task being run, or whose last run failed, comes before the lowest code", () => {
