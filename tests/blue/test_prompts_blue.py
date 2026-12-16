@@ -40,7 +40,7 @@ def test_the_list_groups_prompts_by_project(client, conn, repo):
     got = client.get("/api/prompts").json()
     assert got["count"] == 1 and [g["project"] for g in got["groups"]] == ["alpha"]
     p = got["groups"][0]["prompts"][0]
-    assert p["id"] == "alpha.prompts-x" and p["title"] == "Prompts X" and p["url"].endswith("#/conhecimento/alpha.prompts-x")
+    assert p["id"] == "alpha.prompts-x" and p["title"] == "Prompts X" and p["url"].endswith("#/conhecimento/alpha.prompts-x?projeto=alpha")
 
 
 def test_a_doc_without_the_tag_is_not_a_prompt(client, conn, repo):

@@ -14,7 +14,7 @@ const ANCHOR = /^[\p{L}\p{N}_-]{1,120}$/u;
 function knowledgeParams(query) {
   const out = { projeto: null, secao: null, caminho: null, inteiro: null };
   const sp = new URLSearchParams(query);
-  const projeto = sp.get("projeto");
+  const projeto = sp.get("projeto") || sp.get("project");
   if (projeto && SLUG.test(projeto)) out.projeto = projeto;
   const secao = sp.get("secao");
   if (secao && ANCHOR.test(secao)) out.secao = secao;

@@ -168,3 +168,48 @@ test("typed text survives going back or opening another node; it only goes when 
   assert.ok(byTag(editor, "textarea")[0].value.includes("rascunho meu"));
   resetEditor();
 });
+
+test("direct doc link without ?projeto= resolves project from doc_id prefix or search fallback", async () => {
+  const projectsResp = { projects: [{ project: "z-cockpit", count: 3, tokens_total: 4000 }, { project: "dark-channel-pipeline", count: 2, tokens_total: 500 }, { project: "cubu-bot", count: 1, tokens_total: 200 }] };
+  const dcpTree = { projects: [{ project: "dark-channel-pipeline", root: node("dark-channel-pipeline.prd", "PRD DCP", 300), orphans: [], legacy: [], count: 1, tokens_total: 300 }] };
+  const cubuTree = { projects: [{ project: "cubu-bot", root: node("anima.spec", "Anima Spec", 200), orphans: [], legacy: [], count: 1, tokens_total: 200 }] };
+  const get = async (path) => {
+    if (path === "auth/me") return { principal: { kind: "human", is_owner: true, via: "local" }, mode: "local" };
+    if (path.startsWith("knowledge/tree?depth=0")) return projectsResp;
+    if (path.startsWith("knowledge/tree?project=dark-channel-pipeline")) return dcpTree;
+    if (path.startsWith("knowledge/tree?project=cubu-bot")) return cubuTree;
+    if (path.startsWith("knowledge/tree?project=z-cockpit")) return TREE;
+    if (path.includes("/dark-channel-pipeline.prd?project=dark-channel-pipeline&toc=1")) {
+      return { id: "dark-channel-pipeline.prd", project: "dark-channel-pipeline", path: ".docs/prd.md", title: "PRD DCP", kind: "plan", tags: ["prd"], parent: null, status: "stable", bytes: 400, tokens: 300, issues: [], toc: [] };
+    }
+    if (path === "knowledge/doc/dark-channel-pipeline.prd?project=dark-channel-pipeline") {
+      return { content: "# PRD DCP\n\nConteúdo do PRD.", content_tokens: 300 };
+    }
+    if (path.startsWith("knowledge/search?") && path.includes("q=anima.spec")) {
+      return { results: [{ id: "anima.spec", project: "cubu-bot" }] };
+    }
+    if (path.includes("/anima.spec?project=cubu-bot&toc=1")) {
+      return { id: "anima.spec", project: "cubu-bot", path: ".docs/anima.md", title: "Anima Spec", kind: "reference", tags: [], parent: null, status: "stable", bytes: 200, tokens: 200, issues: [], toc: [] };
+    }
+    if (path === "knowledge/doc/anima.spec?project=cubu-bot") {
+      return { content: "# Anima\n\nDetalhes.", content_tokens: 200 };
+    }
+    throw Object.assign(new Error("not found"), { status: 404 });
+  };
+
+  // 1) Prefix match: dark-channel-pipeline.prd -> dark-channel-pipeline without 404
+  const r1 = await loadDocs(parseHash("#/conhecimento/dark-channel-pipeline.prd"), get);
+  assert.equal(r1.view.data.project, "dark-channel-pipeline");
+  assert.equal(r1.doc.ok, true);
+  assert.equal(r1.doc.data.meta.title, "PRD DCP");
+
+  // 2) Non-prefix match: anima.spec -> resolved via search fallback to cubu-bot
+  const r2 = await loadDocs(parseHash("#/conhecimento/anima.spec"), get);
+  assert.equal(r2.view.data.project, "cubu-bot");
+  assert.equal(r2.doc.ok, true);
+  assert.equal(r2.doc.data.meta.title, "Anima Spec");
+
+  // 3) English ?project= alias works in router
+  const parsed = parseHash("#/conhecimento/dark-channel-pipeline.prd?project=dark-channel-pipeline");
+  assert.equal(parsed.params.projeto, "dark-channel-pipeline");
+});

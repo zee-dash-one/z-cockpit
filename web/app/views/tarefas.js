@@ -82,8 +82,48 @@ const codeTerms = (code) => { const c = String(code || ""); return /^\d+$/.test(
 const termsOf = (t) => [String(t.id ?? ""), ...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
 export const taskMatches = (t, query) => filterList([t], query, termsOf).length > 0;
 export const taskCodeCell = (t) => h("div", null,
-  h("span", { class: "app-mono app-nowrap" }, taskRef(t)),
-  t.id == null ? null : h("small", { class: "app-sub app-nowrap" }, " · ID "+t.id));
+  h("span", { class: "app-mono" }, taskRef(t)),
+  t.id == null ? null : h("small", { class: "app-sub" }, " · ID " + t.id));
+
+const STATUS_ORDER = { em_andamento: 0, aberta: 1, proposta: 2, feita: 3, descartada: 4 };
+const PRIORITY_ORDER = { alta: 0, media: 1, baixa: 2 };
+export const PAGE_SIZE = 25;
+
+/** Default ordering: active tasks first (em_andamento -> aberta -> proposta -> feita -> descartada), then priority, then newest. */
+export const sortTasks = (rows) => (rows || []).slice().sort((a, b) =>
+  (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)
+  || (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3)
+  || String(b.updated_at || "").localeCompare(String(a.updated_at || ""))
+  || refKey(a).localeCompare(refKey(b)));
+
+/** Client-side slice so only one page of rows (and its buttons) enters the DOM. */
+export function paginateRows(rows, page = 1, pageSize = PAGE_SIZE) {
+  const list = rows || [];
+  const total = list.length;
+  const size = Math.max(1, Number(pageSize) || PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const cur = Math.min(Math.max(1, Number(page) || 1), totalPages);
+  const from = (cur - 1) * size;
+  const items = list.slice(from, from + size);
+  return { items, page: cur, totalPages, total, start: total ? from + 1 : 0, end: total ? from + items.length : 0 };
+}
+
+/** Labeled proposal counter badge next to "Nova tarefa". */
+export function proposalBadge(count) {
+  if (!count) return null;
+  const word = count === 1 ? "proposta" : "propostas";
+  const label = `${count} ${count === 1 ? "proposta pendente" : "propostas pendentes"}`;
+  return h("span", { class: "st-count", "data-tone": "info", title: label, "aria-label": label }, `${count} ${word}`);
+}
+
+function pagerBar(pg, onPage) {
+  if (pg.totalPages <= 1) return null;
+  return h("nav", { class: "app-pager", "aria-label": "Paginação de tarefas" },
+    h("span", { class: "app-sub app-num", "aria-live": "polite" }, `Página ${pg.page} de ${pg.totalPages} (${pg.start}–${pg.end} de ${pg.total})`),
+    h("div", { class: "app-pager__btns" },
+      button("Anterior", { disabled: pg.page <= 1, onclick: () => onPage(pg.page - 1) }),
+      button("Próxima", { disabled: pg.page >= pg.totalPages, onclick: () => onPage(pg.page + 1) })));
+}
 
 
 export default {
@@ -111,7 +151,9 @@ export default {
     const propostas = all.filter((t) => t.status === "proposta").length;
     const agents = agentSlugs(r.agents.ok ? r.agents.data.agents : []);
     const slot = h("div", { class: "z-stack z-gap-3" });
-    const set = (patch) => { Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
+    let page = 1;
+    const set = (patch) => { page = 1; Object.assign(view, patch); viewStore.save(storage(), view); paint(); };
+    const goPage = (next) => { page = next; paint(); };
     const paint = () => {
       const q = view.q;
       const idMatch = taskById(all, q);
@@ -119,15 +161,17 @@ export default {
       const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some(matches);
       const matchesFilters = (t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
         && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin);
-      const shown = tabRows(all, tab)
-        .filter((t) => (idMatch || matchesFilters(t)) && (!q.trim() || matches(t) || kidMatch(t)));
+      const shown = sortTasks(tabRows(all, tab)
+        .filter((t) => (idMatch || matchesFilters(t)) && (!q.trim() || matches(t) || kidMatch(t))));
+      const pg = paginateRows(shown, page, PAGE_SIZE);
+      page = pg.page;
       slot.replaceChildren(...slotChildren(
         h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
         tab === "complexas" ? complexList(ctx, shown, all, agents, slugs)
-          : tab === "recorrentes" ? recurringTable(ctx, shown, agents)
+          : tab === "recorrentes" ? recurringTable(ctx, pg.items, agents)
           : dataTableNoSearch({
-          title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: shown, pageSize: 25, emptyText: "Nenhuma tarefa com esses filtros.",
+          title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: pg.items, pageSize: PAGE_SIZE, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
             { label: "Código", value: refKey, cell: taskCodeCell },
             { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
@@ -137,17 +181,18 @@ export default {
             { label: "Origem", value: (t) => t.origin || "", cell: originCell },
             { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
             { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" },
-              assignInline(ctx, t, agents),
+              assignInline(ctx, t, agents, { label: t.assigned_to ? "Reatribuir" : "Atribuir" }),
               button("Editar", { onclick: () => editTask(ctx, t) }),
               taskMenu(ctx, t, agents)) },
           ],
-        })));
+        }),
+        tab === "complexas" ? null : pagerBar(pg, goPage)));
     };
     if (tab === "prompts") {
       return h("div", { class: "app-screen" }, tabBar(all, tab, r.prompts),
         panelOf(tab, r.prompts.ok ? promptsView(r.prompts.data) : blockError("Prompts indisponíveis", r.prompts.error)));
     }
-    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa (ID, código, título, projeto, estado, prioridade, origem, responsável)", onInput: (q) => set({ q }) });
+    const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa...", onInput: (q) => set({ q }) });
     searchEl = search;
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
     paint();
@@ -159,7 +204,7 @@ export default {
         filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: view.status, onChange: (v) => { set({ status: v }); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: view.origin, onChange: (v) => { set({ origin: v }); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
-        h("span", { class: "app-grow" }), countBadge(propostas, "info"), r.tasks.data.sampled_at ? status({ kind: "ok", at: r.tasks.data.sampled_at, live: true }) : null,
+        h("span", { class: "app-grow" }), proposalBadge(propostas), r.tasks.data.sampled_at ? status({ kind: "ok", at: r.tasks.data.sampled_at, live: true }) : null,
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs, { kind: tab === "complexas" ? "complexa" : tab === "recorrentes" ? "recorrente" : "tarefa" }) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
       slot,
@@ -202,7 +247,7 @@ function recurringTable(ctx, shown, agents) {
         { label: "Rotina (cron)", value: (t) => (t.routine ? t.routine.name : ""), cell: (t) => (t.routine ? h("a", { class: "app-break", href: "#/rotinas" }, scheduleText(t)) : dashCell("sem rotina ligada")) },
         { label: "Responsável", value: (t) => t.assigned_to || "", cell: responsibleCell },
         { label: "Atualizado", value: (t) => t.updated_at || "", cell: (t) => agoText(t.updated_at) },
-        { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" }, assignInline(ctx, t, agents), button("Editar", { onclick: () => editTask(ctx, t) }), taskMenu(ctx, t, agents)) },
+        { label: "Ações", sort: false, cell: (t) => h("div", { class: "app-actions" }, assignInline(ctx, t, agents, { label: t.assigned_to ? "Reatribuir" : "Atribuir" }), button("Editar", { onclick: () => editTask(ctx, t) }), taskMenu(ctx, t, agents)) },
       ],
     }));
 }

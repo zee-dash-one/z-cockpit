@@ -19,8 +19,11 @@ def task_url(ref: str) -> str:
     return f"{APP_URL}#/tarefas?q={quote(ref, safe='')}"
 
 
-def doc_url(doc_id: str) -> str:
-    return f"{APP_URL}#/conhecimento/{quote(doc_id, safe='.-_')}"
+def doc_url(doc_id: str, project: Optional[str] = None) -> str:
+    base = f"{APP_URL}#/conhecimento/{quote(doc_id, safe='.-_')}"
+    if project and project != "z-cockpit":
+        return f"{base}?projeto={quote(project, safe='')}"
+    return base
 
 
 _SUMMARY_RE = re.compile(r"^Tarefa\s+(\S+#\S+)")

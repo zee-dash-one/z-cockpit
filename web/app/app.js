@@ -23,6 +23,7 @@ import { installFetchSignal, setReadSignal, clearReadSignal } from "./lib/net.js
 import { jobToasts } from "./lib/job-toast.js";
 import { loadExecutors } from "./lib/executors.js";
 import { CHANGED_EVENT } from "./lib/kn-saved.js";
+import { initMobileNav } from "./lib/mobile-nav.js";
 
 installFetchSignal();
 
@@ -33,6 +34,7 @@ const toasts = document.getElementById("toasts");
 const updatedEl = document.getElementById("updated");
 const titleEl = document.getElementById("page-title");
 const banner = document.getElementById("banner");
+const mobileNav = initMobileNav(document.querySelector(".app-side"), document.getElementById("nav-toggle"), document.getElementById("app-nav"));
 
 const state = { route: null, view: null, node: null, fp: null, data: null, stale: [], sched: null, seq: 0, loadCtrl: null, statusKey: "" };
 
@@ -47,6 +49,7 @@ function markNav(route) {
     if (a.dataset.route === route.name) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
+  mobileNav.close();
 }
 
 /** True while the user is doing something a re-render would destroy: a dialog, a focused field, a text selection, a busy button. */

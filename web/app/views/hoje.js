@@ -1,5 +1,6 @@
 // Hoje: hero orbit with the real projects and infra, plus attention, approvals, cognitive load and incidents.
-import { api } from "/cockpit/lib/cockpit-api.js";
+// Loaded lazily so the pure helpers can be imported by the node tests.
+const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { toOrbit } from "../lib/orbit-map.js";
@@ -83,10 +84,23 @@ async function drawOrbit(host, r) {
   }
 }
 
-function warningsBlock(r) {
+/** Filters out generic warnings that are already rendered as dedicated alert boxes (critical DBs, >3 active projects). */
+export function dedupeTodayWarnings(today) {
+  const warnings = (today && today.warnings) || [];
+  const hasDbAlerts = ((today && today.database_alerts) || []).length > 0;
+  const overActiveLimit = ((today && today.active) || []).length > 3;
+  return warnings.filter((w) => {
+    const s = String(w || "");
+    if (hasDbAlerts && s.startsWith("Banco crítico em vermelho:")) return false;
+    if (overActiveLimit && s.includes("projetos ativos (limite recomendado:")) return false;
+    return true;
+  });
+}
+
+export function warningsBlock(r) {
   const out = [];
   if (r.today.ok) {
-    for (const w of r.today.data.warnings || []) out.push(alertBox("warn", "Aviso", w));
+    for (const w of dedupeTodayWarnings(r.today.data)) out.push(alertBox("warn", "Aviso", w));
     for (const a of r.today.data.database_alerts || []) out.push(alertBox("fail", "Banco crítico", typeof a === "string" ? a : `${a.label || a.id}: ${a.reason || "vermelho"}`));
     for (const a of r.today.data.secret_alerts || []) out.push(alertBox("fail", "Segredo crítico", `${a.project} · ${a.env}/${a.key}: ${a.reason || "ausente ou vencido"}`));
     const n = (r.today.data.active || []).length;

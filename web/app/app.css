@@ -3,8 +3,11 @@
 .app { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 .app-side { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; gap: var(--z-space-6);
   padding: var(--z-space-5) var(--z-space-4); border-right: 1px solid var(--z-border-subtle); background: var(--z-bg-deep); }
+.app-side__bar { display: flex; align-items: center; justify-content: space-between; gap: var(--z-space-3); }
 .app-brand { display: flex; align-items: center; gap: var(--z-space-3); color: var(--z-text); text-decoration: none; font-family: var(--z-font-geo); font-weight: 600; font-size: var(--z-fs-h4); }
 .app-brand__mark { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--z-accent); box-shadow: inset 0 0 0 3px var(--z-bg-deep), inset 0 0 0 6px var(--z-accent); }
+.app-nav-toggle { display: none; align-items: center; gap: var(--z-space-2); }
+.app-nav-toggle svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .app-nav { display: flex; flex-direction: column; gap: var(--z-space-1); }
 .app-nav a { display: flex; align-items: center; gap: var(--z-space-3); padding: var(--z-space-2) var(--z-space-3); color: var(--z-text-2); text-decoration: none;
   border: 1px solid transparent; border-radius: 8px; }
@@ -82,11 +85,11 @@
 .app-actions { display: flex; flex-wrap: wrap; gap: var(--z-space-2); }
 
 @media (max-width: 900px) {
-  .app { grid-template-columns: minmax(0, 1fr); }
-  .app-side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; padding: var(--z-space-3) var(--z-space-4); border-right: 0; border-bottom: 1px solid var(--z-border-subtle); }
-  .app-nav { flex-direction: row; flex-wrap: wrap; }
-  .app-nav a span { display: none; }
-  .app-nav a[aria-current="page"] span { display: inline; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .app-side { position: static; height: auto; flex-direction: column; align-items: stretch; gap: 0; padding: var(--z-space-3) var(--z-space-4); border-right: 0; border-bottom: 1px solid var(--z-border-subtle); }
+  .app-nav-toggle { display: inline-flex; }
+  .app-nav { display: none; flex-direction: column; gap: var(--z-space-1); padding-top: var(--z-space-3); margin-top: var(--z-space-3); border-top: 1px solid var(--z-border-subtle); }
+  .app-side[data-nav-open="true"] .app-nav { display: flex; }
   .app-top { padding: var(--z-space-3) var(--z-space-4); flex-wrap: wrap; }
   .app-main { box-sizing: border-box; padding: var(--z-space-4); }
 }
@@ -140,6 +143,7 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 
 .z-table { width: 100%; }
 .z-table td, .z-table th { min-width: 0; }
+.z-table th { white-space: normal; overflow-wrap: anywhere; }
 .z-table td .app-sub { display: block; overflow-wrap: anywhere; word-break: break-word; }
 /* zui sets white-space: nowrap on td, which hides long text behind a horizontal scroll: let cells wrap */
 .z-table td { white-space: normal; }
@@ -389,12 +393,15 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 
 /* Tarefas: table widths. Title keeps room (words stay whole); short columns do not wrap; the table scrolls sideways on narrow screens. */
 .app-tasks-table .z-table { min-width: 760px; }
-.app-tasks-table .z-table td:nth-child(1) { white-space: normal; overflow-wrap: anywhere; max-width: 18ch; }
+.app-tasks-table .z-table td:nth-child(1) { white-space: normal; overflow-wrap: anywhere; max-width: 20ch; }
+.app-tasks-table .z-table td:nth-child(1) .app-nowrap { white-space: normal; overflow-wrap: anywhere; }
 .app-tasks-table .z-table td { max-width: none; white-space: nowrap; }
 .app-tasks-table .z-table td:nth-child(2) { min-width: 16ch; white-space: normal; word-break: normal; overflow-wrap: break-word; }
 .app-tasks-table .z-table td:nth-child(2) .app-break { overflow-wrap: break-word; }
-.app-tasks-table .z-table th { white-space: nowrap; }
+.app-tasks-table .z-table th { white-space: normal; overflow-wrap: anywhere; }
 .app-tasks-table .z-table th, .app-tasks-table .z-table td { padding-inline: 8px; }
+.app-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--z-space-3); }
+.app-pager__btns { display: flex; align-items: center; gap: var(--z-space-2); }
 .app-tasks-table .z-table td:nth-child(6) { white-space: normal; min-width: 12ch; max-width: 16ch; }
 .app-tasks-table .z-table td:nth-child(6) .app-nowrap { white-space: normal; overflow-wrap: anywhere; }
 .app-tasks-table .z-table td:nth-child(8) { white-space: nowrap; }
@@ -479,8 +486,8 @@ summary.app-kn-row:focus-visible, .app-kn-title:focus-visible, .app-kn-tag:focus
 .app-md__pre code { padding: 0; background: none; white-space: pre; overflow-wrap: normal; }
 .app-md__quote { margin: 0 0 var(--z-space-3); padding-left: var(--z-space-3); border-left: 3px solid var(--z-border); color: var(--z-text-2); }
 .app-md__scroll { overflow-x: auto; margin-bottom: var(--z-space-3); max-width: 100%; }
-.app-md__table { border-collapse: collapse; font-size: var(--z-fs-caption); }
-.app-md__table th, .app-md__table td { border: 1px solid var(--z-border-subtle); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.app-md__table { width: 100%; border-collapse: collapse; font-size: var(--z-fs-caption); }
+.app-md__table th, .app-md__table td { border: 1px solid var(--z-border-subtle); padding: 4px 8px; text-align: left; vertical-align: top; overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 .app-md__nolink { text-decoration: underline dotted; cursor: help; }
 
 .app-guide-body { padding: var(--z-space-2) var(--z-space-3) var(--z-space-3); }

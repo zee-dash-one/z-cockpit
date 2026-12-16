@@ -59,9 +59,9 @@ export function agentMenu({ agents, current = null, onPick, label } = {}) {
 }
 
 /** Menu that saves on pick: PATCH tasks/{id} { assigned_to }, busy button, toast, reload. No confirmation (undo with "Ninguém"). */
-export function assignInline(ctx, task, agents) {
+export function assignInline(ctx, task, agents, opts = {}) {
   return agentMenu({
-    agents, current: task.assigned_to || null,
+    agents, current: task.assigned_to || null, label: opts.label,
     onPick: async (slug, e) => {
       const btn = (e && e.currentTarget) || h("button");
       const api = await apiOf(ctx);

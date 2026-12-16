@@ -18,8 +18,14 @@
   <a class="app-skip" href="#view">Pular para o conteúdo</a>
   <div class="app">
     <aside class="app-side">
-      <a class="app-brand" href="#/hoje" aria-label="z-cockpit, ir para Hoje"><span class="app-brand__mark" aria-hidden="true"></span><span>z-cockpit</span></a>
-      <nav class="app-nav" aria-label="Telas do cockpit">
+      <div class="app-side__bar">
+        <a class="app-brand" href="#/hoje" aria-label="z-cockpit, ir para Hoje"><span class="app-brand__mark" aria-hidden="true"></span><span>z-cockpit</span></a>
+        <button type="button" class="app-nav-toggle z-btn z-btn--sm" id="nav-toggle" aria-expanded="false" aria-controls="app-nav" aria-label="Abrir menu de navegação">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span>Menu</span>
+        </button>
+      </div>
+      <nav class="app-nav" id="app-nav" aria-label="Telas do cockpit">
         <a href="#/hoje" data-route="hoje"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Hoje</span></a>
         <a href="#/portfolio" data-route="portfolio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>Portfólio</span></a>
         <a href="#/agentes" data-route="agentes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="7" width="14" height="11" rx="2"/><path d="M12 7V4M9 12h.01M15 12h.01M9 15h6"/></svg><span>Agentes</span></a>

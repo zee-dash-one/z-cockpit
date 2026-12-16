@@ -45,3 +45,24 @@ def test_job_carries_the_task_ref_and_prds_carry_the_doc_url(client):
     assert got["task_ref"] == t["ref"]
     assert ref_from_summary("Tarefa devotio#05 → codex") == "devotio#05" and ref_from_summary("outra coisa") is None
     assert doc_url("cockpit.api.tarefas").endswith("#/conhecimento/cockpit.api.tarefas")
+    assert doc_url("cockpit.api.tarefas", project="z-cockpit").endswith("#/conhecimento/cockpit.api.tarefas")
+    assert doc_url("dark-channel-pipeline.prd", project="dark-channel-pipeline").endswith(
+        "#/conhecimento/dark-channel-pipeline.prd?projeto=dark-channel-pipeline"
+    )
+
+
+def test_prd_list_url_includes_project_context(conn, client):
+    pid = conn.execute("SELECT id FROM projects WHERE slug = 'alpha'").fetchone()["id"]
+    conn.execute(
+        "INSERT INTO knowledge_docs (project_id, kind, path, title, mtime, size, seen_at, doc_id, doc_kind, "
+        "summary, tags_json, parent_id, status, updated, tokens) "
+        "VALUES (?, 'doc', '.docs/prd.md', 'PRD Alpha', '2026-12-16', 100, '2026-12-16', 'alpha.prd', 'plan', "
+        "'Resumo', '[\"prd\"]', NULL, 'stable', '2026-12-16', 50)",
+        (pid,),
+    )
+    conn.commit()
+    res = client.get("/api/projects/alpha/prds")
+    assert res.status_code == 200
+    prds = res.json()["prds"]
+    assert len(prds) == 1
+    assert prds[0]["url"].endswith("#/conhecimento/alpha.prd?projeto=alpha")

@@ -55,19 +55,43 @@ export function resetEditor() { if (active) active.dispose(); active = null; rep
 
 const sectionOf = (route) => (route && route.section) || null;
 
+/** Guesses the project from a doc_id prefix (e.g. "dark-channel-pipeline.prd" -> "dark-channel-pipeline", "vault.x" -> "z-vault"). */
+function projectFromDocId(options, docId) {
+  if (!docId || !options.length) return null;
+  const names = options.map((o) => o.project);
+  const prefix = String(docId).split(".")[0];
+  if (names.includes(prefix)) return prefix;
+  if (names.includes(`z-${prefix}`)) return `z-${prefix}`;
+  return null;
+}
+
 /** Loads the docs tab: project list (cheap), the project's tree and, when a node is asked for, its map and chosen section. */
 export async function loadDocs(route, get = api) {
   const req = requestOf(route);
   const read = (path) => get(path, { redirectOn401: false });
   const first = await loadAll({ projects: () => read(treePath(null, 0)) });
   const options = first.projects.ok ? projectOptions(first.projects.data) : [];
-  const project = route.params && route.params.projeto ? req.project : pickProject(options, null);
-  const r = { ...req, project };
+  const explicit = !!(route.params && route.params.projeto);
+  let project = explicit ? req.project : (projectFromDocId(options, req.id) || pickProject(options, null));
+  let r = { ...req, project };
   // auth/me only decides whether the management buttons are on; reads never need it
   const loaders = { tree: () => read(treePath(project)), session: () => read("auth/me") };
   if (r.id || r.path) loaders.doc = () => loadDoc(read, r);
   else loaders.tasks = () => read(`tasks?project=${encodeURIComponent(project)}`);
-  const rest = await loadAll(loaders);
+  let rest = await loadAll(loaders);
+  // Direct link without ?projeto= whose doc_id prefix didn't match its project slug: search across projects on 404.
+  if (!explicit && r.id && rest.doc && !rest.doc.ok && rest.doc.error && rest.doc.error.status === 404) {
+    try {
+      const found = await read(searchPath({ text: r.id, limit: 20 }));
+      const match = ((found && found.results) || []).find((x) => x && x.id === r.id && x.project && x.project !== project);
+      if (match) {
+        project = match.project;
+        r = { ...req, project };
+        const retry = await loadAll({ tree: () => read(treePath(project)), doc: () => loadDoc(read, r) });
+        rest = { ...rest, ...retry };
+      }
+    } catch (_) { /* keep original 404 */ }
+  }
   return { ...first, ...rest, view: { ok: true, data: { project, req: r }, error: null } };
 }
 

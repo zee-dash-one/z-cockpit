@@ -32,6 +32,8 @@ def _tags(raw) -> list:
 def tagged_docs(conn: sqlite3.Connection, project_id: int, tag: str) -> list[dict]:
     """Docs do projeto com a tag, sem o corpo e sem as seções: um doc cujo pai tem a tag não entra (é parte do pai).
     Única regra para PRD e para Prompt (e qualquer outra lista de docs por tag)."""
+    proj_row = conn.execute("SELECT slug FROM projects WHERE id = ?", (project_id,)).fetchone()
+    slug = proj_row["slug"] if proj_row else None
     rows = conn.execute(
         "SELECT doc_id, path, title, summary, status, updated, tokens, tags_json, parent_id FROM knowledge_docs "
         "WHERE project_id = ? AND doc_id IS NOT NULL ORDER BY path", (project_id,)).fetchall()
@@ -41,7 +43,7 @@ def tagged_docs(conn: sqlite3.Connection, project_id: int, tag: str) -> list[dic
         if r["parent_id"]:
             sections[r["parent_id"]] = sections.get(r["parent_id"], 0) + 1
     return [{"id": r["doc_id"], "title": r["title"], "summary": r["summary"], "status": r["status"], "updated": r["updated"],
-             "tokens": r["tokens"], "path": r["path"], "sections": sections.get(r["doc_id"], 0), "url": doc_url(r["doc_id"])}
+             "tokens": r["tokens"], "path": r["path"], "sections": sections.get(r["doc_id"], 0), "url": doc_url(r["doc_id"], project=slug)}
             for r in rows if r["doc_id"] in tagged and r["parent_id"] not in tagged]
 
 
