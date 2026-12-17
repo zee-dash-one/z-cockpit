@@ -42,15 +42,15 @@ test("send: the request button is disabled while empty and sends the trimmed tex
   // the fake DOM has no default option logic: set what the browser would show (the real default is checked in the browser)
   const selects = walk(dlg).filter((n) => n.tagName === "SELECT");
   const opt = (sel) => sel.childNodes.find((o) => o.getAttribute("selected") !== null && o.getAttribute("selected") !== "false" || o.selected === true);
-  assert.deepEqual(selects.map((s) => (opt(s) || { value: "" }).value || textOf(opt(s) || { nodeType: 3, data: "" })), ["claude", "heavy"].map((v) => (v === "heavy" ? "pesado" : v)));
-  selects[0].value = "claude"; selects[1].value = "heavy";
+  assert.deepEqual(selects.map((s) => (opt(s) || { value: "" }).value || textOf(opt(s) || { nodeType: 3, data: "" })), ["claude", "sênior"]);
+  selects[0].value = "claude"; selects[1].value = "senior";
   assert.equal(go.disabled, true);
   type(area, "   ");
   assert.equal(go.disabled, true);
   type(area, "  Pode preservar as alterações locais.  ");
   assert.equal(go.disabled, false);
   await click(go);
-  assert.deepEqual(got, [{ agent: "claude", tier: "heavy", instruction: "Pode preservar as alterações locais." }]);
+  assert.deepEqual(got, [{ agent: "claude", tier: "senior", instruction: "Pode preservar as alterações locais." }]);
   assert.equal(dlg.closed, true);
 });
 

@@ -98,7 +98,7 @@ test("dispatch: body is exactly { agent, tier }, posted to tasks/{id}/dispatch",
   const c = mkCtx();
   assert.deepEqual(Object.keys(dispatchBody("codex", "heavy")).sort(), ["agent", "tier"]);
   assert.equal(await requestDispatch(c, c.api, 7, { dispatch: true, agent: "codex", tier: "heavy" }), true);
-  assert.deepEqual(c.calls, [["tasks/7/dispatch", { method: "POST", body: { agent: "codex", tier: "heavy" } }]]);
+  assert.deepEqual(c.calls, [["tasks/7/dispatch", { method: "POST", body: { agent: "codex", tier: "senior" } }]]);
   assert.equal(c.notes[0][0], "ok");
   assert.equal(c.notes[0][1], "Pedido enviado.");
   const link = walk(c.notes[0][2]).find((n) => n.tagName === "A");

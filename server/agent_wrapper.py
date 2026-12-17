@@ -21,7 +21,7 @@ from server.collectors.quotas import parse_agent_control
 from server.config import agent_control_path, agent_fallback_path, job_timeout, grok_path, opencode_models, opencode_path, program_path, rate_limiter_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
-TOKENS_ESTIMATE = {"light": 2000, "heavy": 8000}
+TOKENS_ESTIMATE = {"junior": 2000, "light": 2000, "padrao": 4000, "senior": 8000, "heavy": 8000}
 STATUS_TIMEOUT = 15
 PERIOD_ORDER = ("monthly", "weekly", "daily")
 ERROR_MAX = 500
@@ -31,9 +31,11 @@ def task_type(agent: str, tier: str) -> str:
     """Tipo de tarefa de agent-fallback.sh para (agent, tier)."""
     if agent == "opencode":
         return "opencode"
+    norm = executors.normalize_tier(tier)
+    legacy = "heavy" if norm == "senior" else "light"
     if agent == "gemini":
-        return "gemini-light" if tier == "light" else "gemini-pro"
-    return f"{agent}-{tier}"
+        return "gemini-light" if legacy == "light" else "gemini-pro"
+    return f"{agent}-{legacy}"
 
 
 def _flag(name: str, value: Optional[str]) -> list[str]:
@@ -193,7 +195,7 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     # tipo, modelo, esforço e ligado vêm do cadastro na hora de rodar, nunca do payload
     chosen = executors.enabled(conn, agent)
     kind = chosen["type"] if chosen else agent
-    model, effort = (chosen["model"], chosen["effort"]) if chosen else (None, None)
+    model, effort = executors.resolve_tier(chosen, tier) if chosen else (None, None)
     before = quota_tokens(kind)
     cur = conn.execute(
         "INSERT INTO agent_runs (project_id, job_id, agent, model, task, status, started_at, quota_before) "

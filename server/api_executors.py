@@ -18,6 +18,13 @@ router = APIRouter(prefix="/api/executors", tags=["agentes"])
 require_local_owner = local_owner_dependency("cadastro de agentes")
 
 
+class TierSpec(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    model: Optional[str] = Field(default=None, max_length=320)
+    effort: Optional[str] = Field(default=None, max_length=20)
+
+
 class ExecutorIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -25,6 +32,7 @@ class ExecutorIn(BaseModel):
     type: str = Field(max_length=20)
     model: Optional[str] = Field(default=None, max_length=320)
     effort: Optional[str] = Field(default=None, max_length=20)
+    tiers: Optional[dict[str, Optional[TierSpec]]] = None
 
 
 class ExecutorPatch(BaseModel):
@@ -33,6 +41,7 @@ class ExecutorPatch(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=40)
     model: Optional[str] = Field(default=None, max_length=320)
     effort: Optional[str] = Field(default=None, max_length=20)
+    tiers: Optional[dict[str, Optional[TierSpec]]] = None
     enabled: Optional[bool] = None
     position: Optional[int] = Field(default=None, ge=0, le=999)
 
@@ -43,8 +52,18 @@ def _bad(field: str, msg: str) -> HTTPException:
 
 def _out(row: sqlite3.Row) -> dict:
     return {"slug": row["slug"], "name": row["name"], "type": row["type"], "model": row["model"],
-            "effort": row["effort"], "enabled": bool(row["enabled"]), "position": row["position"],
-            "builtin": row["slug"] in ex.BUILTIN, "unattended": row["slug"] in jc.AGENTS}
+            "effort": row["effort"], "tiers": ex.tiers_of(row), "enabled": bool(row["enabled"]),
+            "position": row["position"], "builtin": row["slug"] in ex.BUILTIN, "unattended": row["slug"] in jc.AGENTS}
+
+
+def _clean_tiers_in(kind: str, raw: Optional[dict[str, Optional[TierSpec]]]) -> Optional[str]:
+    if not raw:
+        return None
+    plain = {k: (v.model_dump() if v is not None else None) for k, v in raw.items()}
+    try:
+        return ex.clean_tiers(kind, plain)
+    except ValueError as exc:
+        raise _bad("tiers", str(exc)) from None
 
 
 def _clean(kind: str, field: str, value: Optional[str]) -> Optional[str]:
@@ -58,6 +77,7 @@ def _clean(kind: str, field: str, value: Optional[str]) -> Optional[str]:
 def list_executors(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {"executors": [_out(r) for r in ex.listing(conn)],
             "types": [{"id": k, "label": v["label"], "efforts": list(v["efforts"]), "suggestions": v["suggestions"],
+                       "tier_defaults": v["tier_defaults"],
                        "on_request": v["on_request"], "provider": v["provider"], "quota_prefixes": list(v["quota_prefixes"]), "ask_first": v["ask_first"]}
                       for k, v in ex.TYPES.items()]}
 
@@ -74,9 +94,10 @@ def add_executor(body: ExecutorIn, conn: sqlite3.Connection = Depends(get_conn))
     if ex.get(conn, slug) or conn.execute("SELECT 1 FROM agents WHERE slug = ?", (slug,)).fetchone():
         raise _bad("name", f"já existe um agente com o identificador {slug}")
     model, effort = _clean(body.type, "model", body.model), _clean(body.type, "effort", body.effort)
-    conn.execute("INSERT INTO executors (slug, name, type, model, effort, position, updated_at) VALUES "
-                 "(?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM executors), ?)",
-                 (slug, name, body.type, model, effort, iso(jc.utcnow())))
+    tiers_json = _clean_tiers_in(body.type, body.tiers)
+    conn.execute("INSERT INTO executors (slug, name, type, model, effort, tiers_json, position, updated_at) VALUES "
+                 "(?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM executors), ?)",
+                 (slug, name, body.type, model, effort, tiers_json, iso(jc.utcnow())))
     conn.commit()
     return _out(ex.get(conn, slug))
 
@@ -92,6 +113,8 @@ def change_executor(slug: str, body: ExecutorPatch, conn: sqlite3.Connection = D
     for field in ("model", "effort"):
         if field in sent:
             changes[field] = _clean(row["type"], field, sent[field])
+    if "tiers" in sent:
+        changes["tiers_json"] = _clean_tiers_in(row["type"], body.tiers)
     if sent.get("name") is not None:
         changes["name"] = " ".join(sent["name"].split())
     if sent.get("enabled") is not None:

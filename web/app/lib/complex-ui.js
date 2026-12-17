@@ -62,7 +62,7 @@ function stepRow(step, index, nextId, previous, ui) {
         step.assigned_to ? h("span", null, step.assigned_to) : (open ? h("span", null, "sem responsável") : null),
         state === "espera" && previous ? h("span", null, `depois de ${previous.code}`) : null)),
     h("div", { class: "app-cx__actions" },
-      state === "proximo" && ui.canRun(step) ? ui.button("Executar", { kind: "primary", onclick: () => ui.onRun(step) }) : null,
+      state === "proximo" && ui.canRun(step) ? ui.button("Executar", { kind: "primary", onclick: (e) => ui.onRun(step, e && e.currentTarget) }) : null,
       open ? ui.assign(step) : null,
       ui.menu(step)));
 }

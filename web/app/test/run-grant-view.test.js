@@ -21,9 +21,9 @@ test("PUT body: always the six fields; 'sem limite' is null", () => {
   const free = grantBody({ ...formFromGrant(null), auto_run: true });
   assert.deepEqual(free, { auto_run: true, tiers: null, repos: null, daily_limit: null, expires_at: null, allow_sensitive: false });
   assert.deepEqual(Object.keys(free).sort(), ["allow_sensitive", "auto_run", "daily_limit", "expires_at", "repos", "tiers"]);
-  const v = { ...formFromGrant(null), auto_run: true, tiersMode: "some", tiers: ["heavy", "light"], reposMode: "some", repos: "b, a\na", limitMode: "limit", limit: " 7 ", expiresMode: "date", expires: "2027-01-01T10:00", allow_sensitive: true };
+  const v = { ...formFromGrant(null), auto_run: true, tiersMode: "some", tiers: ["senior", "junior"], reposMode: "some", repos: "b, a\na", limitMode: "limit", limit: " 7 ", expiresMode: "date", expires: "2027-01-01T10:00", allow_sensitive: true };
   const b = grantBody(v);
-  assert.deepEqual(b.tiers, ["light", "heavy"]);
+  assert.deepEqual(b.tiers, ["junior", "senior"]);
   assert.deepEqual(b.repos, ["b", "a"]);
   assert.equal(b.daily_limit, 7);
   assert.match(b.expires_at, /^2027-01-01T\d\d:\d\d:00Z$/);
@@ -39,7 +39,7 @@ test("default form for an agent with no permission: auto_run off, every limit ex
 
 test("form round-trips an existing grant", () => {
   const b = grantBody(formFromGrant(grant({ expires_at: null })));
-  assert.deepEqual(b, { auto_run: true, tiers: ["light"], repos: ["z-cockpit"], daily_limit: 5, expires_at: null, allow_sensitive: false });
+  assert.deepEqual(b, { auto_run: true, tiers: ["junior"], repos: ["z-cockpit"], daily_limit: 5, expires_at: null, allow_sensitive: false });
 });
 
 test("local validation per field", () => {

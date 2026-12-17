@@ -5,8 +5,9 @@ import { h } from "./dom.js";
 import { button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 
+import { DISPATCH_TIERS, DEFAULT_TIER, normalizeTier } from "./assign-ui.js";
+
 export const INSTRUCTION_MAX = 800;
-const TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
 
 /** The task can take a new request while it is still open or finished; a discarded task or a proposal cannot. */
 export const canSendAgain = (task) => !!task && ["aberta", "em_andamento", "feita"].includes(task.status);
@@ -45,7 +46,8 @@ export function openRunDialog({ title, subtitle = "", body, send = null }) {
       placeholder: "Ex.: pode preservar as alterações locais e seguir; refaça o botão; ignore isso e tente de outro jeito…" });
     if (ask) text.value = ask.text;
     const agent = h("select", { class: "z-select", "aria-label": "Agente" }, send.agents.map((a) => h("option", { value: a, selected: a === send.agent }, a)));
-    const tier = h("select", { class: "z-select", "aria-label": "Peso" }, TIERS.map((t) => h("option", { value: t.value, selected: t.value === (send.tier || "light") }, t.label)));
+    const initTier = send.tier ? (DISPATCH_TIERS.some((t) => t.value === send.tier) ? send.tier : normalizeTier(send.tier)) : DEFAULT_TIER;
+    const tier = h("select", { class: "z-select", "aria-label": "Nível" }, DISPATCH_TIERS.map((t) => h("option", { value: t.value, selected: t.value === initTier }, t.label)));
     const count = h("span", { class: "app-sub", id: `${fid}-help` }, `0/${INSTRUCTION_MAX}`);
     const go = button("Enviar pedido", { kind: "primary", small: false, disabled: true });
     go.setAttribute("class", `${go.getAttribute("class") || "z-btn"} app-run__go`);

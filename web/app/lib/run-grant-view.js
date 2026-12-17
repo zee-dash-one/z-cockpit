@@ -12,12 +12,13 @@ import { agoText, dateTimeText } from "./format.js";
 import { errorMessage } from "./errors.js";
 import { localToIso, SLUG_RE } from "./forms.js";
 
-export const TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
+export const TIERS = [{ value: "junior", label: "júnior" }, { value: "padrao", label: "padrão" }, { value: "senior", label: "sênior" }];
 export const MAX_REPOS = 200;
 export const MAX_DAILY = 10000;
 export const PASSWORD_CMD = "mcmds cockpit-senha";
-const TIER_WORD = { light: "leve", heavy: "pesado" };
-const FIELD_LABEL = { auto_run: "Rodar sozinho", tiers: "Peso", repos: "Repositórios", daily_limit: "Limite por dia", expires_at: "Validade", allow_sensitive: "Tarefas sensíveis" };
+const TIER_WORD = { junior: "júnior", padrao: "padrão", senior: "sênior", light: "júnior", heavy: "sênior" };
+const LEGACY_MAP = { light: "junior", heavy: "senior" };
+const FIELD_LABEL = { auto_run: "Rodar sozinho", tiers: "Nível", repos: "Repositórios", daily_limit: "Limite por dia", expires_at: "Validade", allow_sensitive: "Tarefas sensíveis" };
 
 /** Texto do guia curto "como funciona". */
 export const GUIDE = [
@@ -78,7 +79,7 @@ export function grantState(grant, now = Date.now()) {
 /** Linhas "campo: valor" de uma permissão, em português. */
 export function grantFacts(g) {
   return [
-    ["Peso", g.tiers == null ? "qualquer (leve e pesado)" : g.tiers.map((t) => TIER_WORD[t] || t).join(", ")],
+    ["Nível", g.tiers == null ? "qualquer (júnior, padrão e sênior)" : g.tiers.map((t) => TIER_WORD[t] || t).join(", ")],
     ["Repositórios", g.repos == null ? "qualquer" : listText(g.repos)],
     ["Limite por dia", g.daily_limit == null ? "sem limite" : String(g.daily_limit)],
     ["Validade", g.expires_at ? dateTimeText(g.expires_at) : "até revogar"],
@@ -108,7 +109,7 @@ export function formFromGrant(grant) {
   return {
     auto_run: !!g.auto_run,
     tiersMode: g.tiers == null ? "any" : "some",
-    tiers: g.tiers ? [...g.tiers] : [],
+    tiers: g.tiers ? [...new Set(g.tiers.map((t) => LEGACY_MAP[t] || t))] : [],
     reposMode: g.repos == null ? "any" : "some",
     repos: g.repos ? g.repos.join("\n") : "",
     limitMode: g.daily_limit == null ? "none" : "limit",
@@ -263,9 +264,9 @@ export function grantForm({ grant, disabled = false, onSave }) {
 
   const tierBoxes = TIERS.map((t) => { const cb = h("input", { type: "checkbox", value: t.value, disabled }); cb.checked = v.tiers.includes(t.value);
     cb.addEventListener("change", () => { v.tiers = tierBoxes.filter((b) => b.checked).map((b) => b.value); }); return cb; });
-  const tierSub = h("div", { class: "app-actions", role: "group", "aria-label": "Pesos permitidos" }, TIERS.map((t, i) => h("label", { class: "z-check" }, tierBoxes[i], h("span", null, t.label))));
-  const tiers = modeField({ label: "Peso do job", name: "tiers", mode: v.tiersMode, disabled, onMode: (m) => { v.tiersMode = m; refresh(); }, extra: tierSub,
-    options: [{ value: "any", label: "Qualquer peso (livre)" }, { value: "some", label: "Só os pesos marcados" }] });
+  const tierSub = h("div", { class: "app-actions", role: "group", "aria-label": "Níveis permitidos" }, TIERS.map((t, i) => h("label", { class: "z-check" }, tierBoxes[i], h("span", null, t.label))));
+  const tiers = modeField({ label: "Nível do job", name: "tiers", mode: v.tiersMode, disabled, onMode: (m) => { v.tiersMode = m; refresh(); }, extra: tierSub,
+    options: [{ value: "any", label: "Qualquer nível (livre)" }, { value: "some", label: "Só os níveis marcados" }] });
 
   const reposArea = h("textarea", { class: "z-textarea", rows: 3, "aria-label": "Repositórios permitidos, um por linha", placeholder: "z-cockpit\nz-vault", disabled });
   reposArea.value = v.repos;

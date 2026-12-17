@@ -16,6 +16,7 @@ export const SCREEN_AGENTS = [];
 /** Filled by lib/executors.js from the registry: switched-off agents, and name/model text per agent. */
 export const DISABLED = new Set();
 export const CARD_INFO = new Map();
+export const AGENT_TIERS = new Map();
 export const isScreenAgent = (slug) => SCREEN_AGENTS.includes(slug);
 export const runsUnattended = isExecAgent;
 const FAILED = new Set(["failure", "failed"]);

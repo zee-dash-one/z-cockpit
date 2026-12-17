@@ -7,11 +7,19 @@ const typeOf = (types, id) => types.find((t) => t.id === id) || { label: id, eff
 export async function configureAgent({ api, notify = () => {}, reload = () => {} }, executor, types) {
   const type = typeOf(types, executor.type);
   const many = executor.type === "opencode";
+  const effortOpts = [{ value: "", label: "padrão" }, ...type.efforts.map((e) => ({ value: e, label: e }))];
+  const tierFields = (key, label) => [
+    { name: `${key}_model`, label: `${label} — modelo`, type: "text", maxlength: 320, placeholder: "vazio = padrão" },
+    ...(type.efforts.length ? [{ name: `${key}_effort`, label: `${label} — esforço`, type: "select", options: effortOpts }] : []),
+  ];
   const fields = [
     { name: "name", label: "Nome", type: "text", maxlength: 40 },
-    { name: "model", label: "Modelo", type: "text", maxlength: 320, placeholder: "vazio = padrão",
+    { name: "model", label: "Modelo base", type: "text", maxlength: 320, placeholder: "vazio = padrão",
       hint: [many ? "Até 3, separados por vírgula: o primeiro e as reservas." : "", type.suggestions.length ? `Exemplos: ${type.suggestions.join(", ")}.` : ""].filter(Boolean).join(" ") || null },
-    ...(type.efforts.length ? [{ name: "effort", label: "Esforço", type: "select", hint: many ? "Vale só para o primeiro modelo; a reserva roda no padrão. O DeepSeek gratuito aceita low e high." : null, options: [{ value: "", label: "padrão" }, ...type.efforts.map((e) => ({ value: e, label: e }))] }] : []),
+    ...(type.efforts.length ? [{ name: "effort", label: "Esforço base", type: "select", hint: many ? "Vale só para o primeiro modelo; a reserva roda no padrão. O DeepSeek gratuito aceita low e high." : null, options: effortOpts }] : []),
+    ...tierFields("junior", "Júnior"),
+    ...tierFields("padrao", "Padrão"),
+    ...tierFields("senior", "Sênior"),
     { name: "position", label: "Ordem no painel", type: "number" },
     { name: "enabled", label: "Ligado (aparece nas listas e pode executar)", type: "checkbox" },
   ];

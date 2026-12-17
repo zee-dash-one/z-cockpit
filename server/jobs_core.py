@@ -30,7 +30,8 @@ from server import executors as _registry   # fonte única da lista de agentes (
 AGENTS = _registry.AUTO_AGENTS                  # podem rodar sozinhos (rotina, permissão automática)
 ON_REQUEST_AGENTS = _registry.ON_REQUEST_AGENTS  # só quando o Hil pede; não entram em rotina nem permissão automática
 # a MALICE só roda a pedido do Hil: ela chega ao servidor com acesso total, então fica fora das listas acima
-TIERS = ("light", "heavy")
+TIERS = ("junior", "padrao", "senior", "light", "heavy")
+Tier = Literal["junior", "padrao", "senior", "light", "heavy"]
 
 EXPIRE_AFTER = timedelta(hours=24)
 CONFIRM_TTL = timedelta(minutes=5)
@@ -118,7 +119,7 @@ class RunAgentPayload(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     agent: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")   # precisa estar ligado no cadastro `executors`
-    tier: Literal["light", "heavy"]
+    tier: Tier
     prompt: str = Field(min_length=1, max_length=MAX_PROMPT)
     project: Optional[str] = Field(default=None, max_length=80)
     # Despacho de tarefa (POST /api/tasks/{id}/dispatch): tarefa de origem e pasta de trabalho (slug do projeto).

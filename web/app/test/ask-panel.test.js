@@ -53,7 +53,7 @@ test("panel: run now creates the task, asks the run, approves and hands over to 
   s.type("request", "completar os objetivos");
   await s.send();
   assert.deepEqual(s.calls.map((c) => c[0]), ["tasks", "tasks/3/dispatch", "jobs/9/approve"]);
-  assert.deepEqual(s.calls[1][1], { agent: "malice", tier: "light" });
+  assert.deepEqual(s.calls[1][1], { agent: "malice", tier: "padrao" });
   assert.equal(s.toasts[0].meta.docHref, "#/conhecimento/a");
   assert.deepEqual(s.toasts[0].sent, { jobId: 9, taskId: 3 });
   assert.equal(s.container.children.length, 0);

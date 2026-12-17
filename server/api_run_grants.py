@@ -65,7 +65,7 @@ class RunGrantIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     auto_run: bool
-    tiers: Optional[list[Literal["light", "heavy"]]] = Field(min_length=1, max_length=10)
+    tiers: Optional[list[jc.Tier]] = Field(min_length=1, max_length=10)
     repos: Optional[list[str]] = Field(min_length=1, max_length=MAX_REPOS)
     daily_limit: Optional[int] = Field(ge=1, le=10_000)
     expires_at: Optional[str] = Field(max_length=40)

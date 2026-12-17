@@ -26,6 +26,7 @@ import unicodedata
 from datetime import datetime
 from typing import Any, Callable, Optional
 
+from server import executors
 from server import jobs_core as jc
 from server.agent_wrapper import CwdError, resolve_cwd
 from server.collectors import iso, parse_iso
@@ -128,8 +129,10 @@ def evaluate(conn: sqlite3.Connection, *, agent: str, tier: str, project_slug: O
     g, reason = vigente(conn, agent, now)
     if g is None:
         return None, reason
-    if g["tiers"] is not None and tier not in g["tiers"]:
-        return None, f"tier {tier} fora da permissão"
+    if g["tiers"] is not None:
+        allowed = {executors.normalize_tier(t) for t in g["tiers"]}
+        if executors.normalize_tier(tier) not in allowed:
+            return None, f"tier {tier} fora da permissão"
     if project_slug is None:
         if g["repos"] is not None:
             return None, "tarefa de servidor só é coberta com repos livre"

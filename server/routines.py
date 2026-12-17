@@ -231,7 +231,7 @@ class DespacharParams(_Strict):
 
 class RodarAgenteParams(_Strict):
     agente: Literal[*jc.AGENTS]   # só os que rodam sozinhos; a lista vem do cadastro de agentes (fonte única)
-    tier: Literal["light", "heavy"]
+    tier: jc.Tier
     tarefa_id: int = Field(ge=1)
 
 

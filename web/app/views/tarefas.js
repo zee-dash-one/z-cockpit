@@ -10,7 +10,9 @@ import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY
 import { agoText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
-import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DISPATCH_TIERS, LAST_KEY } from "../lib/assign-ui.js";
+import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DEFAULT_TIER, LAST_KEY } from "../lib/assign-ui.js";
+import { AGENT_TIERS } from "../lib/agents-view.js";
+import { openRunPopover } from "../lib/run-popover.js";
 import { runTask, followJob } from "../lib/job-toast.js";
 import { openTaskEditor } from "../lib/task-editor.js";
 import { askAgent } from "../lib/ask-panel.js";
@@ -229,7 +231,7 @@ function complexList(ctx, shown, all, agents, slugs) {
     assign: (t) => assignInline(ctx, t, agents),
     menu: (t) => taskMenu(ctx, t, agents),
     onOpen: (t) => editTask(ctx, t),
-    onRun: (t) => runDialog(ctx, t, agents),
+    onRun: (t, anchor) => runDialog(ctx, t, agents, anchor),
     onNew: (p) => createTask(ctx, slugs, { kind: "tarefa", parent: p.code, scope: p.scope, project: p.project || "" }),
   });
 }
@@ -269,29 +271,35 @@ function taskMenu(ctx, t, agents) {
   const write = (fn, okTitle) => (e) => doWrite(ctx, e.currentTarget, fn, okTitle, `${taskRef(t)} ${t.title}`);
   const setStatus = (status) => api(`tasks/${t.id}`, { method: "PATCH", body: taskPatchBody(t, { title: t.title, body: t.body || "", status, priority: t.priority || "", depends_on: (t.depends_on || []).join(", ") }) });
   const others = TASK_STATUS.filter((s) => s !== t.status && s !== "proposta");
-  return h("details", { class: "app-menu" }, h("summary", { class: "z-btn z-btn--sm", "aria-label": "Mais ações", title: "Mais ações" }, "..."),
+  const summary = h("summary", { class: "z-btn z-btn--sm", "aria-label": "Mais ações", title: "Mais ações" }, "...");
+  const details = h("details", { class: "app-menu" }, summary,
     h("div", { class: "app-menu__list" },
-      canRun(t) && kindOf(t) !== "complexa" ? button("Executar", { kind: "primary", onclick: () => runDialog(ctx, t, agents) }) : null,
+      canRun(t) && kindOf(t) !== "complexa" ? button("Executar", { kind: "primary", onclick: () => { details.open = false; runDialog(ctx, t, agents, summary); } }) : null,
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") }))));
+  return details;
 }
 
-/** "Executar": asks an agent to work on the task and approves it right away (the click is the human approval); the toast follows the run. */
-async function runDialog(ctx, t, agents) {
+/** "Executar": compact floating submenu (agent + junior/padrao/senior) that approves right away; the toast follows the run. */
+function runDialog(ctx, t, agents, anchor = null) {
   const last = (() => { try { return sessionStorage.getItem(LAST_KEY) || ""; } catch (_) { return ""; } })();
   const slugs = orderAgents(agentSlugs(agents), last).filter(dispatchOffered);
-  let job = null, chosen = "";
-  const result = await runForm(ctx, {
-    title: `Executar ${taskRef(t)}`, intro: `${t.title}. O agente começa em até 1 minuto e você acompanha no robô ao lado do sino.`, submitLabel: "Executar agora",
-    values: { agent: runAgentDefault(t, slugs, last), tier: "light" },
-    fields: [
-      { name: "agent", label: "Agente", type: "select", options: slugs.map((s) => ({ value: s, label: s })) },
-      { name: "tier", label: "Peso", type: "select", options: DISPATCH_TIERS },
-    ],
-    validate: (v) => (v.agent ? {} : { agent: "Escolha o agente." }),
-    onSubmit: async (v) => { chosen = v.agent; job = await runTask(api, t.id, { agent: v.agent, tier: v.tier }); return job; },
-  }, "Execução pedida", () => `${taskRef(t)} entrou na fila.`);
-  if (result !== null && job) followJob(job, { taskId: t.id, agent: chosen });
+  const tiersByAgent = Object.fromEntries(AGENT_TIERS.entries());
+  openRunPopover({
+    title: `Executar ${taskRef(t)}`,
+    agents: slugs,
+    agent: runAgentDefault(t, slugs, last),
+    tier: DEFAULT_TIER,
+    tiersByAgent,
+    anchor,
+    onSubmit: async (v) => {
+      const job = await runTask(api, t.id, { agent: v.agent, tier: v.tier });
+      try { sessionStorage.setItem(LAST_KEY, v.agent); } catch (_) { /* private mode */ }
+      ctx.notify("ok", "Execução pedida", `${taskRef(t)} entrou na fila.`);
+      if (job) followJob(job, { taskId: t.id, agent: v.agent });
+      ctx.reload();
+    },
+  });
 }
 
 async function createTask(ctx, slugs, preset = {}) {

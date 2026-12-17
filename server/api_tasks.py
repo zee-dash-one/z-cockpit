@@ -495,7 +495,7 @@ class DispatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     agent: str = Field(pattern=r"^[a-z][a-z0-9-]{1,39}$")
-    tier: Literal["light", "heavy"]
+    tier: jc.Tier
     not_before: Optional[str] = Field(default=None, max_length=32)   # agendamento (UTC); o executor espera
     instruction: Optional[str] = Field(default=None, max_length=INSTRUCTION_MAX)   # nova instrução do Hil (repetição)
 

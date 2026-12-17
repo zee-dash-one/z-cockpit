@@ -5,6 +5,7 @@ import { button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { localToIso } from "./forms.js";
 import { ASK_AGENTS, askTask, placeholderFor, validateAsk } from "./agent-ask.js";
+import { DISPATCH_TIERS, DEFAULT_TIER } from "./assign-ui.js";
 import { jobToasts } from "./job-toast.js";
 import { taskRefOf } from "./refs.js";
 
@@ -38,7 +39,7 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
     }
     close();
     let items = [...context.items];
-    const titleId = nextId("ask-t"), agentId = nextId("ask-a"), textId = nextId("ask-r");
+    const titleId = nextId("ask-t"), agentId = nextId("ask-a"), tierId = nextId("ask-tier"), textId = nextId("ask-r");
 
     const chips = h("div", { class: "app-ask__chips" });
     const paintChips = () => chips.replaceChildren(...items.map((i) => h("span", { class: "app-ask__chip", title: i.value },
@@ -48,6 +49,8 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
 
     const agent = h("select", { id: agentId, name: "agent" }, ASK_AGENTS.map((a) => h("option", { value: a.value }, a.label)));
     agent.value = ASK_AGENTS.some((a) => a.value === remembered()) ? remembered() : ASK_AGENTS[0]?.value ?? "";
+    const tier = h("select", { id: tierId, name: "tier" }, DISPATCH_TIERS.map((t) => h("option", { value: t.value }, t.label)));
+    tier.value = DEFAULT_TIER;
     const request = h("textarea", { id: textId, name: "request", rows: 5, maxlength: 4000, placeholder: placeholderFor(context) });
     request.value = context.request || "";
     const whenId = nextId("ask-w");
@@ -89,15 +92,15 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
       if (host.tagName === "DIALOG") confirmInside(host, `Pedido enviado: tarefa ${taskRefOf(task)} para ${chosen}. Acompanhe no sino ou em Agentes; quando terminar, reabra para ver o texto novo.`);
       // from here on the task exists: never send it twice, problems go to the toast
       if (mode === "register") { say("ok", "Tarefa registrada", `Tarefa ${taskRefOf(task)} para ${chosen}: para executar depois: página do projeto, Atribuir tarefa, tarefa existente, pedir execução.`); return; }
-      await dispatch(task, chosen, mode === "schedule" ? localToIso(values.when) : null, say);
+      await dispatch(task, chosen, tier.value || DEFAULT_TIER, mode === "schedule" ? localToIso(values.when) : null, say);
     }
 
-    async function dispatch(task, chosen, notBefore, say) {
+    async function dispatch(task, chosen, chosenTier, notBefore, say) {
       const watcher = toasts();
       const handle = watcher && watcher.start({ label: `Tarefa ${taskRefOf(task)}: ${task.title || ""}`, agent: chosen, taskId: task.id, docHref: context.docHref });
       let job;
       try {
-        ({ job } = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent: chosen, tier: "light", ...(notBefore ? { not_before: notBefore } : {}) } }));
+        ({ job } = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent: chosen, tier: chosenTier, ...(notBefore ? { not_before: notBefore } : {}) } }));
       } catch (err) {
         const why = `A tarefa ${task.code} foi criada, mas a execução não foi pedida. ${errorMessage(err)}`;
         if (handle) handle.failed(why); else say("fail", "Pedido não enviado", why);
@@ -115,6 +118,7 @@ export function createAskPanel({ container, api, toasts, notify, storage = null,
     const body = h("div", { class: "app-ask__body" },
       chips,
       h("label", { class: "z-field__label", for: agentId }, "Agente"), h("span", { class: "z-input z-select" }, agent),
+      h("label", { class: "z-field__label", for: tierId }, "Nível"), h("span", { class: "z-input z-select" }, tier),
       h("label", { class: "z-field__label", for: textId }, "O que fazer"), h("div", { class: "z-textarea" }, request),
       h("div", { class: "app-ask__modes", role: "radiogroup", "aria-label": "Quando" }, radios.map((r) => r.row),
         h("label", { class: "z-field__label app-ask__when", for: whenId }, "Data e hora do agendamento"), h("span", { class: "z-input" }, when)),

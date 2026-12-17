@@ -72,6 +72,7 @@ COLUMN_MIGRATIONS = [
     ("knowledge_docs", "sha256", "TEXT"),
     ("knowledge_docs", "issues_json", "TEXT"),
     ("knowledge_docs", "child_order", "INTEGER"),
+    ("executors", "tiers_json", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

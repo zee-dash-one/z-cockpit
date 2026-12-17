@@ -977,6 +977,7 @@ CREATE TABLE IF NOT EXISTS executors (
     type        TEXT    NOT NULL,
     model       TEXT,                                -- NULL = padrão do tipo
     effort      TEXT,                                -- NULL = padrão do tipo
+    tiers_json  TEXT,                                -- JSON {junior|padrao|senior: {model, effort}}
     enabled     INTEGER NOT NULL DEFAULT 1,
     position    INTEGER NOT NULL DEFAULT 0,
     updated_at  TEXT,

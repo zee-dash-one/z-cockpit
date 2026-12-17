@@ -55,10 +55,18 @@ test("the registry also says who provides each agent and which quota rows are it
 
 test("setup text and the configure form round-trip", () => {
   assert.equal(setupText(row("claude")), "modelo e esforço padrão");
-  const r = row("grok", { model: "m", effort: "low", position: 7 });
-  assert.deepEqual(configValues(r), { name: "GROK", model: "m", effort: "low", enabled: true, position: "7" });
+  const r = row("grok", { model: "m", effort: "low", position: 7, tiers: { senior: { model: "m-sr", effort: "high" } } });
+  assert.deepEqual(configValues(r), {
+    name: "GROK", model: "m", effort: "low",
+    junior_model: "", junior_effort: "",
+    padrao_model: "", padrao_effort: "",
+    senior_model: "m-sr", senior_effort: "high",
+    enabled: true, position: "7",
+  });
   assert.deepEqual(configBody({ name: " Grok ", model: " ", effort: "", enabled: false, position: "3" }), { name: "Grok", model: "", effort: "", enabled: false, position: 3 });
-  assert.deepEqual(configBody({ name: "x1", model: "m", effort: "", enabled: true, position: "abc" }), { name: "x1", model: "m", effort: "", enabled: true });
+  assert.deepEqual(configBody({ name: "x1", model: "m", effort: "", enabled: true, position: "abc", senior_model: "m-sr", senior_effort: "high" }), {
+    name: "x1", model: "m", effort: "", enabled: true, tiers: { senior: { model: "m-sr", effort: "high" } },
+  });
 });
 
 test("with every agent switched off nothing breaks", async (t) => {

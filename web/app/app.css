@@ -370,6 +370,12 @@ line.tr-tx, .tr-tx { stroke: var(--z-chart-5); }
 .app-menu > summary:focus-visible, .app-menu button:focus-visible { outline: 2px solid var(--z-focus); outline-offset: 2px; }
 .app-menu__list { position: fixed; z-index: 100; display: flex; flex-direction: column; gap: var(--z-space-1); min-width: 180px; padding: var(--z-space-2); background: var(--z-elevated); border: 1px solid var(--z-border); border-radius: var(--z-radius, 6px); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
 .app-menu__list > * { text-align: left; }
+.app-run-popover { position: fixed; z-index: 110; display: flex; flex-direction: column; gap: var(--z-space-2); width: 260px; max-width: calc(100vw - 16px); padding: var(--z-space-3); background: var(--z-elevated); border: 1px solid var(--z-border); border-radius: var(--z-radius, 6px); box-shadow: 0 12px 28px rgba(0, 0, 0, .42); }
+.app-run-popover__title { font-size: var(--z-fs-label); color: var(--z-text); }
+.app-run-popover__hint { margin: 0; font-size: var(--z-fs-caption); }
+.app-run-popover__error { margin: 0; font-size: var(--z-fs-caption); color: var(--z-danger, #f87171); }
+.app-run-popover__error:empty { display: none; }
+.app-run-popover__actions { justify-content: flex-end; margin-top: var(--z-space-1); }
 
 /* ---- UI v2 closing: number card, agent/project cards, config values, quota glyph ---- */
 .app-numcard { display: flex; flex-direction: column; gap: var(--z-space-1); padding: var(--z-space-4) var(--z-space-5); background: var(--z-surface); border: 1px solid var(--z-border-subtle); border-left: 4px solid var(--z-border); border-radius: var(--z-radius, 6px); min-width: 0; }

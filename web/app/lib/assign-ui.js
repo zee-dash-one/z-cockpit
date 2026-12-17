@@ -85,13 +85,23 @@ export const canRun = (t) => !!t && OPEN_STATUS.includes(t.status);
 /** Agent preselected in the run dialog: the task's assignee when it can run, else the last one used, else the first. */
 export const runAgentDefault = (t, slugs, last = "") => [t && t.assigned_to, last].find((a) => a && slugs.includes(a)) || slugs[0] || "";
 
-export const DISPATCH_TIERS = [{ value: "light", label: "leve" }, { value: "heavy", label: "pesado" }];
+export const DEFAULT_TIER = "padrao";
+export const DISPATCH_TIERS = [
+  { value: "junior", label: "júnior" },
+  { value: "padrao", label: "padrão" },
+  { value: "senior", label: "sênior" },
+];
+const LEGACY_TIER = { light: "junior", heavy: "senior" };
+export const normalizeTier = (tier) => {
+  const mapped = LEGACY_TIER[tier] || tier;
+  return DISPATCH_TIERS.some((t) => t.value === mapped) ? mapped : DEFAULT_TIER;
+};
 
 /** The "also ask for a run" box only makes sense for an executable agent. */
 export const dispatchOffered = (agent) => isScreenAgent(agent) && !DISABLED.has(agent);
 
 /** Body of POST tasks/{id}/dispatch: exactly { agent, tier }, nothing else. */
-export const dispatchBody = (agent, tier) => ({ agent, tier: tier === "heavy" ? "heavy" : "light" });
+export const dispatchBody = (agent, tier) => ({ agent, tier: normalizeTier(tier) });
 
 /** After the assignment is saved: ask for the run when the box was ticked. Never starts it. Returns true when a request was sent. */
 export async function requestDispatch(ctx, api, taskId, v) {
@@ -121,7 +131,7 @@ export async function assignDialog(ctx, { project = "", agent = "", tasks, proje
   let submitted = null;
   const result = await formDialog({
     title: "Atribuir tarefa", intro: "Grava o responsável. Só pede execução se você marcar a caixa; nada roda sem aprovação na fila.", submitLabel: "Atribuir",
-    values: { mode: open.length ? "existing" : "new", task: open[0] ? String(open[0].id) : "", template: "branco", project, title: "", agent: agent || "", dispatch: false, tier: "light" },
+    values: { mode: open.length ? "existing" : "new", task: open[0] ? String(open[0].id) : "", template: "branco", project, title: "", agent: agent || "", dispatch: false, tier: DEFAULT_TIER },
     fields: [
       { name: "mode", label: "Tarefa", type: "select", options: [{ value: "existing", label: "Existente" }, { value: "new", label: "Nova a partir de modelo" }] },
       { name: "task", label: "Tarefa existente", type: "select", options: open.length ? open.map((t) => ({ value: String(t.id), label: taskLabel(t) })) : [{ value: "", label: "nenhuma tarefa aberta" }], show: (v) => v.mode === "existing" },
@@ -130,7 +140,7 @@ export async function assignDialog(ctx, { project = "", agent = "", tasks, proje
       { name: "title", label: "Título", type: "text", maxlength: 200, hint: "Vazio usa o título do modelo.", show: (v) => v.mode === "new" },
       { name: "agent", label: "Agente", type: "select", options: [{ value: "", label: "escolha..." }, ...slugs.map((s) => ({ value: s, label: s }))] },
       { name: "dispatch", label: "Também pedir execução agora (vai para a fila de aprovação)", type: "checkbox", show: (v) => dispatchOffered(v.agent) },
-      { name: "tier", label: "Peso", type: "select", options: DISPATCH_TIERS, show: (v) => dispatchOffered(v.agent) && v.dispatch },
+      { name: "tier", label: "Nível", type: "select", options: DISPATCH_TIERS, show: (v) => dispatchOffered(v.agent) && v.dispatch },
     ],
     validate: (v) => {
       const e = {};
