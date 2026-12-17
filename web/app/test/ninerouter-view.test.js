@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseHash } from "../lib/router.js";
 import { installFakeDom } from "./fake-dom.js";
-import { createRouterView, comboBody, providerBody, applySuggestion } from "../views/ninerouter.js";
+import {
+  createRouterView, comboBody, providerBody, applySuggestion,
+  filterCombos, filterProviders, filterModels, filterSuggestions,
+} from "../views/ninerouter.js";
 
 test("9Router is reachable from the menu and its tabs have direct links", () => {
   const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
@@ -99,4 +102,58 @@ test("previous successful tests keep their outcome after freshness expires", () 
   assert.match(node.textContent, /Aprovado/);
   assert.doesNotMatch(node.textContent, /Falhou/);
   assert.ok(!descendants(node).some((el) => el.textContent === "Testar" && el.tagName === "BUTTON"));
+});
+
+test("filterCombos filters by task, auto replacement and provider in combo models", () => {
+  const combos = [
+    { id: "c1", name: "Code", task: "coding", auto: true, models: ["cf/first", "groq/a"] },
+    { id: "c2", name: "Think", task: "reasoning", auto: false, models: ["or/b"] },
+  ];
+  const models = [
+    { id: "cf/first", provider: "cloudflare-ai" },
+    { id: "groq/a", provider: "groq" },
+    { id: "or/b", provider: "openrouter" },
+  ];
+  assert.deepEqual(filterCombos(combos, models, { task: "reasoning" }).map((c) => c.id), ["c2"]);
+  assert.deepEqual(filterCombos(combos, models, { auto: "on" }).map((c) => c.id), ["c1"]);
+  assert.deepEqual(filterCombos(combos, models, { provider: "groq" }).map((c) => c.id), ["c1"]);
+});
+
+test("filterProviders filters by provider type, enabled state, checks and token", () => {
+  const provs = [
+    { id: "1", provider: "groq", enabled: true, checks: true, has_token: true },
+    { id: "2", provider: "openrouter", enabled: false, checks: false, has_token: false },
+  ];
+  assert.deepEqual(filterProviders(provs, { provider: "groq" }).map((p) => p.id), ["1"]);
+  assert.deepEqual(filterProviders(provs, { state: "inactive" }).map((p) => p.id), ["2"]);
+  assert.deepEqual(filterProviders(provs, { checks: "on", token: "ok" }).map((p) => p.id), ["1"]);
+  assert.deepEqual(filterProviders(provs, { token: "missing" }).map((p) => p.id), ["2"]);
+});
+
+test("filterModels filters by combo membership, specific combo, provider, test status and eligibility", () => {
+  const combos = [{ id: "c1", name: "Code", models: ["cf/first"] }];
+  const models = [
+    { id: "cf/first", provider: "cloudflare-ai", checked: true, last_test: "2026-12-16T12:00:00Z", eligible: true },
+    { id: "groq/free", provider: "groq", checked: false, last_test: null, eligible: true },
+    { id: "or/bad", provider: "openrouter", checked: false, last_test: "2026-12-10T12:00:00Z", eligible: false },
+  ];
+  assert.deepEqual(filterModels(models, combos, { combo: "c1" }).map((m) => m.id), ["cf/first"]);
+  assert.deepEqual(filterModels(models, combos, { combo: "__out" }).map((m) => m.id), ["groq/free", "or/bad"]);
+  assert.deepEqual(filterModels(models, combos, { provider: "groq" }).map((m) => m.id), ["groq/free"]);
+  assert.deepEqual(filterModels(models, combos, { test: "ok" }).map((m) => m.id), ["cf/first"]);
+  assert.deepEqual(filterModels(models, combos, { test: "none" }).map((m) => m.id), ["groq/free"]);
+  assert.deepEqual(filterModels(models, combos, { test: "issue", eligible: "no" }).map((m) => m.id), ["or/bad"]);
+});
+
+test("filterSuggestions filters Huggin Radar by combo, kind, actionability, top rank and provider", () => {
+  const combos = [{ id: "c1", name: "Code", models: ["cf/first", "alt/existing"] }];
+  const suggestions = [
+    { model: "groq/new", rank: 3, combo_id: "c1", replace: "cf/first" },
+    { model: "alt/existing", rank: 2, combo_id: "c1" },
+    { model: "or/other", rank: 15, combo_id: "c1" },
+  ];
+  assert.deepEqual(filterSuggestions(suggestions, combos, { kind: "replace" }).map((s) => s.model), ["groq/new"]);
+  assert.deepEqual(filterSuggestions(suggestions, combos, { actionable: "yes" }).map((s) => s.model), ["groq/new", "or/other"]);
+  assert.deepEqual(filterSuggestions(suggestions, combos, { top: "5" }).map((s) => s.model), ["groq/new", "alt/existing"]);
+  assert.deepEqual(filterSuggestions(suggestions, combos, { provider: "or" }).map((s) => s.model), ["or/other"]);
 });

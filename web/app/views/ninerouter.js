@@ -2,7 +2,7 @@ import { api } from "../../lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { errorMessage, loadAll } from "../lib/errors.js";
 import { agoText } from "../lib/format.js";
-import { runForm, formDialog } from "../lib/crud.js";
+import { runForm, formDialog, filterSelect } from "../lib/crud.js";
 import { alertBox, blockError, button, dataTable, empty, panel, withBusy } from "../lib/ui.js";
 import { SECTIONS } from "../lib/sections.js";
 
@@ -28,6 +28,111 @@ export function applySuggestion(models, { model, replace }) {
   if (models.includes(model)) return models;
   if (replace) return models.map((id) => id === replace ? model : id);
   return [...models, model];
+}
+
+// ---------- Pure filters per tab ----------
+
+const modelProviderOf = (id, modelMap) => {
+  const found = modelMap.get(id);
+  if (found?.provider) return found.provider;
+  const s = String(id || "");
+  return s.includes("/") ? s.split("/")[0] : "";
+};
+
+export function filterCombos(combos, models, f = {}) {
+  const list = combos || [];
+  const modelMap = new Map((models || []).map((m) => [m.id, m]));
+  return list.filter((c) => {
+    if (f.task && c.task !== f.task) return false;
+    if (f.auto === "on" && !c.auto) return false;
+    if (f.auto === "off" && c.auto) return false;
+    if (f.provider) {
+      const hasProv = (c.models || []).some((id) => modelProviderOf(id, modelMap) === f.provider);
+      if (!hasProv) return false;
+    }
+    return true;
+  });
+}
+
+export function filterProviders(providers, f = {}) {
+  return (providers || []).filter((p) => {
+    if (f.provider && p.provider !== f.provider) return false;
+    if (f.state === "active" && !p.enabled) return false;
+    if (f.state === "inactive" && p.enabled) return false;
+    if (f.checks === "on" && !p.checks) return false;
+    if (f.checks === "off" && p.checks) return false;
+    if (f.token === "ok" && !p.has_token) return false;
+    if (f.token === "missing" && p.has_token) return false;
+    return true;
+  });
+}
+
+export function filterModels(models, combos, f = {}) {
+  const comboList = combos || [];
+  const comboMap = new Map(comboList.map((c) => [c.id, new Set(c.models || [])]));
+  const allInCombos = new Set(comboList.flatMap((c) => c.models || []));
+  return (models || []).filter((m) => {
+    if (f.provider && m.provider !== f.provider) return false;
+    if (f.combo === "__in" && !allInCombos.has(m.id)) return false;
+    if (f.combo === "__out" && allInCombos.has(m.id)) return false;
+    if (f.combo && f.combo !== "__in" && f.combo !== "__out" && !comboMap.get(f.combo)?.has(m.id)) return false;
+    if (f.test === "ok" && !m.checked) return false;
+    if (f.test === "none" && m.last_test) return false;
+    if (f.test === "issue" && (!m.last_test || m.checked)) return false;
+    if (f.eligible === "yes" && m.eligible === false) return false;
+    if (f.eligible === "no" && m.eligible !== false) return false;
+    return true;
+  });
+}
+
+export function isSuggestionActionable(suggestion, combosMap) {
+  const combo = combosMap.get(suggestion.combo_id);
+  return !!(combo && !(combo.models || []).includes(suggestion.model) && (!suggestion.replace || (combo.models || []).includes(suggestion.replace)));
+}
+
+export function filterSuggestions(suggestions, combos, f = {}) {
+  const combosMap = new Map((combos || []).map((c) => [c.id, c]));
+  return (suggestions || []).filter((s) => {
+    if (f.combo && s.combo_id !== f.combo) return false;
+    if (f.kind === "replace" && !s.replace) return false;
+    if (f.kind === "add" && s.replace) return false;
+    if (f.actionable === "yes" && !isSuggestionActionable(s, combosMap)) return false;
+    if (f.actionable === "no" && isSuggestionActionable(s, combosMap)) return false;
+    if (f.top) {
+      const maxRank = Number(f.top);
+      if (!Number.isFinite(s.rank) || s.rank > maxRank) return false;
+    }
+    if (f.provider) {
+      const prov = s.provider || (String(s.model || "").includes("/") ? String(s.model).split("/")[0] : "");
+      if (prov !== f.provider) return false;
+    }
+    return true;
+  });
+}
+
+function uniqueSorted(values) {
+  return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b));
+}
+
+function mountFilteredSection(initialState, buildControls, buildTable) {
+  const state = { ...initialState };
+  const host = h("div", { class: "z-stack z-gap-4" });
+  const hasActive = () => Object.values(state).some((v) => v !== "");
+  const set = (patch) => { Object.assign(state, patch); paint(); };
+  const reset = () => { for (const k of Object.keys(state)) state[k] = ""; paint(); };
+
+  function paint() {
+    const { total, filtered, table } = buildTable(state);
+    const controls = buildControls(state, set);
+    const bar = h("div", { class: "app-toolbar app-filters" },
+      ...controls,
+      h("span", { class: "app-grow" }),
+      h("span", { class: "app-sub" }, `${filtered} de ${total}`),
+      hasActive() ? button("Limpar filtros", { onclick: reset }) : null);
+    host.replaceChildren(bar, table);
+  }
+  paint();
+  return host;
 }
 
 function radarLink(url, label = "Abrir Huggin Radar") {
@@ -113,15 +218,34 @@ function comboEditor(ctx, send, combo, suggestion) {
 }
 
 function comboSection(data, ctx, send) {
+  const allCombos = data.combos || [];
+  const allModels = data.models || [];
+  const modelMap = new Map(allModels.map((m) => [m.id, m]));
+  const providers = uniqueSorted(allCombos.flatMap((c) => (c.models || []).map((id) => modelProviderOf(id, modelMap))));
   return [
     toolbar("Combos", button("Novo combo", { kind: "primary", onclick: () => comboEditor(ctx, send) })),
-    dataTable({ title: "Combos cadastrados", label: "Combos", keep: "9router-combos", rows: data.combos || [], searchLabel: "Buscar combo", emptyText: "Nenhum combo cadastrado.", columns: [
-      { label: "Combo", value: (combo) => `${combo.name} ${(combo.models || []).join(" ")}`, cell: (combo) => combo.name },
-      { label: "Ordem de tentativa", sort: false, cell: (combo) => h("ol", null, (combo.models || []).map((id) => h("li", { class: "app-mono app-break" }, id))) },
-      { label: "Tarefa", value: (combo) => combo.task, cell: (combo) => TASKS.find((task) => task.value === combo.task)?.label || "Sem dado" },
-      { label: "Substituição automática", value: (combo) => Number(combo.auto), cell: (combo) => combo.auto ? "Ativada" : "Desativada" },
-      { label: "Ações", sort: false, cell: (combo) => button("Editar combo", { onclick: () => comboEditor(ctx, send, combo) }) },
-    ] }),
+    mountFilteredSection(
+      { task: "", auto: "", provider: "" },
+      (f, set) => [
+        filterSelect({ label: "Tarefa", value: f.task, onChange: (v) => set({ task: v }), options: [{ value: "", label: "todas" }, ...TASKS] }),
+        filterSelect({ label: "Substituição auto", value: f.auto, onChange: (v) => set({ auto: v }), options: [{ value: "", label: "todas" }, { value: "on", label: "ativada" }, { value: "off", label: "desativada" }] }),
+        filterSelect({ label: "Provedor", value: f.provider, onChange: (v) => set({ provider: v }), options: [{ value: "", label: "todos" }, ...providers.map((p) => ({ value: p, label: p }))] }),
+      ],
+      (f) => {
+        const rows = filterCombos(allCombos, allModels, f);
+        return {
+          total: allCombos.length,
+          filtered: rows.length,
+          table: dataTable({ title: "Combos cadastrados", label: "Combos", keep: "9router-combos", rows, searchLabel: "Buscar combo", emptyText: "Nenhum combo encontrado.", columns: [
+            { label: "Combo", value: (combo) => `${combo.name} ${(combo.models || []).join(" ")}`, cell: (combo) => combo.name },
+            { label: "Ordem de tentativa", sort: false, cell: (combo) => h("ol", null, (combo.models || []).map((id) => h("li", { class: "app-mono app-break" }, id))) },
+            { label: "Tarefa", value: (combo) => combo.task, cell: (combo) => TASKS.find((task) => task.value === combo.task)?.label || "Sem dado" },
+            { label: "Substituição automática", value: (combo) => Number(combo.auto), cell: (combo) => combo.auto ? "Ativada" : "Desativada" },
+            { label: "Ações", sort: false, cell: (combo) => button("Editar combo", { onclick: () => comboEditor(ctx, send, combo) }) },
+          ] }),
+        };
+      },
+    ),
     policySummary(data.policy),
   ];
 }
@@ -158,16 +282,36 @@ function providerChecks(ctx, send, provider) {
 
 function providerSection(data, ctx, send) {
   const types = data.provider_types || [];
-  return [toolbar("Provedores", button("Adicionar provedor", { kind: "primary", disabled: !types.length, onclick: () => addProvider(ctx, send, types) })),
-    dataTable({ title: "Contas cadastradas", label: "Provedores", rows: data.providers || [], keep: "9router-providers", searchLabel: "Buscar provedor", emptyText: "Nenhum provedor cadastrado.", columns: [
-      { label: "Conta", value: (account) => `${account.name} ${account.provider}`, cell: (account) => h("div", { class: "app-stack-tight" }, account.name, h("span", { class: "app-sub" }, account.provider)) },
-      { label: "Estado", value: (account) => Number(account.enabled), cell: (account) => account.enabled ? "Ativa" : "Inativa" },
-      { label: "Token", sort: false, cell: (account) => account.has_token ? "Configurado" : "Indisponível" },
-      { label: "Testes", sort: false, cell: (account) => account.checks ? "Habilitados" : "Desabilitados" },
-      { label: "Ações", sort: false, cell: (account) => h("div", { class: "app-actions" },
-        button("Trocar token", { onclick: () => rotateToken(ctx, send, account) }),
-        account.can_check || account.checks ? button("Configurar testes", { onclick: () => providerChecks(ctx, send, account) }) : null) },
-    ] })];
+  const allProviders = data.providers || [];
+  const providerNames = uniqueSorted(allProviders.map((p) => p.provider));
+  return [
+    toolbar("Provedores", button("Adicionar provedor", { kind: "primary", disabled: !types.length, onclick: () => addProvider(ctx, send, types) })),
+    mountFilteredSection(
+      { provider: "", state: "", checks: "", token: "" },
+      (f, set) => [
+        filterSelect({ label: "Provedor", value: f.provider, onChange: (v) => set({ provider: v }), options: [{ value: "", label: "todos" }, ...providerNames.map((p) => ({ value: p, label: p }))] }),
+        filterSelect({ label: "Estado", value: f.state, onChange: (v) => set({ state: v }), options: [{ value: "", label: "todos" }, { value: "active", label: "ativa" }, { value: "inactive", label: "inativa" }] }),
+        filterSelect({ label: "Testes", value: f.checks, onChange: (v) => set({ checks: v }), options: [{ value: "", label: "todos" }, { value: "on", label: "habilitados" }, { value: "off", label: "desabilitados" }] }),
+        filterSelect({ label: "Token", value: f.token, onChange: (v) => set({ token: v }), options: [{ value: "", label: "todos" }, { value: "ok", label: "configurado" }, { value: "missing", label: "indisponível" }] }),
+      ],
+      (f) => {
+        const rows = filterProviders(allProviders, f);
+        return {
+          total: allProviders.length,
+          filtered: rows.length,
+          table: dataTable({ title: "Contas cadastradas", label: "Provedores", rows, keep: "9router-providers", searchLabel: "Buscar provedor", emptyText: "Nenhum provedor encontrado.", columns: [
+            { label: "Conta", value: (account) => `${account.name} ${account.provider}`, cell: (account) => h("div", { class: "app-stack-tight" }, account.name, h("span", { class: "app-sub" }, account.provider)) },
+            { label: "Estado", value: (account) => Number(account.enabled), cell: (account) => account.enabled ? "Ativa" : "Inativa" },
+            { label: "Token", sort: false, cell: (account) => account.has_token ? "Configurado" : "Indisponível" },
+            { label: "Testes", sort: false, cell: (account) => account.checks ? "Habilitados" : "Desabilitados" },
+            { label: "Ações", sort: false, cell: (account) => h("div", { class: "app-actions" },
+              button("Trocar token", { onclick: () => rotateToken(ctx, send, account) }),
+              account.can_check || account.checks ? button("Configurar testes", { onclick: () => providerChecks(ctx, send, account) }) : null) },
+          ] }),
+        };
+      },
+    ),
+  ];
 }
 
 function addModel(ctx, send, providers) {
@@ -213,35 +357,95 @@ function testStatus(model) {
 
 function modelSection(data, ctx, send) {
   const providers = (data.providers || []).filter((account) => account.enabled);
-  return [toolbar("Modelos", button("Cadastrar modelo", { kind: "primary", disabled: !providers.length, onclick: () => addModel(ctx, send, providers) })),
-    dataTable({ title: "Catálogo de modelos", label: "Modelos", rows: data.models || [], keep: "9router-models", searchLabel: "Buscar modelo", emptyText: "Nenhum modelo disponível.", columns: [
-      { label: "Modelo", value: (model) => `${model.name} ${model.id}`, cell: (model) => h("div", { class: "app-stack-tight" }, model.name || model.id, h("span", { class: "app-sub app-mono" }, model.id)) },
-      { label: "Provedor", value: (model) => model.provider, cell: (model) => model.provider },
-      { label: "Último teste", value: (model) => model.last_test || "", cell: testStatus },
-      { label: "Ações", sort: false, cell: (model) => {
-        const accounts = providers.filter((account) => account.provider === model.provider && account.checks);
-        if (model.eligible === false && (!model.slug || accounts.length)) return "Oferta fora do catálogo de testes";
-        return accounts.length && model.eligible !== false ? button("Testar", { onclick: (event) => testModel(ctx, send, model, accounts, event.currentTarget) })
-          : h("a", { class: "app-link", href: `${HOME}/provedores` }, "Configurar testes");
-      } },
-    ] })];
+  const allModels = data.models || [];
+  const allCombos = data.combos || [];
+  const providerNames = uniqueSorted(allModels.map((m) => m.provider));
+  const combosOfModel = (modelId) => allCombos.filter((c) => (c.models || []).includes(modelId)).map((c) => c.name);
+  return [
+    toolbar("Modelos", button("Cadastrar modelo", { kind: "primary", disabled: !providers.length, onclick: () => addModel(ctx, send, providers) })),
+    mountFilteredSection(
+      { combo: "", provider: "", test: "", eligible: "" },
+      (f, set) => [
+        filterSelect({
+          label: "Combo", value: f.combo, onChange: (v) => set({ combo: v }),
+          options: [
+            { value: "", label: "todos" },
+            { value: "__in", label: "em algum combo" },
+            { value: "__out", label: "fora de combos" },
+            ...allCombos.map((c) => ({ value: c.id, label: c.name })),
+          ],
+        }),
+        filterSelect({ label: "Provedor", value: f.provider, onChange: (v) => set({ provider: v }), options: [{ value: "", label: "todos" }, ...providerNames.map((p) => ({ value: p, label: p }))] }),
+        filterSelect({
+          label: "Teste", value: f.test, onChange: (v) => set({ test: v }),
+          options: [{ value: "", label: "todos" }, { value: "ok", label: "aprovado" }, { value: "none", label: "sem teste" }, { value: "issue", label: "falha / expirado" }],
+        }),
+        filterSelect({
+          label: "Catálogo", value: f.eligible, onChange: (v) => set({ eligible: v }),
+          options: [{ value: "", label: "todos" }, { value: "yes", label: "elegíveis" }, { value: "no", label: "fora do catálogo" }],
+        }),
+      ],
+      (f) => {
+        const rows = filterModels(allModels, allCombos, f);
+        return {
+          total: allModels.length,
+          filtered: rows.length,
+          table: dataTable({ title: "Catálogo de modelos", label: "Modelos", rows, keep: "9router-models", searchLabel: "Buscar modelo", emptyText: "Nenhum modelo encontrado.", columns: [
+            { label: "Modelo", value: (model) => `${model.name} ${model.id}`, cell: (model) => h("div", { class: "app-stack-tight" }, model.name || model.id, h("span", { class: "app-sub app-mono" }, model.id)) },
+            { label: "Provedor", value: (model) => model.provider, cell: (model) => model.provider },
+            { label: "Combos", value: (model) => combosOfModel(model.id).join(", "), cell: (model) => combosOfModel(model.id).join(", ") || "—" },
+            { label: "Último teste", value: (model) => model.last_test || "", cell: testStatus },
+            { label: "Ações", sort: false, cell: (model) => {
+              const accounts = providers.filter((account) => account.provider === model.provider && account.checks);
+              if (model.eligible === false && (!model.slug || accounts.length)) return "Oferta fora do catálogo de testes";
+              return accounts.length && model.eligible !== false ? button("Testar", { onclick: (event) => testModel(ctx, send, model, accounts, event.currentTarget) })
+                : h("a", { class: "app-link", href: `${HOME}/provedores` }, "Configurar testes");
+            } },
+          ] }),
+        };
+      },
+    ),
+  ];
 }
 
 function radarSection(data, ctx, send) {
-  const combos = new Map((data.combos || []).map((combo) => [combo.id, combo]));
-  return [toolbar("Huggin Radar", radarLink(data.radar_url)),
-    dataTable({ title: "Sugestões do ranking", label: "Sugestões", rows: data.suggestions || [], keep: "9router-radar", searchLabel: "Buscar sugestão", emptyText: "Nenhuma sugestão disponível.", columns: [
-      { label: "Posição", num: true, value: (suggestion) => suggestion.rank, cell: (suggestion) => suggestion.rank ?? "—" },
-      { label: "Modelo", value: (suggestion) => suggestion.model, cell: (suggestion) => h("div", { class: "app-stack-tight" }, suggestion.model, radarLink(suggestion.source_url, "Ver fonte")) },
-      { label: "Combo", value: (suggestion) => combos.get(suggestion.combo_id)?.name || "", cell: (suggestion) => combos.get(suggestion.combo_id)?.name || "—" },
-      { label: "Motivo", sort: false, cell: (suggestion) => h("div", { class: "app-stack-tight" }, suggestion.reason,
-        suggestion.replace ? h("span", { class: "app-sub" }, `Substitui ${suggestion.replace}`) : null) },
-      { label: "Ações", sort: false, cell: (suggestion) => {
-        const combo = combos.get(suggestion.combo_id);
-        return combo && !combo.models.includes(suggestion.model) && (!suggestion.replace || combo.models.includes(suggestion.replace))
-          ? button("Revisar no combo", { onclick: () => comboEditor(ctx, send, combo, suggestion) }) : "—";
-      } },
-    ] }), policySummary(data.policy)];
+  const allCombos = data.combos || [];
+  const allSuggestions = data.suggestions || [];
+  const combos = new Map(allCombos.map((combo) => [combo.id, combo]));
+  const providers = uniqueSorted(allSuggestions.map((s) => s.provider || (String(s.model || "").includes("/") ? String(s.model).split("/")[0] : "")));
+  return [
+    toolbar("Huggin Radar", radarLink(data.radar_url)),
+    mountFilteredSection(
+      { combo: "", kind: "", actionable: "", top: "", provider: "" },
+      (f, set) => [
+        filterSelect({ label: "Combo", value: f.combo, onChange: (v) => set({ combo: v }), options: [{ value: "", label: "todos" }, ...allCombos.map((c) => ({ value: c.id, label: c.name }))] }),
+        filterSelect({ label: "Tipo", value: f.kind, onChange: (v) => set({ kind: v }), options: [{ value: "", label: "todos" }, { value: "replace", label: "substituição" }, { value: "add", label: "adição nova" }] }),
+        filterSelect({ label: "Interesse", value: f.actionable, onChange: (v) => set({ actionable: v }), options: [{ value: "", label: "todas" }, { value: "yes", label: "aplicáveis no combo" }, { value: "no", label: "já no combo / indisponível" }] }),
+        filterSelect({ label: "Posição", value: f.top, onChange: (v) => set({ top: v }), options: [{ value: "", label: "todas" }, { value: "5", label: "Top 5" }, { value: "10", label: "Top 10" }, { value: "20", label: "Top 20" }] }),
+        providers.length ? filterSelect({ label: "Provedor", value: f.provider, onChange: (v) => set({ provider: v }), options: [{ value: "", label: "todos" }, ...providers.map((p) => ({ value: p, label: p }))] }) : null,
+      ].filter(Boolean),
+      (f) => {
+        const rows = filterSuggestions(allSuggestions, allCombos, f);
+        return {
+          total: allSuggestions.length,
+          filtered: rows.length,
+          table: dataTable({ title: "Sugestões do ranking", label: "Sugestões", rows, keep: "9router-radar", searchLabel: "Buscar sugestão", emptyText: "Nenhuma sugestão encontrada.", columns: [
+            { label: "Posição", num: true, value: (suggestion) => suggestion.rank, cell: (suggestion) => suggestion.rank ?? "—" },
+            { label: "Modelo", value: (suggestion) => suggestion.model, cell: (suggestion) => h("div", { class: "app-stack-tight" }, suggestion.model, radarLink(suggestion.source_url, "Ver fonte")) },
+            { label: "Combo", value: (suggestion) => combos.get(suggestion.combo_id)?.name || "", cell: (suggestion) => combos.get(suggestion.combo_id)?.name || "—" },
+            { label: "Motivo", sort: false, cell: (suggestion) => h("div", { class: "app-stack-tight" }, suggestion.reason,
+              suggestion.replace ? h("span", { class: "app-sub" }, `Substitui ${suggestion.replace}`) : null) },
+            { label: "Ações", sort: false, cell: (suggestion) => {
+              const combo = combos.get(suggestion.combo_id);
+              return isSuggestionActionable(suggestion, combos)
+                ? button("Revisar no combo", { onclick: () => comboEditor(ctx, send, combo, suggestion) }) : "—";
+            } },
+          ] }),
+        };
+      },
+    ),
+    policySummary(data.policy),
+  ];
 }
 
 const sections = { combos: comboSection, provedores: providerSection, modelos: modelSection, radar: radarSection };
