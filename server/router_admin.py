@@ -140,7 +140,7 @@ def classify(result):
     if code in (401, 403):
         return "auth"
     if code in (400, 404, 410) and re.search(
-        r"model[_ ]not[_ ]found|model (?:is )?(?:retired|decommissioned|no longer available)",
+        r"model[_ ]not[_ ]found|model (?:is |has been )?(?:retired|decommissioned|deprecated|no longer available)",
         str(result.get("error", "")),
         re.I,
     ):
@@ -163,7 +163,6 @@ def inventory(accounts, raw_models, catalog, approved, history, now):
         enabled = bool(a.get("isActive", True))
         can = (
             enabled
-            and counts[p] == 1
             and p in SOURCES
             and a.get("authType") == "apikey"
         )

@@ -779,8 +779,9 @@ export function createRouterView(request = api) {
           ctx.notify("fail", "Não foi possível desconectar", errorMessage(err));
         }
       } });
+      const syncNow = button("Sincronizar agora", { onclick: () => { ctx.reload(); ctx.notify("ok", "Sincronizado com o 9Router"); } });
       return h("div", { class: "app-screen" }, tabs(route.section),
-        h("div", { class: "app-toolbar" }, h("span", { class: "app-sub app-grow" }, "9Router conectado"), disconnect),
+        h("div", { class: "app-toolbar" }, h("span", { class: "app-sub app-grow" }, "9Router conectado"), syncNow, disconnect),
         section ? section(data, ctx, send) : overview(data));
     },
   };

@@ -261,7 +261,7 @@ class Management:
     def probe(self, c, m):
         ensure(
             m and m["eligible"],
-            "Exige oferta gratuita atual e conta única com cobrança bloqueada.",
+            "Exige oferta gratuita atual e conta com testes habilitados (teto zero).",
             409,
         )
         now = int(time.time())
@@ -273,7 +273,7 @@ class Management:
                 (key[0], key[2]),
             ).fetchall()
             ensure(
-                len(today) < 3
+                len(today) < 60
                 and all(
                     r["model"] != key[1]
                     and r["status"] not in ("quota", "auth", "pending")

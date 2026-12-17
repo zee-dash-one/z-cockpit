@@ -26,20 +26,27 @@ def test_inventory_no_token_or_ambiguous_account():
     account = dict(
         provider="openrouter", id="a", name="A", apiKey="SECRET", authType="apikey"
     )
-    model = dict(routedModel="openrouter/a:free", provider="openrouter", model="a:free")
+    model = dict(routedModel="openrouter/vendor/a:free", provider="openrouter", model="vendor/a:free")
     catalog = {
         "offers": [
             dict(
-                provider="OpenRouter", model="a:free", slug="a", missing=0, task="Texto"
+                provider="OpenRouter", model="vendor/a:free", slug="a", missing=0, task="Texto"
             )
         ]
     }
     providers, models = inventory(
-        [account, dict(account, id="b")], [model], catalog, {"a": ""}, {}, 100
+        [account, dict(account, id="b")], [model], catalog, {}, {}, 100
     )
     assert "SECRET" not in str(providers)
+    assert providers[0]["can_check"]
+    assert not providers[0]["checks"]
     assert not models[0]["eligible"]
-    assert not providers[0]["can_check"]
+
+    providers_ok, models_ok = inventory(
+        [account, dict(account, id="b")], [model], catalog, {"a": ""}, {}, 100
+    )
+    assert providers_ok[0]["checks"]
+    assert models_ok[0]["eligible"]
 
 
 def test_owner_api_and_redaction(client, conn, monkeypatch):
