@@ -258,7 +258,104 @@ function connect(ctx, send) {
   }, "9Router conectado");
 }
 
-function comboEditor(ctx, send, combo, suggestion, draft = null) {
+function modelOrderPicker({ id, value, catalogModels }) {
+  const models = catalogModels || [];
+  let selected = modelIds(value || "");
+  let provFilter = "";
+  let query = "";
+  const providers = uniqueSorted(models.map((m) => m.provider));
+  const byId = new Map(models.map((m) => [m.id, m]));
+
+  const root = h("div", { id, class: "z-stack z-gap-3" });
+  const selectedBox = h("div", { class: "z-stack z-gap-2" });
+  const catalogBox = h("div", { class: "z-stack z-gap-2" });
+
+  Object.defineProperty(root, "value", {
+    get: () => selected.join("\n"),
+    set: (v) => { selected = modelIds(String(v || "")); paint(); },
+  });
+
+  const emit = () => {
+    root.dispatchEvent(new Event("input", { bubbles: true }));
+    root.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+
+  const move = (idx, dir) => {
+    const next = idx + dir;
+    if (next < 0 || next >= selected.length) return;
+    [selected[idx], selected[next]] = [selected[next], selected[idx]];
+    paint(); emit();
+  };
+  const remove = (idx) => { selected.splice(idx, 1); paint(); emit(); };
+  const add = (mid) => {
+    const clean = String(mid || "").trim();
+    if (!clean || selected.includes(clean)) return;
+    selected.push(clean);
+    paint(); emit();
+  };
+
+  const manualInput = h("input", { type: "text", placeholder: "Ou cole um ID manual (ex.: cloudflare-ai/@cf/...)", autocomplete: "off" });
+  const manualRow = h("div", { class: "app-row" },
+    h("span", { class: "z-input app-grow" }, manualInput),
+    button("+ Adicionar ID", { onclick: () => { if (manualInput.value.trim()) { add(manualInput.value); manualInput.value = ""; } } }));
+
+  const searchInput = h("input", { type: "search", placeholder: "Buscar modelo no catálogo...", autocomplete: "off", oninput: () => { query = searchInput.value.trim().toLowerCase(); paintCatalog(); } });
+  const filterBar = h("div", { class: "app-toolbar app-filters" },
+    providers.length ? filterSelect({ label: "Provedor", value: provFilter, onChange: (v) => { provFilter = v; paintCatalog(); }, options: [{ value: "", label: "todos" }, ...providers.map((p) => ({ value: p, label: p }))] }) : null,
+    h("div", { class: "z-field app-grow" }, h("label", { class: "z-field__label" }, "Buscar"), h("span", { class: "z-input" }, searchInput)));
+
+  function paintSelected() {
+    if (!selected.length) {
+      selectedBox.replaceChildren(h("p", { class: "app-sub" }, "Nenhum modelo selecionado ainda. Clique em + Adicionar abaixo."));
+      return;
+    }
+    selectedBox.replaceChildren(...selected.map((mid, idx) => {
+      const meta = byId.get(mid);
+      return h("div", { class: "app-row", style: "padding: 6px 10px; border: 1px solid var(--z-border-subtle); border-radius: 6px;" },
+        h("strong", { class: "app-mono" }, `#${idx + 1}`),
+        h("div", { class: "app-stack-tight app-grow" },
+          h("span", null, meta?.name || mid),
+          h("span", { class: "app-sub app-mono" }, meta ? `${mid} · ${meta.provider}` : mid)),
+        button("↑", { disabled: idx === 0, title: "Mover para cima", onclick: () => move(idx, -1) }),
+        button("↓", { disabled: idx === selected.length - 1, title: "Mover para baixo", onclick: () => move(idx, 1) }),
+        button("×", { title: "Remover", onclick: () => remove(idx) }));
+    }));
+  }
+
+  function paintCatalog() {
+    const chosen = new Set(selected);
+    const list = models.filter((m) => {
+      if (chosen.has(m.id)) return false;
+      if (provFilter && m.provider !== provFilter) return false;
+      if (query && !`${m.name || ""} ${m.id} ${m.provider || ""}`.toLowerCase().includes(query)) return false;
+      return true;
+    }).slice(0, 15);
+    if (!list.length) {
+      catalogBox.replaceChildren(h("p", { class: "app-sub" }, models.length ? "Nenhum modelo disponível para este filtro." : "Catálogo vazio."));
+      return;
+    }
+    catalogBox.replaceChildren(...list.map((m) => h("div", { class: "app-row", style: "padding: 4px 8px; border-bottom: 1px solid var(--z-divider);" },
+      h("div", { class: "app-stack-tight app-grow" },
+        h("span", null, m.name || m.id),
+        h("span", { class: "app-sub app-mono" }, `${m.provider} · ${m.id}${m.checked ? " · Aprovado" : ""}`)),
+      button("+ Adicionar", { onclick: () => add(m.id) }))));
+  }
+
+  function paint() { paintSelected(); paintCatalog(); }
+  paint();
+
+  root.replaceChildren(...[
+    selectedBox,
+    models.length ? h("div", { class: "z-stack z-gap-2", style: "margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--z-divider);" },
+      h("span", { class: "z-field__label" }, "Adicionar do catálogo"),
+      filterBar,
+      h("div", { style: "max-height: 220px; overflow-y: auto;" }, catalogBox)) : null,
+    manualRow,
+  ].filter(Boolean));
+  return root;
+}
+
+function comboEditor(ctx, send, combo, suggestion, draft = null, catalogModels = []) {
   const start = draft?.models || combo?.models || [];
   const models = suggestion ? applySuggestion(start, suggestion) : start;
   return runForm(ctx, {
@@ -266,8 +363,9 @@ function comboEditor(ctx, send, combo, suggestion, draft = null) {
     values: { name: draft?.name || combo?.name || "", models: models.join("\n"), task: draft?.task || combo?.task || "coding", auto: combo?.auto || false },
     fields: [nameField("Nome do combo"),
       { name: "task", label: "Tipo de tarefa", type: "select", options: TASKS },
-      { name: "models", label: "Ordem dos modelos", type: "textarea", rows: 6,
-        hint: "Use um ID por linha, igual ao exibido em Modelos. Insira, remova ou mova linhas para ajustar a ordem de tentativa." },
+      { name: "models", label: "Ordem dos modelos", type: "custom",
+        render: ({ id, value }) => modelOrderPicker({ id, value, catalogModels }),
+        hint: "Selecione os modelos do catálogo ou adicione um ID manual e ajuste a ordem de tentativa com ↑ / ↓." },
       { name: "auto", label: "Permitir substituição automática após falha persistente com substituto semelhante testado", type: "checkbox" },
     ],
     validate: (values) => {
@@ -286,7 +384,7 @@ function comboSection(data, ctx, send) {
   const modelMap = new Map(allModels.map((m) => [m.id, m]));
   const providers = uniqueSorted(allCombos.flatMap((c) => (c.models || []).map((id) => modelProviderOf(id, modelMap))));
   return [
-    toolbar("Combos", button("Novo combo", { kind: "primary", onclick: () => comboEditor(ctx, send) })),
+    toolbar("Combos", button("Novo combo", { kind: "primary", onclick: () => comboEditor(ctx, send, null, null, null, allModels) })),
     mountFilteredSection(
       { task: "", auto: "", provider: "" },
       (f, set) => [
@@ -304,7 +402,7 @@ function comboSection(data, ctx, send) {
             { label: "Ordem de tentativa", sort: false, cell: (combo) => h("ol", null, (combo.models || []).map((id) => h("li", { class: "app-mono app-break" }, id))) },
             { label: "Tarefa", value: (combo) => combo.task, cell: (combo) => TASKS.find((task) => task.value === combo.task)?.label || "Sem dado" },
             { label: "Substituição automática", value: (combo) => Number(combo.auto), cell: (combo) => combo.auto ? "Ativada" : "Desativada" },
-            { label: "Ações", sort: false, cell: (combo) => button("Editar combo", { onclick: () => comboEditor(ctx, send, combo) }) },
+            { label: "Ações", sort: false, cell: (combo) => button("Editar combo", { onclick: () => comboEditor(ctx, send, combo, null, null, allModels) }) },
           ] }),
         };
       },
@@ -504,7 +602,7 @@ function radarSection(data, ctx, send) {
             { label: "Ações", sort: false, cell: (suggestion) => {
               const combo = combos.get(suggestion.combo_id);
               return isSuggestionActionable(suggestion, combos)
-                ? button("Revisar no combo", { onclick: () => comboEditor(ctx, send, combo, suggestion) }) : "—";
+                ? button("Revisar no combo", { onclick: () => comboEditor(ctx, send, combo, suggestion, null, data.models || []) }) : "—";
             } },
           ] }),
         };
@@ -554,7 +652,7 @@ function top3Section(data, ctx, send) {
                 return h("div", { class: "app-stack-tight" }, pts, h("span", { class: "app-sub" }, row.checked ? "Aprovado" : "Sem aprovação recente"));
               } },
               { label: "Ações", sort: false, cell: (row) => row.provider_rank === 1
-                ? button("Criar combo Top 3", { onclick: () => comboEditor(ctx, send, null, null, { name: `${row.provider}-${row.task}-top3`, task: row.task, models: groupModels(row.provider, row.task) }) })
+                ? button("Criar combo Top 3", { onclick: () => comboEditor(ctx, send, null, null, { name: `${row.provider}-${row.task}-top3`, task: row.task, models: groupModels(row.provider, row.task) }, data.models || []) })
                 : "—" },
             ],
           }),

@@ -59,10 +59,12 @@ export function docShell({ host = null, closeNode = null, title, crumbs = [], ba
     crumbs.flatMap((c, i) => [i ? h("span", { "aria-hidden": "true" }, " › ") : null, c.href ? h("a", { href: c.href, onclick: () => onCloseClick(c) }, c.label) : h("span", { "aria-current": i === crumbs.length - 1 ? "page" : undefined }, c.label)])) : null;
 
   const main = h("div", { class: "z-docedit__main" }, notice, toolbar, tabs.length ? [...panels.values()] : body, footer);
-  root.replaceChildren(
+  root.replaceChildren(...[
     h("header", { class: "z-docedit__bar" }, titleNode, badge, h("span", { class: "z-docedit__spacer" }), h("div", { class: "z-docedit__actions" }, askBtn, primaryBtn, closeBtn)),
-    crumbNode, tabBar,
-    h("div", { class: `z-docedit__body${aside ? "" : " z-docedit__body--solo"}` }, main, aside ? h("aside", { class: "z-docedit__aside", "aria-label": "Ajuda e campos" }, aside) : null));
+    crumbNode,
+    tabBar,
+    h("div", { class: `z-docedit__body${aside ? "" : " z-docedit__body--solo"}` }, main, aside ? h("aside", { class: "z-docedit__aside", "aria-label": "Ajuda e campos" }, aside) : null),
+  ].filter(Boolean));
   return {
     host: root, main, titleNode, titleId: tid,
     setPrimary({ label, disabled } = {}) { if (!primaryBtn) return; if (label !== undefined) primaryBtn.textContent = label; if (disabled !== undefined) primaryBtn.disabled = !!disabled; },

@@ -49,7 +49,9 @@ export function formDialog({ title, intro, fields, values = {}, submitLabel = "S
       const id = nextId(`f-${f.name}`);
       const init = values[f.name];
       let control;
-      if (f.type === "textarea") {
+      if (f.type === "custom" && typeof f.render === "function") {
+        control = f.render({ id, value: init ?? "" });
+      } else if (f.type === "textarea") {
         control = h("textarea", { id, rows: f.rows || 5, maxlength: f.maxlength, placeholder: f.placeholder, readonly: f.readonly });
         control.value = init ?? "";
       } else if (f.type === "select") {
@@ -74,7 +76,7 @@ export function formDialog({ title, intro, fields, values = {}, submitLabel = "S
       const label = f.type === "checkbox"
         ? h("label", { class: "z-check", for: id }, control, h("span", null, f.label))
         : h("label", { class: "z-field__label", for: f.type === "checkboxes" ? undefined : id, id: `${id}-l` }, f.label);
-      const holder = f.type === "textarea" ? h("div", { class: "z-textarea" }, control) : f.type === "checkbox" || f.type === "checkboxes" ? control : h("span", { class: `z-input${f.type === "select" ? " z-select" : ""}` }, control);
+      const holder = f.type === "textarea" ? h("div", { class: "z-textarea" }, control) : f.type === "checkbox" || f.type === "checkboxes" || f.type === "custom" ? control : h("span", { class: `z-input${f.type === "select" ? " z-select" : ""}` }, control);
       wrappers.set(f.name, h("div", { class: "z-field" }, f.type === "checkbox" ? null : label, f.type === "checkbox" ? label : holder, counter, hint, errEl));
       controls.set(f.name, control);
       errorEls.set(f.name, errEl);
