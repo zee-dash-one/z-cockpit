@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, projetos, opencode, tarefas]
 parent: cockpit.web
 status: stable
-updated: 2026-12-08
+updated: 2026-12-17
 ---
 
 # App web: fluxo de projeto (criar, executar, aprovar)
@@ -76,8 +76,9 @@ O 03 cria as tarefas de construção no cockpit (códigos a partir de `10`, com 
   `AGENTS.md` (como trabalhar e como falar com a API), `.gitignore`, `.docs/INDEX.md` e o `zk`. Nunca sobrescreve.
   Slug não cadastrado nunca ganha pasta.
 - OpenCode roda sem tela: `opencode run --standalone --auto --archived -m <modelo> "<pedido>"` na pasta do projeto, 15 minutos no máximo.
-- Grok Build roda sem tela: `grok --always-approve --sandbox enabled -p "<pedido>"` (`COCKPIT_GROK`), com as restrições do
-  executor (sem `sudo`) e sem gravar fora da pasta de trabalho. Como a MALICE, só executa quando o Hil pede.
+- Grok Build roda sem tela: `grok --always-approve --sandbox disabled -p "<pedido>"` (`COCKPIT_GROK`). O sandbox fica
+  desligado para o `grok usage` conseguir gravar o estado em `~/.grok`. O executor continua sem `sudo`. Como a MALICE,
+  só executa quando o Hil pede.
 - Modelos (gratuitos do OpenCode): `opencode/deepseek-v4.1-flash-free` e, de reserva, `opencode/hy4-flash-free`
   (`COCKPIT_OPENCODE_MODELS`, separados por vírgula). A reserva só entra quando o OpenCode termina em `Error:`; os dois
   dividem os 15 minutos. O que o primeiro modelo já tiver gravado na pasta permanece.

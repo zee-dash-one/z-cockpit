@@ -51,8 +51,8 @@ def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None,
         return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
                 "chat", "-q", prompt, *_flag("-m", model), *_flag("--reasoning", effort),
                 "--oneshot", "-Q", "-t", "file,terminal"]
-    if agent == "grok":   # grava só na pasta de trabalho; falha sai com código diferente de 0
-        return [grok_path(), "--always-approve", "--sandbox", "enabled", *_flag("-m", model),
+    if agent == "grok":   # sandbox off: o uso do plano grava em ~/.grok; falha sai com código diferente de 0
+        return [grok_path(), "--always-approve", "--sandbox", "disabled", *_flag("-m", model),
                 *_flag("--reasoning-effort", effort), "-p", prompt]
     if agent == "opencode":
         chosen = model or opencode_models()[0]

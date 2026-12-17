@@ -73,7 +73,7 @@ def test_a_new_agent_of_a_known_type_runs_with_its_model_and_effort(client, conn
     assert r.json()["slug"] == "grok-opus" and not r.json()["builtin"]
     assert run(client, "grok-opus") == "done"
     sent = args(programs, "grok")
-    assert sent[:7] == ["--always-approve", "--sandbox", "enabled", "-m", "claude-opus-5-5", "--reasoning-effort", "high"]
+    assert sent[:7] == ["--always-approve", "--sandbox", "disabled", "-m", "claude-opus-5-5", "--reasoning-effort", "high"]
     assert conn.execute("SELECT agent, model FROM agent_runs").fetchone()[:] == ("grok-opus", "claude-opus-5-5")
     assert "grok-opus" not in jc.AGENTS
 

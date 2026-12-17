@@ -25,6 +25,8 @@ runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/g
 
 A saída vai para `/opt/data/z-cockpit/host/grok-usage.json`. O script não imprime o JSON bruto do `grok usage`. Se ele sai com erro, o arquivo anterior permanece e envelhece (5 min).
 
+O pedido do cockpit ao Grok usa `--sandbox disabled`. Com `--sandbox enabled` (perfil `workspace`), um comando da tarefa não grava `~/.grok/agent-host`, e o `grok usage` não consegue abrir o socket. O retrato mede fora do job; o pedido desligado é para a tarefa também conseguir medir.
+
 `grok usage` grava sqlite e um socket em `/home/melchior/.grok` e uma política em `/home/melchior/.cursor`. A unidade mantém `ProtectHome=read-only` e libera escrita só nessas duas pastas (`ReadWritePaths`). Sem isso o comando falha com sistema de arquivos só leitura e a linha não nasce.
 
 ## Linhas

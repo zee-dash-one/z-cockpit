@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 175795,
+ "tokens_total": 175888,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -3893,8 +3893,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 2007,
-   "tokens": 574,
+   "bytes": 2298,
+   "tokens": 657,
    "sections": [
     {
      "anchor": "contexto",
@@ -3903,7 +3903,7 @@
      "tokens": 76,
      "summary": "O percentual do plano do Grok Build entra na aba Quotas pela linha grok:plan. A conta e o comando ficam no z-server-01…"
     },
-    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 200, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
+    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 283, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
     {
      "anchor": "linhas",
      "title": "Linhas",
@@ -5086,9 +5086,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-08",
-   "bytes": 6072,
-   "tokens": 1735,
+   "updated": "2026-12-17",
+   "bytes": 6107,
+   "tokens": 1745,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -5137,7 +5137,7 @@
      "anchor": "o-que-o-executor-faz",
      "title": "O que o executor faz",
      "level": 2,
-     "tokens": 339,
+     "tokens": 349,
      "summary": "Antes da primeira execução de um projeto cadastrado, scaffold.ensure_project cria o que falta: pasta, git init,"
     },
     {
