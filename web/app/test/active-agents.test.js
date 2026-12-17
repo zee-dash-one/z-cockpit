@@ -39,7 +39,8 @@ test("tone follows the user's thresholds, default bands otherwise", () => {
 });
 
 import { recentRuns } from "../lib/active-agents.js";
-import { reportLine, needsAttention } from "../lib/run-report-ui.js";
+import { installFakeDom } from "./fake-dom.js";
+import { reportLine, reportView, needsAttention } from "../lib/run-report-ui.js";
 import { progress } from "../lib/job-progress.js";
 
 test("recentRuns: finished agent runs of the last 24 h, newest first", () => {
@@ -51,6 +52,13 @@ test("recentRuns: finished agent runs of the last 24 h, newest first", () => {
 test("report line and attention flag", () => {
   assert.equal(reportLine({ structured: true, feito: ["a", "b"], nao_feito: ["c"], precisa: [] }), "2 feitos · 1 não feito");
   assert.equal(reportLine({ structured: false }), "Sem relatório no formato pedido");
+  assert.equal(reportLine({ structured: false, timed_out: true, limit_min: 15 }), "Tempo esgotado (15 min)");
+  installFakeDom();
+  const dom = reportView({ structured: false, timed_out: true, limit_min: 60, text: "" });
+  const textOf = (n) => (!n ? "" : n.nodeType === 3 ? n.data : (n.childNodes || []).map(textOf).join(""));
+  assert.match(textOf(dom), /limite de tempo.*60 min/);
+  assert.doesNotMatch(textOf(dom), /não usou o formato pedido/);
+  assert.match(textOf(dom), /nenhuma saída enviada antes do corte de tempo/);
   assert.equal(needsAttention({ structured: true, nao_feito: ["x"] }), true);
   assert.equal(needsAttention({ structured: true, feito: ["x"], nao_feito: [], precisa: [] }), false);
   assert.equal(needsAttention({ structured: true, attention: true }), true);

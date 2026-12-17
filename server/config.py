@@ -177,6 +177,29 @@ def job_timeout(kind: str) -> float:
     return float(JOB_TIMEOUTS[kind])
 
 
+# Limite de um job run_agent por nível. O sênior faz trabalho longo (treino, build, testes grandes) e precisa de mais
+# tempo que o júnior. Teto abaixo do TimeoutStartSec=3900 de z-cockpit-agent-runner@.service: o runner precisa de folga
+# para matar o agente, gravar o log e o relatório antes que o systemd mate o próprio runner.
+AGENT_TIMEOUTS = {"junior": 900, "padrao": 1800, "senior": 3600}
+AGENT_TIMEOUT_MAX = 3840
+_LEGACY_TIER = {"light": "junior", "heavy": "senior"}
+
+
+def agent_timeout(tier: str | None) -> float:
+    """Segundos de um run_agent no nível. Ordem: COCKPIT_JOB_TIMEOUT_RUN_AGENT_<NIVEL>, COCKPIT_JOB_TIMEOUT_RUN_AGENT, padrão."""
+    norm = _LEGACY_TIER.get(tier or "", tier or "padrao")
+    if norm not in AGENT_TIMEOUTS:
+        norm = "padrao"
+    for name in (f"COCKPIT_JOB_TIMEOUT_RUN_AGENT_{norm.upper()}", "COCKPIT_JOB_TIMEOUT_RUN_AGENT"):
+        raw = env_path(name)
+        if raw:
+            try:
+                return max(0.1, min(float(raw), float(AGENT_TIMEOUT_MAX)))
+            except ValueError:
+                pass
+    return float(AGENT_TIMEOUTS[norm])
+
+
 # ---------------------------------------------------------------- cofre (zvault, fase 3)
 
 ZVAULT_SOCKET_DEFAULT = "/run/z-vault/broker.sock"

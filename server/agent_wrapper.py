@@ -18,7 +18,7 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, job_timeout, grok_path, opencode_models, opencode_path, program_path, rate_limiter_path, docker_path, malice_container, malice_hermes, repos_base
+from server.config import agent_control_path, agent_fallback_path, agent_timeout, job_timeout, grok_path, opencode_models, opencode_path, program_path, rate_limiter_path, docker_path, malice_container, malice_hermes, repos_base
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"junior": 2000, "light": 2000, "padrao": 4000, "senior": 8000, "heavy": 8000}
@@ -47,7 +47,7 @@ def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None,
     """Comando por TIPO de agente. Sem modelo nem esforço, o comando é o de sempre."""
     if agent == "malice":
         # roda dentro do container dela; o `timeout` de dentro vence antes, porque matar o `docker exec` não a mata
-        limit = max(1, int(job_timeout("run_agent")) - 30)
+        limit = max(1, int(agent_timeout(tier)) - 30)
         return [docker_path(), "exec", malice_container(), "timeout", str(limit), malice_hermes(),
                 "chat", "-q", prompt, *_flag("-m", model), *_flag("--reasoning", effort),
                 "--oneshot", "-Q", "-t", "file,terminal"]
@@ -207,17 +207,18 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
     result = ExecResult(rc=-1, output=b"")
     error = ""
     argv: list[str] = []
+    limit = agent_timeout(tier)
     try:
         if chosen is None:
             raise LookupError()
         argv = agent_argv(kind, tier, prompt, model if kind != "opencode" else None, effort)
         if kind == "opencode":
-            result = run_opencode(prompt, cwd=cwd, timeout=job_timeout("run_agent"),
+            result = run_opencode(prompt, cwd=cwd, timeout=limit,
                                   models=executors.models_of(model), effort=effort)
         elif kind in executors.DIRECT_AGENTS and (model or effort):
-            result = run_direct(kind, tier, argv, cwd=cwd, timeout=job_timeout("run_agent"))
+            result = run_direct(kind, tier, argv, cwd=cwd, timeout=limit)
         else:
-            result = run_limited(argv, timeout=job_timeout("run_agent"), env=minimal_env(with_home=True), cwd=cwd)
+            result = run_limited(argv, timeout=limit, env=minimal_env(with_home=True), cwd=cwd)
         if result.rc != 0:
             error = _tail(result.output.decode("utf-8", errors="replace")) or f"saiu com código {result.rc}"
         elif kind == "malice":
@@ -225,7 +226,8 @@ def run_agent_job(conn: sqlite3.Connection, *, job_id: int, project_id: Optional
             result.rc = 1 if error else 0
     except ExecTimeout as exc:
         result = exc.result
-        error = "timeout: " + _tail(result.output.decode("utf-8", errors="replace"))
+        error = (f"timeout após {limit / 60:.0f} min (nível {executors.normalize_tier(tier)}): "
+                 + _tail(result.output.decode("utf-8", errors="replace")))
         result.rc = 124
     except LookupError:
         result.rc = 1

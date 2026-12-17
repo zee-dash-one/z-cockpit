@@ -37,7 +37,7 @@ from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors import knowledge
-from server.config import job_log_dir, job_timeout, systemctl_path
+from server.config import agent_timeout, job_log_dir, job_timeout, systemctl_path
 from server.db import connect, migrate
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
@@ -395,6 +395,10 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         if cwd_path:
             report["git"] = run_report.git_facts(cwd_path, row["started_at"] or iso(jc.utcnow()))
         report["attention"] = run_report.needs_attention(report)
+        if result.rc == 124:   # o limite do nível acabou: o agente foi interrompido antes de escrever o relatório
+            report["timed_out"] = True
+            report["limit_min"] = round(agent_timeout(payload.get("tier")) / 60, 2)
+            report["attention"] = True
     if kind == "run_agent" and ok and not run_report.unfinished(report):
         _task_status(conn, payload.get("task_id"), ("aberta", "em_andamento"), "feita")
     elif kind == "run_agent":   # falhou, ou terminou com pendência: continua aberta para uma nova rodada

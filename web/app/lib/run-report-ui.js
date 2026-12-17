@@ -11,7 +11,13 @@ export const needsAttention = (report) => !!report && (report.attention !== unde
 /** One-line summary for lists: "3 feitos · 1 não feito · 1 precisa de você". */
 export function reportLine(report) {
   if (!report) return "";
-  if (!report.structured) return "Sem relatório no formato pedido";
+  if (!report.structured) {
+    if (report.timed_out) {
+      const m = Number(report.limit_min);
+      return Number.isFinite(m) && m > 0 ? `Tempo esgotado (${Math.round(m)} min)` : "Tempo esgotado antes do relatório";
+    }
+    return "Sem relatório no formato pedido";
+  }
   const n = (k) => (report[k] || []).length;
   return [`${n("feito")} ${n("feito") === 1 ? "feito" : "feitos"}`, n("nao_feito") ? `${n("nao_feito")} não feito` : "", n("precisa") ? `${n("precisa")} precisa de você` : ""].filter(Boolean).join(" · ");
 }
@@ -31,8 +37,15 @@ export function reportView(report, { title = "" } = {}) {
   const kids = [];
   if (title) kids.push(h("strong", null, title));
   if (!report.structured) {
-    kids.push(h("p", { class: "app-sub" }, "O agente não usou o formato pedido. Este é o fim da resposta dele:"));
-    kids.push(h("pre", { class: "app-job-log" }, ...linkifyRefs(report.text || "(sem texto)")));
+    if (report.timed_out) {
+      const m = Number(report.limit_min);
+      const dur = Number.isFinite(m) && m > 0 ? ` (${Math.round(m)} min)` : "";
+      kids.push(h("p", { class: "app-sub" }, `A execução atingiu o limite de tempo${dur} e foi interrompida antes do relatório final. Última saída capturada:`));
+      kids.push(h("pre", { class: "app-job-log" }, ...linkifyRefs(report.text || "(nenhuma saída enviada antes do corte de tempo)")));
+    } else {
+      kids.push(h("p", { class: "app-sub" }, "O agente não usou o formato pedido. Este é o fim da resposta dele:"));
+      kids.push(h("pre", { class: "app-job-log" }, ...linkifyRefs(report.text || "(sem texto)")));
+    }
   } else {
     for (const [key, label] of SECTIONS) {
       const items = report[key] || [];

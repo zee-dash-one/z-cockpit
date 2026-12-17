@@ -29,7 +29,7 @@ from server.api_jobs import _job_out
 from server.auth import Principal, authorize, can, require_human_owner, require_principal
 from server.collectors import iso, parse_iso
 from server.collectors._util import redact
-from server.config import malice_ssh, repos_base
+from server.config import agent_timeout, malice_ssh, repos_base
 from server.deps import get_conn, require_write
 from server import prompt_store
 from server.prompt_store import PromptRef
@@ -566,12 +566,22 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
     return build(body)
 
 
+def _time_budget(tier: str) -> str:
+    """Frase do limite de tempo do nível, antes do pedido de relatório: o agente planeja para caber."""
+    minutes = max(1, round(agent_timeout(tier) / 60))
+    return (f" Você tem até {minutes} minutos nesta execução (nível {executors.normalize_tier(tier)}); no limite o "
+            "processo é interrompido e nada do que faltar é salvo. Planeje para caber: divida trabalhos longos (build, "
+            "treino, testes grandes) em etapas curtas, não deixe comandos rodando em segundo plano esperando o fim, faça "
+            "commit do que já estiver pronto e escreva o relatório antes do limite; o que não couber vai em NAO FEITO.")
+
+
 def _prompt_for(conn: sqlite3.Connection, row: sqlite3.Row, ref: str, title: str, slug: str, repo: str,
-                is_malice: bool, instruction: Optional[str]) -> str:
+                is_malice: bool, instruction: Optional[str], tier: str = "padrao") -> str:
+    budget = _time_budget(tier)
     if is_malice:
-        return _compose(conn, PROMPT_MALICE, DEFAULT_MALICE, run_report.PROMPT_TAIL + MALICE_END, row, instruction,
+        return _compose(conn, PROMPT_MALICE, DEFAULT_MALICE, budget + run_report.PROMPT_TAIL + MALICE_END, row, instruction,
                         ref=ref, title=title, host=malice_ssh(), repo=repo)
-    return _compose(conn, PROMPT_DISPATCH, DEFAULT_DISPATCH, run_report.PROMPT_TAIL, row, instruction,
+    return _compose(conn, PROMPT_DISPATCH, DEFAULT_DISPATCH, budget + run_report.PROMPT_TAIL, row, instruction,
                     ref=ref, title=title, slug=slug, repo=repo)
 
 
@@ -593,11 +603,11 @@ def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier:
         if not jc.valid_slug(slug):
             raise HTTPException(status_code=409, detail="slug do projeto fora do padrão; despacho recusado")
         repo = repos_base().rstrip("/") + "/" + slug
-        raw = {"agent": agent, "tier": tier, "prompt": _prompt_for(conn, row, ref, title, slug, repo, is_malice, instruction),
+        raw = {"agent": agent, "tier": tier, "prompt": _prompt_for(conn, row, ref, title, slug, repo, is_malice, instruction, tier),
                "project": slug, "task_id": task_id, "cwd_project": slug}
     else:
         raw = {"agent": agent, "tier": tier, "task_id": task_id,
-               "prompt": _prompt_for(conn, row, ref, title, DISPATCH_SERVER_SLUG, DISPATCH_SERVER_REPO, is_malice, instruction)}
+               "prompt": _prompt_for(conn, row, ref, title, DISPATCH_SERVER_SLUG, DISPATCH_SERVER_REPO, is_malice, instruction, tier)}
     try:
         payload, project_id = jc.validate_payload("run_agent", raw, conn)
     except jc.PayloadError as exc:
