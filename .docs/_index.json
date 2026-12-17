@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 108,
- "tokens_total": 175191,
+ "count": 109,
+ "tokens_total": 175795,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -111,7 +111,7 @@
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
-  "coletores": ["cockpit.arquitetura", "cockpit.modelo-dados.retencao"],
+  "coletores": ["cockpit.arquitetura", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
   "componentes": ["cockpit.design.modularizacao", "cockpit.design.prd.componentes", "cockpit.zui.estado"],
   "concessoes": ["cockpit.api.agentes", "cockpit.seguranca.autenticacao"],
   "configuracoes": ["cockpit.api.configuracoes"],
@@ -194,6 +194,7 @@
   "git": ["cockpit.engenharia"],
   "glossario": ["cockpit.glossario"],
   "graficos": ["cockpit.design.graficos", "cockpit.web.infra-grafico"],
+  "grok": ["cockpit.grok-quotas"],
   "hoje": ["cockpit.api.projetos"],
   "homelab": ["cockpit.acesso-windows-corporativo"],
   "incidentes": ["cockpit.api.infra"],
@@ -266,7 +267,7 @@
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
-  "quotas": ["cockpit.design.plano.tarefas-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
+  "quotas": ["cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
   "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
   "rede": ["cockpit.api.rede", "cockpit.infra-rede", "cockpit.infra-rede.rede", "cockpit.web.infra-grafico"],
@@ -403,11 +404,12 @@
     "cockpit.web",
     "cockpit.zui",
     "cockpit.opencode-quotas",
+    "cockpit.grok-quotas",
     "cockpit.acesso-windows-corporativo"
    ],
-   "updated": "2026-12-06",
-   "bytes": 2612,
-   "tokens": 747,
+   "updated": "2026-12-17",
+   "bytes": 2718,
+   "tokens": 777,
    "sections": [
     {
      "anchor": "contexto",
@@ -416,7 +418,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 443, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 473, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -3874,6 +3876,41 @@
     },
     {"anchor": "como-ler-só-uma-parte", "title": "Como ler só uma parte", "level": 2, "tokens": 34, "summary": "python3 zk show cockpit.glossario --toc"},
     {"anchor": "termos", "title": "Termos", "level": 2, "tokens": 779, "summary": "Termos usados nas regras dos agentes e na tela. Quando um termo aparecer nas regras, o sentido é o deste arquivo."}
+   ]
+  },
+  {
+   "id": "cockpit.grok-quotas",
+   "path": ".docs/grok-quotas.md",
+   "title": "Grok Build: limite do plano na aba Quotas",
+   "summary": "Como o retrato do host grava o plano do Grok e o coletor insere grok:plan. Leia ao mexer na medição ou na unidade do retrato.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "grok",
+    "quotas",
+    "coletores"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-17",
+   "bytes": 2007,
+   "tokens": 574,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 76,
+     "summary": "O percentual do plano do Grok Build entra na aba Quotas pela linha grok:plan. A conta e o comando ficam no z-server-01…"
+    },
+    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 200, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
+    {
+     "anchor": "linhas",
+     "title": "Linhas",
+     "level": 2,
+     "tokens": 194,
+     "summary": "O coletor (server/collectors/quotas.py, fonte grok-usage) exige o JSON v: 1 com as chaves do script. Fora disso, BadFor…"
+    }
    ]
   },
   {

@@ -10,6 +10,9 @@ Gravação em `quotas`:
   gravadas; sem conta paga valem as locais. As janelas da conta aparecem em `overview.codex_windows`;
 - opencode-usage (retrato `opencode-usage.json`): `opencode:requests`, `opencode:tokens` e `opencode:free_hits`
   com `lim = NO_CEILING` (sem teto). Lido com sucesso, substitui as linhas `opencode:*` do agent-control.
+- grok-usage (retrato `grok-usage.json`, saída de `grok-usage-report.py --json`): `grok:plan` em
+  `weekly|monthly`, used em centésimos do percentual e lim = 10000. Lido com sucesso, essa linha
+  deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ import os
 import re
 import sqlite3
 from datetime import datetime
+from decimal import Decimal, ROUND_HALF_UP
 
 from server.collectors import CollectResult, clip, iso
 from server.collectors._util import read_snapshot, run_cmd, safe_env
@@ -32,6 +36,15 @@ AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 PERIODS = ("daily", "weekly", "monthly")
 UNITS = ("tokens", "requests")
 NO_CEILING = 999999999
+GROK_LIM = 10_000
+GROK_KEYS = {"v", "generated_at", "kind", "plan", "partial", "payg_mode", "windows", "rows"}
+GROK_WINDOW_KEYS = {"period", "used_pct", "resets_at", "partial"}
+GROK_ROW_KEYS = {"provider", "window", "used", "lim"}
+GROK_KINDS = {"plan", "team", "no_billing"}
+GROK_PERIODS = ("weekly", "monthly")
+GROK_PLAN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .+-]{0,31}$")
+GROK_MODE_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
+GROK_STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 USAGE_FIELDS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
                 "last_free_limit_at", "retry_after_ms_max", "cost_usd", "top_models")
 USAGE_INTS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
@@ -134,6 +147,64 @@ def parse_opencode_usage(text: str) -> tuple[list[tuple[str, str, int, int]], li
     return rows, []
 
 
+def _grok_hundredths(pct: float) -> int:
+    return int((Decimal(str(pct)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+
+def parse_grok_usage(text: str) -> tuple[list[tuple[str, str, int, int]], list[str]]:
+    """Valida estrito o JSON de `grok-usage-report.py --json`. Formato estranho: BadFormat."""
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        raise BadFormat("JSON inválido") from exc
+    if not isinstance(doc, dict) or set(doc) != GROK_KEYS or doc["v"] != 1 or isinstance(doc["v"], bool):
+        raise BadFormat("formato do retrato do Grok inesperado")
+    if not isinstance(doc["generated_at"], str) or not GROK_STAMP_RE.fullmatch(doc["generated_at"]):
+        raise BadFormat("data do retrato do Grok fora do esperado")
+    kind = doc["kind"]
+    if kind not in GROK_KINDS or not isinstance(doc["partial"], bool):
+        raise BadFormat("tipo do retrato do Grok fora do esperado")
+    plan, mode = doc["plan"], doc["payg_mode"]
+    if plan is not None and (not isinstance(plan, str) or not GROK_PLAN_RE.fullmatch(plan)):
+        raise BadFormat("plano do Grok fora do esperado")
+    if mode is not None and (not isinstance(mode, str) or not GROK_MODE_RE.fullmatch(mode)):
+        raise BadFormat("modo do Grok fora do esperado")
+    windows, raw_rows = doc["windows"], doc["rows"]
+    if not isinstance(windows, list) or not isinstance(raw_rows, list) or len(windows) > len(GROK_PERIODS):
+        raise BadFormat("janelas do Grok inesperadas")
+    if kind != "plan":
+        if windows or raw_rows or plan is not None or mode is not None or doc["partial"] is not False:
+            raise BadFormat("retrato do Grok sem percentual não pode trazer linha")
+        return [], []
+    if not plan or len(windows) != len(raw_rows) or not windows:
+        raise BadFormat("retrato do plano do Grok incompleto")
+    rows = []
+    seen = set()
+    for window, row in zip(windows, raw_rows):
+        if not isinstance(window, dict) or set(window) != GROK_WINDOW_KEYS:
+            raise BadFormat("campos da janela do Grok inesperados")
+        if not isinstance(row, dict) or set(row) != GROK_ROW_KEYS:
+            raise BadFormat("campos da linha do Grok inesperados")
+        period = window["period"]
+        pct = window["used_pct"]
+        if period not in GROK_PERIODS or period in seen or period != row["window"] or row["provider"] != "grok:plan":
+            raise BadFormat("linha do Grok fora do esperado")
+        if not isinstance(window["partial"], bool) or not isinstance(window["resets_at"], str) \
+                or not GROK_STAMP_RE.fullmatch(window["resets_at"]):
+            raise BadFormat("reset do Grok fora do esperado")
+        if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not 0 <= pct <= 100:
+            raise BadFormat("percentual do Grok fora do esperado")
+        used, lim = row["used"], row["lim"]
+        if not _int_ok(used) or used > GROK_LIM or lim != GROK_LIM or _grok_hundredths(pct) != used:
+            raise BadFormat("centésimos do Grok fora do esperado")
+        seen.add(period)
+        rows.append(("grok:plan", period, used, lim))
+    order = {name: i for i, name in enumerate(GROK_PERIODS)}
+    if rows != sorted(rows, key=lambda item: order[item[1]]):
+        raise BadFormat("janelas do Grok fora de ordem")
+    return rows, []
+
+
 def _real(path: str, snapshot_name: str = ""):
     def call() -> str:
         snap = host_snapshot_dir()
@@ -155,6 +226,7 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         ("agent-control", sources.get("quotas_agent_control") or _real(agent_control_path(), "agent-control.txt"), parse_agent_control),
         ("rate-limiter", sources.get("quotas_rate_limiter") or _real(rate_limiter_path(), "rate-limiter.txt"), parse_rate_limiter),
         ("opencode-usage", sources.get("quotas_opencode") or _real("", "opencode-usage.json"), parse_opencode_usage),
+        ("grok-usage", sources.get("quotas_grok") or _real("", "grok-usage.json"), parse_grok_usage),
     ]
     failures = 0
     collected: dict[str, list] = {}
@@ -174,6 +246,8 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         collected[label] = rows
     if "opencode-usage" in collected and "agent-control" in collected:  # uma só fonte por provider/janela
         collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("opencode:")]
+    if "grok-usage" in collected and "agent-control" in collected:
+        collected["agent-control"] = [r for r in collected["agent-control"] if r[0] != "grok:plan"]
     if "agent-control" in collected:   # Codex: conta paga usa as janelas da conta; o teto local mensal é do plano gratuito
         applies = sources.get("codex_local_applies") or (lambda: codex_local_applies(host_snapshot_dir(), now.timestamp()))
         if not applies():

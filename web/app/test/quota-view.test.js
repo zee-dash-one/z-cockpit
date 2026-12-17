@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, editDistance, tokenMatchesTerm, filterGroups, highlightParts, AGENT_ALIASES } from "../lib/quota-search.js";
-import { METRIC_WORD, classify, topMeters, restRows, compactLine, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
+import { METRIC_WORD, classify, topMeters, restRows, compactLine, rowLabel, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
 import { groupQuotas } from "../lib/pulse.js";
 
 const TS = "2026-12-04T22:21:25Z";
@@ -168,6 +168,17 @@ test("opencode card is found by 'gratis' and 'zen' (aliases) and by 'free limit'
   assert.deepEqual(names("gratis"), ["opencode"]);
   assert.deepEqual(names("zen"), ["opencode"]);
   assert.deepEqual(names("limite"), ["opencode"]);
+});
+
+test("grok plan shows the percent, not the hundredths stored as used/lim", () => {
+  const stored = row("grok:plan", "monthly", 5286, 10000, 52.86);
+  const g = groupQuotas([stored], {})[0];
+  const line = compactLine(g.cotas[0]);
+  assert.equal(METRIC_WORD.plan, "Plano");
+  assert.equal(rowLabel(g.cotas[0]), "Plano · mensal");
+  assert.equal(line.amount, "52,9%");
+  assert.equal(line.amount.includes("mil"), false);
+  assert.deepEqual(topMeters(g, TH).map((q) => q.provider), ["grok:plan"]);
 });
 
 test("Codex account limits show remaining allowance, with no fabricated token count", async () => {

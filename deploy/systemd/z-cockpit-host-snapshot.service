@@ -6,6 +6,8 @@ Type=oneshot
 ExecStart=/opt/z-cockpit/bin/host-snapshot.sh
 TimeoutStartSec=90
 ProtectHome=read-only
+# grok usage grava sqlite e socket aqui. O resto de /home segue só leitura.
+ReadWritePaths=/home/melchior/.grok /home/melchior/.cursor
 PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes

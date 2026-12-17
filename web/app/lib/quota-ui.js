@@ -21,6 +21,7 @@ export { whenBadge };
 
 function valueText(q, state) {
   const c = compactLine(q);
+  if (q.metric === "plan") return c.pct;
   return noCeiling(q) ? `sem limite · ${c.amount}` : `${pctText(q.pct)} · ${c.amount}`;
 }
 
@@ -167,7 +168,7 @@ export function quotaDetail({ rows, th, stale, agent }) {
     const label = rowLabel(q);
     const c = compactLine(q);
     const el = meter({ label, pct: noCeiling(q) ? null : q.pct, state, text: valueText(q, state), segments: 30 });
-    const facts = noCeiling(q) ? `${c.amount} usados · sem limite` : `${c.amount.replace("/", " de ")} · ${pctText(q.pct)}`;
+    const facts = q.metric === "plan" ? c.pct : noCeiling(q) ? `${c.amount} usados · sem limite` : `${c.amount.replace("/", " de ")} · ${pctText(q.pct)}`;
     return h("li", { class: "qa-item" }, el, h("div", { class: "qa-item__foot app-sub" }, h("span", null, `${WINDOW_NAME[q.window] || q.window} · ${facts}`), shared || !q.ts ? null : whenBadge(q.ts, stale)));
   };
   const section = (title, list) => (list.length ? h("section", { class: "qa-section" }, h("h3", { class: "qa-section__title" }, title), h("ul", { class: "qa-detail-list" }, list.map(item))) : null);

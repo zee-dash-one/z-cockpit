@@ -16,6 +16,7 @@ export const METRIC_TERMS = {
   tokens: ["tokens", "token"],
   requests: ["requisicoes", "requisicao", "requests", "request", "req"],
   free_hits: ["limite", "gratis", "free", "free limit", "429"],
+  plan: ["plano", "plan"],
 };
 export const agentTerms = (agent) => [normalize(agent), ...(AGENT_ALIASES[agent] || []).map(normalize), ...(AGENT_PROVIDER[agent] ? [normalize(AGENT_PROVIDER[agent])] : [])];
 

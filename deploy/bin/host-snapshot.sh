@@ -25,6 +25,9 @@ write rate-limiter.txt runuser -u melchior -- "$SCRIPTS/rate-limiter.sh" status
 # Uso do OpenCode: agregado do banco local (só session_message; nunca account/credential). Caminho explícito, sem ~.
 write codex-quota.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/codex-quota.py
 write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/.local/share/opencode/opencode.db /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py
+# Plano do Grok Build: o script imprime só o JSON reduzido (v: 1). O binário grava estado em ~/.grok;
+# a unidade libera escrita só nessa pasta e em ~/.cursor. Falha mantém o retrato anterior.
+write grok-usage.json runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/grok-usage-report.py --json
 
 # Bancos "só metadados" (databases.monitor='metadata'): tamanho e mtime vistos pelo root, para o zcockpit
 # nunca precisar de acesso à pasta deles (ex.: anima.db do CUBU). Só lstat: nada é aberto nem lido.

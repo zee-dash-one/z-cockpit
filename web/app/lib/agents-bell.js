@@ -25,7 +25,7 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
     const t = tone(lim.pct, st.th);
     return h("div", { class: "agbell__limit", "data-tone": t },
       h("div", { class: "agbell__bar", role: "meter", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(lim.pct), "aria-label": `Limite usado de ${run.agent}`, style: { "--z-value": lim.pct } }, h("div", { class: "agbell__fill" })),
-      h("span", { class: "bell__meta" }, `${pctText(lim.pct)} usado · ${lim.metric === "tokens" ? "tokens" : "requisições"}, ${{ daily: "diário", weekly: "semanal", monthly: "mensal" }[lim.window] || lim.window}${lim.pct >= 100 ? " · limite atingido" : ""}`));
+      h("span", { class: "bell__meta" }, `${pctText(lim.pct)} usado · ${lim.metric === "tokens" ? "tokens" : lim.metric === "plan" ? "plano" : "requisições"}, ${{ daily: "diário", weekly: "semanal", monthly: "mensal" }[lim.window] || lim.window}${lim.pct >= 100 ? " · limite atingido" : ""}`));
   }
 
   function row(run, full) {

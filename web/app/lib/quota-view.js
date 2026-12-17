@@ -9,7 +9,7 @@ export const TOP_METERS = 3;
 const WINDOW_PRIORITY = { daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
 export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
 export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", daily: "diária", weekly: "semanal", monthly: "mensal" };
-export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido" };
+export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido", plan: "Plano" };
 export const STATE_WORD = { ok: "Normal", warn: "Alerta", fail: "Perigo" };
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with 999999 (rate windows) or 999999999 (quotas)
 
@@ -51,6 +51,10 @@ export const rowLabel = (q) => `${METRIC_WORD[q.metric] || q.metric} · ${WINDOW
 /** "semanal 12% · 242 mil/2 mi" (compact number line) or "mensal sem limite · 134,9 mil". */
 export function compactLine(q) {
   const w = WINDOW_SHORT[q.window] || q.window;
+  if (q.metric === "plan") {
+    const pct = typeof q.pct === "number" ? pctText(q.pct) : "sem dado";
+    return { window: w, pct, amount: pct };
+  }
   if (noCeiling(q)) return { window: w, pct: "sem limite", amount: compactNumber(q.used) };
   return { window: w, pct: typeof q.pct === "number" ? pctText(q.pct) : "sem dado", amount: `${compactNumber(q.used)}/${compactNumber(q.limit)}` };
 }
