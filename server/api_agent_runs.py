@@ -61,7 +61,7 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     queue = {s: conn.execute("SELECT COUNT(*) FROM jobs WHERE state = ?", (s,)).fetchone()[0]
              for s in ("requested", "approved", "running")}
     quota = [dict(r) for r in without_local_codex(conn.execute(
-        "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q "
+        "SELECT q.provider, q.window, q.ts, q.used, q.lim, q.reset_at FROM quotas q "
         "JOIN (SELECT provider, window, MAX(ts) ts FROM quotas WHERE window IN ('daily','weekly','monthly') "
         "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
         "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window"),

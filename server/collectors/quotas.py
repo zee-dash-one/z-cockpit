@@ -14,8 +14,8 @@ Gravação em `quotas`:
   janelas com o uso medido. O teto semanal continua o do `limits.conf` (linha `claude:*` weekly do agent-control);
   diário e mensal ficam sem teto. Lido com sucesso, substitui as linhas `claude:*` do agent-control.
 - grok-usage (retrato `grok-usage.json`, saída de `grok-usage-report.py --json`): `grok:plan` em
-  `weekly|monthly`, used em centésimos do percentual e lim = 10000. Lido com sucesso, essa linha
-  deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
+  `weekly|monthly`, used em centésimos do percentual, lim = 10000 e `reset_at` da janela.
+  Lido com sucesso, essa linha deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
 """
 
 from __future__ import annotations
@@ -177,7 +177,7 @@ def _grok_hundredths(pct: float) -> int:
     return int((Decimal(str(pct)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
-def parse_grok_usage(text: str) -> tuple[list[tuple[str, str, int, int]], list[str]]:
+def parse_grok_usage(text: str) -> tuple[list[tuple[str, str, int, int, str]], list[str]]:
     """Valida estrito o JSON de `grok-usage-report.py --json`. Formato estranho: BadFormat."""
     try:
         doc = json.loads(text)
@@ -224,7 +224,7 @@ def parse_grok_usage(text: str) -> tuple[list[tuple[str, str, int, int]], list[s
         if not _int_ok(used) or used > GROK_LIM or lim != GROK_LIM or _grok_hundredths(pct) != used:
             raise BadFormat("centésimos do Grok fora do esperado")
         seen.add(period)
-        rows.append(("grok:plan", period, used, lim))
+        rows.append(("grok:plan", period, used, lim, window["resets_at"]))
     order = {name: i for i, name in enumerate(GROK_PERIODS)}
     if rows != sorted(rows, key=lambda item: order[item[1]]):
         raise BadFormat("janelas do Grok fora de ordem")
@@ -285,11 +285,14 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         if not applies():
             collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("codex:")]
     for rows in collected.values():
-        for provider, window, used, lim in rows:
+        for row in rows:
+            provider, window, used, lim, *extra = row
+            reset_at = extra[0] if extra else None
             if not conn.execute("SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts=?",
                                 (provider, window, ts)).fetchone():
-                conn.execute("INSERT INTO quotas (provider, window, ts, used, lim) VALUES (?,?,?,?,?)",
-                             (provider, window, ts, used, lim))
+                conn.execute(
+                    "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) VALUES (?,?,?,?,?,?)",
+                    (provider, window, ts, used, lim, reset_at))
             res.items += 1
     conn.commit()
     res.warnings = res.warnings[:20]

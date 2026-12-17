@@ -31,8 +31,8 @@ def test_plan_rows_are_hundredths_of_the_percent():
     rows, warns = quotas.parse_grok_usage(json.dumps(plan_doc()))
     assert warns == []
     assert rows == [
-        ("grok:plan", "weekly", 120, 10000),
-        ("grok:plan", "monthly", 5286, 10000),
+        ("grok:plan", "weekly", 120, 10000, "2026-12-22T22:27:54Z"),
+        ("grok:plan", "monthly", 5286, 10000, "2026-12-26T22:27:54Z"),
     ]
 
 
@@ -63,7 +63,21 @@ def test_fresh_snapshot_replaces_any_grok_plan_from_agent_control(conn, now):
     rows = {(r["provider"], r["window"]): (r["used"], r["lim"]) for r in conn.execute("SELECT * FROM quotas")}
     assert rows[("grok:plan", "monthly")] == (5286, 10000)
     assert rows[("grok:plan", "weekly")] == (120, 10000)
+    stored = {r["window"]: r["reset_at"] for r in conn.execute("SELECT window, reset_at FROM quotas WHERE provider='grok:plan'")}
+    assert stored == {"weekly": "2026-12-22T22:27:54Z", "monthly": "2026-12-26T22:27:54Z"}
     assert res.status != "unavailable"
+
+
+def test_overview_returns_the_monthly_restart(client, conn, now):
+    quotas.run(conn, now=now, sources={
+        "quotas_agent_control": lambda: "",
+        "quotas_rate_limiter": lambda: "",
+        "quotas_opencode": lambda: (_ for _ in ()).throw(OSError("sem opencode")),
+        "quotas_grok": lambda: json.dumps(plan_doc()),
+    })
+    quota = client.get("/api/agents/overview").json()["quota"]
+    monthly = next(q for q in quota if q["provider"] == "grok:plan" and q["window"] == "monthly")
+    assert monthly["reset_at"] == "2026-12-26T22:27:54Z"
 
 
 def test_host_snapshot_runs_the_report_as_melchior_and_allows_grok_state():

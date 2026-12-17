@@ -32,6 +32,18 @@ export function quotaRows(overview) {
   });
 }
 
+/**
+ * Sentence under the monthly plan meter. The date is the one the measurement already carried (`reset_at`);
+ * a monthly plan row without it says so. Any other window returns "" so the card stays quiet.
+ */
+const isMonthlyPlan = (row) => row && row.window === "monthly" && (row.metric === "plan" || String(row.provider || "").endsWith(":plan"));
+
+export function cycleRestartLabel(row, whenText) {
+  if (!isMonthlyPlan(row)) return "";
+  const when = typeof whenText === "string" ? whenText.trim() : "";
+  return when ? `Ciclo mensal reinicia em ${when}` : "Ciclo mensal sem data de reinício";
+}
+
 /** Quota group of one agent (or null). */
 export const quotaGroupOf = (groups, agent) => groups.find((g) => g.agent === agent) || null;
 

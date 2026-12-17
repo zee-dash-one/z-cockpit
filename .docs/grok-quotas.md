@@ -41,5 +41,6 @@ Para `kind: plan`, cada janela vira uma linha:
 | window | `monthly` (também `weekly`, se o script mandar) |
 | used | 5286 (52,863% em centésimos) |
 | lim | 10000 |
+| reset_at | `2026-12-26T22:27:54Z` (campo `resets_at` da janela; vazio nas outras fontes) |
 
-A tela mostra o percentual com uma casa (`52,9%`) e o rótulo "Plano". Não mostra os centésimos como se fossem tokens. `kind` `team` ou `no_billing` grava zero linhas: não se inventa teto. Com o retrato fresco, uma linha `grok:plan` de outra fonte é descartada.
+A tela mostra o percentual com uma casa (`52,9%`) e o rótulo "Plano". Não mostra os centésimos como se fossem tokens. No card do agente, a janela mensal do plano ganha a frase "Ciclo mensal reinicia em" com essa data; sem `reset_at` a frase diz que não há data, e não se inventa uma. `kind` `team` ou `no_billing` grava zero linhas: não se inventa teto. Com o retrato fresco, uma linha `grok:plan` de outra fonte é descartada.

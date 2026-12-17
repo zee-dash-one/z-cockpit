@@ -18,7 +18,7 @@ import { isScheduled } from "../lib/job-progress.js";
 import { loadExecutors } from "../lib/executors.js";
 import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
-import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS } from "../lib/agents-view.js";
+import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS, cycleRestartLabel } from "../lib/agents-view.js";
 import { linkifyRefs, taskRefOf, taskLink } from "../lib/refs.js";
 import { skillsView } from "../lib/skills-ui.js";
 import { askAgent } from "../lib/ask-panel.js";
@@ -125,7 +125,8 @@ function cardMeter(row, state) {
       h("strong", { class: "app-mhead__pct" }, alert ? h("span", { "aria-hidden": "true" }, `${STATE_GLYPH[state]} `) : null, l.pct),
       alert ? h("span", { class: "app-mhead__word" }, alert) : null,
       h("span", { class: "app-mhead__amount" }, l.amount.replace("/", " / "))));
-  return el;
+  const cycle = cycleRestartLabel(row, row.reset_at ? dateTimeText(row.reset_at) : "");
+  return cycle ? h("div", null, el, h("span", { class: "app-sub", "data-cycle-restart": "monthly" }, cycle)) : el;
 }
 
 /** Cards of agents with no ceiling (OpenCode): numbers only, no meter. The free-limit hits count gets a warning glyph when > 0. */

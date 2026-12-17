@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 110,
- "tokens_total": 179511,
+ "tokens_total": 179645,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -865,9 +865,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 7079,
-   "tokens": 2023,
+   "updated": "2026-12-17",
+   "bytes": 7287,
+   "tokens": 2082,
    "sections": [
     {
      "anchor": "contexto",
@@ -937,7 +937,7 @@
      "anchor": "agentes-execuções-e-visão-geral",
      "title": "Agentes: execuções e visão geral",
      "level": 2,
-     "tokens": 406,
+     "tokens": 466,
      "summary": "Estas rotas são registradas antes de /api/agents/{slug}, por isso runs e overview não viram slug"
     },
     {
@@ -951,8 +951,8 @@
      "anchor": "get-apiagentsoverview",
      "title": "`GET /api/agents/overview`",
      "level": 3,
-     "tokens": 268,
-     "summary": "recent_runs (10), failures_24h, queue (requested, approved, running), quota (última linha por provider e janela)"
+     "tokens": 328,
+     "summary": "recent_runs (10), failures_24h, queue (requested, approved, running), quota (última linha por provider e janela,"
     },
     {
      "anchor": "skills-agentes--skills",
@@ -3978,8 +3978,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 2298,
-   "tokens": 657,
+   "bytes": 2560,
+   "tokens": 732,
    "sections": [
     {
      "anchor": "contexto",
@@ -3993,7 +3993,7 @@
      "anchor": "linhas",
      "title": "Linhas",
      "level": 2,
-     "tokens": 194,
+     "tokens": 269,
      "summary": "O coletor (server/collectors/quotas.py, fonte grok-usage) exige o JSON v: 1 com as chaves do script. Fora disso, BadFor…"
     }
    ]

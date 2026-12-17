@@ -1,7 +1,7 @@
 import test from "node:test";
 import "./registry-fixture.js"; // the shared agent lists come from the registry
 import assert from "node:assert/strict";
-import { EXEC_AGENTS, SCREEN_AGENTS, isExecAgent, lastStatus, buildAlerts, agentCards, topQuota, runTerms, quotaRows } from "../lib/agents-view.js";
+import { EXEC_AGENTS, SCREEN_AGENTS, isExecAgent, lastStatus, buildAlerts, agentCards, topQuota, runTerms, quotaRows, cycleRestartLabel } from "../lib/agents-view.js";
 
 const TH = { warn_pct: 70, danger_pct: 90, enabled: true };
 const run = (agent, status, at, extra = {}) => ({ agent, status, started_at: at, ended_at: at, ...extra });
@@ -39,6 +39,19 @@ test("cards: one per executable agent, meters from quota, unknown agent", () => 
   assert.equal(cards[1].meters.length, 0);
   assert.equal(isExecAgent("nope"), false);
   assert.equal(isExecAgent("agy"), true);
+});
+
+test("monthly plan cycle restart comes from the measured row", () => {
+  const overview = { quota: [
+    { provider: "grok:plan", window: "monthly", used: 5286, lim: 10000, reset_at: "2026-12-26T22:27:54Z" },
+    { provider: "grok:plan", window: "weekly", used: 120, lim: 10000, reset_at: "2026-12-22T22:27:54Z" },
+  ] };
+  const rows = quotaRows(overview);
+  const monthly = rows.find((q) => q.window === "monthly");
+  assert.equal(monthly.reset_at, "2026-12-26T22:27:54Z");
+  assert.equal(cycleRestartLabel(monthly, "26/12/2026 19:27"), "Ciclo mensal reinicia em 26/12/2026 19:27");
+  assert.equal(cycleRestartLabel({ ...monthly, reset_at: null }, ""), "Ciclo mensal sem data de reinício");
+  assert.equal(cycleRestartLabel(rows.find((q) => q.window === "weekly"), "22/12/2026 19:27"), "");
 });
 
 test("topQuota and quotaRows", () => {
