@@ -10,6 +10,9 @@ Gravação em `quotas`:
   gravadas; sem conta paga valem as locais. As janelas da conta aparecem em `overview.codex_windows`;
 - opencode-usage (retrato `opencode-usage.json`): `opencode:requests`, `opencode:tokens` e `opencode:free_hits`
   com `lim = NO_CEILING` (sem teto). Lido com sucesso, substitui as linhas `opencode:*` do agent-control.
+- claude-usage (retrato `claude-usage.json`, transcritos do Claude Code): `claude:requests` e `claude:tokens` nas três
+  janelas com o uso medido. O teto semanal continua o do `limits.conf` (linha `claude:*` weekly do agent-control);
+  diário e mensal ficam sem teto. Lido com sucesso, substitui as linhas `claude:*` do agent-control.
 - grok-usage (retrato `grok-usage.json`, saída de `grok-usage-report.py --json`): `grok:plan` em
   `weekly|monthly`, used em centésimos do percentual e lim = 10000. Lido com sucesso, essa linha
   deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
@@ -147,6 +150,29 @@ def parse_opencode_usage(text: str) -> tuple[list[tuple[str, str, int, int]], li
     return rows, []
 
 
+def parse_claude_usage(text: str) -> tuple[list[tuple[str, str, int, int]], list[str]]:
+    """Valida estrito o JSON de `claude-usage.py`. Formato estranho: BadFormat."""
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        raise BadFormat("JSON inválido") from exc
+    if not isinstance(doc, dict) or set(doc) != {"v", "generated_at", "windows"} or doc["v"] != 1 \
+            or isinstance(doc["v"], bool) or not isinstance(doc["generated_at"], str):
+        raise BadFormat("formato do retrato do Claude inesperado")
+    wins = doc["windows"]
+    if not isinstance(wins, dict) or set(wins) != set(PERIODS):
+        raise BadFormat("janelas do Claude inesperadas")
+    rows = []
+    for period in PERIODS:
+        w = wins[period]
+        if not isinstance(w, dict) or set(w) != {"requests", "tokens_in", "tokens_out", "top_models"} \
+                or not all(_int_ok(w[k]) for k in ("requests", "tokens_in", "tokens_out")):
+            raise BadFormat("janela do Claude fora do esperado")
+        rows.append(("claude:requests", period, w["requests"], NO_CEILING))
+        rows.append(("claude:tokens", period, w["tokens_in"] + w["tokens_out"], NO_CEILING))
+    return rows, []
+
+
 def _grok_hundredths(pct: float) -> int:
     return int((Decimal(str(pct)) * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
@@ -226,6 +252,7 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         ("agent-control", sources.get("quotas_agent_control") or _real(agent_control_path(), "agent-control.txt"), parse_agent_control),
         ("rate-limiter", sources.get("quotas_rate_limiter") or _real(rate_limiter_path(), "rate-limiter.txt"), parse_rate_limiter),
         ("opencode-usage", sources.get("quotas_opencode") or _real("", "opencode-usage.json"), parse_opencode_usage),
+        ("claude-usage", sources.get("quotas_claude") or _real("", "claude-usage.json"), parse_claude_usage),
         ("grok-usage", sources.get("quotas_grok") or _real("", "grok-usage.json"), parse_grok_usage),
     ]
     failures = 0
@@ -246,6 +273,11 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         collected[label] = rows
     if "opencode-usage" in collected and "agent-control" in collected:  # uma só fonte por provider/janela
         collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("opencode:")]
+    if "claude-usage" in collected and "agent-control" in collected:
+        # uso medido nos transcritos; o teto semanal do limits.conf permanece
+        local = {(r[0], r[1]): r[3] for r in collected["agent-control"] if r[0].startswith("claude:")}
+        collected["agent-control"] = [r for r in collected["agent-control"] if not r[0].startswith("claude:")]
+        collected["claude-usage"] = [(p, w, u, local.get((p, w), lim)) for p, w, u, lim in collected["claude-usage"]]
     if "grok-usage" in collected and "agent-control" in collected:
         collected["agent-control"] = [r for r in collected["agent-control"] if r[0] != "grok:plan"]
     if "agent-control" in collected:   # Codex: conta paga usa as janelas da conta; o teto local mensal é do plano gratuito

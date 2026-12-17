@@ -19,13 +19,14 @@ updated: 2026-12-17
 
 ## Visão geral
 
-O cockpit **não consulta APIs externas de cota** (exceto 9router para OpenRouter). Mede uso **localmente** de 5 fontes:
+O cockpit **não consulta APIs externas de cota** (exceto 9router para OpenRouter). Mede uso **localmente** de 6 fontes:
 
 1. `agent-control.sh` — contadores locais por agente/unidade/período (`/opt/data/MALICE/agent-control/`)
 2. `rate-limiter.sh` — janelas deslizantes 1m/30m por agente/unidade (`/opt/data/MALICE/rate-limits/`)
 3. `opencode-usage.py` — retrato do banco SQLite do OpenCode (`~/.local/share/opencode/opencode.db`), via `host-snapshot.sh`
 4. `grok-usage-report.py` — relatório do Grok (plano pago)
 5. `ninerouter-usage-export.py` (root) — exporta uso do 9router para `/opt/data/z-cockpit/host/ninerouter-openrouter.json`
+6. `claude-usage.py` — soma os transcritos do Claude Code (`~/.claude/projects`), via `host-snapshot.sh` (`claude-usage.json`)
 
 Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 - `provider` = `<agente>:<unidade>` ou `<provedor>-<conta>:<unidade>` (ex.: `openrouter-a:requests`)
@@ -39,7 +40,7 @@ Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 | Agente | Fonte primária | Janelas | Limite (`lim`) | Obs |
 |--------|---------------|---------|----------------|-----|
 | **Codex** | `agent-control.sh` + `codex-quota.json` | daily/weekly/monthly | `limits.conf` local **ou** janelas conta paga (5h/semanal) | Se paga (`codex_quota.account_is_paid`), descarta `codex:*` do `agent-control` |
-| **Claude Code** | `agent-control.sh` | weekly | `limits.conf` | |
+| **Claude Code** | `claude-usage.py` (transcritos; uso real, inclui sessões fora do cockpit) | daily/weekly/monthly | semanal: `limits.conf`; diário/mensal sem teto | Tokens = entrada + criação de cache + saída; leitura de cache não conta. Sem o retrato, vale o contador do `agent-control.sh` |
 | **OpenCode** | `opencode-usage.py` (retrato) | daily/weekly/monthly | `NO_CEILING = 999_999_999` (sem teto) | Substitui `opencode:*` do `agent-control`; `free_hits` em `daily` |
 | **Gemini** | `agent-control.sh` | daily | `limits.conf` | |
 | **agy** | `agent-control.sh` | weekly | `limits.conf` | |
@@ -52,8 +53,9 @@ Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 
 Em `quotas.run()`:
 1. **OpenCode** vence `agent-control` para `opencode:*` → remove `opencode:*`
-2. **Grok** vence `agent-control` para `grok:plan` → remove `grok:plan`
-3. **Codex conta paga**: se `codex_local_applies() == False`, remove `codex:*` (daily/weekly/monthly)
+2. **Claude** vence `agent-control` para `claude:*` (herda o teto semanal do `limits.conf`)
+3. **Grok** vence `agent-control` para `grok:plan` → remove `grok:plan`
+4. **Codex conta paga**: se `codex_local_applies() == False`, remove `codex:*` (daily/weekly/monthly)
 
 > Princípio: uma fonte de verdade por provider/janela.
 

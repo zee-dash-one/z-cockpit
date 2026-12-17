@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 110,
- "tokens_total": 179381,
+ "tokens_total": 179511,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2354,8 +2354,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 11793,
-   "tokens": 3370,
+   "bytes": 12248,
+   "tokens": 3500,
    "sections": [
     {
      "anchor": "contexto",
@@ -2368,11 +2368,11 @@
      "anchor": "visão-geral",
      "title": "Visão geral",
      "level": 2,
-     "tokens": 262,
-     "summary": "O cockpit não consulta APIs externas de cota (exceto 9router para OpenRouter). Mede uso localmente de 5 fontes:"
+     "tokens": 299,
+     "summary": "O cockpit não consulta APIs externas de cota (exceto 9router para OpenRouter). Mede uso localmente de 6 fontes:"
     },
-    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 302, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
-    {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 111, "summary": "Em quotas.run():"},
+    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 369, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
+    {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 137, "summary": "Em quotas.run():"},
     {"anchor": "percentual-e-severidade", "title": "Percentual e severidade", "level": 2, "tokens": 146, "summary": "pct = 100.0 * used / lim"},
     {"anchor": "janelas-de-alerta-quota_alert_windows", "title": "Janelas de alerta (`quota_alert_windows`)", "level": 2, "tokens": 126, "summary": "Config em alert_settings (UI Configuração):"},
     {"anchor": "contas-cadastradas-quota_contas", "title": "Contas cadastradas (`quota_contas`)", "level": 2, "tokens": 134, "summary": "Só OpenRouter hoje:"},
