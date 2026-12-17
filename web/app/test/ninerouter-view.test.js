@@ -6,12 +6,13 @@ import { installFakeDom } from "./fake-dom.js";
 import {
   createRouterView, comboBody, providerBody, applySuggestion,
   filterCombos, filterProviders, filterModels, filterSuggestions,
+  buildTopByProvider, filterTopByProvider,
 } from "../views/ninerouter.js";
 
 test("9Router is reachable from the menu and its tabs have direct links", () => {
   const index = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(index, /href="#\/9router"[^>]*data-route="9router"/);
-  for (const tab of ["combos", "provedores", "modelos", "radar"]) {
+  for (const tab of ["combos", "provedores", "modelos", "radar", "top3"]) {
     const route = parseHash(`#/9router/${tab}`);
     assert.equal(route.name, "9router");
     assert.equal(route.section, tab);
@@ -156,4 +157,25 @@ test("filterSuggestions filters Huggin Radar by combo, kind, actionability, top 
   assert.deepEqual(filterSuggestions(suggestions, combos, { actionable: "yes" }).map((s) => s.model), ["groq/new", "or/other"]);
   assert.deepEqual(filterSuggestions(suggestions, combos, { top: "5" }).map((s) => s.model), ["groq/new", "alt/existing"]);
   assert.deepEqual(filterSuggestions(suggestions, combos, { provider: "or" }).map((s) => s.model), ["or/other"]);
+});
+
+test("filterSuggestions filters Huggin Radar by ranking type (task) and buildTopByProvider ranks top 3 per provider/task", () => {
+  const combos = [
+    { id: "c1", name: "Code", task: "coding", models: [] },
+    { id: "c2", name: "Think", task: "reasoning", models: [] },
+  ];
+  const suggestions = [
+    { model: "groq/m4", rank: 8, combo_id: "c1", task: "coding", provider: "groq" },
+    { model: "groq/m1", rank: 2, combo_id: "c1", task: "coding", provider: "groq" },
+    { model: "groq/m3", rank: 5, combo_id: "c1", task: "coding", provider: "groq" },
+    { model: "groq/m2", rank: 3, combo_id: "c1", task: "coding", provider: "groq" },
+    { model: "or/r1", rank: 1, combo_id: "c2", task: "reasoning", provider: "openrouter" },
+  ];
+  assert.deepEqual(filterSuggestions(suggestions, combos, { task: "reasoning" }).map((s) => s.model), ["or/r1"]);
+  assert.equal(filterSuggestions(suggestions, combos, { task: "coding" }).length, 4);
+
+  const top3 = buildTopByProvider({ combos, suggestions, models: [{ id: "groq/m1", checked: true }] }, 3);
+  const groqCoding = filterTopByProvider(top3, { task: "coding", provider: "groq" });
+  assert.deepEqual(groqCoding.map((r) => [r.provider_rank, r.model]), [[1, "groq/m1"], [2, "groq/m2"], [3, "groq/m3"]]);
+  assert.deepEqual(filterTopByProvider(top3, { checked: "ok" }).map((r) => r.model), ["groq/m1"]);
 });

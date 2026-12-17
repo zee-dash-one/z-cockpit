@@ -119,7 +119,8 @@ def evaluate(combos, models, catalog):
         for candidate, offer in candidates:
             slug = offer["slug"]
             score = f"{scores[slug]:g}".replace(".", ",")
-            row = {"combo_id": combo_id, "model": candidate["id"], "rank": ranks[slug],
+            row = {"combo_id": combo_id, "task": task, "provider": candidate.get("provider"),
+                   "model": candidate["id"], "rank": ranks[slug], "score": scores[slug],
                    "reason": f"{score} pontos em {TASKS[task]} no LiveBench."}
             comparable = next((old["id"] for old in failed if _similar(old, candidate, scores, offers)), None)
             if comparable:
@@ -129,3 +130,43 @@ def evaluate(combos, models, catalog):
                 row["source_url"] = source
             suggestions.append(row)
     return suggestions, changes, alerts
+
+
+def top_by_provider(models, catalog, limit=3):
+    """Return up to `limit` highest-ranked active models per (task, provider) in rank order."""
+    if not catalog:
+        return []
+    offers = _offers(catalog)
+    active = [(model, _offer(model, offers)) for model in models if model.get("active") is True]
+    rows = []
+    for task, task_label in TASKS.items():
+        scores, ranks = _scores(catalog, task)
+        if not ranks:
+            continue
+        by_provider = {}
+        for model, offer in active:
+            slug = offer.get("slug")
+            if slug not in ranks:
+                continue
+            prov = model.get("provider") or model["id"].partition("/")[0]
+            by_provider.setdefault(prov, []).append((ranks[slug], model["id"], scores[slug], model, offer))
+        for prov in sorted(by_provider):
+            ordered = sorted(by_provider[prov], key=lambda item: (item[0], item[1]))[:limit]
+            for pos, (global_rank, model_id, score, model, offer) in enumerate(ordered, start=1):
+                entry = {
+                    "task": task,
+                    "task_label": task_label,
+                    "provider": prov,
+                    "provider_rank": pos,
+                    "rank": global_rank,
+                    "score": score,
+                    "model": model_id,
+                    "name": model.get("name") or model_id,
+                    "checked": bool(model.get("checked")),
+                    "status": model.get("status"),
+                }
+                source = _url(offer)
+                if source:
+                    entry["source_url"] = source
+                rows.append(entry)
+    return rows

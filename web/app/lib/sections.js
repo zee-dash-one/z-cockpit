@@ -9,7 +9,7 @@ export const SECTIONS = {
   tarefas: ["complexas", "recorrentes", "prompts"],
   rotinas: ["pipe"],
   notificacoes: ["canais", "regras", "catalogo"],
-  "9router": ["combos", "provedores", "modelos", "radar"],
+  "9router": ["combos", "provedores", "modelos", "radar", "top3"],
 };
 /** Old anchors that now live inside another tab. */
 export const SECTION_ALIASES = INFRA_SECTION_ALIASES;

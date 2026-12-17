@@ -134,6 +134,7 @@ class Management:
             providers=providers,
             models=models,
             suggestions=suggestions,
+            top_by_provider=policy.top_by_provider(models, catalog) if catalog else [],
             alerts=alerts + warnings,
             provider_types=[dict(id=k, name=v) for k, v in TYPES.items()],
             policy=dict(
