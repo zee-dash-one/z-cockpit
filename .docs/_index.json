@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 109,
- "tokens_total": 175888,
+ "count": 110,
+ "tokens_total": 179381,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -23,6 +23,7 @@
    "cockpit.api.rotinas",
    "cockpit.web.rotinas"
   ],
+  "agent-control": ["cockpit.conhecimento.cotas-calculo"],
   "agentes": [
    "cockpit.api.agentes",
    "cockpit.api.permissao-execucao",
@@ -44,6 +45,7 @@
    "cockpit.agendamento.motor-alertas",
    "cockpit.agendamento.regras-alertas",
    "cockpit.api.alertas",
+   "cockpit.conhecimento.cotas-calculo",
    "cockpit.modelo-dados.rotinas-alertas",
    "cockpit.seguranca.rotinas-alertas",
    "cockpit.web.notificacoes",
@@ -108,6 +110,7 @@
   "chips": ["cockpit.design.principios"],
   "cli": ["cockpit.conhecimento.ferramentas"],
   "cockpit": ["cockpit"],
+  "codex": ["cockpit.conhecimento.cotas-calculo"],
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
@@ -119,6 +122,7 @@
    "cockpit.api.conhecimento",
    "cockpit.conhecimento",
    "cockpit.conhecimento.consumo",
+   "cockpit.conhecimento.cotas-calculo",
    "cockpit.conhecimento.decisoes",
    "cockpit.conhecimento.escrita",
    "cockpit.conhecimento.esquema",
@@ -131,6 +135,7 @@
   "consumo": ["cockpit.conhecimento.consumo"],
   "contexto": ["cockpit.api.agentes"],
   "cores": ["cockpit.design.prd.fundamentos"],
+  "cotas": ["cockpit.conhecimento.cotas-calculo"],
   "cpu": ["cockpit.infra-rede.trafego"],
   "cron": ["cockpit.cerebro-tipos-de-tarefa"],
   "crud": ["cockpit.web.crud"],
@@ -248,7 +253,8 @@
   "nivel": ["cockpit.infra-rede.estado"],
   "notificacoes": ["cockpit.web.notificacoes"],
   "ondas": ["cockpit.design.plano.execucao"],
-  "opencode": ["cockpit.design.plano.tarefas-quotas", "cockpit.opencode-quotas", "cockpit.web.fluxo-projeto"],
+  "opencode": ["cockpit.conhecimento.cotas-calculo", "cockpit.design.plano.tarefas-quotas", "cockpit.opencode-quotas", "cockpit.web.fluxo-projeto"],
+  "openrouter": ["cockpit.conhecimento.cotas-calculo"],
   "orbit": ["cockpit.zui.estado-revisao", "cockpit.zui.orbit", "cockpit.zui.orbit.anatomia", "cockpit.zui.orbit.construcao", "cockpit.zui.orbit.dados", "cockpit.zui.orbit.desenho"],
   "papeis": ["cockpit.seguranca.base"],
   "pendencias": ["cockpit.design.prd.decisoes", "cockpit.zui.estado", "cockpit.zui.estado-revisao"],
@@ -269,6 +275,7 @@
   "pulse": ["cockpit.web.infra"],
   "quotas": ["cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
+  "rate-limiter": ["cockpit.conhecimento.cotas-calculo"],
   "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
   "rede": ["cockpit.api.rede", "cockpit.infra-rede", "cockpit.infra-rede.rede", "cockpit.web.infra-grafico"],
   "referencia": ["cockpit.api"],
@@ -408,8 +415,8 @@
     "cockpit.acesso-windows-corporativo"
    ],
    "updated": "2026-12-17",
-   "bytes": 2718,
-   "tokens": 777,
+   "bytes": 2952,
+   "tokens": 844,
    "sections": [
     {
      "anchor": "contexto",
@@ -418,7 +425,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 473, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 540, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -2256,11 +2263,12 @@
     "cockpit.conhecimento.esquema",
     "cockpit.conhecimento.ferramentas",
     "cockpit.conhecimento.gestao",
-    "cockpit.conhecimento.decisoes"
+    "cockpit.conhecimento.decisoes",
+    "cockpit.conhecimento.cotas-calculo"
    ],
    "updated": "2026-12-06",
-   "bytes": 1906,
-   "tokens": 545,
+   "bytes": 2101,
+   "tokens": 601,
    "sections": [
     {
      "anchor": "contexto",
@@ -2270,7 +2278,7 @@
      "summary": "Pedido do Hil (06/12/2026): documentação que ramifica como um índice que afunila a complexidade, com contexto em cada a…"
     },
     {"anchor": "os-níveis", "title": "Os níveis", "level": 2, "tokens": 124, "summary": "Nível Onde Orçamento O que diz"},
-    {"anchor": "filhos", "title": "Filhos", "level": 2, "tokens": 198, "summary": "Nó Quando ler"}
+    {"anchor": "filhos", "title": "Filhos", "level": 2, "tokens": 254, "summary": "Nó Quando ler"}
    ]
   },
   {
@@ -2324,6 +2332,83 @@
     },
     {"anchor": "pela-api-do-cockpit", "title": "Pela API do cockpit", "level": 2, "tokens": 146, "summary": "Só leitura, sempre com bytes e tokens; contrato em api.md (seção do conhecimento)."},
     {"anchor": "exemplo", "title": "Exemplo", "level": 2, "tokens": 139, "summary": "Tarefa: \"mudar a regra do reveal do cofre\"."}
+   ]
+  },
+  {
+   "id": "cockpit.conhecimento.cotas-calculo",
+   "path": ".docs/conhecimento/cotas-calculo.md",
+   "title": "Como as cotas são calculadas no z-cockpit",
+   "summary": "Fontes, precedência, percentuais, severidade, janelas, contas por provedor, rate limiting, Codex pago/grátis, OpenCode, Grok, 9router, detector cota.agente, quota_overview, config do Hil.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "conhecimento",
+    "cotas",
+    "agent-control",
+    "rate-limiter",
+    "opencode",
+    "codex",
+    "openrouter",
+    "alertas"
+   ],
+   "parent": "cockpit.conhecimento",
+   "children": [],
+   "updated": "2026-12-17",
+   "bytes": 11793,
+   "tokens": 3370,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 100,
+     "summary": "Fonte única: este documento descreve o comportamento em vigor no código (server/collectors/quotas.py, server/alert_dete…"
+    },
+    {
+     "anchor": "visão-geral",
+     "title": "Visão geral",
+     "level": 2,
+     "tokens": 262,
+     "summary": "O cockpit não consulta APIs externas de cota (exceto 9router para OpenRouter). Mede uso localmente de 5 fontes:"
+    },
+    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 302, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
+    {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 111, "summary": "Em quotas.run():"},
+    {"anchor": "percentual-e-severidade", "title": "Percentual e severidade", "level": 2, "tokens": 146, "summary": "pct = 100.0 * used / lim"},
+    {"anchor": "janelas-de-alerta-quota_alert_windows", "title": "Janelas de alerta (`quota_alert_windows`)", "level": 2, "tokens": 126, "summary": "Config em alert_settings (UI Configuração):"},
+    {"anchor": "contas-cadastradas-quota_contas", "title": "Contas cadastradas (`quota_contas`)", "level": 2, "tokens": 134, "summary": "Só OpenRouter hoje:"},
+    {"anchor": "rate-limiting-1m30m", "title": "Rate limiting (1m/30m)", "level": 2, "tokens": 121, "summary": "Separado das cotas. Fonte: rate-limiter.sh (/opt/data/MALICE/rate-limits/)."},
+    {"anchor": "codex-conta-paga-vs-grátis", "title": "Codex: conta paga vs. grátis", "level": 2, "tokens": 128, "summary": "Arquivo: server/codex_quota.py"},
+    {"anchor": "opencode-sem-teto-publicado", "title": "OpenCode: sem teto publicado", "level": 2, "tokens": 103, "summary": "Doc: cockpit.opencode-quotas (zk)."},
+    {"anchor": "grok--em-centésimos", "title": "Grok: % em centésimos", "level": 2, "tokens": 60, "summary": "Retrato traz used_pct (0–100)"},
+    {"anchor": "9router--openrouter", "title": "9router / OpenRouter", "level": 2, "tokens": 167, "summary": "Exportador (deploy/bin/ninerouter-usage-export.py, root, 5min):"},
+    {"anchor": "tabela-quotas", "title": "Tabela `quotas`", "level": 2, "tokens": 62, "summary": "CREATE TABLE quotas ("},
+    {"anchor": "consultas-chave", "title": "Consultas-chave", "level": 2, "tokens": 113, "summary": "Última por provider/janela (detector, quota_overview):"},
+    {
+     "anchor": "detector-cotaagente-alert_detectorspydetect_quota",
+     "title": "Detector `cota.agente` (`alert_detectors.py::detect_quota`)",
+     "level": 2,
+     "tokens": 234,
+     "summary": "Coletor quotas não ok → None (keep)"
+    },
+    {"anchor": "quota_overview-rag--painel-hoje", "title": "`quota_overview` (RAG / painel Hoje)", "level": 2, "tokens": 101, "summary": "derive.quota_overview(conn, states, th):"},
+    {"anchor": "configuração-do-hil-ui-configuração--quotas", "title": "Configuração do Hil (UI Configuração → Quotas)", "level": 2, "tokens": 193, "summary": "Campo Onde Efeito"},
+    {
+     "anchor": "limites-padrão-agent-controlsh-optdatamaliceagent-controllimitsconf",
+     "title": "Limites padrão `agent-control.sh` (`/opt/data/MALICE/agent-control/limits.conf`)",
+     "level": 2,
+     "tokens": 201,
+     "summary": "Atualize: agent-control.sh limits <agente> <unidade> <periodo> <valor>"
+    },
+    {"anchor": "rate-limits-padrão-rate-limitersh", "title": "Rate limits padrão `rate-limiter.sh`", "level": 2, "tokens": 114, "summary": "Agente Unid 1m 30m"},
+    {"anchor": "verificação-rápida-no-host", "title": "Verificação rápida no host", "level": 2, "tokens": 128, "summary": "/opt/data/MALICE/scripts/agent-control.sh status"},
+    {"anchor": "pendências", "title": "Pendências", "level": 2, "tokens": 105, "summary": "Teto diário opcional OpenCode (usuário define, sem padrão)"},
+    {
+     "anchor": "referências",
+     "title": "Referências",
+     "level": 2,
+     "tokens": 219,
+     "summary": "Código: server/collectors/quotas.py, server/alert_detectors.py::detect_quota, server/derive.py::quota_overview, server/…"
+    }
    ]
   },
   {

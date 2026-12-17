@@ -35,3 +35,4 @@ Pedido do Hil (06/12/2026): documentação que ramifica como um índice que afun
 | [Ferramentas](conhecimento/ferramentas.md) | CLI `zk`, `_index.json`, coletor, rotas de leitura, banco |
 | [Gestão](conhecimento/gestao.md) | criar, alterar, excluir e mover pela tela: pedido, aprovação, executor `docs_write` (fase 2, servidor pronto) |
 | [Decisões](conhecimento/decisoes.md) | por que assim e onde o desenho desviou do pedido |
+| [Como as cotas sao calculadas](conhecimento/cotas-calculo.md) | fontes, precedencia, percentuais, severidade, janelas, contas, rate limiting, Codex, OpenCode, Grok, 9router, detector, config |
