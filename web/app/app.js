@@ -28,7 +28,7 @@ import { initMobileNav } from "./lib/mobile-nav.js";
 
 installFetchSignal();
 
-const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config", tarefas: "tarefas", memoria: "memoria", prds: "prds", bancos: "bancos", acessos: "acessos", rotinas: "rotinas", notificacoes: "notificacoes" };
+const VIEW_FILES = { hoje: "hoje", portfolio: "portfolio", agentes: "agentes", infra: "infra", conhecimento: "conhecimento", config: "config", tarefas: "tarefas", memoria: "memoria", prds: "prds", bancos: "bancos", acessos: "acessos", rotinas: "rotinas", notificacoes: "notificacoes", "9router": "ninerouter" };
 
 const main = document.getElementById("view");
 const toasts = document.getElementById("toasts");

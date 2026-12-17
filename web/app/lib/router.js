@@ -1,7 +1,7 @@
 // Hash router (pure). "#/hoje" -> { name: "hoje" }, "#/portfolio/z-cockpit" -> { name: "portfolio", slug: "z-cockpit" }.
 import { sectionFor } from "./sections.js";
 
-export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "notificacoes"];
+export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "notificacoes", "9router"];
 /** Screens that take a project slug after the name (#/portfolio/z-cockpit, #/prds/z-cockpit). */
 export const SLUG_ROUTES = ["portfolio", "memoria", "prds"];
 export const DEFAULT_ROUTE = "hoje";
@@ -48,7 +48,7 @@ export function parseHash(hash) {
     if (s !== null && SLUG.test(s)) slug = s;
   }
   let params;
-  if (name === "infra" || name === "conhecimento" || name === "notificacoes" || name === "tarefas") {
+  if (name === "infra" || name === "conhecimento" || name === "notificacoes" || name === "tarefas" || name === "9router") {
     section = sectionFor(name, decode(rest[0]));
   }
   // #/conhecimento/<id>?projeto=&secao=&inteiro=1, #/conhecimento?caminho=<.md>: a node (or path doc) of the docs tree.
