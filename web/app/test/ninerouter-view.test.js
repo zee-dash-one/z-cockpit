@@ -170,8 +170,12 @@ test("filterSuggestions filters Huggin Radar by ranking type (task) and buildTop
     { model: "groq/m3", rank: 5, combo_id: "c1", task: "coding", provider: "groq" },
     { model: "groq/m2", rank: 3, combo_id: "c1", task: "coding", provider: "groq" },
     { model: "or/r1", rank: 1, combo_id: "c2", task: "reasoning", provider: "openrouter" },
+    { model: "cf/t1", rank: 1, combo_id: "c1", task: "text", provider: "cloudflare-ai" },
+    { model: "cf/rp1", rank: 1, combo_id: "c1", task: "roleplay", provider: "cloudflare-ai" },
   ];
   assert.deepEqual(filterSuggestions(suggestions, combos, { task: "reasoning" }).map((s) => s.model), ["or/r1"]);
+  assert.deepEqual(filterSuggestions(suggestions, combos, { task: "text" }).map((s) => s.model), ["cf/t1"]);
+  assert.deepEqual(filterSuggestions(suggestions, combos, { task: "roleplay" }).map((s) => s.model), ["cf/rp1"]);
   assert.equal(filterSuggestions(suggestions, combos, { task: "coding" }).length, 4);
 
   const top3 = buildTopByProvider({ combos, suggestions, models: [{ id: "groq/m1", checked: true }] }, 3);

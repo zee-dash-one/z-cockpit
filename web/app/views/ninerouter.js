@@ -9,7 +9,12 @@ import { SECTIONS } from "../lib/sections.js";
 const HOME = "#/9router";
 const CLOUDFLARE = "cloudflare-ai";
 const LABELS = { combos: "Combos", provedores: "Provedores", modelos: "Modelos", radar: "Huggin Radar", top3: "Top 3 por provedor" };
-const TASKS = [{ value: "coding", label: "Programação" }, { value: "reasoning", label: "Raciocínio" }];
+const TASKS = [
+  { value: "coding", label: "Programação" },
+  { value: "reasoning", label: "Raciocínio" },
+  { value: "text", label: "Texto" },
+  { value: "roleplay", label: "Roleplay" },
+];
 const taskLabel = (task) => TASKS.find((t) => t.value === task)?.label || task || "Sem dado";
 const modelIds = (value) => value.split("\n").map((line) => line.trim()).filter(Boolean);
 const comboPath = (combo) => `combos/${encodeURIComponent(combo.id)}`;

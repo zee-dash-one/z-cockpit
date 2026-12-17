@@ -147,7 +147,7 @@ class Management:
     def save_combo(self, c, body, identifier=None, automatic=False):
         task = body.get("task")
         models = body.get("models")
-        ensure(task in ("coding", "reasoning") and type(body.get("auto")) is bool)
+        ensure(task in policy.TASKS and type(body.get("auto")) is bool)
         ensure(
             isinstance(models, list)
             and 0 < len(models) <= 100

@@ -8,7 +8,12 @@ FAILURE_DAYS = 2
 MAX_SCORE_GAP = 10
 CHECKED_HOURS = 24
 
-TASKS = {"coding": "programação", "reasoning": "raciocínio"}
+TASKS = {
+    "coding": "programação",
+    "reasoning": "raciocínio",
+    "text": "texto",
+    "roleplay": "roleplay",
+}
 BOOLEAN_CAPS = ("vision", "search", "reasoning")
 LIMIT_CAPS = ("contextWindow", "maxOutput")
 
