@@ -6,7 +6,7 @@ import { installFakeDom } from "./fake-dom.js";
 import {
   createRouterView, comboBody, providerBody, applySuggestion,
   filterCombos, filterProviders, filterModels, filterSuggestions,
-  buildTopByProvider, filterTopByProvider,
+  buildTopByProvider, filterTopByProvider, testableModels, runBatchModelTests,
 } from "../views/ninerouter.js";
 
 test("9Router is reachable from the menu and its tabs have direct links", () => {
@@ -182,4 +182,27 @@ test("filterSuggestions filters Huggin Radar by ranking type (task) and buildTop
   const groqCoding = filterTopByProvider(top3, { task: "coding", provider: "groq" });
   assert.deepEqual(groqCoding.map((r) => [r.provider_rank, r.model]), [[1, "groq/m1"], [2, "groq/m2"], [3, "groq/m3"]]);
   assert.deepEqual(filterTopByProvider(top3, { checked: "ok" }).map((r) => r.model), ["groq/m1"]);
+});
+
+test("testableModels and runBatchModelTests test eligible models sequentially and mark pass/fail", async () => {
+  const providers = [{ id: "cf-1", provider: "cloudflare-ai", enabled: true, checks: true }];
+  const models = [
+    { id: "cf/ok", provider: "cloudflare-ai", eligible: true },
+    { id: "cf/fail", provider: "cloudflare-ai", eligible: true },
+    { id: "cf/skip", provider: "cloudflare-ai", eligible: false },
+    { id: "groq/nocheck", provider: "groq", eligible: true },
+  ];
+  const queue = testableModels(models, providers);
+  assert.deepEqual(queue.map((m) => m.id), ["cf/ok", "cf/fail"]);
+
+  const res = await runBatchModelTests({
+    models: queue,
+    enabledProviders: providers,
+    delayMs: 0,
+    send: async (_path, _method, body) => (body.model === "cf/ok" ? { ok: true, status: "ok" } : { ok: false, status: "quota" }),
+  });
+  assert.deepEqual(res, { tested: 2, ok: 1, failed: 1, cancelled: false });
+  assert.equal(models[0].checked, true);
+  assert.equal(models[1].checked, false);
+  assert.equal(models[1].status, "quota");
 });

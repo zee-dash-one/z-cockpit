@@ -185,14 +185,15 @@ function mountFilteredSection(initialState, buildControls, buildTable) {
   const reset = () => { for (const k of Object.keys(state)) state[k] = ""; paint(); };
 
   function paint() {
-    const { total, filtered, table } = buildTable(state);
+    const { total, filtered, table, actions = [], banner = null } = buildTable(state, paint);
     const controls = buildControls(state, set);
     const bar = h("div", { class: "app-toolbar app-filters" },
       ...controls,
       h("span", { class: "app-grow" }),
       h("span", { class: "app-sub" }, `${filtered} de ${total}`),
+      ...actions,
       hasActive() ? button("Limpar filtros", { onclick: reset }) : null);
-    host.replaceChildren(bar, table);
+    host.replaceChildren(...[bar, banner, table].filter(Boolean));
   }
   paint();
   return host;
@@ -504,16 +505,63 @@ async function testModel(ctx, send, model, accounts, btn) {
   }
 }
 
+export function testableModels(rows, enabledProviders) {
+  const checkedProviders = new Set((enabledProviders || []).filter((a) => a.enabled !== false && a.checks).map((a) => a.provider));
+  return (rows || []).filter((m) => m.eligible !== false && checkedProviders.has(m.provider));
+}
+
+export async function runBatchModelTests({ models, enabledProviders, send, onProgress = () => {}, isCancelled = () => false, delayMs = 300 }) {
+  const total = models.length;
+  let tested = 0;
+  let ok = 0;
+  let failed = 0;
+  let cancelled = false;
+  for (let i = 0; i < total; i++) {
+    if (isCancelled()) { cancelled = true; break; }
+    const model = models[i];
+    const accounts = (enabledProviders || []).filter((a) => a.provider === model.provider && a.checks);
+    onProgress({ index: i + 1, total, model, ok, failed, done: false });
+    try {
+      const payload = { model: model.id, ...(accounts.length > 1 ? { provider_id: accounts[0].id } : {}) };
+      const res = await send("models/test", "POST", payload);
+      model.last_test = new Date().toISOString();
+      if (res && res.ok) {
+        model.checked = true;
+        model.status = "ok";
+        ok += 1;
+      } else {
+        model.checked = false;
+        model.status = res?.status || "error";
+        failed += 1;
+      }
+    } catch {
+      model.last_test = new Date().toISOString();
+      model.checked = false;
+      model.status = "error";
+      failed += 1;
+    }
+    tested += 1;
+    onProgress({ index: i + 1, total, model, ok, failed, done: false });
+    if (delayMs > 0 && i + 1 < total && !isCancelled()) {
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  onProgress({ index: tested, total, model: null, ok, failed, done: true, cancelled });
+  return { tested, ok, failed, cancelled };
+}
+
 function testStatus(model) {
-  if (!model.last_test) return "Sem teste";
-  const status = model.checked ? "Aprovado" : ({
+  if (!model.last_test) return h("span", { class: "app-sub" }, "Sem teste");
+  const isOk = Boolean(model.checked);
+  const label = isOk ? "✓ Aprovado" : ({
     ok: "Aprovado · validade expirada",
-    quota: "Cota esgotada",
-    auth: "Falha de autenticação",
-    missing: "Modelo ausente",
+    quota: "✗ Cota esgotada",
+    auth: "✗ Falha de autenticação",
+    missing: "✗ Modelo ausente",
     pending: "Em andamento",
-  })[model.status] || "Inconclusivo";
-  return `${status} · ${agoText(model.last_test)}`;
+  })[model.status] || "✗ Erro / inconclusivo";
+  const color = isOk ? "color: var(--z-ok);" : model.status === "ok" || model.status === "pending" ? "color: var(--z-warn);" : "color: var(--z-fail-text, var(--z-fail));";
+  return h("span", { style: color }, `${label} · ${agoText(model.last_test)}`);
 }
 
 function modelSection(data, ctx, send) {
@@ -522,6 +570,8 @@ function modelSection(data, ctx, send) {
   const allCombos = data.combos || [];
   const providerNames = uniqueSorted(allModels.map((m) => m.provider));
   const combosOfModel = (modelId) => allCombos.filter((c) => (c.models || []).includes(modelId)).map((c) => c.name);
+  const batch = { running: false, cancel: false, index: 0, total: 0, ok: 0, failed: 0, current: "" };
+
   return [
     toolbar("Modelos", button("Cadastrar modelo", { kind: "primary", disabled: !providers.length, onclick: () => addModel(ctx, send, providers) })),
     mountFilteredSection(
@@ -546,11 +596,46 @@ function modelSection(data, ctx, send) {
           options: [{ value: "", label: "todos" }, { value: "yes", label: "elegíveis" }, { value: "no", label: "fora do catálogo" }],
         }),
       ],
-      (f) => {
+      (f, repaint) => {
         const rows = filterModels(allModels, allCombos, f);
+        const queue = testableModels(rows, providers);
+        const startBatch = async () => {
+          if (batch.running || !queue.length) return;
+          Object.assign(batch, { running: true, cancel: false, index: 0, total: queue.length, ok: 0, failed: 0, current: "" });
+          repaint();
+          const summary = await runBatchModelTests({
+            models: queue,
+            enabledProviders: providers,
+            send,
+            isCancelled: () => batch.cancel,
+            onProgress: (p) => {
+              Object.assign(batch, { index: p.index, total: p.total, ok: p.ok, failed: p.failed, current: p.model?.id || "" });
+              repaint();
+            },
+          });
+          batch.running = false;
+          repaint();
+          const title = summary.cancelled ? "Teste em lote interrompido" : "Teste em lote concluído";
+          const detail = `${summary.ok} aprovado(s) · ${summary.failed} com erro (de ${summary.tested} testados)`;
+          ctx.notify(summary.failed ? "warn" : "ok", title, detail);
+          ctx.reload();
+        };
+        const banner = batch.running
+          ? h("div", { class: "app-row", role: "status", style: "padding: 8px 12px; border: 1px solid var(--z-border); border-radius: 6px; background: var(--z-surface);" },
+              h("span", { class: "app-grow app-mono" }, `Testando ${batch.index}/${batch.total}: ${batch.current} · ✓ ${batch.ok} · ✗ ${batch.failed}`),
+              button("Parar", { onclick: () => { batch.cancel = true; } }))
+          : null;
         return {
           total: allModels.length,
           filtered: rows.length,
+          banner,
+          actions: [
+            button(batch.running ? `Testando (${batch.index}/${batch.total})...` : `Testar filtrados (${queue.length})`, {
+              kind: "primary",
+              disabled: batch.running || !queue.length,
+              onclick: startBatch,
+            }),
+          ],
           table: dataTable({ title: "Catálogo de modelos", label: "Modelos", rows, keep: "9router-models", searchLabel: "Buscar modelo", emptyText: "Nenhum modelo encontrado.", columns: [
             { label: "Modelo", value: (model) => `${model.name} ${model.id}`, cell: (model) => h("div", { class: "app-stack-tight" }, model.name || model.id, h("span", { class: "app-sub app-mono" }, model.id)) },
             { label: "Provedor", value: (model) => model.provider, cell: (model) => model.provider },
@@ -559,7 +644,7 @@ function modelSection(data, ctx, send) {
             { label: "Ações", sort: false, cell: (model) => {
               const accounts = providers.filter((account) => account.provider === model.provider && account.checks);
               if (model.eligible === false && (!model.slug || accounts.length)) return "Oferta fora do catálogo de testes";
-              return accounts.length && model.eligible !== false ? button("Testar", { onclick: (event) => testModel(ctx, send, model, accounts, event.currentTarget) })
+              return accounts.length && model.eligible !== false ? button("Testar", { disabled: batch.running, onclick: (event) => testModel(ctx, send, model, accounts, event.currentTarget) })
                 : h("a", { class: "app-link", href: `${HOME}/provedores` }, "Configurar testes");
             } },
           ] }),
