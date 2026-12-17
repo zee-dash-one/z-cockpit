@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 108,
- "tokens_total": 174745,
+ "tokens_total": 175191,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4645,8 +4645,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-12",
-   "bytes": 5321,
-   "tokens": 1521,
+   "bytes": 6884,
+   "tokens": 1967,
    "sections": [
     {
      "anchor": "contexto",
@@ -4672,7 +4672,14 @@
      "tokens": 446,
      "summary": "Componente separado (zvault): processo, banco e chave próprios. Nunca usa ANIMA_KEYS_SECRET nem o vault.db da Anima."
     },
-    {"anchor": "o-que-não-fazer", "title": "O que não fazer", "level": 2, "tokens": 134, "summary": "Expor /cockpit/ pelo Tailscale Funnel (hoje o Funnel só publica /cubu/app/)."}
+    {"anchor": "o-que-não-fazer", "title": "O que não fazer", "level": 2, "tokens": 135, "summary": "Expor /cockpit/ pelo Tailscale Funnel (hoje o Funnel só publica /cubu/app/)."},
+    {
+     "anchor": "gestão-do-9router-no-cockpit",
+     "title": "Gestão do 9Router no cockpit",
+     "level": 2,
+     "tokens": 447,
+     "summary": "A tela 9Router usa a API administrativa em loopback pela variável COCKPIT_9ROUTER_URL. O acesso exige sessão local próp…"
+    }
    ]
   },
   {

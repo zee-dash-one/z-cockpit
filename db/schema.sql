@@ -986,3 +986,9 @@ INSERT OR IGNORE INTO executors (slug, name, type, position) VALUES
     ('claude', 'Claude', 'claude', 1), ('codex', 'Codex', 'codex', 2), ('gemini', 'Gemini', 'gemini', 3),
     ('opencode', 'OpenCode', 'opencode', 4), ('agy', 'Antigravity', 'agy', 5),
     ('malice', 'MALICE', 'malice', 6), ('grok', 'Grok Build', 'grok', 7);
+
+-- 9Router observations and preferences only. No credentials or raw upstream responses.
+CREATE TABLE IF NOT EXISTS router_checks(account TEXT PRIMARY KEY, stamp TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS router_policy(combo TEXT PRIMARY KEY, revision TEXT NOT NULL, task TEXT NOT NULL, auto INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS router_probes(account TEXT, model TEXT, day INTEGER, at INTEGER, status TEXT, PRIMARY KEY(account,model,day));
+CREATE TABLE IF NOT EXISTS router_events(id INTEGER PRIMARY KEY, at INTEGER NOT NULL, message TEXT NOT NULL);

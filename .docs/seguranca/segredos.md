@@ -74,3 +74,11 @@ Regras sobre segredos: nenhum segredo no banco (só nomes e referências), audit
 - Abrir banco de projeto em `mode=rw` ou deixar o coletor escrever nele.
 - Guardar valor de segredo no banco do cockpit ou reutilizar `ANIMA_KEYS_SECRET`.
 - Revelar `prod` no navegador sem decisão explícita.
+
+## Gestão do 9Router no cockpit
+
+A tela 9Router usa a API administrativa em loopback pela variável COCKPIT_9ROUTER_URL. O acesso exige sessão local própria do Hil e origem válida nas escritas. O cockpit encaminha a senha e conserva somente a sessão do painel em memória até desconexão, expiração ou reinício. Chaves de provedor são enviadas diretamente ao 9Router. Elas não voltam na resposta. A rotação apaga a aprovação e o histórico de testes da conta.
+
+A tela lê apenas estados permitidos de /opt/data/huggin-radar/health.json. O Radar não recebe os tokens do cockpit. A API consulta o catálogo público por HTTPS. Se a fonte passar de 48 horas ou se a conta tiver roteamento ambíguo, a sonda fica bloqueada. A confirmação da conta é necessária para testes de texto em ofertas gratuitas, com até três tentativas por conta em cada dia UTC. Uma atualização externa da conta pode exigir nova confirmação.
+
+Combos começam em modo manual. A revisão é conferida antes de gravar. A troca automática exige opção habilitada, dois dias consecutivos de modelo explicitamente ausente, candidato aprovado nas últimas 24 horas, diferença de até dez pontos na mesma tarefa e capacidades verificadas sem redução. Cota, autenticação, timeout, resposta vazia, HTTP 503 e melhora no ranking não disparam a troca. Modelos dinâmicos sem limites conhecidos permanecem para revisão manual. O histórico registra a posição trocada pelos IDs anterior e novo. Para desfazer, edite o combo e recoloque o ID antigo na mesma posição.

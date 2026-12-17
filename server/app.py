@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 from datetime import datetime, timezone
 from typing import Iterator, Literal, Optional
 
@@ -39,6 +40,8 @@ from server.api_memory import router as memory_router
 from server.api_network import router as network_router
 from server.api_run_grants import router as run_grants_router
 from server.api_routines import router as routines_router
+from server.api_router import router as management_router
+from server.router_service import manager as router_manager
 from server.api_secrets import router as secrets_router
 from server.api_traffic import router as traffic_router
 from server.api_tasks import router as tasks_router
@@ -71,9 +74,14 @@ async def _lifespan(_app: FastAPI):
     from server import turbo
     traffic.start_sampler(names)
     turbo.start_sampler(names)
+    router_manager.stop.clear()
+    monitor = threading.Thread(target=router_manager.monitor, daemon=True)
+    monitor.start()
     try:
         yield
     finally:
+        router_manager.stop.set()
+        monitor.join(timeout=1)
         turbo.stop_sampler()
         traffic.stop_sampler()
 
@@ -106,6 +114,7 @@ app.include_router(network_router)
 app.include_router(events_router)
 app.include_router(thresholds_router)
 app.include_router(secrets_router)
+app.include_router(management_router)
 
 
 def _now() -> str:
