@@ -41,6 +41,21 @@ Rode o primeiro comando novamente após atualizar a branch ou gravar um commit. 
 
 Uma relação `EXTRACTED` aponta para evidência direta, como um link Markdown ou uma chamada identificada no código. Uma relação `INFERRED` registra uma resolução heurística, como atribuir uma leitura de propriedade a uma classe. Confira `source_file` e `source_location` antes de usar uma inferência para decidir o impacto de uma mudança.
 
+## Uso pelos agentes
+
+Ao investigar um erro, seguir um fluxo ou avaliar o impacto de uma mudança, consulte o grafo do repositório se ele estiver disponível. Comece pelo arquivo, função ou mensagem de erro que você já conhece. Use `query --seed` para partir de um arquivo e `explain` para ver suas conexões. Confira os arquivos e as linhas encontrados antes de concluir a investigação.
+
+Na raiz do z-cockpit, por exemplo:
+
+```sh
+.venv-graphify/bin/graphify query "despacho de tarefas" --seed server/api_tasks.py --budget 800
+.venv-graphify/bin/graphify export html --node-limit 10000
+```
+
+O segundo comando gera `graphify-out/graph.html` para abrir no navegador. A consulta pelo terminal usa `graphify-out/graph.json`. Se o grafo estiver ausente ou tiver sido gerado para outro commit, use o comando de geração acima quando o ambiente permitir. Se o grafo não estiver disponível, prossiga consultando o código e o `zk`.
+
+Para outros repositórios, use o grafo e as instruções locais quando existirem. O grafo descreve o conteúdo versionado. Para confirmar o que ocorreu em produção, consulte os logs e o estado do serviço.
+
 ## Cobertura
 
 A extração é estrutural e local. Inclui Python, JavaScript, TypeScript, Svelte, shell, SQL, configurações JSON reconhecidas e Markdown, inclusive títulos e referências de `.docs/`. O repositório atualmente usa JavaScript e Svelte no frontend. A cobertura de TypeScript e de configuração JSON em diretório oculto é verificada com arquivos de teste.

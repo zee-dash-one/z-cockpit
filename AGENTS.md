@@ -17,7 +17,7 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 
 ## Graphify
 
-Para gerar ou atualizar o grafo deste repositório, siga [cockpit.conhecimento.graphify](.docs/conhecimento/graphify.md). Use o corpus versionado e a extração local definidos no guia. Para buscar e ler a documentação, siga a regra do `zk` acima.
+Ao investigar erros, rastrear fluxos ou avaliar impacto, consulte o grafo local quando disponível e confirme os resultados nas fontes. Para gerar, atualizar ou consultar o grafo deste repositório, siga [cockpit.conhecimento.graphify](.docs/conhecimento/graphify.md). Use o corpus versionado e a extração local definidos no guia. Para buscar e ler a documentação, siga a regra do `zk` acima.
 
 ## Ordem de leitura
 

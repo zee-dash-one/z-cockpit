@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 112,
- "tokens_total": 181610,
+ "tokens_total": 182017,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2741,8 +2741,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 3677,
-   "tokens": 1051,
+   "bytes": 4821,
+   "tokens": 1378,
    "sections": [
     {
      "anchor": "contexto",
@@ -2753,6 +2753,13 @@
     },
     {"anchor": "instalação", "title": "Instalação", "level": 2, "tokens": 186, "summary": "Na raiz do repositório, com Python 3.11.5 a 3.14 e uv:"},
     {"anchor": "gerar-atualizar-e-consultar", "title": "Gerar, atualizar e consultar", "level": 2, "tokens": 301, "summary": ".venv-graphify/bin/python tools/graphify/build.py"},
+    {
+     "anchor": "uso-pelos-agentes",
+     "title": "Uso pelos agentes",
+     "level": 2,
+     "tokens": 327,
+     "summary": "Ao investigar um erro, seguir um fluxo ou avaliar o impacto de uma mudança, consulte o grafo do repositório se ele esti…"
+    },
     {
      "anchor": "cobertura",
      "title": "Cobertura",
@@ -3940,8 +3947,8 @@
    "parent": "cockpit.cerebro",
    "children": [],
    "updated": "2026-12-16",
-   "bytes": 6727,
-   "tokens": 1922,
+   "bytes": 7005,
+   "tokens": 2002,
    "sections": [
     {
      "anchor": "contexto",
@@ -3954,7 +3961,7 @@
      "anchor": "entrega",
      "title": "Entrega",
      "level": 2,
-     "tokens": 591,
+     "tokens": 671,
      "summary": "Leia o pedido, a decisão vigente e o AGENTS.md do projeto. Descreva o resultado observável em uma frase. Identifique o…"
     },
     {

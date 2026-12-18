@@ -26,6 +26,8 @@ Consulte o [fluxo](#entrega), o [desenho do código](#arquitetura) e a [adoção
 5. Confira o diff, permissões, dados antigos, falhas parciais e repetição da operação conforme o risco. Execute os testes do serviço e valide o fluxo normal. Na descrição do PR inclua tarefa, efeito esperado, como verificar, resultados, dependências, riscos e reversão quando aplicável. Registre o link do PR e o estado real da revisão no cockpit.
 6. Onde a política vigente exige trabalho direto na main, preserve esse fluxo até a migração autorizada do projeto. Use um commit por mudança revisável e registre a exceção. Em fluxo de PR, a main recebe o trabalho pelo merge autorizado. A abertura do PR, o merge e a publicação têm estados distintos. A regra de engenharia preserva as permissões de cada ação.
 
+Ao investigar erros, rastrear fluxos ou avaliar o impacto de uma mudança, consulte o grafo do repositório quando disponível. Comece pelo arquivo ou símbolo conhecido e confirme as conexões nas fontes. Para o z-cockpit, siga o [guia do Graphify](conhecimento/graphify.md).
+
 ## Arquitetura
 
 - **Código semântico e Clean Code.** Use o vocabulário do domínio. Prefira `registrarLeituraAtiva` a `processarDados`. Explicite unidades, entradas, erros e invariantes. Remova duplicação de regras e mantenha uma razão clara para cada módulo mudar.
