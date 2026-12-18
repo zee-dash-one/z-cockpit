@@ -19,7 +19,7 @@ A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockp
 
 ## Verificado
 
-Em 18/12/2026, no usuário que produz o retrato local do Claude, `claude --version` retornou 2.1.352. A projeção dos campos `loggedIn`, `authMethod`, `apiProvider` e `subscriptionType` de `claude auth status --json` confirmou sessão ativa via `claude.ai`, provedor `firstParty` e plano Pro. A tentativa de abrir o painel foi interrompida no diálogo de confiança do diretório. A verificação local confirmou o modo de autenticação. A comparação de percentuais e renovações com o Usage da mesma conta segue pendente.
+Em 18/12/2026, no usuário que produz o retrato local do Claude, `claude --version` retornou 2.1.352. A projeção dos campos `loggedIn`, `authMethod`, `apiProvider` e `subscriptionType` de `claude auth status --json` confirmou sessão ativa via `claude.ai`, provedor `firstParty` e plano Pro. Na repetição, uma sessão interativa na raiz do repositório com `--setting-sources user` voltou a exibir o diálogo de confiança. A sessão foi encerrada sem conceder confiança, executar `/usage` ou enviar mensagem ao modelo. Nenhuma leitura das janelas foi obtida nesse teste.
 
 | Superfície | O que fornece | Limite para o cockpit |
 | --- | --- | --- |
@@ -29,6 +29,10 @@ Em 18/12/2026, no usuário que produz o retrato local do Claude, `claude --versi
 | Admin APIs de Analytics | Relatórios de uso e custo de organização, com credencial administrativa própria. | Métricas agregadas e estimativas de custo não têm a semântica das barras de cota da assinatura individual. [Claude Code Analytics](https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api) · [Usage and Cost Analytics](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) |
 
 No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelos tem dia e hora definidos para a conta. O consumo é compartilhado entre as superfícies do Claude. Para comparar a barra de status com o Usage, use o percentual consumido e o instante de renovação de cada janela, com a mesma conta, observações próximas no tempo e o mesmo fuso. [Janelas e renovação](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
+
+O changelog da Anthropic documenta que janelas de editor e sessões não interativas na mesma máquina podem compartilhar uma leitura do Usage feita no último minuto. Também descreve recuo após limitação ou rejeição da autenticação e exibição dos últimos valores conhecidos com indicação de idade em `/usage`. O minuto descreve o reaproveitamento interno do cliente. A frequência permitida e o custo de uma consulta independente continuam sem contrato público. [Changelog do Claude Code](https://code.claude.com/docs/en/changelog)
+
+A documentação do `statusLine` define as janelas de 5 horas e 7 dias. O changelog também registra barras semanais específicas por modelo em `/usage`. A comparação deve usar a barra semanal de todos os modelos e registrar a idade da leitura quando indicada. A equivalência com o painel inteiro segue sem evidência. [Campos do statusLine](https://code.claude.com/docs/en/statusline) · [Changelog do Claude Code](https://code.claude.com/docs/en/changelog)
 
 ## Decisão
 

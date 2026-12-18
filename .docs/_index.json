@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 113,
- "tokens_total": 183859,
+ "tokens_total": 184162,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2175,8 +2175,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 6298,
-   "tokens": 1800,
+   "bytes": 7358,
+   "tokens": 2103,
    "sections": [
     {
      "anchor": "contexto",
@@ -2189,7 +2189,7 @@
      "anchor": "verificado",
      "title": "Verificado",
      "level": 2,
-     "tokens": 803,
+     "tokens": 1106,
      "summary": "Em 18/12/2026, no usuário que produz o retrato local do Claude, claude --version retornou 2.1.352. A projeção dos campo…"
     },
     {
