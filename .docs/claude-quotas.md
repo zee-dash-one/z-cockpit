@@ -1,0 +1,43 @@
+---
+id: cockpit.claude-quotas
+title: "Claude Code: fonte das cotas da assinatura"
+summary: "Investigação do Usage da conta Claude Code do servidor: fonte suportada por sessão, limites de atualização e evidência necessária antes de integrar."
+kind: reference
+tags: [claude, quotas, coletores]
+parent: cockpit
+status: stable
+updated: 2026-12-18
+---
+
+# Claude Code: fonte das cotas da assinatura
+
+## Contexto
+
+A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
+Há uma saída programática documentada para sessões interativas. A consulta autônoma com atualização sob demanda segue bloqueada.
+A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
+
+## Verificado
+
+Em 18/12/2026, no usuário que produz o retrato local do Claude, `claude --version` retornou 2.1.352. A projeção dos campos `loggedIn`, `authMethod`, `apiProvider` e `subscriptionType` de `claude auth status --json` confirmou sessão ativa via `claude.ai`, provedor `firstParty` e plano Pro. A tentativa de abrir o painel foi interrompida no diálogo de confiança do diretório. A verificação local confirmou o modo de autenticação. A comparação de percentuais e renovações com o Usage da mesma conta segue pendente.
+
+| Superfície | O que fornece | Limite para o cockpit |
+| --- | --- | --- |
+| Settings → Usage e `/usage` do Claude Code | Referências oficiais para inspeção humana, com consumo do plano e renovação. | A CLI documenta `/usage` como comando interativo. A referência não lista um comando de leitura avulsa com saída JSON. [Comandos](https://code.claude.com/docs/en/commands) · [Referência da CLI](https://code.claude.com/docs/en/cli-reference) · [Usage](https://support.claude.com/en/articles/9797557-usage-limit-best-practices) |
+| JSON em stdin do `statusLine` | O cliente oficial autenticado entrega `rate_limits.five_hour` e `rate_limits.seven_day`, cada qual com `used_percentage` e `resets_at` em segundos Unix. | Depende da primeira resposta da API na sessão. Cada janela pode faltar e o cliente a remove após o respectivo reset. [Barra de status](https://code.claude.com/docs/en/statusline) |
+| Evento `rate_limit_event` do Agent SDK | Evento de limite associado a uma sessão, com utilização e renovação opcionais. | O contrato não garante um par de janelas nem leitura avulsa. O runner atual usa `claude -p`. A documentação da barra de status não estabelece entrega do JSON nesse modo. [Referência do SDK](https://code.claude.com/docs/en/agent-sdk/typescript#sdkratelimitevent) |
+| Admin APIs de Analytics | Relatórios de uso e custo de organização, com credencial administrativa própria. | Métricas agregadas e estimativas de custo não têm a semântica das barras de cota da assinatura individual. [Claude Code Analytics](https://platform.claude.com/docs/en/manage-claude/claude-code-analytics-api) · [Usage and Cost Analytics](https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api) |
+
+No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelos tem dia e hora definidos para a conta. O consumo é compartilhado entre as superfícies do Claude. Para comparar a barra de status com o Usage, use o percentual consumido e o instante de renovação de cada janela, com a mesma conta, observações próximas no tempo e o mesmo fuso. [Janelas e renovação](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
+
+## Decisão
+
+Considerar o JSON do cliente oficial para captura passiva durante uso normal, sujeita à comparação com o Usage. Ler esse JSON não envia uma mensagem adicional. Iniciar uma inferência só para preencher os campos consumiria a cota do plano e poderia usar créditos, caso habilitados. A documentação descreve eventos da sessão que atualizam a barra e um agrupamento local de 300 ms. Esse intervalo não estabelece frequência de consulta à Anthropic, SLA de atualização ou disponibilidade quando o cliente está ocioso. [Atualizações da barra](https://code.claude.com/docs/en/statusline) · [Créditos de uso](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
+
+A rota OAuth de Usage citada em relatos públicos fica fora do contrato de integração. A documentação pública consultada não especifica estabilidade do esquema, custo da consulta ou limite de chamadas para um coletor externo. Os relatos de HTTP 429 não definem um orçamento de polling. A autenticação permanece no cliente oficial. [Política de autenticação](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use) · [Relato de HTTP 429](https://github.com/anthropics/claude-code/issues/31021)
+
+Em uma integração futura, extrair somente percentual, renovação por janela e instante da observação. Descartar o restante do JSON da barra, que também pode carregar identificadores de sessão, diretórios e caminhos de transcritos. Manter credenciais, cookies e corpo bruto fora do cockpit. Tratar os horários como instantes UTC e converter para o fuso de exibição. Preservar a última leitura válida de cada janela em falha, com indicação de idade, e retirar sua validade atual ao passar o reset. Por exemplo, se o cliente entregar só a janela semanal, a sessão continua desatualizada ou sem medição, conforme o histórico disponível.
+
+## Pendência
+
+Antes de promover a fonte passiva, comparar as duas janelas durante uma sessão normal da conta do servidor, usando o Usage no mesmo intervalo. Confirmar também se a captura cobre os modos de execução necessários. A saída documentada não sustenta a promessa de atualização periódica sem atividade. Se essa atualização for obrigatória, aguardar uma interface suportada de consulta independente. Sem leitura oficial válida, mostrar indisponibilidade para a cota da assinatura e manter tokens e requisições locais identificados como telemetria.

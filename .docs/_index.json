@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 112,
- "tokens_total": 182017,
+ "count": 113,
+ "tokens_total": 183859,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -110,13 +110,14 @@
   "certificados": ["cockpit.infra-rede.certificados"],
   "charts": ["cockpit.design.graficos"],
   "chips": ["cockpit.design.principios"],
+  "claude": ["cockpit.claude-quotas"],
   "cli": ["cockpit.conhecimento.ferramentas"],
   "cockpit": ["cockpit"],
   "codex": ["cockpit.conhecimento.cotas-calculo"],
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
-  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
+  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.claude-quotas", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
   "componentes": ["cockpit.design.modularizacao", "cockpit.design.prd.componentes", "cockpit.zui.estado"],
   "concessoes": ["cockpit.api.agentes", "cockpit.seguranca.autenticacao"],
   "configuracoes": ["cockpit.api.configuracoes"],
@@ -277,7 +278,7 @@
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
-  "quotas": ["cockpit.agy-quotas", "cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
+  "quotas": ["cockpit.agy-quotas", "cockpit.claude-quotas", "cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
   "rate-limiter": ["cockpit.conhecimento.cotas-calculo"],
   "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
@@ -417,11 +418,12 @@
     "cockpit.opencode-quotas",
     "cockpit.grok-quotas",
     "cockpit.agy-quotas",
+    "cockpit.claude-quotas",
     "cockpit.acesso-windows-corporativo"
    ],
    "updated": "2026-12-17",
-   "bytes": 3070,
-   "tokens": 878,
+   "bytes": 3218,
+   "tokens": 920,
    "sections": [
     {
      "anchor": "contexto",
@@ -430,7 +432,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 574, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 616, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -2155,6 +2157,54 @@
      "level": 2,
      "tokens": 131,
      "summary": "Trabalho grande: propor uma tarefa complexa com subtarefas, e não uma tarefa enorme. Proposta de agente continua nascen…"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.claude-quotas",
+   "path": ".docs/claude-quotas.md",
+   "title": "Claude Code: fonte das cotas da assinatura",
+   "summary": "Investigação do Usage da conta Claude Code do servidor: fonte suportada por sessão, limites de atualização e evidência necessária antes de integrar.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "claude",
+    "quotas",
+    "coletores"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-18",
+   "bytes": 6298,
+   "tokens": 1800,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 170,
+     "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
+    },
+    {
+     "anchor": "verificado",
+     "title": "Verificado",
+     "level": 2,
+     "tokens": 803,
+     "summary": "Em 18/12/2026, no usuário que produz o retrato local do Claude, claude --version retornou 2.1.352. A projeção dos campo…"
+    },
+    {
+     "anchor": "decisão",
+     "title": "Decisão",
+     "level": 2,
+     "tokens": 550,
+     "summary": "Considerar o JSON do cliente oficial para captura passiva durante uso normal, sujeita à comparação com o Usage. Ler ess…"
+    },
+    {
+     "anchor": "pendência",
+     "title": "Pendência",
+     "level": 2,
+     "tokens": 164,
+     "summary": "Antes de promover a fonte passiva, comparar as duas janelas durante uma sessão normal da conta do servidor, usando o Us…"
     }
    ]
   },

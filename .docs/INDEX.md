@@ -32,3 +32,4 @@ Exemplo: tarefa "mudar a tela de Notificações" → `zk show cockpit.web --toc`
 | [Como as cotas sao calculadas](conhecimento/cotas-calculo.md) (`cockpit.conhecimento.cotas-calculo`) | fontes, precedencia, percentuais, severidade, janelas, contas, rate limiting, Codex, OpenCode, Grok, 9router, detector, config |
 | [Cotas do Grok](grok-quotas.md) (`cockpit.grok-quotas`) | limite do plano do Grok Build na aba Quotas |
 | [Cotas do AGY](agy-quotas.md) (`cockpit.agy-quotas`) | consumo da conta Antigravity na aba Quotas e implantação |
+| [Cotas do Claude Code](claude-quotas.md) (`cockpit.claude-quotas`) | investigação da fonte oficial, autenticação e limites de atualização |
