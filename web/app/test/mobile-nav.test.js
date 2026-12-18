@@ -54,5 +54,6 @@ test("index.html and app.css: mobile grid-template-rows, collapsible nav, and ta
   assert.match(css, /\.app-md__table\s*\{[^}]*width:\s*100%;/);
   assert.match(css, /\.app-md__table\s+th,\s*\.app-md__table\s+td\s*\{[^}]*overflow-wrap:\s*anywhere;/);
   assert.match(css, /\.app-md__table\s+th,\s*\.app-md__table\s+td\s*\{[^}]*word-break:\s*break-word;/);
-  assert.match(css, /\.z-table\s+th\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/);
+  // cell wrapping comes from the zui (.z-table th/td); app.css must not declare it again
+  assert.doesNotMatch(css, /^\.z-table(\s+(th|td))?(,\s*\.z-table\s+(th|td))?\s*\{[^}]*(white-space|overflow-wrap|width:\s*100%)/m);
 });

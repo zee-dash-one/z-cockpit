@@ -84,7 +84,7 @@
 .app-signals dt { font-weight: 500; }
 .app-signals dd { margin: 0; color: var(--z-text-2); overflow-wrap: anywhere; }
 .app-change { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
-.z-table td { vertical-align: top; overflow-wrap: anywhere; }
+.z-table td { vertical-align: top; }
 .z-table td .z-btn + .z-btn { margin-left: var(--z-space-2); }
 .app-actions { display: flex; flex-wrap: wrap; gap: var(--z-space-2); }
 
@@ -145,13 +145,9 @@ a.z-btn { text-decoration: none; display: inline-flex; width: fit-content; }
 .app-toolbar { display: flex; flex-wrap: wrap; gap: var(--z-space-3); align-items: end; }
 .app-toolbar .z-field { min-width: 180px; }
 
-.z-table { width: 100%; }
 .z-table td, .z-table th { min-width: 0; }
-.z-table th { white-space: normal; overflow-wrap: anywhere; }
+/* cell wrapping comes from the zui (.z-table th/td); only app-specific cell content here */
 .z-table td .app-sub { display: block; overflow-wrap: anywhere; word-break: break-word; }
-/* zui sets white-space: nowrap on td, which hides long text behind a horizontal scroll: let cells wrap */
-.z-table td { white-space: normal; }
-.z-table td .z-chip, .z-table td .z-btn { white-space: nowrap; }
 .z-table td .app-nowrap { white-space: nowrap; overflow-wrap: normal; }
 
 /* live refresh: banner when the server cannot be reached; old data is dimmed so it never reads as fresh and green */
