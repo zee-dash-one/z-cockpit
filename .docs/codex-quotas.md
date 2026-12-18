@@ -26,13 +26,14 @@ Veja o [caminho](#caminho), a [causa](#causa-do-descarte), os [tetos e a cadênc
 5. A API expõe `codex_windows` e `codex_paid` em `GET /api/agents/overview`. Só `web/app/views/agentes.js` desenha as janelas.
 
 As telas Quotas (`/api/infra`), Hoje, sino, `quota_overview` e o detector de alerta não usam as janelas da conta.
-Com conta paga elas mostram só os limites locais de 1 min e 30 min para o Codex.
+Com conta paga, Quotas mostra só as linhas de 1 min e 30 min do Codex.
+Hoje, sino, `quota_overview` e o detector ficam sem nenhuma linha do Codex.
 
 ## Causa do descarte
 
 | Elo | Verificado | Como |
 | --- | --- | --- |
-| 1. A consulta da conta falha na unidade | `codex app-server` não inicia: `failed to initialize sqlite state runtime under ~/.codex` (sistema de arquivos somente leitura) | reproduzido com `bwrap --ro-bind / /`, equivalente ao `ProtectHome=read-only` da unidade; o `ReadWritePaths` não inclui `~/.codex` |
+| 1. A consulta da conta falha na unidade | `codex app-server` não inicia: `failed to initialize sqlite state runtime under ~/.codex` (sistema de arquivos somente leitura) | reproduzido com `bwrap --ro-bind / /`, mais restrito que o `ProtectHome=read-only` da unidade, mas com `~/.codex` somente leitura nos dois; o `ReadWritePaths` não inclui `~/.codex` |
 | 2. O plano B só vale por 300 s | sem sessão do Codex nos últimos 5 min, devolve `{"sampled_at": 0, "windows": []}` | código de `recent_session_limits` |
 | 3. O vazio sobrescreve a última leitura boa | o script sai com 0 e `write()` troca o arquivo | produção: 16:47:05, arquivo passou a 33 bytes, vazio |
 | 4. O teto local volta | `codex_paid=false`; `without_local_codex` deixa de filtrar | produção: API devolveu 387846/1000000 (38,8%) e 65/1000 (6,5%) |
@@ -40,7 +41,7 @@ Com conta paga elas mostram só os limites locais de 1 min e 30 min para o Codex
 A fonte em si funciona: a mesma consulta fora do isolamento devolveu as janelas de 300 e 10080 min (17% e 63% usados).
 O retrato real também mostrava o plano B: `sampled_at` 16:41:26 com arquivo gravado às 16:43:04, e percentual `17.0` em vez do inteiro `17`.
 O stderr da unidade vai para `/dev/null`, por isso o erro não aparece no journal.
-O `PAID_MAX_AGE` de 7 dias não protege: ele usa a idade do arquivo, e o conteúdo já foi esvaziado.
+O `PAID_MAX_AGE` de 7 dias não protege: o conteúdo já foi esvaziado.
 
 **Segundo descarte, independente.** `account_windows` e o `accountPanel` da tela recusam amostra com mais de 300 s.
 Em produção, aos 321 s, a API devolveu `codex_paid=true` sem nenhuma janela.
@@ -61,7 +62,7 @@ O consumo é o controle local desse script, não o da conta.
 
 ## Implantação comparada com o repositório
 
-`codex-quota.py`, `codex_quota.py`, `derive.py`, `api_agent_runs.py`, `api_infra.py`, `alert_detectors.py` e a tela publicada são iguais ao repositório.
+`codex-quota.py`, `codex_quota.py`, `derive.py`, `api_agent_runs.py`, `api_infra.py`, `alert_detectors.py` e, na tela publicada, `agentes.js` e `agents-view.js` são iguais ao repositório.
 As diferenças achadas são do AGY, à frente no repositório: `host-snapshot.sh`, `collectors/quotas.py` e a unidade instalada.
 Elas pertencem a [z-cockpit#29](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2329).
 Republicar o repositório não corrige o Codex: a unidade versionada tem a mesma falta.

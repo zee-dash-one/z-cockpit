@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 186211,
+ "tokens_total": 186246,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2246,12 +2246,12 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 5148,
-   "tokens": 1471,
+   "bytes": 5269,
+   "tokens": 1506,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 132, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
-    {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 221, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
-    {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 453, "summary": "Elo Verificado Como"},
+    {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 240, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
+    {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 458, "summary": "Elo Verificado Como"},
     {
      "anchor": "tetos-mensais-e-cadência",
      "title": "Tetos mensais e cadência",
@@ -2263,8 +2263,8 @@
      "anchor": "implantação-comparada-com-o-repositório",
      "title": "Implantação comparada com o repositório",
      "level": 2,
-     "tokens": 153,
-     "summary": "codex-quota.py, codex_quota.py, derive.py, api_agent_runs.py, api_infra.py, alert_detectors.py e a tela publicada são i…"
+     "tokens": 163,
+     "summary": "codex-quota.py, codex_quota.py, derive.py, api_agent_runs.py, api_infra.py, alert_detectors.py e, na tela publicada, ag…"
     },
     {"anchor": "decisão-e-pendências", "title": "Decisão e pendências", "level": 2, "tokens": 221, "summary": "Nenhum código ou serviço foi alterado nesta auditoria."}
    ]
