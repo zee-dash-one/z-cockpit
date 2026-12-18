@@ -6,6 +6,7 @@ export { AGENT_ALIASES, AGENT_PROVIDER, STATE_TERMS, normalizeMap, normalize, ed
 
 /** window id -> words that find it. */
 export const WINDOW_TERMS = {
+  "5h": ["5 horas", "5h", "5 h", "horas", "hora"],
   daily: ["diaria", "diario", "dia", "day", "daily"],
   weekly: ["semanal", "semana", "week", "weekly"],
   monthly: ["mensal", "mes", "month", "monthly"],
@@ -17,6 +18,8 @@ export const METRIC_TERMS = {
   requests: ["requisicoes", "requisicao", "requests", "request", "req"],
   free_hits: ["limite", "gratis", "free", "free limit", "429"],
   plan: ["plano", "plan"],
+  gemini: ["gemini"],
+  "3p": ["claude/gpt", "claude", "gpt", "3p"],
 };
 export const agentTerms = (agent) => [normalize(agent), ...(AGENT_ALIASES[agent] || []).map(normalize), ...(AGENT_PROVIDER[agent] ? [normalize(AGENT_PROVIDER[agent])] : [])];
 

@@ -30,6 +30,9 @@ write claude-usage.json runuser -u melchior -- env CLAUDE_PROJECTS_DIR=/home/mel
 # Plano do Grok Build: o script imprime só o JSON reduzido (v: 1). O binário grava estado em ~/.grok;
 # a unidade libera escrita só nessa pasta e em ~/.cursor. Falha mantém o retrato anterior.
 write grok-usage.json runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/grok-usage-report.py --json
+# Conta do Antigravity (AGY): o script imprime só o JSON reduzido (v: 1). O binário pode atualizar
+# cache/token em ~/.gemini/antigravity-cli; a unidade libera escrita nessa pasta. Falha mantém o retrato anterior.
+write agy-usage.json runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/agy-usage-report.py --json
 
 # Bancos "só metadados" (databases.monitor='metadata'): tamanho e mtime vistos pelo root, para o zcockpit
 # nunca precisar de acesso à pasta deles (ex.: anima.db do CUBU). Só lstat: nada é aberto nem lido.

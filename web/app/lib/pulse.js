@@ -70,9 +70,9 @@ export function pulseHref(item) {
 // ------------------------------------------------------------------ quotas
 
 const RATE_WINDOWS = new Set(["1m", "30m"]);
-/** "limite" = rate-limit windows (1m, 30m); "cota" = daily, weekly, monthly. */
+/** "limite" = rate-limit windows (1m, 30m); "cota" = 5h, daily, weekly, monthly. */
 export const quotaKind = (windowName) => (RATE_WINDOWS.has(windowName) ? "limite" : "cota");
-const WINDOW_ORDER = ["1m", "30m", "daily", "weekly", "monthly"];
+const WINDOW_ORDER = ["1m", "30m", "5h", "daily", "weekly", "monthly"];
 const UNLIMITED = 999_999_999;
 export const isUnlimited = (q) => typeof q.limit === "number" && q.limit >= UNLIMITED;
 

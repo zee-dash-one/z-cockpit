@@ -185,3 +185,28 @@ test("Codex account limits show remaining allowance, with no fabricated token co
   const { codexAllowance } = await import("../lib/quota-view.js");
   assert.match(codexAllowance({ used_pct: 70 }), /30% disponível/);
 });
+
+test("AGY gemini and 3p map friendly labels, 5h window and percent without used/10000", () => {
+  const rows = [
+    row("agy:3p", "5h", 10000, 10000, 100),
+    row("agy:3p", "weekly", 5000, 10000, 50),
+    row("agy:gemini", "5h", 4296, 10000, 42.96),
+    row("agy:gemini", "weekly", 4549, 10000, 45.49),
+  ];
+  const g = groupQuotas(rows, {})[0];
+  assert.equal(METRIC_WORD.gemini, "Gemini");
+  assert.equal(METRIC_WORD["3p"], "Claude/GPT");
+  const g5h = g.cotas.find((q) => q.metric === "gemini" && q.window === "5h");
+  const p5h = g.cotas.find((q) => q.metric === "3p" && q.window === "5h");
+  assert.equal(rowLabel(g5h), "Gemini · 5 horas");
+  assert.equal(rowLabel(p5h), "Claude/GPT · 5 horas");
+  assert.deepEqual(compactLine(g5h), { window: "5 h", pct: "43%", amount: "43%" });
+  assert.deepEqual(compactLine(p5h), { window: "5 h", pct: "100%", amount: "100%" });
+  assert.deepEqual(topMeters(g, TH).map((q) => `${q.provider}:${q.window}`), [
+    "agy:3p:5h",
+    "agy:3p:weekly",
+    "agy:gemini:weekly",
+  ]);
+  const found5h = boardModel(rows, view({ q: "5 horas" }), TH);
+  assert.equal(found5h.itemsShown, 2);
+});

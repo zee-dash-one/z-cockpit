@@ -59,10 +59,17 @@ const Q = (provider, window, pct, extra = {}) => ({ provider, window, used: 1, l
 
 test("quotaKind separates rate limits from quotas; splitProvider", () => {
   assert.equal(quotaKind("1m"), "limite"); assert.equal(quotaKind("30m"), "limite");
-  for (const w of ["daily", "weekly", "monthly"]) assert.equal(quotaKind(w), "cota");
+  for (const w of ["5h", "daily", "weekly", "monthly"]) assert.equal(quotaKind(w), "cota");
   assert.deepEqual(splitProvider("claude:tokens"), { agent: "claude", metric: "tokens" });
   assert.deepEqual(splitProvider("solo"), { agent: "solo", metric: "uso" });
   assert.deepEqual(splitProvider(null), { agent: "?", metric: "uso" });
+});
+
+test("groupQuotas places 5h in cotas and orders 5h before daily/weekly", () => {
+  const rows = [Q("agy:gemini", "weekly", 45), Q("agy:gemini", "5h", 45), Q("agy:requests", "1m", 10)];
+  const g = groupQuotas(rows, { sort: "nome" })[0];
+  assert.deepEqual(g.cotas.map((x) => x.window), ["5h", "weekly"]);
+  assert.deepEqual(g.limites.map((x) => x.window), ["1m"]);
 });
 
 test("groupQuotas groups by agent, splits windows and puts the highest use first", () => {

@@ -5,13 +5,17 @@ import { stateFromThresholds, compactNumber, pctText, parseTs } from "./format.j
 import { filterGroups } from "./quota-search.js";
 
 export const TOP_METERS = 3;
-/** Higher = more important when percentages tie: daily > weekly > monthly > 30 min > 1 min. */
-const WINDOW_PRIORITY = { daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
-export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", daily: "diária", weekly: "semanal", monthly: "mensal" };
-export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", daily: "diária", weekly: "semanal", monthly: "mensal" };
-export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido", plan: "Plano" };
+/** Higher = more important when percentages tie: 5h > daily > weekly > monthly > 30 min > 1 min. */
+const WINDOW_PRIORITY = { "5h": 6, daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
+export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", "5h": "5 horas", daily: "diária", weekly: "semanal", monthly: "mensal" };
+export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", "5h": "5 h", daily: "diária", weekly: "semanal", monthly: "mensal" };
+export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido", plan: "Plano", gemini: "Gemini", "3p": "Claude/GPT" };
 export const STATE_WORD = { ok: "Normal", warn: "Alerta", fail: "Perigo" };
+const PERCENT_METRICS = new Set(["plan", "gemini", "3p"]);
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with 999999 (rate windows) or 999999999 (quotas)
+
+/** True when `used/limit` stores percentage in hundredths (`used/10000`), so the UI displays only the percent. */
+export const isPercentMetric = (q) => PERCENT_METRICS.has(q && q.metric);
 
 /** True when the row has no real ceiling: shown as "sem limite", never as a meter. */
 export const noCeiling = (q) => isUnlimited(q) || (typeof q.limit === "number" && q.limit === NO_CEILING);
@@ -51,7 +55,7 @@ export const rowLabel = (q) => `${METRIC_WORD[q.metric] || q.metric} · ${WINDOW
 /** "semanal 12% · 242 mil/2 mi" (compact number line) or "mensal sem limite · 134,9 mil". */
 export function compactLine(q) {
   const w = WINDOW_SHORT[q.window] || q.window;
-  if (q.metric === "plan") {
+  if (isPercentMetric(q)) {
     const pct = typeof q.pct === "number" ? pctText(q.pct) : "sem dado";
     return { window: w, pct, amount: pct };
   }

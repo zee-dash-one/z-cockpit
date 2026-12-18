@@ -16,6 +16,9 @@ Gravação em `quotas`:
 - grok-usage (retrato `grok-usage.json`, saída de `grok-usage-report.py --json`): `grok:plan` em
   `weekly|monthly`, used em centésimos do percentual, lim = 10000 e `reset_at` da janela.
   Lido com sucesso, essa linha deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
+- agy-usage (retrato `agy-usage.json`, saída de `agy-usage-report.py --json`): `agy:gemini` e `agy:3p`
+  em `5h|weekly` (ou `daily|monthly`), used em centésimos do percentual, lim = 10000 e `reset_at` da janela (ou null).
+  Lido com sucesso, suprime `agy:tokens` e `agy:requests` do agent-control, mantendo `1m`/`30m` do rate-limiter.
 """
 
 from __future__ import annotations
@@ -48,6 +51,15 @@ GROK_PERIODS = ("weekly", "monthly")
 GROK_PLAN_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 .+-]{0,31}$")
 GROK_MODE_RE = re.compile(r"^[a-z][a-z0-9_-]{0,31}$")
 GROK_STAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
+AGY_LIM = 10_000
+AGY_KEYS = {"v", "generated_at", "buckets", "rows"}
+AGY_BUCKET_KEYS = {"id", "group", "group_name", "window", "used_pct", "remaining_pct", "resets_at"}
+AGY_ROW_KEYS = {"provider", "window", "used", "lim"}
+AGY_WINDOWS = ("5h", "daily", "weekly", "monthly")
+AGY_GROUP_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
+AGY_BUCKET_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,48}$")
+AGY_MAX_BUCKETS = 32
+AGY_MAX_GROUP_NAME_LEN = 80
 USAGE_FIELDS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
                 "last_free_limit_at", "retry_after_ms_max", "cost_usd", "top_models")
 USAGE_INTS = ("requests", "tokens_in", "tokens_out", "free_requests", "paid_requests", "free_limit_hits",
@@ -231,6 +243,64 @@ def parse_grok_usage(text: str) -> tuple[list[tuple[str, str, int, int, str]], l
     return rows, []
 
 
+def parse_agy_usage(text: str) -> tuple[list[tuple[str, str, int, int, str | None]], list[str]]:
+    """Valida estrito o JSON de `agy-usage-report.py --json`. Formato estranho: BadFormat."""
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        raise BadFormat("JSON inválido") from exc
+    if not isinstance(doc, dict) or set(doc) != AGY_KEYS or doc["v"] != 1 or isinstance(doc["v"], bool):
+        raise BadFormat("formato do retrato do AGY inesperado")
+    if not isinstance(doc["generated_at"], str) or not GROK_STAMP_RE.fullmatch(doc["generated_at"]):
+        raise BadFormat("data do retrato do AGY fora do esperado")
+    buckets, raw_rows = doc["buckets"], doc["rows"]
+    if (not isinstance(buckets, list) or not isinstance(raw_rows, list)
+            or not buckets or len(buckets) != len(raw_rows) or len(buckets) > AGY_MAX_BUCKETS):
+        raise BadFormat("buckets do AGY inesperados")
+    rows = []
+    seen_ids: set[str] = set()
+    seen_pairs: set[tuple[str, str]] = set()
+    order = {name: i for i, name in enumerate(AGY_WINDOWS)}
+    sort_keys: list[tuple[str, int]] = []
+    for bucket, row in zip(buckets, raw_rows):
+        if not isinstance(bucket, dict) or set(bucket) != AGY_BUCKET_KEYS:
+            raise BadFormat("campos do bucket do AGY inesperados")
+        if not isinstance(row, dict) or set(row) != AGY_ROW_KEYS:
+            raise BadFormat("campos da linha do AGY inesperados")
+        bucket_id, group, group_name, window = bucket["id"], bucket["group"], bucket["group_name"], bucket["window"]
+        if (not isinstance(group, str) or not AGY_GROUP_RE.fullmatch(group) or group in UNITS
+                or not isinstance(window, str) or window not in AGY_WINDOWS
+                or not isinstance(bucket_id, str) or not AGY_BUCKET_ID_RE.fullmatch(bucket_id)
+                or bucket_id != f"{group}-{window}"):
+            raise BadFormat("identificação do bucket do AGY fora do esperado")
+        if not isinstance(group_name, str) or not 1 <= len(group_name.strip()) <= AGY_MAX_GROUP_NAME_LEN:
+            raise BadFormat("nome do grupo do AGY fora do esperado")
+        provider = f"agy:{group}"
+        if row["provider"] != provider or row["window"] != window:
+            raise BadFormat("linha do AGY fora do esperado")
+        pair = (group, window)
+        if bucket_id in seen_ids or pair in seen_pairs:
+            raise BadFormat("bucket duplicado no retrato do AGY")
+        seen_ids.add(bucket_id)
+        seen_pairs.add(pair)
+        used_pct, remaining_pct = bucket["used_pct"], bucket["remaining_pct"]
+        if (isinstance(used_pct, bool) or not isinstance(used_pct, (int, float)) or not 0 <= used_pct <= 100
+                or isinstance(remaining_pct, bool) or not isinstance(remaining_pct, (int, float))
+                or not 0 <= remaining_pct <= 100 or abs((used_pct + remaining_pct) - 100) > 0.01):
+            raise BadFormat("percentual do AGY fora do esperado")
+        resets_at = bucket["resets_at"]
+        if resets_at is not None and (not isinstance(resets_at, str) or not GROK_STAMP_RE.fullmatch(resets_at)):
+            raise BadFormat("reset do AGY fora do esperado")
+        used, lim = row["used"], row["lim"]
+        if not _int_ok(used) or used > AGY_LIM or lim != AGY_LIM or _grok_hundredths(used_pct) != used:
+            raise BadFormat("centésimos do AGY fora do esperado")
+        sort_keys.append((group, order[window]))
+        rows.append((provider, window, used, lim, resets_at))
+    if sort_keys != sorted(sort_keys):
+        raise BadFormat("buckets do AGY fora de ordem")
+    return rows, []
+
+
 def _real(path: str, snapshot_name: str = ""):
     def call() -> str:
         snap = host_snapshot_dir()
@@ -254,6 +324,7 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         ("opencode-usage", sources.get("quotas_opencode") or _real("", "opencode-usage.json"), parse_opencode_usage),
         ("claude-usage", sources.get("quotas_claude") or _real("", "claude-usage.json"), parse_claude_usage),
         ("grok-usage", sources.get("quotas_grok") or _real("", "grok-usage.json"), parse_grok_usage),
+        ("agy-usage", sources.get("quotas_agy") or _real("", "agy-usage.json"), parse_agy_usage),
     ]
     failures = 0
     collected: dict[str, list] = {}
@@ -280,6 +351,8 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         collected["claude-usage"] = [(p, w, u, local.get((p, w), lim)) for p, w, u, lim in collected["claude-usage"]]
     if "grok-usage" in collected and "agent-control" in collected:
         collected["agent-control"] = [r for r in collected["agent-control"] if r[0] != "grok:plan"]
+    if "agy-usage" in collected and "agent-control" in collected:
+        collected["agent-control"] = [r for r in collected["agent-control"] if r[0] not in ("agy:tokens", "agy:requests")]
     if "agent-control" in collected:   # Codex: conta paga usa as janelas da conta; o teto local mensal é do plano gratuito
         applies = sources.get("codex_local_applies") or (lambda: codex_local_applies(host_snapshot_dir(), now.timestamp()))
         if not applies():

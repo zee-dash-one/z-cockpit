@@ -6,7 +6,7 @@ import { GLYPH, whenBadge } from "./status-ui.js";
 import { meter, empty } from "./ui.js";
 import { ageSince, ageText, pctText, compactNumber } from "./format.js";
 import { AGENT_PROVIDER, highlightParts } from "./quota-search.js";
-import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactLine, sharedTs, latestTs, classify, groupState, noCeiling, allRows, isFreeHits, STATE_WORD } from "./quota-view.js";
+import { boardModel, loadView, saveView, topMeters, restRows, rowLabel, compactLine, sharedTs, latestTs, classify, groupState, noCeiling, allRows, isFreeHits, isPercentMetric, METRIC_WORD, STATE_WORD } from "./quota-view.js";
 import { quotaAgents, groupQuotas } from "./pulse.js";
 import { nextId } from "./ui.js";
 
@@ -21,7 +21,7 @@ export { whenBadge };
 
 function valueText(q, state) {
   const c = compactLine(q);
-  if (q.metric === "plan") return c.pct;
+  if (isPercentMetric(q)) return c.pct;
   return noCeiling(q) ? `sem limite · ${c.amount}` : `${pctText(q.pct)} · ${c.amount}`;
 }
 
@@ -62,10 +62,10 @@ function numberRow(q, th, stale, query, whenNode) {
   return h("li", { class: "qa-num", "data-state": state || undefined },
     h("span", { class: "qa-num__label" }, marked(label, query)),
     h("span", { class: "qa-num__pct" }, glyph, c.pct),
-    h("span", { class: "qa-num__amount" }, opencodeReqs ? `${compactNumber(q.used)} pedidos (free)` : c.amount),
+    h("span", { class: "qa-num__amount" }, opencodeReqs ? `${compactNumber(q.used)} pedidos (free)` : isPercentMetric(q) ? "" : c.amount),
     whenNode || null);
 }
-const rowMetric = (q) => (q.metric === "tokens" ? "tokens" : q.metric === "requests" ? "req." : q.metric);
+const rowMetric = (q) => (q.metric === "tokens" ? "tokens" : q.metric === "requests" ? "req." : METRIC_WORD[q.metric] || q.metric);
 
 function detailRow(q, th, stale, query, whenNode) {
   const state = classify(q, th, stale);
@@ -168,7 +168,7 @@ export function quotaDetail({ rows, th, stale, agent }) {
     const label = rowLabel(q);
     const c = compactLine(q);
     const el = meter({ label, pct: noCeiling(q) ? null : q.pct, state, text: valueText(q, state), segments: 30 });
-    const facts = q.metric === "plan" ? c.pct : noCeiling(q) ? `${c.amount} usados · sem limite` : `${c.amount.replace("/", " de ")} · ${pctText(q.pct)}`;
+    const facts = isPercentMetric(q) ? c.pct : noCeiling(q) ? `${c.amount} usados · sem limite` : `${c.amount.replace("/", " de ")} · ${pctText(q.pct)}`;
     return h("li", { class: "qa-item" }, el, h("div", { class: "qa-item__foot app-sub" }, h("span", null, `${WINDOW_NAME[q.window] || q.window} · ${facts}`), shared || !q.ts ? null : whenBadge(q.ts, stale)));
   };
   const section = (title, list) => (list.length ? h("section", { class: "qa-section" }, h("h3", { class: "qa-section__title" }, title), h("ul", { class: "qa-detail-list" }, list.map(item))) : null);
@@ -178,4 +178,4 @@ export function quotaDetail({ rows, th, stale, agent }) {
       shared ? whenBadge(shared, stale) : null),
     section("Janelas de cota", g.cotas), section("Janelas de limite (taxa)", g.limites));
 }
-const WINDOW_NAME = { "1m": "janela de 1 minuto", "30m": "janela de 30 minutos", daily: "janela diária", weekly: "janela semanal", monthly: "janela mensal" };
+const WINDOW_NAME = { "1m": "janela de 1 minuto", "30m": "janela de 30 minutos", "5h": "janela de 5 horas", daily: "janela diária", weekly: "janela semanal", monthly: "janela mensal" };
