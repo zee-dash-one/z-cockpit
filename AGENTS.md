@@ -15,6 +15,10 @@ Cockpit pessoal de portfólio e operações do Hil, e cérebro compartilhado dos
 7. Separe, no texto, o que foi **verificado**, a **decisão** e a **pendência**. Documento antigo não reabre decisão já substituída.
 8. **Procure no conhecimento com o `zk`, não com `grep -r`.** Receita de 3 comandos: `zk find --q <termos>` (acha o nó e a seção certos, ~1,5 mil caracteres) → `zk show <id> --toc` → `zk show <id> --section <âncora>`. `grep -r` em `.docs/` gasta 7 a 12 mil tokens por pergunta; o `zk`, menos de 2 mil. O `zk` vem no repositório: `python3 zk ...` na raiz funciona em qualquer cópia; onde houver o atalho `zk` no PATH, é o mesmo. Mudou algo em `zk/`? Rode `deploy/zk-sync.py` (ver [ferramentas.md](.docs/conhecimento/ferramentas.md)). Comece por [`.docs/INDEX.md`](.docs/INDEX.md) e leia [`.docs/conhecimento/consumo.md`](.docs/conhecimento/consumo.md) se for a primeira vez; nunca carregue a pasta inteira. Ao escrever ou converter, siga [`.docs/conhecimento/escrita.md`](.docs/conhecimento/escrita.md): mantenha a ideia geral, resolva ponto a ponto, com exemplos, de forma progressiva. Antes do commit, rode `zk validate` e `zk build` e commite `.docs/_index.json` junto. A mesma regra vale no z-vault e no cubu_bot, cada um com o seu id de raiz.
 
+## Graphify
+
+Para gerar ou atualizar o grafo deste repositório, siga [cockpit.conhecimento.graphify](.docs/conhecimento/graphify.md). Use o corpus versionado e a extração local definidos no guia. Para buscar e ler a documentação, siga a regra do `zk` acima.
+
 ## Ordem de leitura
 
 [`README.md`](README.md) → este arquivo → [`.docs/INDEX.md`](.docs/INDEX.md) (mapa por níveis; regra 7) → documento do assunto.

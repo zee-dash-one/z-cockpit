@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 111,
- "tokens_total": 180524,
+ "count": 112,
+ "tokens_total": 181610,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -32,6 +32,7 @@
    "cockpit.conhecimento",
    "cockpit.conhecimento.consumo",
    "cockpit.conhecimento.escrita",
+   "cockpit.conhecimento.graphify",
    "cockpit.engenharia",
    "cockpit.fonte-unica",
    "cockpit.glossario",
@@ -129,6 +130,7 @@
    "cockpit.conhecimento.esquema",
    "cockpit.conhecimento.ferramentas",
    "cockpit.conhecimento.gestao",
+   "cockpit.conhecimento.graphify",
    "cockpit.modelo-dados.conhecimento-derivacao",
    "cockpit.web.conhecimento",
    "cockpit.web.editor-documento"
@@ -174,6 +176,7 @@
    "cockpit.api.conhecimento",
    "cockpit.conhecimento",
    "cockpit.conhecimento.escrita",
+   "cockpit.conhecimento.graphify",
    "cockpit.fonte-unica",
    "cockpit.web.conhecimento"
   ],
@@ -2306,13 +2309,14 @@
     "cockpit.conhecimento.escrita",
     "cockpit.conhecimento.esquema",
     "cockpit.conhecimento.ferramentas",
+    "cockpit.conhecimento.graphify",
     "cockpit.conhecimento.gestao",
     "cockpit.conhecimento.decisoes",
     "cockpit.conhecimento.cotas-calculo"
    ],
-   "updated": "2026-12-06",
-   "bytes": 2101,
-   "tokens": 601,
+   "updated": "2026-12-18",
+   "bytes": 2223,
+   "tokens": 636,
    "sections": [
     {
      "anchor": "contexto",
@@ -2322,7 +2326,7 @@
      "summary": "Pedido do Hil (06/12/2026): documentação que ramifica como um índice que afunila a complexidade, com contexto em cada a…"
     },
     {"anchor": "os-níveis", "title": "Os níveis", "level": 2, "tokens": 124, "summary": "Nível Onde Orçamento O que diz"},
-    {"anchor": "filhos", "title": "Filhos", "level": 2, "tokens": 254, "summary": "Nó Quando ler"}
+    {"anchor": "filhos", "title": "Filhos", "level": 2, "tokens": 289, "summary": "Nó Quando ler"}
    ]
   },
   {
@@ -2719,6 +2723,49 @@
      "level": 2,
      "tokens": 314,
      "summary": "Pedido e aprovação separados no servidor: o job nasce requested e é aprovado à parte, como todo job. Na tela, o botão S…"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.conhecimento.graphify",
+   "path": ".docs/conhecimento/graphify.md",
+   "title": "Grafo local com Graphify",
+   "summary": "Como instalar, gerar, atualizar, consultar e remover o grafo local de código e documentação do z-cockpit.",
+   "kind": "guide",
+   "status": "stable",
+   "tags": [
+    "conhecimento",
+    "docs",
+    "agentes"
+   ],
+   "parent": "cockpit.conhecimento",
+   "children": [],
+   "updated": "2026-12-18",
+   "bytes": 3677,
+   "tokens": 1051,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 86,
+     "summary": "O Graphify liga código, documentação e prompts versionados para ajudar a navegar pelo projeto e investigar o impacto de…"
+    },
+    {"anchor": "instalação", "title": "Instalação", "level": 2, "tokens": 186, "summary": "Na raiz do repositório, com Python 3.11.5 a 3.14 e uv:"},
+    {"anchor": "gerar-atualizar-e-consultar", "title": "Gerar, atualizar e consultar", "level": 2, "tokens": 301, "summary": ".venv-graphify/bin/python tools/graphify/build.py"},
+    {
+     "anchor": "cobertura",
+     "title": "Cobertura",
+     "level": 2,
+     "tokens": 294,
+     "summary": "A extração é estrutural e local. Inclui Python, JavaScript, TypeScript, Svelte, shell, SQL, configurações JSON reconhec…"
+    },
+    {
+     "anchor": "remover",
+     "title": "Remover",
+     "level": 2,
+     "tokens": 89,
+     "summary": "Apague graphify-out/ para remover o grafo e o cache local. Para remover também a instalação da cópia de trabalho, rode…"
     }
    ]
   },

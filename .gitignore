@@ -24,3 +24,7 @@ producer.token
 .vscode/
 .idea/
 .DS_Store
+
+# Graphify local workspace
+/.venv-graphify/
+/graphify-out/
