@@ -17,8 +17,16 @@ Estes textos são a fonte: o servidor lê cada seção na hora de despachar uma 
 
 - **Onde está o texto:** em cada seção, o prompt é o bloco de código; o que vem antes dele é só explicação e não vai para o agente.
 - **Campos** entre chaves são preenchidos pelo cockpit. Para escrever uma chave de verdade, dobre: `{{` e `}}`. Campo desconhecido, ou a falta de `{body}`, faz o cockpit usar o texto de reserva do código (e registrar o aviso no log).
-- **O rodapé do relatório** (as linhas RELATORIO, FEITO, NAO FEITO, PRECISA DE VOCE, FIM) e a última linha `RESULTADO:` da MALICE ficam no código, porque o leitor do relatório depende exatamente delas. Não escreva isso aqui.
+- **O rodapé do relatório** (as linhas RELATORIO, FEITO, NAO FEITO, PRECISA DE VOCE, ENCAMINHAMENTO, FIM) e a última linha `RESULTADO:` da MALICE ficam no código, porque o leitor do relatório depende exatamente delas. Não escreva isso aqui.
 - O texto da tarefa entra em `{body}` como dado, entre as marcas `<<<TAREFA` e `TAREFA>>>`, e o limite do prompt corta o texto da tarefa, não as regras.
+
+## Continuidade entre subtarefas
+
+Ao fechar uma etapa, confira os critérios de aceite e o impacto sobre a próxima. Resolva o que estiver ao alcance desta execução. Use `NAO FEITO` para trabalho que ainda impede o aceite da etapa atual e `ENCAMINHAMENTO` para o trabalho que segue depois dela. O despacho inclui a próxima subtarefa, quando houver, e repassa o encaminhamento das dependências concluídas.
+
+Se houver uma nova ação que exija decisão do Hil, descreva a opção recomendada, o efeito e a condição para continuar. Atualize a próxima subtarefa ou registre uma proposta quando suas permissões permitirem. Uma pendência só vira dependência quando impedir a próxima etapa.
+
+Após falha, **Verificar entrega e retomar** despacha uma nova execução com instruções para verificar a entrega anterior, aproveitar commits válidos e tratar apenas o que falta. A conclusão continua exigindo os critérios da tarefa e as permissões vigentes.
 
 ## Projeto
 

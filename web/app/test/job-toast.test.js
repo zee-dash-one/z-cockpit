@@ -53,7 +53,7 @@ test("toast: a failed run shows the error and runs again with the same agent, ap
   assert.match(s.container.textContent, /A execução falhou/);
   assert.match(s.container.textContent, /HTTP 530/);
   assert.ok(byLabel(s.container, "Ver falha"));
-  await click(byLabel(s.container, "Executar de novo"));
+  await click(byLabel(s.container, "Verificar entrega e retomar"));
   assert.ok(s.calls.includes("POST tasks/3/dispatch"));
   assert.ok(s.calls.includes("POST jobs/8/approve"));
   assert.equal(s.container.children.length, 1);

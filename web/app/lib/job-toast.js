@@ -116,7 +116,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       return b;
     }
     if (kind === "retry") {
-      const b = button("Executar de novo", { kind: "primary", onclick: () => run(b, item, () => again(item)) });
+      const b = button("Verificar entrega e retomar", { kind: "primary", onclick: () => run(b, item, () => again(item)) });
       return b;
     }
     if (kind === "report") return button("Ver relatório", { kind: "primary", onclick: () => reportDialog(item.job, item, api) });

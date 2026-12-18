@@ -3,7 +3,7 @@
 import { h } from "./dom.js";
 import { linkifyRefs } from "./refs.js";
 
-const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"]];
+const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"], ["encaminhamento", "Próxima etapa"]];
 
 /** True when the run ended but is not clean: something left, no report in the format, or git disagrees. Server flag first. */
 export const needsAttention = (report) => !!report && (report.attention !== undefined ? !!report.attention : !report.structured || (report.nao_feito || []).length > 0 || (report.precisa || []).length > 0);

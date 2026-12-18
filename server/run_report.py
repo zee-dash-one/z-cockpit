@@ -15,7 +15,8 @@ MAX_TAIL = 1500
 EMPTY = re.compile(r"^(nada|nenhum|nenhuma|n/a|-|—)\.?$", re.I)
 HEADINGS = (("feito", re.compile(r"^FEITO\s*:?\s*$", re.I)),
             ("nao_feito", re.compile(r"^N[AÃ]O FEITO\s*:?\s*$", re.I)),
-            ("precisa", re.compile(r"^PRECISA DE VOC[EÊ]\s*:?\s*$", re.I)))
+            ("precisa", re.compile(r"^PRECISA DE VOC[EÊ]\s*:?\s*$", re.I)),
+            ("encaminhamento", re.compile(r"^ENCAMINHAMENTO\s*:?\s*$", re.I)))
 DELEGATE_HEAD = re.compile(r"^DELEGAR\s*:?\s*$", re.I)
 START = re.compile(r"^RELAT[OÓ]RIO\s*:?\s*$", re.I)
 END = re.compile(r"^FIM\s*$", re.I)
@@ -27,7 +28,7 @@ _KEYS = {"projeto": "target", "destino": "target", "escopo": "target", "modo": "
 # Texto que os prompts de despacho acrescentam; o parser acima lê exatamente esse formato.
 PROMPT_TAIL = (" Ao terminar, escreva no fim da resposta um relatório em linhas separadas: a linha RELATORIO, a linha FEITO: "
                "seguida de itens começando por \"- \", a linha NAO FEITO: com itens, a linha PRECISA DE VOCE: com itens e a "
-               "linha FIM (use \"- nada\" onde não houver). Seja honesto: o que falhou ou ficou pela metade vai em NAO FEITO."
+               "linha ENCAMINHAMENTO: com itens e a linha FIM (use \"- nada\" onde não houver). Use NAO FEITO só para aceite pendente desta tarefa. Antes de fechar, confira o impacto na próxima etapa. Resolva o que couber nesta execução e atualize a próxima tarefa pelo cockpit se autorizado. Em ENCAMINHAMENTO, cite a tarefa seguinte, o que pode avançar e o que depende de decisão. Para bloqueios, informe responsável, ação concreta e condição de saída. Em PRECISA DE VOCE, deixe a decisão pronta para aprovar."
                " Resolva aqui tudo o que couber neste repositório e commite. Só se o objetivo exigir mudança em OUTRO projeto, "
                "acrescente antes do FIM a linha DELEGAR: e, abaixo, \"- projeto: <slug> | modo: handoff ou retomar | titulo: ... | "
                "detalhe: ...\" (handoff: o que falta lá é o fim da tarefa; retomar: você precisa do resultado para continuar). "
@@ -56,7 +57,7 @@ def extract(text: str) -> dict:
     if start is None:
         tail = redact("\n".join(l for l in lines if l))[-MAX_TAIL:].strip()
         return {"structured": False, "text": tail, "feito": [], "nao_feito": [], "precisa": []}
-    out = {"structured": True, "feito": [], "nao_feito": [], "precisa": [], "delegar": []}
+    out = {"structured": True, "feito": [], "nao_feito": [], "precisa": [], "encaminhamento": [], "delegar": []}
     current = None
     for line in lines[start + 1:]:
         if END.match(line):
@@ -111,14 +112,17 @@ def brief(report: Optional[dict], limit: int = 900) -> str:
         text = str(report.get("text") or "").strip()
         return ("(sem relatório no formato) " + text)[:limit] if text else ""
     lines: list[str] = []
-    for key, title in (("feito", "FEITO"), ("nao_feito", "NÃO FEITO"), ("precisa", "PRECISA DE VOCÊ")):
+    for key, title in (("feito", "FEITO"), ("nao_feito", "NÃO FEITO"), ("precisa", "PRECISA DE VOCÊ"),
+                       ("encaminhamento", "ENCAMINHAMENTO")):
         items = report.get(key) or []
         if items:
             lines.append(title + ":")
             lines += ["- " + str(i) for i in items]
     git = report.get("git")
     if git:
-        lines.append("GIT: %d commit(s) novo(s), %d arquivo(s) sem commit" % (len(git.get("commits") or []), git.get("dirty", 0)))
+        commits = git.get("commits") or []
+        lines.extend("GIT: " + commit for commit in commits[:3])
+        lines.append("GIT: %d arquivo(s) sem commit" % git.get("dirty", 0))
     out = "\n".join(lines)
     return out if len(out) <= limit else out[:max(0, limit - 20)] + "\n[texto cortado]"
 

@@ -260,7 +260,7 @@ function jobsTable(res, ctx, { title, keep }) {
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
         button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) }))
         : isScheduled(j) ? button("Cancelar agendamento", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) })
-        : canRunAgain(j, jobs) ? button("Executar de novo", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : "") },
+        : canRunAgain(j, jobs) ? button("Verificar entrega e retomar", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : "") },
     ],
   });
 }

@@ -601,10 +601,15 @@ def _data(text: Optional[str]) -> str:
 
 def _previous_brief(conn: sqlite3.Connection, task_id: int) -> str:
     """Relatório da última execução de agente desta tarefa, resumido (vazio se nunca houve)."""
-    r = conn.execute("SELECT report_json FROM jobs WHERE kind = 'run_agent' AND report_json IS NOT NULL "
+    r = conn.execute("SELECT report_json, state, exit_code FROM jobs WHERE kind = 'run_agent' AND report_json IS NOT NULL "
                      "AND json_extract(payload_json, '$.task_id') = ? ORDER BY id DESC LIMIT 1", (task_id,)).fetchone()
     try:
-        return _data(run_report.brief(json.loads(r["report_json"]), PREVIOUS_MAX)) if r else ""
+        if not r:
+            return ""
+        brief = run_report.brief(json.loads(r["report_json"]), PREVIOUS_MAX)
+        if r["state"] == "failed":
+            brief = f"Job anterior falhou (código {r['exit_code']}).\n" + brief
+        return _data(brief)
     except (ValueError, TypeError):
         return ""
 
@@ -615,7 +620,9 @@ def _followup(previous: str, instruction: Optional[str]) -> str:
         return ""
     parts = ["<<<REPETICAO"]
     if previous:
-        parts += ["Relatório da execução anterior desta tarefa:", previous]
+        parts += ["Relatório da execução anterior desta tarefa:", previous,
+                  "Antes de retomar, confira a entrega e os commits. Preserve o trabalho válido, "
+                  "diagnostique a falha e execute apenas o que ainda for necessário."]
     if instr:
         parts += ["Nova instrução do Hil para esta execução (vale onde divergir do texto da tarefa):", instr]
     parts.append("REPETICAO>>>")
@@ -629,6 +636,15 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
     deps_ctx = delegations.completed_deps_context(conn, row)
     if deps_ctx:
         followup = deps_ctx + followup
+    if row["parent_id"] is not None:
+        sibling = conn.execute(
+            "SELECT code, title FROM tasks WHERE parent_id = ? AND id > ? "
+            "AND status NOT IN ('feita', 'descartada') ORDER BY id LIMIT 1",
+            (row["parent_id"], row["id"]),
+        ).fetchone()
+        if sibling:
+            followup = (f"Próxima subtarefa da sequência: {_data(sibling['code'])} "
+                        f"— {_data(sibling['title'])[:200]}\n" + followup)
     cite = prompt_store.render(prompt_store.template(conn, PROMPT_CITE, DEFAULT_CITE), DEFAULT_CITE, app=APP_URL)
     text = prompt_store.template(conn, which, default, required=("body",))
 

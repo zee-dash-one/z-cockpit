@@ -106,7 +106,7 @@ export function nextStepPanel(ctx, p, { tasks, jobs, repo }) {
     const actions = [];
     if (!job || ["done", "failed", "rejected", "expired"].includes(job.state)) {
       const { value: agent, label: agentName } = runAgentFor(task, job);
-      const run = button(job && job.state === "failed" ? "Executar de novo" : `Executar com ${agentName}`, { kind: "primary", onclick: () =>
+      const run = button(job && job.state === "failed" ? "Verificar entrega e retomar" : `Executar com ${agentName}`, { kind: "primary", onclick: () =>
         tracked(ctx, run, async () => {
           const out = await api(`tasks/${task.id}/dispatch`, { method: "POST", body: { agent, tier: "light" } });
           followJob(out.job, { taskId: task.id, agent, label: `Tarefa ${taskRefOf(task)}: ${task.title}` });

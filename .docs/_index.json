@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 186703,
+ "tokens_total": 186983,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -4641,15 +4641,22 @@
    "parent": "cockpit.cerebro",
    "children": [],
    "updated": "2026-12-16",
-   "bytes": 5447,
-   "tokens": 1557,
+   "bytes": 6427,
+   "tokens": 1837,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 289,
+     "tokens": 294,
      "summary": "Estes textos são a fonte: o servidor lê cada seção na hora de despachar uma tarefa (agora, sem reiniciar). Edite na tel…"
+    },
+    {
+     "anchor": "continuidade-entre-subtarefas",
+     "title": "Continuidade entre subtarefas",
+     "level": 2,
+     "tokens": 276,
+     "summary": "Ao fechar uma etapa, confira os critérios de aceite e o impacto sobre a próxima. Resolva o que estiver ao alcance desta…"
     },
     {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 128, "summary": "Campos: {ref} (projeto#código), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
     {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 180, "summary": "Campos: {ref}, {title}, {host} (acesso SSH ao servidor), {repo}, {cite}, {body}, {followup}."},

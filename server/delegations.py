@@ -523,6 +523,8 @@ def completed_deps_context(conn: sqlite3.Connection, task_row: sqlite3.Row, limi
                     summary_parts.append(f"  commit: {commits[0]}")
                 for item in (rep.get("feito") or [])[:4]:
                     summary_parts.append(f"  feito: {item}")
+                for item in (rep.get("encaminhamento") or [])[:3]:
+                    summary_parts.append(f"  encaminhamento: {item}")
             except (ValueError, TypeError):
                 pass
         lines.extend(summary_parts)
