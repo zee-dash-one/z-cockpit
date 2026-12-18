@@ -31,7 +31,7 @@ from datetime import timedelta
 from typing import Optional
 
 from server import jobs_core as jc
-from server import run_report, scaffold
+from server import delegations, run_report, scaffold
 from server.taskref import job_task_ref
 from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
@@ -279,6 +279,8 @@ def _task_status(conn: sqlite3.Connection, task_id, from_states: tuple, to: str)
                       json.dumps({"message": f"execução: {to.replace('_', ' ')}", "status": to})))
         jc.sync_parent(conn, task_id)
     conn.commit()
+    if to == "feita" and cur.rowcount:
+        delegations.on_task_finished(conn, task_id, "feita")
 
 
 def _release_task(conn: sqlite3.Connection, row: sqlite3.Row) -> None:
@@ -394,6 +396,9 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         report = run_report.extract(result.output.decode("utf-8", errors="replace"))
         if cwd_path:
             report["git"] = run_report.git_facts(cwd_path, row["started_at"] or iso(jc.utcnow()))
+        if report.get("delegar"):    # o agente pediu continuidade em outro projeto: o servidor cria, com a identidade do job
+            delegations.apply_from_report(conn, task_id=payload.get("task_id"), job_id=row["id"],
+                                          agent=payload.get("agent", "agente"), report=report)
         report["attention"] = run_report.needs_attention(report)
         if result.rc == 124:   # o limite do nível acabou: o agente foi interrompido antes de escrever o relatório
             report["timed_out"] = True

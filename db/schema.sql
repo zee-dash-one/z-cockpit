@@ -586,7 +586,12 @@ CREATE TABLE IF NOT EXISTS tasks (
     parent_id     INTEGER REFERENCES tasks(id) ON DELETE CASCADE, -- subtarefa: id da tarefa complexa (um nível só)
     routine_id    INTEGER REFERENCES routines(id) ON DELETE SET NULL, -- recorrente: a rotina (cron) que a dispara
     assigned_to   TEXT,                              -- responsável: agente de jobs_core.AGENTS ou agents.slug ativo (sem FK); NULL = sem responsável
-    CHECK (status IN ('proposta', 'aberta', 'em_andamento', 'feita', 'descartada')),
+    awaiting_mode       TEXT,                        -- NULL | 'handoff' | 'retomar' quando status = 'aguardando'
+    delegated_from_id   INTEGER REFERENCES tasks(id) ON DELETE SET NULL, -- tarefa que delegou esta
+    delegated_by_job_id INTEGER REFERENCES jobs(id) ON DELETE SET NULL,  -- job que criou esta delegação
+    unlocked_at         TEXT,                        -- UTC em que saiu de 'aguardando' para retomada
+    CHECK (status IN ('proposta', 'aberta', 'aguardando', 'em_andamento', 'feita', 'descartada')),
+    CHECK (awaiting_mode IS NULL OR awaiting_mode IN ('handoff', 'retomar')),
     CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
     CHECK (scope IN ('servidor', 'projeto')),
     CHECK (kind IN ('tarefa', 'complexa', 'recorrente')),
@@ -598,6 +603,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_tasks_servidor ON tasks(code) WHERE scope =
 CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(scope, project_id, status);
 CREATE INDEX IF NOT EXISTS idx_tasks_assigned ON tasks(assigned_to, status);
 CREATE INDEX IF NOT EXISTS idx_tasks_parent ON tasks(parent_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_delegated_from ON tasks(delegated_from_id);
+CREATE INDEX IF NOT EXISTS idx_tasks_delegated_job ON tasks(delegated_by_job_id);
 
 -- Auditoria. Não usa cascata: o histórico continua mesmo se a tarefa for apagada.
 CREATE TABLE IF NOT EXISTS task_events (

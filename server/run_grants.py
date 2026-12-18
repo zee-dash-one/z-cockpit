@@ -36,7 +36,7 @@ APPROVER_PREFIX = "permissão:"
 # Palavras (sem acento, minúsculas) que marcam a tarefa como sensível. Busca por trecho, de propósito
 # ampla: na dúvida o job espera o Hil.
 SENSITIVE_WORDS = ("seguranca", "security", "deploy", "cofre", "vault", "segredo", "secret", "senha",
-                   "password", "token", "credencia", "credential")
+                   "password", "token", "credencia", "credential", "systemd", "sudoers", "nginx")
 
 
 def approver(agent: str) -> str:

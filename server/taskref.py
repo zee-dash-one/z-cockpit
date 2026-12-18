@@ -35,6 +35,31 @@ def ref_from_summary(summary: Optional[str]) -> Optional[str]:
     return m.group(1) if m else None
 
 
+_DEP_REF_RE = re.compile(r"^([a-z0-9][a-z0-9-]{0,63})#([A-Za-z0-9][A-Za-z0-9._-]{0,39})$")
+_LOCAL_CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
+
+
+def parse_dep_ref(raw: str, default_scope: str = "projeto",
+                  default_slug: Optional[str] = None) -> Optional[tuple[str, Optional[str], str]]:
+    """Parse local ('01') or cross-project ('z-cockpit#28', 'servidor#S-01') dependency into (scope, slug, code)."""
+    s = (raw or "").strip()
+    if not s:
+        return None
+    if "#" in s:
+        m = _DEP_REF_RE.match(s)
+        if not m:
+            return None
+        target, code = m.group(1), m.group(2)
+        if target == "servidor":
+            return ("servidor", None, code)
+        return ("projeto", target, code)
+    if not _LOCAL_CODE_RE.match(s):
+        return None
+    if default_scope == "servidor":
+        return ("servidor", None, s)
+    return ("projeto", default_slug, s)
+
+
 def job_task_ref(conn: sqlite3.Connection, payload: object, summary: Optional[str]) -> Optional[str]:
     """Ref da tarefa de um job de agente: lido pelo `task_id` do payload (fonte única); o resumo é só o plano B."""
     tid = payload.get("task_id") if isinstance(payload, dict) else None

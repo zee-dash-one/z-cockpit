@@ -19,7 +19,7 @@ function range(errors, field, value, min, max, label) {
 
 // ------------------------------------------------------------------ tasks
 
-export const TASK_STATUS = ["proposta", "aberta", "em_andamento", "feita", "descartada"];
+export const TASK_STATUS = ["proposta", "aberta", "aguardando", "em_andamento", "feita", "descartada"];
 export const TASK_PRIORITY = ["alta", "media", "baixa"];
 export const TASK_KINDS = ["tarefa", "complexa", "recorrente"];
 

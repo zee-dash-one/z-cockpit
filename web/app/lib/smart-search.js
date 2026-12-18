@@ -26,6 +26,7 @@ export const STATE_TERMS = {
 export const TASK_STATUS_TERMS = {
   proposta: ["proposta"],
   aberta: ["aberta"],
+  aguardando: ["aguardando", "bloqueada", "esperando"],
   andamento: ["em andamento", "andamento", "doing"],
   feita: ["feita", "concluida", "done"],
   descartada: ["descartada"],

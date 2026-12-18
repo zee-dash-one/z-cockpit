@@ -20,7 +20,7 @@ const ACTIVE = new Set(["running", "approved", "requested"]);
 export function nextStep(tasks, jobs = []) {
   const list = [...(tasks || [])].sort(byCode);
   const done = new Set(list.filter((t) => t.status === "feita" || t.status === "descartada").map((t) => String(t.code)));
-  const ready = list.filter((t) => OPEN.has(t.status) && (t.depends_on || []).every((d) => done.has(String(d))));
+  const ready = list.filter((t) => OPEN.has(t.status) && (t.deps_ready !== undefined ? t.deps_ready !== false : (t.depends_on || []).every((d) => done.has(String(d)))));
   const last = ready.map((t) => ({ t, job: jobOfTask(jobs, t.id) })).filter((x) => x.job).sort((a, b) => b.job.id - a.job.id);
   const pick = last.find((x) => ACTIVE.has(x.job.state)) || last.find((x) => x.job.state === "failed");
   return { task: pick ? pick.t : ready[0] || null, proposals: list.filter((t) => t.status === "proposta") };

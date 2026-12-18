@@ -39,26 +39,20 @@ OPEN_STATES = ("requested", "approved", "running")
 
 
 def _deps_done(conn: sqlite3.Connection, task: sqlite3.Row) -> bool:
-    raw = task["depends_on"]
-    if not raw:
-        return True
-    try:
-        codes = json.loads(raw)
-    except (ValueError, TypeError):
-        return False
-    if not isinstance(codes, list) or not all(isinstance(c, str) for c in codes):
-        return False
-    for code in codes:
-        row = conn.execute("SELECT status FROM tasks WHERE scope = ? AND project_id IS ? AND code = ?",
-                           (task["scope"], task["project_id"], code)).fetchone()
-        if row is None or row["status"] != "feita":
-            return False
-    return True
+    """Dependências locais e entre projetos (`projeto#codigo`, `servidor#codigo`) todas `feita`."""
+    from server import delegations
+
+    return delegations.deps_status(conn, task)["ready"]
 
 
-def _guard(task_id: int, now: datetime, window: timedelta = RETRY_WINDOW):
-    """Guarda executada dentro da transação do INSERT: sem job de despacho aberto ou recente da tarefa."""
+def _guard(task_id: int, now: datetime, window: timedelta = RETRY_WINDOW, unlocked_at: Optional[str] = None):
+    """Guarda executada dentro da transação do INSERT: sem job de despacho aberto ou recente da tarefa.
+
+    `unlocked_at`: tarefa que saiu de `aguardando` (dependência concluída) retoma na hora; só contam jobs
+    encerrados depois desse instante, então a janela de repetição de 24 h não segura a retomada."""
     cutoff = iso(now - window)
+    if unlocked_at and unlocked_at > cutoff:
+        cutoff = unlocked_at
 
     def guard(c: sqlite3.Connection) -> None:
         marks = ",".join("?" * len(OPEN_STATES))
@@ -151,7 +145,7 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
             skip("dependência não concluída")
             continue
         try:
-            _guard(task["id"], now, window)(conn)
+            _guard(task["id"], now, window, task["unlocked_at"])(conn)
         except run_grants.Skipped as exc:
             skip(str(exc))
             continue
@@ -175,7 +169,7 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
                 conn, payload=payload, project_id=project_id, task=task, require_grant=True,
                 force_requested=force, routine_run_id=run_id,
                 summary=f"Tarefa {ref} → {agent} (rotina {routine_name})"[:200], requested_by=actor,
-                guard=_guard(task["id"], now, window))
+                guard=_guard(task["id"], now, window, task["unlocked_at"]))
         except run_grants.Skipped as exc:
             skip(str(exc))
             continue

@@ -27,7 +27,7 @@ from server.deps import get_conn, project_row
 
 router = APIRouter(prefix="/api/agent", tags=["agente"])
 
-OPEN_STATUSES = ("proposta", "aberta", "em_andamento")
+OPEN_STATUSES = ("proposta", "aberta", "aguardando", "em_andamento")
 ALL_ACTIONS = ["criar", "concluir", "editar"]
 MEMORY_IN_CONTEXT = 10
 
@@ -36,6 +36,11 @@ RULES = [
     "Mudança em segurança, dados, funcionamento de serviços ou acessos precisa de tarefa: "
     "crie se tiver a ação 'criar'; senão, proponha (status 'proposta').",
     "Ajuste pequeno (estilo, texto, planos, testes, documentação auxiliar) não precisa de tarefa.",
+    "Resolva tudo que couber no próprio projeto. Se o objetivo exigir mudança em OUTRO repositório (ou em tarefa de servidor), "
+    "commite o seu e declare no relatório uma linha por destino: `DELEGAR:` seguida de "
+    "`- projeto: <slug|servidor> | modo: handoff|retomar | titulo: ... | detalhe: ...`. O cockpit cria a tarefa lá "
+    "e deixa esta `aguardando` (handoff: fecha sozinha quando a delegada terminar; retomar: volta a rodar com o resultado). "
+    "Delegar para o mesmo projeto é recusado; não peça ao Hil para criar tarefa.",
     "Depois de merge na main, push relevante, homologação ou produção, registre a mudança em "
     "POST /api/projects/{slug}/changes.",
     "Ao citar tarefa para o Hil, escreva o campo `ref` completo (ex.: devotio#05) e o `url` dela; nunca só o `code` "

@@ -18,7 +18,7 @@ import { isScheduled } from "../lib/job-progress.js";
 import { loadExecutors } from "../lib/executors.js";
 import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
-import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS, cycleRestartLabel } from "../lib/agents-view.js";
+import { agentCards, buildAlerts, topQuota, runTerms, jobsOfAgent, isScreenAgent, runsUnattended, lastStatus, SCREEN_AGENTS, DISABLED, cycleRestartLabel } from "../lib/agents-view.js";
 import { linkifyRefs, taskRefOf, taskLink } from "../lib/refs.js";
 import { skillsView } from "../lib/skills-ui.js";
 import { askAgent } from "../lib/ask-panel.js";
@@ -287,17 +287,34 @@ function proposalsPanel(r, ctx) {
   const tasks = r.proposals.data.tasks || [];
   const decide = (t, kind, btn) => withBusy(btn, async () => {
     try {
-      if (kind === "approve") await api(`tasks/${t.id}/approve`, { method: "POST" });
-      else await api(`tasks/${t.id}`, { method: "PATCH", body: { status: "descartada" } });
-      ctx.notify("ok", kind === "approve" ? "Tarefa aprovada" : "Tarefa descartada", `${t.code} ${t.title}`);
+      if (kind === "approve_run") {
+        await api(`tasks/${t.id}/approve`, { method: "POST" });
+        const targetAgent = [t.assigned_to, t.proposed_by].find((a) => a && isScreenAgent(a) && !DISABLED.has(a));
+        if (targetAgent) {
+          const job = await runTask(api, t.id, { agent: targetAgent, tier: "padrao" });
+          followJob(job, { taskId: t.id, agent: targetAgent });
+        }
+        ctx.notify("ok", "Aprovada e despachada", `${t.code} ${t.title}`);
+      } else if (kind === "approve") {
+        await api(`tasks/${t.id}/approve`, { method: "POST" });
+        ctx.notify("ok", "Tarefa aprovada", `${t.code} ${t.title}`);
+      } else {
+        await api(`tasks/${t.id}`, { method: "PATCH", body: { status: "descartada" } });
+        ctx.notify("ok", "Tarefa descartada", `${t.code} ${t.title}`);
+      }
       ctx.reload();
     } catch (err) { ctx.notify("fail", "Não deu certo", errorMessage(err)); }
   });
   return panel({ title: "Tarefas propostas", meta: countBadge(tasks.length) },
-    tasks.length ? h("ul", { class: "app-items" }, tasks.map((t) => h("li", null,
-      h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.code} · ${t.title}`),
-        button("Aprovar", { kind: "primary", onclick: (e) => decide(t, "approve", e.currentTarget) }), button("Rejeitar", { onclick: (e) => decide(t, "reject", e.currentTarget) })),
-      h("span", { class: "app-sub" }, `${t.project || "servidor"} · proposta de ${t.proposed_by || "?"} ${agoText(t.created_at)}`)))) : empty("Nenhuma tarefa esperando aprovação."));
+    tasks.length ? h("ul", { class: "app-items" }, tasks.map((t) => {
+      const canAuto = [t.assigned_to, t.proposed_by].some((a) => a && isScreenAgent(a) && !DISABLED.has(a));
+      return h("li", null,
+        h("div", { class: "app-row" }, h("span", { class: "app-grow app-break" }, `${t.project ? `${t.project}#` : ""}${t.code} · ${t.title}`),
+          canAuto && t.kind !== "complexa" ? button("Aprovar e executar", { kind: "primary", onclick: (e) => decide(t, "approve_run", e.currentTarget) }) : null,
+          button("Aprovar", { kind: canAuto ? "" : "primary", onclick: (e) => decide(t, "approve", e.currentTarget) }),
+          button("Rejeitar", { onclick: (e) => decide(t, "reject", e.currentTarget) })),
+        h("span", { class: "app-sub" }, `${t.project || "servidor"} · proposta de ${t.proposed_by || "?"}${t.origin ? ` (${t.origin})` : ""} ${agoText(t.created_at)}`));
+    })) : empty("Nenhuma tarefa esperando aprovação."));
 }
 
 // ---- runs (smart search: agent with aliases, state, project)

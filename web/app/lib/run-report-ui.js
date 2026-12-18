@@ -19,7 +19,8 @@ export function reportLine(report) {
     return "Sem relatório no formato pedido";
   }
   const n = (k) => (report[k] || []).length;
-  return [`${n("feito")} ${n("feito") === 1 ? "feito" : "feitos"}`, n("nao_feito") ? `${n("nao_feito")} não feito` : "", n("precisa") ? `${n("precisa")} precisa de você` : ""].filter(Boolean).join(" · ");
+  const del = (report.delegations || []).length;
+  return [`${n("feito")} ${n("feito") === 1 ? "feito" : "feitos"}`, del ? `${del} ${del === 1 ? "delegado" : "delegados"}` : "", n("nao_feito") ? `${n("nao_feito")} não feito` : "", n("precisa") ? `${n("precisa")} precisa de você` : ""].filter(Boolean).join(" · ");
 }
 
 /** The git facts as short sentences, or [] when unknown. */
@@ -51,6 +52,20 @@ export function reportView(report, { title = "" } = {}) {
       const items = report[key] || [];
       if (!items.length) continue;
       kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i))))));
+    }
+    const dels = report.delegations || [];
+    if (dels.length) {
+      const describe = (d) => {
+        const st = d.status === "proposta" ? "espera você aprovar" : d.job_id ? "rodando / na fila" : d.status || "";
+        return `${d.ref} (${d.mode || "retomar"} — ${st})`;
+      };
+      kids.push(h("section", { class: "rr__sec", "data-sec": "delegations" }, h("h5", { class: "rr__head" }, "Delegado para outro projeto"),
+        h("ul", { class: "rr__list" }, dels.map((d) => h("li", null, ...linkifyRefs(describe(d)))))));
+    }
+    const derrs = report.delegation_errors || [];
+    if (derrs.length) {
+      kids.push(h("section", { class: "rr__sec", "data-sec": "delegation_errors" }, h("h5", { class: "rr__head" }, "Delegação recusada"),
+        h("ul", { class: "rr__list" }, derrs.map((e) => h("li", null, ...linkifyRefs(String(e)))))));
     }
     if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
   }

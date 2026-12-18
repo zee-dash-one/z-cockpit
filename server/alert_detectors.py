@@ -239,8 +239,7 @@ def detect_task_danger(ctx: Context) -> al.Result:
         found.setdefault(r["id"], (r, []))[1].append(
             f"em andamento parada há mais de {t['em_andamento_parada_dias']} dia(s)")
     stale = older(t["bloqueada_parada_dias"])
-    for r in conn.execute(q + "t.status IN ('aberta', 'em_andamento') AND t.depends_on IS NOT NULL AND "
-                          "t.scope = 'projeto' LIMIT 2000"):
+    for r in conn.execute(q + "t.status IN ('aberta', 'aguardando', 'em_andamento') AND t.depends_on IS NOT NULL LIMIT 2000"):
         try:
             deps = json.loads(r["depends_on"])
         except (ValueError, TypeError):
@@ -250,8 +249,13 @@ def detect_task_danger(ctx: Context) -> al.Result:
         for code in deps[:20]:
             if not isinstance(code, str):
                 continue
-            d = conn.execute("SELECT status, updated_at FROM tasks WHERE scope = 'projeto' AND project_id = ? AND "
-                             "code = ?", (r["project_id"], code)).fetchone()
+            from server.delegations import resolve_dep
+
+            d = resolve_dep(conn, code, r["scope"], r["project_id"], r["slug"])
+            if d is not None and d["status"] == "descartada" and r["status"] == "aguardando":
+                found.setdefault(r["id"], (r, []))[1].append(
+                    f"aguarda {al.one_line(code, 30)}, que foi descartada: decida o que fazer")
+                break
             if d is not None and d["status"] not in ("feita", "descartada") and \
                     conn.execute("SELECT julianday(?) <= julianday(?)", (d["updated_at"], stale)).fetchone()[0]:
                 found.setdefault(r["id"], (r, []))[1].append(

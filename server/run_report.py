@@ -16,17 +16,38 @@ EMPTY = re.compile(r"^(nada|nenhum|nenhuma|n/a|-|—)\.?$", re.I)
 HEADINGS = (("feito", re.compile(r"^FEITO\s*:?\s*$", re.I)),
             ("nao_feito", re.compile(r"^N[AÃ]O FEITO\s*:?\s*$", re.I)),
             ("precisa", re.compile(r"^PRECISA DE VOC[EÊ]\s*:?\s*$", re.I)))
+DELEGATE_HEAD = re.compile(r"^DELEGAR\s*:?\s*$", re.I)
 START = re.compile(r"^RELAT[OÓ]RIO\s*:?\s*$", re.I)
 END = re.compile(r"^FIM\s*$", re.I)
+MAX_DELEGATIONS = 5
+EPHEMERAL = ("__pycache__/", ".pytest_cache/", ".mypy_cache/", ".ruff_cache/", "node_modules/.cache/")
+_KEYS = {"projeto": "target", "destino": "target", "escopo": "target", "modo": "mode", "titulo": "title", "título": "title",
+         "detalhe": "detail", "descricao": "detail", "descrição": "detail", "agente": "agent"}
 
 # Texto que os prompts de despacho acrescentam; o parser acima lê exatamente esse formato.
 PROMPT_TAIL = (" Ao terminar, escreva no fim da resposta um relatório em linhas separadas: a linha RELATORIO, a linha FEITO: "
                "seguida de itens começando por \"- \", a linha NAO FEITO: com itens, a linha PRECISA DE VOCE: com itens e a "
-               "linha FIM (use \"- nada\" onde não houver). Seja honesto: o que falhou ou ficou pela metade vai em NAO FEITO.")
+               "linha FIM (use \"- nada\" onde não houver). Seja honesto: o que falhou ou ficou pela metade vai em NAO FEITO."
+               " Resolva aqui tudo o que couber neste repositório e commite. Só se o objetivo exigir mudança em OUTRO projeto, "
+               "acrescente antes do FIM a linha DELEGAR: e, abaixo, \"- projeto: <slug> | modo: handoff ou retomar | titulo: ... | "
+               "detalhe: ...\" (handoff: o que falta lá é o fim da tarefa; retomar: você precisa do resultado para continuar). "
+               "O cockpit cria e segue a tarefa; não peça ao Hil para criá-la nem delegue dentro do mesmo projeto.")
 
 
 def _item(line: str) -> str:
     return redact(line.lstrip("-*• ").strip())[:MAX_ITEM]
+
+
+def parse_delegation(line: str) -> Optional[dict]:
+    """`- projeto: x | modo: handoff | titulo: y | detalhe: z` -> {target, mode, title, detail[, agent]}; None se faltar campo."""
+    parts = [p.strip() for p in line.lstrip("-*• ").split("|")]
+    out: dict = {}
+    for part in parts:
+        key, sep, value = part.partition(":")
+        field = _KEYS.get(key.strip().lower())
+        if sep and field:
+            out[field] = redact(value.strip())[:1500 if field == "detail" else 200]
+    return out if out.get("target") and out.get("title") else None
 
 
 def extract(text: str) -> dict:
@@ -35,7 +56,7 @@ def extract(text: str) -> dict:
     if start is None:
         tail = redact("\n".join(l for l in lines if l))[-MAX_TAIL:].strip()
         return {"structured": False, "text": tail, "feito": [], "nao_feito": [], "precisa": []}
-    out = {"structured": True, "feito": [], "nao_feito": [], "precisa": []}
+    out = {"structured": True, "feito": [], "nao_feito": [], "precisa": [], "delegar": []}
     current = None
     for line in lines[start + 1:]:
         if END.match(line):
@@ -43,6 +64,12 @@ def extract(text: str) -> dict:
         head = next((key for key, rx in HEADINGS if rx.match(line)), None)
         if head:
             current = head
+        elif DELEGATE_HEAD.match(line):
+            current = "delegar"
+        elif current == "delegar" and line:
+            item = parse_delegation(line)
+            if item and len(out["delegar"]) < MAX_DELEGATIONS and not EMPTY.match(line.lstrip("-*• ").strip()):
+                out["delegar"].append(item)
         elif current and line:
             item = _item(line)
             if item and not EMPTY.match(item) and len(out[current]) < MAX_ITEMS:
@@ -59,7 +86,8 @@ def git_facts(cwd: str, since_iso: str, run: Callable = subprocess.run) -> Optio
         return r.stdout
     try:
         commits = [l.strip() for l in git("log", f"--since={since_iso}", "--format=%h %s", "-n", "10").splitlines() if l.strip()]
-        dirty = len([l for l in git("status", "--porcelain").splitlines() if l.strip()])
+        dirty = len([l for l in git("status", "--porcelain", "--untracked-files=all").splitlines()
+                     if l.strip() and not any(e in l[3:] for e in EPHEMERAL)])
     except (OSError, subprocess.SubprocessError):
         return None
     return {"commits": [redact(c)[:120] for c in commits], "dirty": dirty}
@@ -70,6 +98,8 @@ def unfinished(report: Optional[dict]) -> bool:
 
     Relatório fora do formato não conta aqui (o processo terminou bem e não há o que ler); a tela já avisa
     por `needs_attention`."""
+    if report and report.get("delegations") and not (report.get("nao_feito") or report.get("precisa")):
+        return False        # delegou o resto: a tarefa fica `aguardando`, não volta para `aberta` como pendência
     return bool(report) and report.get("structured") is True and bool(report.get("nao_feito") or report.get("precisa"))
 
 

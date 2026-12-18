@@ -79,8 +79,8 @@ export function assignInline(ctx, task, agents, opts = {}) {
   });
 }
 
-/** The "Executar" button is for tasks that are still open. */
-export const canRun = (t) => !!t && OPEN_STATUS.includes(t.status);
+/** The "Executar" button is for tasks that are still open and not blocked by unfinished dependencies. */
+export const canRun = (t) => !!t && OPEN_STATUS.includes(t.status) && t.deps_ready !== false;
 
 /** Agent preselected in the run dialog: the task's assignee when it can run, else the last one used, else the first. */
 export const runAgentDefault = (t, slugs, last = "") => [t && t.assigned_to, last].find((a) => a && slugs.includes(a)) || slugs[0] || "";

@@ -73,6 +73,10 @@ COLUMN_MIGRATIONS = [
     ("knowledge_docs", "issues_json", "TEXT"),
     ("knowledge_docs", "child_order", "INTEGER"),
     ("executors", "tiers_json", "TEXT"),
+    ("tasks", "awaiting_mode", "TEXT"),
+    ("tasks", "delegated_from_id", "INTEGER REFERENCES tasks(id) ON DELETE SET NULL"),
+    ("tasks", "delegated_by_job_id", "INTEGER REFERENCES jobs(id) ON DELETE SET NULL"),
+    ("tasks", "unlocked_at", "TEXT"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 
@@ -160,6 +164,10 @@ def _rebuild_jobs_check(conn: sqlite3.Connection) -> None:
     _rebuild_check(conn, "jobs", "'script'")
 
 
+def _rebuild_tasks_check(conn: sqlite3.Connection) -> None:
+    _rebuild_check(conn, "tasks", "'aguardando'")
+
+
 def migrate(path: str | None = None) -> None:
     """Aplica as migrações de coluna e depois db/schema.sql. Seguro para rodar em toda subida."""
     conn = connect(path)
@@ -173,6 +181,7 @@ def migrate(path: str | None = None) -> None:
         _drop_old_tables(conn)
         _rebuild_routines_check(conn)
         _rebuild_jobs_check(conn)
+        _rebuild_tasks_check(conn)
         conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
         conn.commit()
     finally:

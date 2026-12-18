@@ -20,14 +20,13 @@ import { taskRefOf } from "../lib/refs.js";
 import { promptsView, promptCount } from "../lib/prompts-ui.js";
 import { searchBox, filterList, makeViewStore, installSlashShortcut, TASK_STATUS_TERMS } from "../lib/smart-search.js";
 import { complexCards } from "../lib/complex-ui.js";
+import { STATUS_WORD, STATUS_ORDER, STATUS_FLOW_TONE, linkChips } from "../lib/delegation-ui.js";
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
 const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "", linked: "" }); // "" = all
 const storage = () => { try { return sessionStorage; } catch (_) { return null; } };
 let searchEl = null; // current search input, for the "/" shortcut
-const STATUS_WORD = { proposta: "proposta", aberta: "aberta", em_andamento: "em andamento", feita: "feita", descartada: "descartada" };
-const STATUS_FLOW_TONE = { proposta: "info", em_andamento: "active" }; // colour only for these two
 const TERM_KEY = { em_andamento: "andamento" };
 
 const originKind = (t) => String(t.origin || "").split(":")[0] || "?";
@@ -81,13 +80,12 @@ export const tabOfRef = (all, ref) => {
 };
 /** Terms of a code: itself and, when numeric, without leading zeros, so "5" finds "05". */
 const codeTerms = (code) => { const c = String(code || ""); return /^\d+$/.test(c) ? [c, String(Number(c))] : [c]; };
-const termsOf = (t) => [String(t.id ?? ""), ...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : ""];
+const termsOf = (t) => [String(t.id ?? ""), ...codeTerms(t.code), taskRef(t), t.title, t.project || "", t.scope === "servidor" ? "servidor" : "", ...(TASK_STATUS_TERMS[TERM_KEY[t.status] || t.status] || []), t.priority || "", originKind(t), t.origin || "", t.assigned_to || "", t.assigned_to ? "responsavel atribuida" : "sem responsavel", KIND_LABEL[kindOf(t)], t.parent || "", t.routine ? t.routine.name : "", t.delegated_from || "", ...(t.blocked_by || [])];
 export const taskMatches = (t, query) => filterList([t], query, termsOf).length > 0;
 export const taskCodeCell = (t) => h("div", null,
   h("span", { class: "app-mono" }, taskRef(t)),
   t.id == null ? null : h("small", { class: "app-sub" }, " · ID " + t.id));
 
-const STATUS_ORDER = { em_andamento: 0, aberta: 1, proposta: 2, feita: 3, descartada: 4 };
 const PRIORITY_ORDER = { alta: 0, media: 1, baixa: 2 };
 export const PAGE_SIZE = 25;
 
@@ -176,7 +174,7 @@ export default {
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: pg.items, pageSize: PAGE_SIZE, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [
             { label: "Código", value: refKey, cell: taskCodeCell },
-            { label: "Título", value: (t) => t.title, cell: (t) => h("span", { class: "app-break" }, t.title) },
+            { label: "Título", value: (t) => t.title, cell: (t) => h("div", { class: "z-stack z-gap-1" }, h("span", { class: "app-break" }, t.title), linkChips(t)) },
             { label: "Estado", value: (t) => t.status, cell: (t) => flowState(STATUS_WORD[t.status] || t.status, STATUS_FLOW_TONE[t.status]) },
             { label: "Prioridade", value: (t) => ({ alta: 0, media: 1, baixa: 2 }[t.priority] ?? 3), cell: priorityCell },
             { label: "Responsável", value: (t) => t.assigned_to || "", cell: responsibleCell },

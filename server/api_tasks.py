@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
 
 from server import executors
+from server import delegations
 from server import run_report
 from server import jobs_core as jc
 from server import run_grants
@@ -38,7 +39,7 @@ from server.jobs_core import AGENTS as JOB_AGENTS
 
 router = APIRouter(prefix="/api/tasks", tags=["tarefas"])
 
-Status = Literal["proposta", "aberta", "em_andamento", "feita", "descartada"]
+Status = Literal["proposta", "aberta", "aguardando", "em_andamento", "feita", "descartada"]
 Priority = Literal["alta", "media", "baixa"]
 Scope = Literal["servidor", "projeto"]
 Kind = Literal["tarefa", "complexa", "recorrente"]
@@ -133,6 +134,9 @@ def _task_dict(row: sqlite3.Row, conn: Optional[sqlite3.Connection] = None) -> d
         "kind": row["kind"],
         "parent_id": row["parent_id"],
         "routine_id": row["routine_id"],
+        "awaiting_mode": row["awaiting_mode"],
+        "delegated_from_id": row["delegated_from_id"],
+        "unlocked_at": row["unlocked_at"],
     }
     if conn is not None:
         _decorate(conn, out)
@@ -157,6 +161,27 @@ def _decorate(conn: sqlite3.Connection, out: dict) -> None:
                          (out["routine_id"],)).fetchone()
         out["routine"] = ({"name": r["name"], "enabled": bool(r["enabled"]), "trigger": {"kind": r["trigger_kind"],
                           "expr": r["trigger_expr"], "timezone": r["timezone"]}} if r else None)
+    _decorate_links(conn, out)
+
+
+def _decorate_links(conn: sqlite3.Connection, out: dict) -> None:
+    """Dependências (locais e entre projetos), origem e delegações: o que a tela mostra como vínculo."""
+    row = conn.execute("SELECT t.*, p.slug AS project_slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+                       "WHERE t.id = ?", (out["id"],)).fetchone()
+    st = delegations.deps_status(conn, row)
+    out["deps_ready"] = st["ready"]
+    out["blocked_by"] = st["blocking"]
+    out["blocking_issue"] = (f"dependência descartada: {', '.join(st['discarded'])}" if st["discarded"]
+                             else f"dependência inexistente: {', '.join(st['missing'])}" if st["missing"] else None)
+    src = (conn.execute("SELECT t.scope, t.code, p.slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+                        "WHERE t.id = ?", (row["delegated_from_id"],)).fetchone()
+           if row["delegated_from_id"] is not None else None)
+    out["delegated_from"] = task_ref(src["scope"], src["slug"], src["code"]) if src else None
+    kids = conn.execute("SELECT t.id, t.scope, t.code, t.title, t.status, p.slug FROM tasks t "
+                        "LEFT JOIN projects p ON p.id = t.project_id WHERE t.delegated_from_id = ? ORDER BY t.id",
+                        (out["id"],)).fetchall()
+    out["delegations"] = [{"id": k["id"], "ref": task_ref(k["scope"], k["slug"], k["code"]), "title": k["title"],
+                           "status": k["status"]} for k in kids]
 
 
 _ref = task_ref   # uma regra só para o nome da tarefa (server/taskref.py)
@@ -301,6 +326,11 @@ def create_task(
     if routine_id is not None and body.kind != "recorrente":
         raise HTTPException(status_code=422, detail="só tarefa recorrente leva rotina (kind='recorrente')")
     depends = list(body.depends_on)
+    try:
+        depends = delegations.validate_depends_list(conn, depends, source_id=None, scope=body.scope,
+                                                    project_id=project_id, slug=project_slug)
+    except delegations.DelegationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
     if parent_row is not None:
         kids = conn.execute("SELECT code, status FROM tasks WHERE parent_id = ? ORDER BY id", (parent_row["id"],)).fetchall()
         code = body.code or f"{parent_row['code']}.{len(kids) + 1:02d}"
@@ -404,6 +434,12 @@ def patch_task(
             args.append(new_routine)
             detail["routine"] = [row["routine_id"], new_routine]
     if "depends_on" in changes:
+        try:
+            changes["depends_on"] = delegations.validate_depends_list(
+                conn, changes["depends_on"] or [], source_id=task_id, scope=row["scope"],
+                project_id=row["project_id"], slug=row["project_slug"])
+        except delegations.DelegationError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from None
         sets.append("depends_on = ?")
         args.append(json.dumps(changes["depends_on"]) if changes["depends_on"] else None)
         detail["depends_on"] = True
@@ -414,6 +450,8 @@ def patch_task(
         args.append(new)
         sets.append("completed_at = ?")
         args.append(_now() if new == "feita" else None)
+        if new != "aguardando" and row["awaiting_mode"] is not None:
+            sets.append("awaiting_mode = NULL")
 
     if not sets:
         return _task_dict(row, conn)
@@ -424,6 +462,8 @@ def patch_task(
     conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ?", args)
     if "status" in detail:
         jc.sync_parent(conn, task_id)
+        if changes.get("status") in ("feita", "descartada"):
+            delegations.on_task_finished(conn, task_id, changes["status"])
 
     new_status = changes.get("status", old["status"])
     if "status" in detail:
@@ -491,6 +531,40 @@ DISPATCHABLE = ("aberta", "em_andamento")
 CODE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 
 
+class DelegateIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    project: str = Field(min_length=1, max_length=64, description="slug do projeto destino, ou 'servidor'")
+    mode: Literal["handoff", "retomar"]
+    title: str = Field(min_length=3, max_length=200)
+    detail: str = Field(min_length=15, max_length=3000)
+    agent: Optional[str] = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
+
+
+@router.post("/{task_id}/delegate", status_code=201, dependencies=[Depends(require_write)],
+             summary="Delegar parte do trabalho a outro projeto: cria a tarefa destino e deixa esta `aguardando`")
+def delegate_task(
+    task_id: int,
+    body: DelegateIn,
+    principal: Principal = Depends(require_principal),
+    conn: sqlite3.Connection = Depends(get_conn),
+) -> dict:
+    row = _task_row(conn, task_id)
+    if row["status"] in ("feita", "descartada") or row["kind"] != "tarefa":
+        raise HTTPException(status_code=409, detail="só tarefa simples aberta delega trabalho")
+    if principal.kind == "agent":
+        target = body.project.strip().lower()
+        authorize(conn, principal, "criar", "servidor" if target == "servidor" else "projetos",
+                  None if target == "servidor" else _project_id(conn, target))
+    try:
+        res = delegations.create_delegation(conn, source_row=row, target=body.project, mode=body.mode, title=body.title,
+                                            detail=body.detail, actor=principal.id, agent_hint=body.agent)
+    except delegations.DelegationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return {"delegation": res, "origin": _task_dict(_task_row(conn, task_id), conn),
+            "delegated": _task_dict(_task_row(conn, res["task_id"]), conn)}
+
+
 class DispatchIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
@@ -552,6 +626,9 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
              instruction: Optional[str], **fields: str) -> str:
     """Monta o prompt dentro de MAX_PROMPT: o texto da tarefa é o que cede quando falta espaço."""
     followup = _followup(_previous_brief(conn, row["id"]), instruction)
+    deps_ctx = delegations.completed_deps_context(conn, row)
+    if deps_ctx:
+        followup = deps_ctx + followup
     cite = prompt_store.render(prompt_store.template(conn, PROMPT_CITE, DEFAULT_CITE), DEFAULT_CITE, app=APP_URL)
     text = prompt_store.template(conn, which, default, required=("body",))
 
@@ -631,10 +708,11 @@ def dispatch_task(
                            "ORDER BY id LIMIT 1", (task_id,)).fetchone()
         raise HTTPException(status_code=409, detail="tarefa complexa não é despachada: despache a subtarefa"
                                                     + (f" {nxt['code']}" if nxt else ""))
-    if row["parent_id"] is not None:
-        from server.routine_dispatch import _deps_done
-        if not _deps_done(conn, row):
-            raise HTTPException(status_code=409, detail="subtarefa fora de ordem: a anterior ainda não está feita")
+    st = delegations.deps_status(conn, row)
+    if not st["ready"]:
+        what = "subtarefa fora de ordem: a anterior ainda não está feita" if row["parent_id"] is not None else \
+            f"tarefa bloqueada: aguarda {', '.join(st['blocking'][:5])}"
+        raise HTTPException(status_code=409, detail=what)
     reopen = row["status"] == "feita" and instruction is not None
     if row["status"] not in DISPATCHABLE and not reopen:
         raise HTTPException(status_code=409, detail="só tarefas 'aberta' ou 'em_andamento' podem ser despachadas "
