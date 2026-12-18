@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 186246,
+ "tokens_total": 186703,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2184,28 +2184,28 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 9199,
-   "tokens": 2629,
+   "bytes": 10800,
+   "tokens": 3086,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 187,
+     "tokens": 246,
      "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
     },
     {
      "anchor": "verificado",
      "title": "Verificado",
      "level": 2,
-     "tokens": 1562,
+     "tokens": 1696,
      "summary": "Em 18/12/2026, no usuário que produz o retrato local do Claude, claude --version retornou 2.1.352. A projeção dos campo…"
     },
     {
      "anchor": "consulta-não-interativa-na-conta-do-servidor",
      "title": "Consulta não interativa na conta do servidor",
      "level": 3,
-     "tokens": 414,
+     "tokens": 548,
      "summary": "No Claude Code 2.1.352, uma execução de /usage em modo print retornou código 0 e um envelope JSON com type=result, subt…"
     },
     {
@@ -2226,8 +2226,8 @@
      "anchor": "pendência",
      "title": "Pendência",
      "level": 2,
-     "tokens": 173,
-     "summary": "Comparar, na mesma conta e em horários próximos, os percentuais e as renovações de sessão e da semana de todos os model…"
+     "tokens": 437,
+     "summary": "Falta uma observação de Settings → Usage na mesma conta Pro usada no servidor. O diagnóstico de terminal pode ser repet…"
     }
    ]
   },

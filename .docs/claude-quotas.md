@@ -14,7 +14,7 @@ updated: 2026-12-18
 ## Contexto
 
 A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
-O cliente oficial retornou o Usage em modo não interativo na conta do servidor. O JSON encapsula texto de apresentação. A barra de status oferece campos estruturados durante sessões ativas.
+**Resultado para o cockpit.** `/usage` funciona sob demanda na conta Pro do servidor e serve para diagnóstico. A saída é texto dentro de um envelope JSON. O `statusLine` tem campos estruturados documentados para captura durante sessões ativas. A investigação ainda não confirmou a paridade com o painel web nem encontrou uma fonte estruturada e suportada para consulta autônoma da assinatura.
 A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
 
 ## Verificado
@@ -43,6 +43,8 @@ timeout 20s claude -p --output-format json --no-session-persistence \
 
 O teste processou a resposta em memória e registrou presença de campos e marcadores. O corpo bruto e os valores da conta ficaram fora do registro. A lista de comandos do SDK e o formato do envelope são documentados. A investigação não encontrou um esquema público para as linhas dentro de `result`, nem confirmou sua estabilidade entre versões, idiomas ou tipos de plano.
 
+Na nova execução, a autenticação Pro e a versão 2.1.352 foram reconfirmadas. Uma chamada com as mesmas opções voltou a sair com código 0, zero turnos e custo reportado de US$ 0. O texto continha marcadores de percentual e renovação. O envelope observado não trouxe o objeto `rate_limits`. A checagem de marcadores confirma que o cliente devolveu texto de Usage, mas não verifica os valores de cada janela, a idade da leitura ou sua paridade com o painel.
+
 ### Janelas e atualização
 
 No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelos tem dia e hora definidos para a conta. O consumo é compartilhado entre as superfícies do Claude. Para comparar a barra de status com o Usage, use o percentual consumido e o instante de renovação de cada janela, com a mesma conta, observações próximas no tempo e o mesmo fuso. [Janelas e renovação](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
@@ -61,4 +63,10 @@ Em uma integração futura, extrair somente percentual, renovação por janela e
 
 ## Pendência
 
-Comparar, na mesma conta e em horários próximos, os percentuais e as renovações de sessão e da semana de todos os modelos retornados pelo comando com Settings → Usage. Confirmar a interpretação da idade do dado, fuso, barras por modelo e falhas parciais antes de automatizar. Para a captura passiva, confirmar a entrega nos modos usados pelo runner. A frequência e a atualização sob demanda continuam sem garantia publicada. Sem leitura oficial válida, mostrar indisponibilidade para a cota da assinatura e manter tokens e requisições locais identificados como telemetria.
+Falta uma observação de Settings → Usage na mesma conta Pro usada no servidor. O diagnóstico de terminal pode ser repetido sem passar pelo diálogo de confiança da sessão interativa. A conferência no painel web exige acesso à sessão dessa conta.
+
+1. Abrir Settings → Usage na conta Pro e ler a janela de 5 horas e a semanal de todos os modelos. Anotar o horário da observação, o fuso, o percentual consumido e a renovação de cada janela.
+2. Executar o diagnóstico no mesmo intervalo, sem iniciar uma conversa com o modelo. Comparar janela por janela, convertendo as renovações para o mesmo fuso e usando a precisão exibida no painel. Se houver leitura antiga indicada, janela ausente ou renovação entre as observações, registrar o caso como inconclusivo para aquela janela. Barras semanais de modelos específicos ficam fora dessa comparação.
+3. Para avaliar a captura passiva, fazer a mesma conferência com o `statusLine` após uma resposta em sessão normal e verificar separadamente se os modos usados pelo runner entregam esses campos. Registrar o resultado por janela e modo, mantendo fora do registro a identidade da conta, as credenciais e as respostas brutas.
+
+Uma comparação coincidente comprova a leitura naquele momento. Um coletor sob demanda ainda depende de contrato público para esquema, atualização e frequência. Sem leitura oficial válida, mostrar indisponibilidade para a cota da assinatura e manter tokens e requisições locais identificados como telemetria.
