@@ -30,7 +30,7 @@ O cockpit **não consulta APIs externas de cota** (exceto 9router para OpenRoute
 
 Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 - `provider` = `<agente>:<unidade>` ou `<provedor>-<conta>:<unidade>` (ex.: `openrouter-a:requests`)
-- `window` = `daily` | `weekly` | `monthly` | `1m` | `30m`
+- `window` = `5h` | `daily` | `weekly` | `monthly` | `1m` | `30m`
 - `used`, `lim`, `ts`
 
 ---
@@ -43,7 +43,7 @@ Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 | **Claude Code** | `claude-usage.py` (transcritos; uso real, inclui sessões fora do cockpit) | daily/weekly/monthly | semanal: `limits.conf`; diário/mensal sem teto | Tokens = entrada + criação de cache + saída; leitura de cache não conta. Sem o retrato, vale o contador do `agent-control.sh` |
 | **OpenCode** | `opencode-usage.py` (retrato) | daily/weekly/monthly | `NO_CEILING = 999_999_999` (sem teto) | Substitui `opencode:*` do `agent-control`; `free_hits` em `daily` |
 | **Gemini** | `agent-control.sh` | daily | `limits.conf` | |
-| **agy** | `agent-control.sh` | weekly | `limits.conf` | |
+| **agy** | `agy-usage-report.py --json` | 5h/weekly | 10000 (centésimos %) | `agy:gemini` e `agy:3p`; sem o retrato, vale o `agent-control.sh` (`cockpit.agy-quotas`) |
 | **OpenRouter** | `ninerouter` (9router) | daily | `quota_contas` (Hil) ou 1000 req/dia/conta | 1 linha/conta ativa: `openrouter-<conta>:requests`; total não alerta |
 | **Grok** | `grok-usage-report.py --json` | weekly/monthly | `GROK_LIM = 10_000` (centésimos %) | Só `kind=plan`; `used` = centésimos do % |
 
@@ -55,7 +55,8 @@ Em `quotas.run()`:
 1. **OpenCode** vence `agent-control` para `opencode:*` → remove `opencode:*`
 2. **Claude** vence `agent-control` para `claude:*` (herda o teto semanal do `limits.conf`)
 3. **Grok** vence `agent-control` para `grok:plan` → remove `grok:plan`
-4. **Codex conta paga**: se `codex_local_applies() == False`, remove `codex:*` (daily/weekly/monthly)
+4. **AGY** vence `agent-control` → remove `agy:tokens` e `agy:requests` (taxa `1m`/`30m` continua)
+5. **Codex conta paga**: se `codex_local_applies() == False`, remove `codex:*` (daily/weekly/monthly)
 
 > Princípio: uma fonte de verdade por provider/janela.
 
@@ -143,10 +144,7 @@ Doc: `cockpit.opencode-quotas` (zk).
 
 ## Grok: % em centésimos
 
-- Retrato traz `used_pct` (0–100)
-- Coletor: `used = int(pct * 100)`, `lim = 10_000`
-- `kind=plan` → `grok:plan` em weekly/monthly
-- `kind=team|no_billing` → zero linhas
+Ver `cockpit.grok-quotas`.
 
 ---
 
@@ -186,11 +184,6 @@ FROM quotas q JOIN (
   SELECT provider, window, MAX(id) mid FROM quotas
   WHERE window NOT IN ('1m','30m') GROUP BY provider, window
 ) m ON m.mid = q.id
-```
-
-**Taxa (1m/30m):**
-```sql
-SELECT * FROM quotas WHERE window IN ('1m','30m') ORDER BY ts DESC;
 ```
 
 ---

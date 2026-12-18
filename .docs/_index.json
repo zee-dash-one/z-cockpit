@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 110,
- "tokens_total": 179645,
+ "count": 111,
+ "tokens_total": 180460,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -40,6 +40,7 @@
    "cockpit.web.gestao-agentes",
    "cockpit.web.permissoes"
   ],
+  "agy": ["cockpit.agy-quotas"],
   "alertas": [
    "cockpit.agendamento",
    "cockpit.agendamento.motor-alertas",
@@ -114,7 +115,7 @@
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
-  "coletores": ["cockpit.arquitetura", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
+  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
   "componentes": ["cockpit.design.modularizacao", "cockpit.design.prd.componentes", "cockpit.zui.estado"],
   "concessoes": ["cockpit.api.agentes", "cockpit.seguranca.autenticacao"],
   "configuracoes": ["cockpit.api.configuracoes"],
@@ -273,7 +274,7 @@
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
-  "quotas": ["cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
+  "quotas": ["cockpit.agy-quotas", "cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
   "rate-limiter": ["cockpit.conhecimento.cotas-calculo"],
   "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
@@ -412,11 +413,12 @@
     "cockpit.zui",
     "cockpit.opencode-quotas",
     "cockpit.grok-quotas",
+    "cockpit.agy-quotas",
     "cockpit.acesso-windows-corporativo"
    ],
    "updated": "2026-12-17",
-   "bytes": 2952,
-   "tokens": 844,
+   "bytes": 3070,
+   "tokens": 878,
    "sections": [
     {
      "anchor": "contexto",
@@ -425,7 +427,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 540, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 574, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -748,6 +750,48 @@
      "level": 3,
      "tokens": 172,
      "summary": "Resumo diário (07h): jobs que rodaram, tarefas abertas, cota, alertas abertos, o que mudou. Primeira a ligar."
+    }
+   ]
+  },
+  {
+   "id": "cockpit.agy-quotas",
+   "path": ".docs/agy-quotas.md",
+   "title": "Antigravity (AGY): consumo da conta na aba Quotas",
+   "summary": "Como o retrato do host grava o consumo da conta AGY, o que o coletor insere e o que falta implantar. Leia ao mexer na medição ou na unidade do retrato.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "agy",
+    "quotas",
+    "coletores"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-18",
+   "bytes": 2763,
+   "tokens": 790,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 98,
+     "summary": "O consumo real da conta Google Antigravity entra na aba Quotas pelas linhas agy:gemini e agy:3p. A conta e o comando fi…"
+    },
+    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 140, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
+    {
+     "anchor": "linhas",
+     "title": "Linhas",
+     "level": 2,
+     "tokens": 246,
+     "summary": "O coletor (server/collectors/quotas.py, fonte agy-usage) exige o JSON v: 1 com as chaves do script. Fora disso, BadForm…"
+    },
+    {
+     "anchor": "implantação",
+     "title": "Implantação",
+     "level": 2,
+     "tokens": 190,
+     "summary": "Verificado em 18/12/2026: o código está na main, mas o host ainda roda a versão anterior (script do retrato, unidade, c…"
     }
    ]
   },
@@ -2354,8 +2398,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 12248,
-   "tokens": 3500,
+   "bytes": 12218,
+   "tokens": 3491,
    "sections": [
     {
      "anchor": "contexto",
@@ -2368,21 +2412,21 @@
      "anchor": "visão-geral",
      "title": "Visão geral",
      "level": 2,
-     "tokens": 299,
+     "tokens": 301,
      "summary": "O cockpit não consulta APIs externas de cota (exceto 9router para OpenRouter). Mede uso localmente de 6 fontes:"
     },
-    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 369, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
-    {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 137, "summary": "Em quotas.run():"},
+    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 400, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
+    {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 166, "summary": "Em quotas.run():"},
     {"anchor": "percentual-e-severidade", "title": "Percentual e severidade", "level": 2, "tokens": 146, "summary": "pct = 100.0 * used / lim"},
     {"anchor": "janelas-de-alerta-quota_alert_windows", "title": "Janelas de alerta (`quota_alert_windows`)", "level": 2, "tokens": 126, "summary": "Config em alert_settings (UI Configuração):"},
     {"anchor": "contas-cadastradas-quota_contas", "title": "Contas cadastradas (`quota_contas`)", "level": 2, "tokens": 134, "summary": "Só OpenRouter hoje:"},
     {"anchor": "rate-limiting-1m30m", "title": "Rate limiting (1m/30m)", "level": 2, "tokens": 121, "summary": "Separado das cotas. Fonte: rate-limiter.sh (/opt/data/MALICE/rate-limits/)."},
     {"anchor": "codex-conta-paga-vs-grátis", "title": "Codex: conta paga vs. grátis", "level": 2, "tokens": 128, "summary": "Arquivo: server/codex_quota.py"},
     {"anchor": "opencode-sem-teto-publicado", "title": "OpenCode: sem teto publicado", "level": 2, "tokens": 103, "summary": "Doc: cockpit.opencode-quotas (zk)."},
-    {"anchor": "grok--em-centésimos", "title": "Grok: % em centésimos", "level": 2, "tokens": 60, "summary": "Retrato traz used_pct (0–100)"},
+    {"anchor": "grok--em-centésimos", "title": "Grok: % em centésimos", "level": 2, "tokens": 18, "summary": "Ver cockpit.grok-quotas."},
     {"anchor": "9router--openrouter", "title": "9router / OpenRouter", "level": 2, "tokens": 167, "summary": "Exportador (deploy/bin/ninerouter-usage-export.py, root, 5min):"},
     {"anchor": "tabela-quotas", "title": "Tabela `quotas`", "level": 2, "tokens": 62, "summary": "CREATE TABLE quotas ("},
-    {"anchor": "consultas-chave", "title": "Consultas-chave", "level": 2, "tokens": 113, "summary": "Última por provider/janela (detector, quota_overview):"},
+    {"anchor": "consultas-chave", "title": "Consultas-chave", "level": 2, "tokens": 85, "summary": "Última por provider/janela (detector, quota_overview):"},
     {
      "anchor": "detector-cotaagente-alert_detectorspydetect_quota",
      "title": "Detector `cota.agente` (`alert_detectors.py::detect_quota`)",
