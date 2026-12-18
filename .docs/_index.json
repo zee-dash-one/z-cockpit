@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 111,
- "tokens_total": 180460,
+ "tokens_total": 180524,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -768,8 +768,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 2763,
-   "tokens": 790,
+   "bytes": 2978,
+   "tokens": 851,
    "sections": [
     {
      "anchor": "contexto",
@@ -778,7 +778,7 @@
      "tokens": 98,
      "summary": "O consumo real da conta Google Antigravity entra na aba Quotas pelas linhas agy:gemini e agy:3p. A conta e o comando fi…"
     },
-    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 140, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
+    {"anchor": "retrato", "title": "Retrato", "level": 2, "tokens": 202, "summary": "O timer z-cockpit-host-snapshot roda como root e chama o script como melchior:"},
     {
      "anchor": "linhas",
      "title": "Linhas",
@@ -2398,8 +2398,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 12218,
-   "tokens": 3491,
+   "bytes": 12227,
+   "tokens": 3494,
    "sections": [
     {
      "anchor": "contexto",
@@ -2408,14 +2408,8 @@
      "tokens": 100,
      "summary": "Fonte única: este documento descreve o comportamento em vigor no código (server/collectors/quotas.py, server/alert_dete…"
     },
-    {
-     "anchor": "visão-geral",
-     "title": "Visão geral",
-     "level": 2,
-     "tokens": 301,
-     "summary": "O cockpit não consulta APIs externas de cota (exceto 9router para OpenRouter). Mede uso localmente de 6 fontes:"
-    },
-    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 400, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
+    {"anchor": "visão-geral", "title": "Visão geral", "level": 2, "tokens": 286, "summary": "O cockpit mede o uso no host, por estas fontes:"},
+    {"anchor": "fontes-por-agente", "title": "Fontes por agente", "level": 2, "tokens": 389, "summary": "Agente Fonte primária Janelas Limite (lim) Obs"},
     {"anchor": "precedência-uma-fonte-por-providerjanela", "title": "Precedência (uma fonte por provider/janela)", "level": 2, "tokens": 166, "summary": "Em quotas.run():"},
     {"anchor": "percentual-e-severidade", "title": "Percentual e severidade", "level": 2, "tokens": 146, "summary": "pct = 100.0 * used / lim"},
     {"anchor": "janelas-de-alerta-quota_alert_windows", "title": "Janelas de alerta (`quota_alert_windows`)", "level": 2, "tokens": 126, "summary": "Config em alert_settings (UI Configuração):"},
@@ -2426,7 +2420,7 @@
     {"anchor": "grok--em-centésimos", "title": "Grok: % em centésimos", "level": 2, "tokens": 18, "summary": "Ver cockpit.grok-quotas."},
     {"anchor": "9router--openrouter", "title": "9router / OpenRouter", "level": 2, "tokens": 167, "summary": "Exportador (deploy/bin/ninerouter-usage-export.py, root, 5min):"},
     {"anchor": "tabela-quotas", "title": "Tabela `quotas`", "level": 2, "tokens": 62, "summary": "CREATE TABLE quotas ("},
-    {"anchor": "consultas-chave", "title": "Consultas-chave", "level": 2, "tokens": 85, "summary": "Última por provider/janela (detector, quota_overview):"},
+    {"anchor": "consultas-chave", "title": "Consultas-chave", "level": 2, "tokens": 113, "summary": "Última por provider/janela (detector, quota_overview):"},
     {
      "anchor": "detector-cotaagente-alert_detectorspydetect_quota",
      "title": "Detector `cota.agente` (`alert_detectors.py::detect_quota`)",

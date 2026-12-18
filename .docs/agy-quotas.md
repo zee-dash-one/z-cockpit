@@ -25,6 +25,8 @@ runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/a
 
 A saída vai para `/opt/data/z-cockpit/host/agy-usage.json`. Se o script sai com erro, o arquivo anterior permanece e envelhece. A unidade mantém `ProtectHome=read-only` e libera escrita em `/home/melchior/.gemini/antigravity-cli`, onde o `agy` pode renovar cache e token.
 
+Medido em 18/12/2026 com `bwrap` e `/home` somente leitura (fora essa pasta, `~/.grok` e `~/.cursor`): o script saiu com 0 em 2 s. O `agy` tenta gravar em `~/.npm` e `~/.local/bin`; a falha não afeta a medição.
+
 ## Linhas
 
 O coletor (`server/collectors/quotas.py`, fonte `agy-usage`) exige o JSON `v: 1` com as chaves do script. Fora disso, `BadFormat`: nada é gravado dessa fonte.

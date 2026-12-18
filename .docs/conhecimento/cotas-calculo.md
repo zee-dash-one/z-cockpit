@@ -19,12 +19,12 @@ updated: 2026-12-17
 
 ## Visão geral
 
-O cockpit **não consulta APIs externas de cota** (exceto 9router para OpenRouter). Mede uso **localmente** de 6 fontes:
+O cockpit mede o uso no host, por estas fontes:
 
 1. `agent-control.sh` — contadores locais por agente/unidade/período (`/opt/data/MALICE/agent-control/`)
 2. `rate-limiter.sh` — janelas deslizantes 1m/30m por agente/unidade (`/opt/data/MALICE/rate-limits/`)
 3. `opencode-usage.py` — retrato do banco SQLite do OpenCode (`~/.local/share/opencode/opencode.db`), via `host-snapshot.sh`
-4. `grok-usage-report.py` — relatório do Grok (plano pago)
+4. `grok-usage-report.py` e `agy-usage-report.py` — consumo das contas Grok e AGY
 5. `ninerouter-usage-export.py` (root) — exporta uso do 9router para `/opt/data/z-cockpit/host/ninerouter-openrouter.json`
 6. `claude-usage.py` — soma os transcritos do Claude Code (`~/.claude/projects`), via `host-snapshot.sh` (`claude-usage.json`)
 
@@ -43,7 +43,7 @@ Coletor `quotas` (5 min) valida estrito e grava em `quotas`:
 | **Claude Code** | `claude-usage.py` (transcritos; uso real, inclui sessões fora do cockpit) | daily/weekly/monthly | semanal: `limits.conf`; diário/mensal sem teto | Tokens = entrada + criação de cache + saída; leitura de cache não conta. Sem o retrato, vale o contador do `agent-control.sh` |
 | **OpenCode** | `opencode-usage.py` (retrato) | daily/weekly/monthly | `NO_CEILING = 999_999_999` (sem teto) | Substitui `opencode:*` do `agent-control`; `free_hits` em `daily` |
 | **Gemini** | `agent-control.sh` | daily | `limits.conf` | |
-| **agy** | `agy-usage-report.py --json` | 5h/weekly | 10000 (centésimos %) | `agy:gemini` e `agy:3p`; sem o retrato, vale o `agent-control.sh` (`cockpit.agy-quotas`) |
+| **agy** | `agy-usage-report.py --json` | 5h/weekly | 10000 (centésimos %) | `agy:gemini` e `agy:3p`; ver `cockpit.agy-quotas` |
 | **OpenRouter** | `ninerouter` (9router) | daily | `quota_contas` (Hil) ou 1000 req/dia/conta | 1 linha/conta ativa: `openrouter-<conta>:requests`; total não alerta |
 | **Grok** | `grok-usage-report.py --json` | weekly/monthly | `GROK_LIM = 10_000` (centésimos %) | Só `kind=plan`; `used` = centésimos do % |
 
@@ -184,6 +184,11 @@ FROM quotas q JOIN (
   SELECT provider, window, MAX(id) mid FROM quotas
   WHERE window NOT IN ('1m','30m') GROUP BY provider, window
 ) m ON m.mid = q.id
+```
+
+**Taxa (1m/30m):**
+```sql
+SELECT * FROM quotas WHERE window IN ('1m','30m') ORDER BY ts DESC;
 ```
 
 ---
