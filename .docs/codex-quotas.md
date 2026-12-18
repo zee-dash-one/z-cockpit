@@ -1,0 +1,76 @@
+---
+id: cockpit.codex-quotas
+title: "Codex CLI: por que a leitura da conta some do cockpit"
+summary: "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência e diferenças de implantação."
+kind: reference
+tags: [codex, quotas, coletores]
+parent: cockpit
+status: stable
+updated: 2026-12-18
+---
+
+# Codex CLI: por que a leitura da conta some do cockpit
+
+## Contexto
+
+Auditoria de [z-cockpit#32.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.01) no z-server-01, em 18/12/2026, com codex-cli 0.173.0.
+A consulta da conta falha dentro da unidade do retrato, o plano B esvazia o arquivo e os tetos mensais locais voltam.
+Veja o [caminho](#caminho), a [causa](#causa-do-descarte), os [tetos e a cadência](#tetos-mensais-e-cadência) e as [pendências](#decisão-e-pendências).
+
+## Caminho
+
+1. `z-cockpit-host-snapshot.timer` roda `host-snapshot.sh` como root; ele chama `codex-quota.py` como `melchior`.
+2. `codex-quota.py` consulta `account/rateLimits/read` no `codex app-server`. Se falhar, lê eventos `token_count` das sessões.
+3. O resultado vai para `/opt/data/z-cockpit/host/codex-quota.json`.
+4. `server/codex_quota.py` normaliza na leitura: `account_windows` (barras) e `account_is_paid` (esconde o teto local).
+5. A API expõe `codex_windows` e `codex_paid` em `GET /api/agents/overview`. Só `web/app/views/agentes.js` desenha as janelas.
+
+As telas Quotas (`/api/infra`), Hoje, sino, `quota_overview` e o detector de alerta não usam as janelas da conta.
+Com conta paga elas mostram só os limites locais de 1 min e 30 min para o Codex.
+
+## Causa do descarte
+
+| Elo | Verificado | Como |
+| --- | --- | --- |
+| 1. A consulta da conta falha na unidade | `codex app-server` não inicia: `failed to initialize sqlite state runtime under ~/.codex` (sistema de arquivos somente leitura) | reproduzido com `bwrap --ro-bind / /`, equivalente ao `ProtectHome=read-only` da unidade; o `ReadWritePaths` não inclui `~/.codex` |
+| 2. O plano B só vale por 300 s | sem sessão do Codex nos últimos 5 min, devolve `{"sampled_at": 0, "windows": []}` | código de `recent_session_limits` |
+| 3. O vazio sobrescreve a última leitura boa | o script sai com 0 e `write()` troca o arquivo | produção: 16:47:05, arquivo passou a 33 bytes, vazio |
+| 4. O teto local volta | `codex_paid=false`; `without_local_codex` deixa de filtrar | produção: API devolveu 387846/1000000 (38,8%) e 65/1000 (6,5%) |
+
+A fonte em si funciona: a mesma consulta fora do isolamento devolveu as janelas de 300 e 10080 min (17% e 63% usados).
+O retrato real também mostrava o plano B: `sampled_at` 16:41:26 com arquivo gravado às 16:43:04, e percentual `17.0` em vez do inteiro `17`.
+O stderr da unidade vai para `/dev/null`, por isso o erro não aparece no journal.
+O `PAID_MAX_AGE` de 7 dias não protege: ele usa a idade do arquivo, e o conteúdo já foi esvaziado.
+
+**Segundo descarte, independente.** `account_windows` e o `accountPanel` da tela recusam amostra com mais de 300 s.
+Em produção, aos 321 s, a API devolveu `codex_paid=true` sem nenhuma janela.
+Preservar o arquivo antigo não basta: as barras só se mantêm com leitura nova da conta.
+
+## Tetos mensais e cadência
+
+Os tetos vêm de `/opt/data/MALICE/scripts/agent-control.sh` (padrões "Free tier": 1.000.000 tokens e 1.000 requisições por mês).
+O arquivo `/opt/data/MALICE/agent-control/limits.conf`, que poderia trocá-los, não existe.
+O consumo é o controle local desse script, não o da conta.
+
+| Etapa | Cadência |
+| --- | --- |
+| retrato do host (`codex-quota.json`) | 60 s |
+| coletor `quotas` (linhas `codex:*` no banco) | 3600 s; o timer `collect` roda a cada 1 min |
+| API | lê o retrato a cada pedido |
+| telas Agentes, Hoje e Infra | 5 s (`REFRESH.fastMs`) |
+
+## Implantação comparada com o repositório
+
+`codex-quota.py`, `codex_quota.py`, `derive.py`, `api_agent_runs.py`, `api_infra.py`, `alert_detectors.py` e a tela publicada são iguais ao repositório.
+As diferenças achadas são do AGY, à frente no repositório: `host-snapshot.sh`, `collectors/quotas.py` e a unidade instalada.
+Elas pertencem a [z-cockpit#29](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2329).
+Republicar o repositório não corrige o Codex: a unidade versionada tem a mesma falta.
+
+## Decisão e pendências
+
+Nenhum código ou serviço foi alterado nesta auditoria.
+
+- [z-cockpit#32.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.02): definir como o `app-server` grava estado sob o isolamento e validar a consulta.
+- [z-cockpit#32.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.03) e [z-cockpit#32.05](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.05): falha não sobrescreve a última leitura válida; leitura velha aparece como velha.
+- [z-cockpit#32.06](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.06): levar as janelas às telas que hoje não as mostram.
+- Mudar a unidade instalada exige o sim do Hil.

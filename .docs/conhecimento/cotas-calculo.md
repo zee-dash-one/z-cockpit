@@ -129,6 +129,7 @@ Arquivo: `server/codex_quota.py`
 - **Gratuita** = só limite mensal
 - `codex_local_applies(dir, now)` → `True` se gratuita (teto local); `False` se paga (janelas da conta)
 - `without_local_codex(rows, ...)` remove `codex:*` (daily/weekly/monthly) quando paga
+- Defeito: [auditoria](../codex-quotas.md)
 
 ---
 

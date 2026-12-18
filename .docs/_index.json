@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 113,
- "tokens_total": 184688,
+ "count": 114,
+ "tokens_total": 186211,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -113,11 +113,11 @@
   "claude": ["cockpit.claude-quotas"],
   "cli": ["cockpit.conhecimento.ferramentas"],
   "cockpit": ["cockpit"],
-  "codex": ["cockpit.conhecimento.cotas-calculo"],
+  "codex": ["cockpit.codex-quotas", "cockpit.conhecimento.cotas-calculo"],
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
-  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.claude-quotas", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
+  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.claude-quotas", "cockpit.codex-quotas", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
   "componentes": ["cockpit.design.modularizacao", "cockpit.design.prd.componentes", "cockpit.zui.estado"],
   "concessoes": ["cockpit.api.agentes", "cockpit.seguranca.autenticacao"],
   "configuracoes": ["cockpit.api.configuracoes"],
@@ -278,7 +278,15 @@
   "prototipo": ["cockpit.design.prd.prototipo"],
   "publicar": ["cockpit.web.testes"],
   "pulse": ["cockpit.web.infra"],
-  "quotas": ["cockpit.agy-quotas", "cockpit.claude-quotas", "cockpit.design.plano.tarefas-quotas", "cockpit.grok-quotas", "cockpit.infra-rede.certificados", "cockpit.opencode-quotas"],
+  "quotas": [
+   "cockpit.agy-quotas",
+   "cockpit.claude-quotas",
+   "cockpit.codex-quotas",
+   "cockpit.design.plano.tarefas-quotas",
+   "cockpit.grok-quotas",
+   "cockpit.infra-rede.certificados",
+   "cockpit.opencode-quotas"
+  ],
   "rag": ["cockpit.api.coleta", "cockpit.visoes"],
   "rate-limiter": ["cockpit.conhecimento.cotas-calculo"],
   "recorrentes": ["cockpit.cerebro-tipos-de-tarefa"],
@@ -419,11 +427,12 @@
     "cockpit.grok-quotas",
     "cockpit.agy-quotas",
     "cockpit.claude-quotas",
+    "cockpit.codex-quotas",
     "cockpit.acesso-windows-corporativo"
    ],
    "updated": "2026-12-17",
-   "bytes": 3218,
-   "tokens": 920,
+   "bytes": 3359,
+   "tokens": 960,
    "sections": [
     {
      "anchor": "contexto",
@@ -432,7 +441,7 @@
      "tokens": 214,
      "summary": "Mapa da documentação (nível L1): cada linha diz o que há e quando ler. Desça só no que a tarefa pede, um nível por vez:…"
     },
-    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 616, "summary": "Área (id) Quando ler"}
+    {"anchor": "áreas", "title": "Áreas", "level": 2, "tokens": 656, "summary": "Área (id) Quando ler"}
    ]
   },
   {
@@ -2223,6 +2232,44 @@
    ]
   },
   {
+   "id": "cockpit.codex-quotas",
+   "path": ".docs/codex-quotas.md",
+   "title": "Codex CLI: por que a leitura da conta some do cockpit",
+   "summary": "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência e diferenças de implantação.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "codex",
+    "quotas",
+    "coletores"
+   ],
+   "parent": "cockpit",
+   "children": [],
+   "updated": "2026-12-18",
+   "bytes": 5148,
+   "tokens": 1471,
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 132, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
+    {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 221, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
+    {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 453, "summary": "Elo Verificado Como"},
+    {
+     "anchor": "tetos-mensais-e-cadência",
+     "title": "Tetos mensais e cadência",
+     "level": 2,
+     "tokens": 170,
+     "summary": "Os tetos vêm de /opt/data/MALICE/scripts/agent-control.sh (padrões \"Free tier\": 1.000.000 tokens e 1.000 requisições po…"
+    },
+    {
+     "anchor": "implantação-comparada-com-o-repositório",
+     "title": "Implantação comparada com o repositório",
+     "level": 2,
+     "tokens": 153,
+     "summary": "codex-quota.py, codex_quota.py, derive.py, api_agent_runs.py, api_infra.py, alert_detectors.py e a tela publicada são i…"
+    },
+    {"anchor": "decisão-e-pendências", "title": "Decisão e pendências", "level": 2, "tokens": 221, "summary": "Nenhum código ou serviço foi alterado nesta auditoria."}
+   ]
+  },
+  {
    "id": "cockpit.cofre",
    "path": ".docs/cofre.md",
    "title": "Cofre de segredos de projeto",
@@ -2466,8 +2513,8 @@
    "parent": "cockpit.conhecimento",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 12227,
-   "tokens": 3494,
+   "bytes": 12270,
+   "tokens": 3506,
    "sections": [
     {
      "anchor": "contexto",
@@ -2483,7 +2530,7 @@
     {"anchor": "janelas-de-alerta-quota_alert_windows", "title": "Janelas de alerta (`quota_alert_windows`)", "level": 2, "tokens": 126, "summary": "Config em alert_settings (UI Configuração):"},
     {"anchor": "contas-cadastradas-quota_contas", "title": "Contas cadastradas (`quota_contas`)", "level": 2, "tokens": 134, "summary": "Só OpenRouter hoje:"},
     {"anchor": "rate-limiting-1m30m", "title": "Rate limiting (1m/30m)", "level": 2, "tokens": 121, "summary": "Separado das cotas. Fonte: rate-limiter.sh (/opt/data/MALICE/rate-limits/)."},
-    {"anchor": "codex-conta-paga-vs-grátis", "title": "Codex: conta paga vs. grátis", "level": 2, "tokens": 128, "summary": "Arquivo: server/codex_quota.py"},
+    {"anchor": "codex-conta-paga-vs-grátis", "title": "Codex: conta paga vs. grátis", "level": 2, "tokens": 140, "summary": "Arquivo: server/codex_quota.py"},
     {"anchor": "opencode-sem-teto-publicado", "title": "OpenCode: sem teto publicado", "level": 2, "tokens": 103, "summary": "Doc: cockpit.opencode-quotas (zk)."},
     {"anchor": "grok--em-centésimos", "title": "Grok: % em centésimos", "level": 2, "tokens": 18, "summary": "Ver cockpit.grok-quotas."},
     {"anchor": "9router--openrouter", "title": "9router / OpenRouter", "level": 2, "tokens": 167, "summary": "Exportador (deploy/bin/ninerouter-usage-export.py, root, 5min):"},
