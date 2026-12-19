@@ -14,7 +14,7 @@ updated: 2026-12-19
 ## Contexto
 
 A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
-**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](#consulta-estruturada-get_usage) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
+**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](claude-quotas/get-usage.md) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
 A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
 
 ## Verificado
@@ -45,32 +45,6 @@ O teste processou a resposta em memória e registrou presença de campos e marca
 
 Na nova execução, a autenticação Pro e a versão 2.1.352 foram reconfirmadas. Uma chamada com as mesmas opções voltou a sair com código 0, zero turnos e custo reportado de US$ 0. O texto continha marcadores de percentual e renovação. O envelope observado não trouxe o objeto `rate_limits`. A checagem de marcadores confirma que o cliente devolveu texto de Usage, mas não verifica os valores de cada janela, a idade da leitura ou sua paridade com o painel.
 
-### Consulta estruturada get_usage
-
-Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um `control_request` enviado pela entrada `stream-json` retornou `success`. Não houve mensagem de resposta do modelo nem de resultado de turno.
-
-```sh
-printf '%s\n' '{"type":"control_request","request_id":"u1","request":{"subtype":"get_usage","skip_behaviors":true}}' |
-timeout 30s claude -p --input-format stream-json --output-format stream-json --verbose \
-  --no-session-persistence --setting-sources '' --settings '{"disableAllHooks":true}' \
-  --strict-mcp-config --mcp-config '{"mcpServers":{}}' --tools ''
-```
-
-| Item | Observado ou declarado nos tipos do Agent SDK |
-| --- | --- |
-| Janelas | `response.response.rate_limits.five_hour` e `.seven_day` (todos os modelos), cada uma com `utilization` (0 a 100 ou nulo) e `resets_at` (ISO 8601 ou nulo). |
-| Disponibilidade | `rate_limits_available=false` e `rate_limits` nulo quando o limite de plano não se aplica. `rate_limits` também pode vir nulo quando a leitura está indisponível. |
-| Autenticação | A sessão claude.ai do próprio cliente. Nenhuma credencial é lida pelo coletor. |
-| Dados a descartar | `session`, `behaviors`, créditos, gastos e `subscription_type`. `skip_behaviors` evita a varredura dos transcritos locais e devolveu `behaviors` nulo. |
-| Paridade com `/usage` | Percentuais iguais nas duas janelas. As renovações em UTC correspondem aos horários em America/Sao_Paulo do texto. |
-
-O pedido está nos tipos publicados (`SDKControlGetUsageRequest`, em [sdk.d.ts](https://unpkg.com/@anthropic-ai/claude-agent-sdk/sdk.d.ts)). O método correspondente do SDK se chama `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`: formato e nome podem mudar em qualquer versão. A resposta observada não informa a idade da leitura das janelas, e não há limite de frequência publicado.
-
-### Coleta já instalada e modo do runner
-
-O commit `d731045` instalou `deploy/bin/claude-plan.py`, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o texto do `/usage` e guarda só os percentuais, **sem as renovações**. Em 19/12/2026, o script instalado em `/opt/z-cockpit/bin` era igual ao do repositório e `claude-plan.json` tinha as janelas de 5 horas e semanal.
-O runner chama `claude -p <prompt>` com saída em texto (`server/agent_wrapper.py`), e o `statusLine` configurado na conta não grava os campos de cota. A captura passiva não cobre esse modo hoje.
-
 ### Janelas e atualização
 
 No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelos tem dia e hora definidos para a conta. O consumo é compartilhado entre as superfícies do Claude. Para comparar a barra de status com o Usage, use o percentual consumido e o instante de renovação de cada janela, com a mesma conta, observações próximas no tempo e o mesmo fuso. [Janelas e renovação](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
@@ -78,6 +52,8 @@ No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas de
 O changelog da Anthropic documenta que janelas de editor e sessões não interativas na mesma máquina podem compartilhar uma leitura do Usage feita no último minuto. Também descreve recuo após limitação ou rejeição da autenticação e exibição dos últimos valores conhecidos com indicação de idade em `/usage`. O minuto descreve o reaproveitamento interno do cliente. A frequência permitida e o custo de uma consulta independente continuam sem contrato público. [Changelog do Claude Code](https://code.claude.com/docs/en/changelog)
 
 A documentação do `statusLine` define as janelas de 5 horas e 7 dias. O changelog também registra barras semanais específicas por modelo em `/usage`. A comparação deve usar a barra semanal de todos os modelos e registrar a idade da leitura quando indicada. A equivalência com o painel inteiro segue sem evidência. [Campos do statusLine](https://code.claude.com/docs/en/statusline) · [Changelog do Claude Code](https://code.claude.com/docs/en/changelog)
+
+A consulta por `get_usage`, a coleta já instalada e o modo do runner estão em [cockpit.claude-quotas.get-usage](claude-quotas/get-usage.md).
 
 ## Decisão
 

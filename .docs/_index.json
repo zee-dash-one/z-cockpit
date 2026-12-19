@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 114,
- "tokens_total": 189664,
+ "count": 115,
+ "tokens_total": 189880,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -110,14 +110,22 @@
   "certificados": ["cockpit.infra-rede.certificados"],
   "charts": ["cockpit.design.graficos"],
   "chips": ["cockpit.design.principios"],
-  "claude": ["cockpit.claude-quotas"],
+  "claude": ["cockpit.claude-quotas", "cockpit.claude-quotas.get-usage"],
   "cli": ["cockpit.conhecimento.ferramentas"],
   "cockpit": ["cockpit"],
   "codex": ["cockpit.codex-quotas", "cockpit.conhecimento.cotas-calculo"],
   "cofre": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "coleta": ["cockpit.api.bancos", "cockpit.api.coleta"],
   "coletor": ["cockpit.bancos", "cockpit.conhecimento.ferramentas", "cockpit.infra-rede.rede"],
-  "coletores": ["cockpit.agy-quotas", "cockpit.arquitetura", "cockpit.claude-quotas", "cockpit.codex-quotas", "cockpit.grok-quotas", "cockpit.modelo-dados.retencao"],
+  "coletores": [
+   "cockpit.agy-quotas",
+   "cockpit.arquitetura",
+   "cockpit.claude-quotas",
+   "cockpit.claude-quotas.get-usage",
+   "cockpit.codex-quotas",
+   "cockpit.grok-quotas",
+   "cockpit.modelo-dados.retencao"
+  ],
   "componentes": ["cockpit.design.modularizacao", "cockpit.design.prd.componentes", "cockpit.zui.estado"],
   "concessoes": ["cockpit.api.agentes", "cockpit.seguranca.autenticacao"],
   "configuracoes": ["cockpit.api.configuracoes"],
@@ -281,6 +289,7 @@
   "quotas": [
    "cockpit.agy-quotas",
    "cockpit.claude-quotas",
+   "cockpit.claude-quotas.get-usage",
    "cockpit.codex-quotas",
    "cockpit.design.plano.tarefas-quotas",
    "cockpit.grok-quotas",
@@ -2189,23 +2198,23 @@
     "coletores"
    ],
    "parent": "cockpit",
-   "children": [],
+   "children": ["cockpit.claude-quotas.get-usage"],
    "updated": "2026-12-19",
-   "bytes": 13590,
-   "tokens": 3883,
+   "bytes": 11262,
+   "tokens": 3218,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 233,
+     "tokens": 232,
      "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
     },
     {
      "anchor": "verificado",
      "title": "Verificado",
      "level": 2,
-     "tokens": 2401,
+     "tokens": 1737,
      "summary": "Em 18/12/2026, no usuário que produz o retrato local do Claude, claude --version retornou 2.1.352. A projeção dos campo…"
     },
     {
@@ -2216,24 +2225,10 @@
      "summary": "No Claude Code 2.1.352, uma execução de /usage em modo print retornou código 0 e um envelope JSON com type=result, subt…"
     },
     {
-     "anchor": "consulta-estruturada-get_usage",
-     "title": "Consulta estruturada get_usage",
-     "level": 3,
-     "tokens": 538,
-     "summary": "Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um control_request enviado pela entrada stream-json…"
-    },
-    {
-     "anchor": "coleta-já-instalada-e-modo-do-runner",
-     "title": "Coleta já instalada e modo do runner",
-     "level": 3,
-     "tokens": 168,
-     "summary": "O commit d731045 instalou deploy/bin/claude-plan.py, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o…"
-    },
-    {
      "anchor": "janelas-e-atualização",
      "title": "Janelas e atualização",
      "level": 3,
-     "tokens": 445,
+     "tokens": 486,
      "summary": "No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelo…"
     },
     {
@@ -2249,6 +2244,41 @@
      "level": 2,
      "tokens": 438,
      "summary": "Falta uma observação de Settings → Usage na mesma conta Pro usada no servidor. O diagnóstico de terminal pode ser repet…"
+    }
+   ]
+  },
+  {
+   "id": "cockpit.claude-quotas.get-usage",
+   "path": ".docs/claude-quotas/get-usage.md",
+   "title": "Claude Code: consulta estruturada get_usage",
+   "summary": "Pedido get_usage do cliente oficial: comando, campos por janela, limites, a coleta por texto já instalada e a cobertura do modo do runner.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "claude",
+    "quotas",
+    "coletores"
+   ],
+   "parent": "cockpit.claude-quotas",
+   "children": [],
+   "updated": "2026-12-19",
+   "bytes": 3083,
+   "tokens": 881,
+   "sections": [
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 60, "summary": "Verificação da z-cockpit#31.02. A decisão de uso está em cockpit.claude-quotas."},
+    {
+     "anchor": "consulta-estruturada-get_usage",
+     "title": "Consulta estruturada get_usage",
+     "level": 2,
+     "tokens": 537,
+     "summary": "Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um control_request enviado pela entrada stream-json…"
+    },
+    {
+     "anchor": "coleta-já-instalada-e-modo-do-runner",
+     "title": "Coleta já instalada e modo do runner",
+     "level": 2,
+     "tokens": 168,
+     "summary": "O commit d731045 instalou deploy/bin/claude-plan.py, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o…"
     }
    ]
   },
