@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, lib, refresh]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # App web: bibliotecas lib/* e atualização ao vivo
@@ -30,6 +30,7 @@ Mapa de `web/app/lib/`: cada módulo e o que ele faz, mais o agendador de atuali
 | `lib/errors.js` | `errorMessage`, `loadAll` (falha de um bloco não derruba a tela), `fingerprint` |
 | `lib/orbit-map.js` | API para o JSON do z-orbit (puro, nunca inventa dado) |
 | `lib/ui.js` | construtores de marcação do zui (painel, alerta, medidor, tabela, diálogo); `chip` só sobrevive no selo "atualizado" do topo (`app.js`) |
+| `lib/menu-dismiss.js` | fecha a árvore de menus (`details.app-menu` e painéis em outra parte do DOM) no clique fora, troca de menu em um clique, Escape no nível ativo e limpa listeners ao desmontar; testado em `test/menu-dismiss.test.js` |
 | `lib/bell.js` | sininho de alertas do topo (`createBell`, `summarize`): só leitura, testado em `test/bell.test.js` |
 | `lib/status-ui.js` | único construtor de estado: ícone + cor (`data-kind`) + tempo (`status`), contador de bloco (`countBadge`), estado de fluxo (`flowState`); testado em `test/status-ui.test.js` |
 | `lib/smart-search.js` | busca inteligente genérica: normalização sem acento, aliases, 1 erro de digitação, realce, atalho `/`, `searchBox`, `makeViewStore` (filtros lembrados) |

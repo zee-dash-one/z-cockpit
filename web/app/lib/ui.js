@@ -1,6 +1,7 @@
 // Builders for zui markup. They only create elements through h(), so API text stays text.
 import { h, icon } from "./dom.js";
 import { parseTs, pctText } from "./format.js";
+import { bindDetailsMenu, installMenuDismiss } from "./menu-dismiss.js";
 
 const ICON_SORT = "M8 5v14M5 16l3 3 3-3M16 19V5M13 8l3-3 3 3";
 const ICON_SEARCH = ["M16 16l4 4"];
@@ -167,9 +168,11 @@ export function fullScreenModal({ title, subtitle = "", body, actions = [], onCl
 }
 
 if (typeof document !== "undefined" && typeof window !== "undefined") {
+  if (typeof document.addEventListener === "function") installMenuDismiss(document);
   document.addEventListener("toggle", (e) => {
     const details = e.target;
     if (!details?.matches?.("details.app-menu") || !details.open) return;
+    bindDetailsMenu(details, document);
     const summary = details.querySelector("summary");
     const list = details.querySelector(".app-menu__list");
     if (!summary || !list) return;

@@ -13,6 +13,7 @@ import { countBadge, flowState, status } from "../lib/status-ui.js";
 import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DEFAULT_TIER, LAST_KEY } from "../lib/assign-ui.js";
 import { AGENT_TIERS } from "../lib/agents-view.js";
 import { openRunPopover } from "../lib/run-popover.js";
+import { bindDetailsMenu } from "../lib/menu-dismiss.js";
 import { runTask, followJob } from "../lib/job-toast.js";
 import { openTaskEditor } from "../lib/task-editor.js";
 import { askAgent } from "../lib/ask-panel.js";
@@ -272,9 +273,10 @@ function taskMenu(ctx, t, agents) {
   const summary = h("summary", { class: "z-btn z-btn--sm", "aria-label": "Mais ações", title: "Mais ações" }, "...");
   const details = h("details", { class: "app-menu" }, summary,
     h("div", { class: "app-menu__list" },
-      canRun(t) && kindOf(t) !== "complexa" ? button("Executar", { kind: "primary", onclick: () => { details.open = false; runDialog(ctx, t, agents, summary); } }) : null,
+      canRun(t) && kindOf(t) !== "complexa" ? button("Executar", { kind: "primary", onclick: () => { runDialog(ctx, t, agents, summary); } }) : null,
       t.status === "proposta" ? button("Aprovar", { kind: "primary", onclick: write(() => api(`tasks/${t.id}/approve`, { method: "POST" }), "Tarefa aprovada") }) : null,
       others.map((s) => button(`Mudar para ${STATUS_WORD[s]}`, { onclick: write(() => setStatus(s), "Estado mudado") }))));
+  bindDetailsMenu(details);
   return details;
 }
 

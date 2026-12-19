@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 187165,
+ "tokens_total": 187275,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -5126,9 +5126,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 2442,
-   "tokens": 698,
+   "updated": "2026-12-18",
+   "bytes": 2582,
+   "tokens": 738,
    "sections": [
     {
      "anchor": "contexto",
@@ -5141,7 +5141,7 @@
      "anchor": "atribuir-tarefa",
      "title": "Atribuir tarefa",
      "level": 2,
-     "tokens": 496,
+     "tokens": 536,
      "summary": "O menu só grava o responsável (assigned_to). O modal pode, por opção, também pedir a execução (abaixo); nunca aprova. C…"
     }
    ]
@@ -5600,9 +5600,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 8342,
-   "tokens": 2384,
+   "updated": "2026-12-18",
+   "bytes": 8587,
+   "tokens": 2454,
    "sections": [
     {
      "anchor": "contexto",
@@ -5611,7 +5611,7 @@
      "tokens": 91,
      "summary": "Mapa de web/app/lib/: cada módulo e o que ele faz, mais o agendador de atualização ao vivo (lib/refresh.js, números em…"
     },
-    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 1014, "summary": "Arquivo Papel"},
+    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 1084, "summary": "Arquivo Papel"},
     {
      "anchor": "atualização-ao-vivo",
      "title": "Atualização ao vivo",

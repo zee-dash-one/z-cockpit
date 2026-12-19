@@ -5,6 +5,7 @@ import { followJob } from "./job-toast.js";
 import { h } from "./dom.js";
 import { errorMessage } from "./errors.js";
 import { button, withBusy } from "./ui.js";
+import { bindDetailsMenu } from "./menu-dismiss.js";
 import { SCREEN_AGENTS, DISABLED, isScreenAgent } from "./agents-view.js";
 import { taskCreateBody } from "./forms.js";
 import { TASK_TEMPLATES, templateLabel, templateById } from "./task-templates.js";
@@ -52,9 +53,7 @@ export function agentMenu({ agents, current = null, onPick, label } = {}) {
   const items = orderAgents(agents || [], readLast()).map((slug) => button(slug, { kind: slug === current ? "primary" : "", onclick: (e) => pick(slug, e) }));
   items.push(button(NOBODY, { onclick: (e) => pick(null, e) }));
   details.appendChild(h("div", { class: "app-menu__list" }, items));
-  details.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && details.open) { details.open = false; summary.focus(); }
-  });
+  bindDetailsMenu(details);
   return details;
 }
 

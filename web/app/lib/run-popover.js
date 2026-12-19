@@ -4,6 +4,7 @@ import { h } from "./dom.js";
 import { button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { DISPATCH_TIERS, DEFAULT_TIER, normalizeTier } from "./assign-ui.js";
+import { bindDetailsMenu, bindMenu, menuDetailsOf } from "./menu-dismiss.js";
 
 let activeClose = null;
 
@@ -56,26 +57,12 @@ export function openRunPopover({ title = "Executar", agents = [], agent = "", ti
   tierSel.addEventListener("change", syncHint);
 
   let closed = false;
-  const onDocClick = (e) => {
-    if (closed) return;
-    if (el.contains && e && e.target && (el.contains(e.target) || (anchor && anchor.contains && anchor.contains(e.target)))) return;
-    close();
-  };
-  const onKey = (e) => {
-    if (!closed && e && e.key === "Escape") {
-      e.stopPropagation?.();
-      close();
-      anchor?.focus?.();
-    }
-  };
+  let bound = null;
   function close() {
     if (closed) return;
     closed = true;
     if (activeClose === close) activeClose = null;
-    if (typeof document !== "undefined") {
-      document.removeEventListener?.("mousedown", onDocClick, true);
-      document.removeEventListener?.("keydown", onKey, true);
-    }
+    bound?.unbind?.();
     if (el.parentNode) el.parentNode.removeChild(el);
   }
   activeClose = close;
@@ -111,10 +98,15 @@ export function openRunPopover({ title = "Executar", agents = [], agent = "", ti
 
   document.body.appendChild(el);
   positionPopover(el, anchor);
-  if (typeof document !== "undefined") {
-    document.addEventListener?.("mousedown", onDocClick, true);
-    document.addEventListener?.("keydown", onKey, true);
-  }
+  const parentDetails = menuDetailsOf(anchor);
+  const parent = parentDetails ? bindDetailsMenu(parentDetails) : null;
+  bound = bindMenu({
+    root: el,
+    trigger: anchor,
+    panels: [el],
+    parent,
+    close,
+  });
   agentSel.focus?.();
   return el;
 }
