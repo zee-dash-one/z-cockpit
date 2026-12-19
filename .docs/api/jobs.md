@@ -1,17 +1,17 @@
 ---
 id: cockpit.api.jobs
 title: "API: jobs e aprovações"
-summary: "Criação de jobs (produtor e modelos fixos), leitura, aprovação e rejeição pelo `hil`. Leia ao criar ou aprovar job."
+summary: "Criação de jobs (produtor e modelos fixos), ações fixas do relatório, leitura, aprovação e rejeição pelo `hil`. Leia ao criar ou aprovar job."
 kind: reference
 tags: [api, jobs, aprovacao, runner]
 parent: cockpit.api
 status: stable
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # API: jobs e aprovações
 
-> **TL;DR:** Rotas: `POST /api/jobs` (produtor), `GET /api/job-templates`, `POST /api/jobs/from-template`, `GET /api/jobs`, `GET /api/jobs/{id}`, `approve`, `reject`.
+> **TL;DR:** Rotas: `POST /api/jobs` (produtor), `GET /api/job-templates`, `POST /api/jobs/from-template`, `GET /api/jobs`, `GET /api/jobs/{id}`, `POST /api/jobs/{id}/actions/{action_id}`, `approve`, `reject`.
 
 ## Contexto
 
@@ -34,6 +34,9 @@ mais `rejected` e `expired` (requested há mais de 24h; aplicado na leitura e no
 `run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?, task_id?, cwd_project?}`
 (`task_id` precisa existir; `cwd_project` precisa ser igual a `project`; os dois só aparecem no payload quando enviados);
 `deploy|restart_service|backup` = `{target}` com o alvo na allowlist do servidor (`COCKPIT_JOB_TARGETS_FILE`).
+No `deploy`, `commit` (sha hex minúsculo de 7 a 40) é opcional e só é aceito quando o alvo, na forma objeto, declara
+`"revision": true`; o script recebe o commit como último argumento. Alvo antigo (só o caminho do script) continua aceitando
+só `{target}`.
 Respostas: 201 com o job; 401 token ausente/errado; 503 token não configurado (falha fechada); 422 kind/payload/projeto
 inválido (a resposta nunca ecoa o payload); 413 corpo acima de 2 MB; 429 fila com 200 `requested`.
 `requested_by` vira `producer` ou `producer:<X-Actor>` (token de produtor), ou `agent:<slug>` quando o token é de um agente com `criar` em `servidor` (sem a concessão: 403).
@@ -59,3 +62,21 @@ Só o humano `hil` autenticado (sessão); agente, outro usuário ou token de pro
 decidir de novo, aprovar rejeitado ou expirado dá **409**. `deploy` e `restart_service`: o 1º approve devolve
 **428** com `confirm_token` (uso único, 5 min, guardado só como sha256); o 2º approve manda
 `{"confirm_token": "..."}`. Token errado, de outro job, usado ou vencido dá 403; pedir de novo gera outro e invalida o anterior.
+
+### `POST /api/jobs/{id}/actions/{action_id}` (escrita)
+
+Ações fixas propostas no relatório de uma execução `run_agent` (`server/delivery_actions.py`), derivadas pelo servidor
+dos commits desde `started_at` e dos arquivos que eles tocaram, **nunca** do texto do relatório: `publish_front`
+(`deploy` no alvo `z-cockpit-front`, muda `web/`), `install_cockpit` (`deploy` no alvo `z-cockpit`, muda backend e a
+cópia instalada difere) e `restart_cockpit` (`restart_service` no alvo `z-cockpit`, muda backend e a cópia instalada
+já corresponde). `report.actions` traz `id`, `label`, `kind`, `target`, `commit`/`commit_short`, `effect`, `steps`,
+`available`, `reason` e `job_id`; a leitura (`GET /api/jobs/{id}` e `GET /api/tasks/{id}/reports`) reavalia
+`available`/`reason` pela allowlist atual e acrescenta `job_state`, `job_error`, `job_ended_at` e `job_exit_code` do
+job da ação.
+
+O POST recebe só o id da ação no caminho (o cliente não escolhe comando, alvo nem commit) e é exclusivo do humano
+`hil` com sessão: 401/403 fora dele. Revalida a definição fixa, a allowlist e o commit, cria o job `requested` com
+`requested_by=hil`; aprovar segue o fluxo normal (`/approve`, confirmação dupla em `deploy`/`restart_service`). 201
+com o job; 404 job/ação inexistente; 422 alvo fora da allowlist, alvo sem `revision: true` ou commit inválido; 409 se
+a ação já aponta para job `requested`/`approved`/`running`/`done` (duplicata); 429 fila cheia. Depois de falha
+(`failed`/`rejected`/`expired`), a mesma ação pode ser pedida de novo.

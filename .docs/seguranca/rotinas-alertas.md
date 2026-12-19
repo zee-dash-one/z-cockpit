@@ -6,7 +6,7 @@ kind: reference
 tags: [seguranca, rotinas, alertas, canais]
 parent: cockpit.seguranca
 status: stable
-updated: 2026-12-07
+updated: 2026-12-18
 ---
 
 # Segurança: rotinas, portão, alertas e entregas
@@ -103,11 +103,20 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
   não há segunda faixa a manter em sincronia. Valor corrompido na régua cai no padrão de fábrica (nunca cala alerta
   por erro de leitura).
 - **Deploy gravado só com dados do servidor:** projeto e ambiente vêm do alvo na allowlist (`/etc/z-cockpit/
-  job-targets.json`, forma objeto), nunca do payload do job (que segue estrito: `{"target"}`). Ambiente fora de
-  `homol|prod`, slug inválido, chave a mais ou projeto inexistente = não grava (evento explica). O commit só é aceito
+  job-targets.json`, forma objeto), nunca do payload do job. O payload de deploy aceita `commit` (hex minúsculo,
+  7..40) só quando o alvo declara `"revision": true`; sem isso o payload segue estrito (`{"target"}`) e um `commit`
+  adulterado é recusado (422) na API e de novo no runner. Ambiente fora de `homol|prod`, slug inválido, chave a mais
+  ou projeto inexistente = não grava (evento explica). O commit só é aceito
   na linha exata `z-cockpit-deploy-commit: <hex minúsculo 7..40>` da saída do script (a última vale); qualquer outra
   coisa vira NULL. Uma linha por job (índice único); fechamento repetido do job não grava de novo. Nada novo é
   executado e as regras de aprovação do deploy (confirmação dupla, nunca repete sozinho) não mudaram.
+- **Ações fixas do relatório:** `POST /api/jobs/{id}/actions/{action_id}` é só do humano `hil` com sessão (como
+  aprovar). O cliente manda só o id da ação guardada no relatório da execução; a definição fixa (`publish_front`,
+  `install_cockpit`, `restart_cockpit`), o alvo, o `kind` e o commit (hex) são revalidados pelo servidor contra a
+  allowlist atual e nunca vêm de texto do agente. A ação cria um job `requested` normal, que passa pelo mesmo
+  runner, pela aprovação com confirmação dupla (em `deploy`/`restart_service`) e pelo registro em `deploys`. Job da
+  ação ativo ou concluído bloqueia duplicata (409); os scripts `deploy/bin/publish-front.sh` e `deploy/bin/deploy.sh`
+  publicam/instalam só o commit aprovado via `git archive` (nunca a árvore de trabalho).
 - **Commit da main:** o coletor git lê só a ref local `refs/heads/main` (`rev-parse --verify`, mesmas proteções:
   sem hooks, sem fsmonitor, sem lock); saída fora do formato vira NULL. O detector não roda git.
 - **Testes nunca tocam o banco de produção:** o `conftest` troca o padrão de `server.db` por um caminho inexistente e

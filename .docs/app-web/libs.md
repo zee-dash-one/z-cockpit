@@ -44,6 +44,8 @@ Mapa de `web/app/lib/`: cada módulo e o que ele faz, mais o agendador de atuali
 | `lib/tablestate.js` | preserva busca, ordenação, tamanho e página das tabelas entre atualizações |
 | `lib/pulse.js` / `lib/pulse-ui.js` | InfraPulse: estado -> selo e tom (invariante: nunca verde sem `state=ok`), pior nível, links das linhas, agrupamento de quotas; o card reaproveitado por Hoje e Infra & Quotas |
 | `lib/raw.js` | POST cru, só para ler o `confirm_token` do 428 do approve |
+| `lib/run-report-ui.js` | relatório da execução em seções fixas, links de referência e `report.actions` renderizadas por `delivery-actions-ui.js` |
+| `lib/delivery-actions-ui.js` | ações fixas do relatório (Publicar front, Instalar código e reiniciar, Reiniciar Cockpit): alvo, commit, efeito, estado do job, bloqueio de duplicata e clique único que cria, aprova com `confirm_token` e acompanha o job; testado em `test/delivery-actions.test.js` |
 
 ## Atualização ao vivo
 

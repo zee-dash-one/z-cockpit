@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 187275,
+ "tokens_total": 188867,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1489,7 +1489,7 @@
    "id": "cockpit.api.jobs",
    "path": ".docs/api/jobs.md",
    "title": "API: jobs e aprovações",
-   "summary": "Criação de jobs (produtor e modelos fixos), leitura, aprovação e rejeição pelo `hil`. Leia ao criar ou aprovar job.",
+   "summary": "Criação de jobs (produtor e modelos fixos), ações fixas do relatório, leitura, aprovação e rejeição pelo `hil`. Leia ao criar ou aprovar job.",
    "kind": "reference",
    "status": "stable",
    "tags": [
@@ -1500,9 +1500,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 4399,
-   "tokens": 1257,
+   "updated": "2026-12-18",
+   "bytes": 6287,
+   "tokens": 1797,
    "sections": [
     {
      "anchor": "contexto",
@@ -1515,14 +1515,14 @@
      "anchor": "jobs-e-aprovações-tarefa-03-no-ar-depois-do-deploy",
      "title": "Jobs e aprovações (tarefa 03; no ar depois do deploy)",
      "level": 2,
-     "tokens": 1056,
+     "tokens": 1575,
      "summary": "Todo job run_agent traz task_ref (projeto#código, lido do task_id do payload) e task_url (abre a tarefa na tela). A tel…"
     },
     {
      "anchor": "post-apijobs-produtor",
      "title": "`POST /api/jobs` (produtor)",
      "level": 3,
-     "tokens": 281,
+     "tokens": 356,
      "summary": "Authorization: Bearer <token de produtor> (arquivo COCKPIT_PRODUCER_TOKEN_FILE). Corpo"
     },
     {
@@ -1545,6 +1545,13 @@
      "level": 3,
      "tokens": 154,
      "summary": "Só o humano hil autenticado (sessão); agente, outro usuário ou token de produtor dão 403/401. Transição atômica:"
+    },
+    {
+     "anchor": "post-apijobsidactionsaction_id-escrita",
+     "title": "`POST /api/jobs/{id}/actions/{action_id}` (escrita)",
+     "level": 3,
+     "tokens": 444,
+     "summary": "Ações fixas propostas no relatório de uma execução run_agent (server/delivery_actions.py), derivadas pelo servidor"
     }
    ]
   },
@@ -1951,9 +1958,9 @@
    ],
    "parent": "cockpit",
    "children": [],
-   "updated": "2026-12-11",
-   "bytes": 10232,
-   "tokens": 2924,
+   "updated": "2026-12-18",
+   "bytes": 10316,
+   "tokens": 2948,
    "sections": [
     {
      "anchor": "contexto",
@@ -1964,7 +1971,7 @@
     },
     {"anchor": "como-ler-só-uma-parte", "title": "Como ler só uma parte", "level": 2, "tokens": 36, "summary": "python3 zk show cockpit.arquitetura --toc"},
     {"anchor": "desenho", "title": "Desenho", "level": 2, "tokens": 551, "summary": "navegador (LAN / Tailscale)"},
-    {"anchor": "stack", "title": "Stack", "level": 2, "tokens": 344, "summary": "Camada Escolha Motivo"},
+    {"anchor": "stack", "title": "Stack", "level": 2, "tokens": 368, "summary": "Camada Escolha Motivo"},
     {"anchor": "componentes", "title": "Componentes", "level": 2, "tokens": 280, "summary": "Componente Responsabilidade"},
     {"anchor": "fluxo-de-leitura", "title": "Fluxo de leitura", "level": 2, "tokens": 121, "summary": "Coletor escreve linhas append-only (checks, deploys, agent_runs…)."},
     {"anchor": "fluxo-de-escrita-e-aprovação-duas-fases", "title": "Fluxo de escrita e aprovação (duas fases)", "level": 2, "tokens": 453, "summary": "produtor (agente/script) UI (você) runner"},
@@ -4870,9 +4877,9 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 10199,
-   "tokens": 2914,
+   "updated": "2026-12-18",
+   "bytes": 10428,
+   "tokens": 2980,
    "sections": [
     {
      "anchor": "contexto",
@@ -4881,7 +4888,7 @@
      "tokens": 88,
      "summary": "Nenhum handler HTTP executa comando: a execução é do runner, a partir de jobs aprovados. Estado: implementado (tarefas…"
     },
-    {"anchor": "aprovação-e-execução", "title": "Aprovação e execução", "level": 2, "tokens": 880, "summary": "Separação rígida:"},
+    {"anchor": "aprovação-e-execução", "title": "Aprovação e execução", "level": 2, "tokens": 946, "summary": "Separação rígida:"},
     {
      "anchor": "permissão-de-execução-por-agente-tarefa-40",
      "title": "Permissão de execução por agente (tarefa 40)",
@@ -4927,9 +4934,9 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 10248,
-   "tokens": 2928,
+   "updated": "2026-12-18",
+   "bytes": 11243,
+   "tokens": 3213,
    "sections": [
     {
      "anchor": "contexto",
@@ -4956,7 +4963,7 @@
      "anchor": "lacunas-fechadas-em-06122026-so_avisar-exemplos-cota-disco-deploys",
      "title": "Lacunas fechadas em 06/12/2026 (so_avisar, exemplos, cota, disco, deploys)",
      "level": 2,
-     "tokens": 790,
+     "tokens": 1075,
      "summary": "rotina.aviso vem do estado, não de evento solto: rotina ativa + regra so_avisar efetiva + último disparo"
     }
    ]
@@ -5351,9 +5358,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5740,
-   "tokens": 1640,
+   "updated": "2026-12-18",
+   "bytes": 5992,
+   "tokens": 1712,
    "sections": [
     {
      "anchor": "contexto",
@@ -5362,7 +5369,7 @@
      "tokens": 91,
      "summary": "Tabela única: para cada tela, as leituras (GET) e as escritas (que exigem sessão), mais o mapa do z-orbit do Hoje. Leia…"
     },
-    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1440, "summary": "Tela Leitura Escrita (exige sessão)"}
+    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1512, "summary": "Tela Leitura Escrita (exige sessão)"}
    ]
   },
   {
@@ -5382,8 +5389,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 6583,
-   "tokens": 1881,
+   "bytes": 7246,
+   "tokens": 2071,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -5418,7 +5425,7 @@
      "anchor": "acompanhar-uma-execução",
      "title": "Acompanhar uma execução",
      "level": 2,
-     "tokens": 366,
+     "tokens": 555,
      "summary": "Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um card na pilha da borda direita"
     },
     {
@@ -5601,8 +5608,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 8587,
-   "tokens": 2454,
+   "bytes": 9046,
+   "tokens": 2585,
    "sections": [
     {
      "anchor": "contexto",
@@ -5611,7 +5618,7 @@
      "tokens": 91,
      "summary": "Mapa de web/app/lib/: cada módulo e o que ele faz, mais o agendador de atualização ao vivo (lib/refresh.js, números em…"
     },
-    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 1084, "summary": "Arquivo Papel"},
+    {"anchor": "arquivos-de-lib", "title": "Arquivos de lib/", "level": 2, "tokens": 1215, "summary": "Arquivo Papel"},
     {
      "anchor": "atualização-ao-vivo",
      "title": "Atualização ao vivo",
@@ -5793,7 +5800,7 @@
    "id": "cockpit.web.testes",
    "path": ".docs/app-web/testes.md",
    "title": "App web: testes e publicação",
-   "summary": "Como rodar os testes do front (node --test) e publicar com deploy/publish-web.sh (o que copia e o que nunca toca). Leia antes de testar ou publicar o app.",
+   "summary": "Como rodar os testes do front (node --test) e publicar: ação Publicar front pelo commit (publish-front.sh) ou publish-web.sh (o que copia e o que nunca toca). Leia antes de testar ou publicar o app.",
    "kind": "runbook",
    "status": "stable",
    "tags": [
@@ -5804,24 +5811,30 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 1238,
-   "tokens": 354,
+   "updated": "2026-12-18",
+   "bytes": 2231,
+   "tokens": 638,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 81,
-     "summary": "Duas rotinas curtas do front: rodar node --test test/ em web/app e publicar com deploy/publish-web.sh (idempotente, don…"
+     "tokens": 113,
+     "summary": "Duas rotinas curtas do front: rodar node --test em web/app e publicar pelo commit aprovado com deploy/publish-front.sh…"
     },
-    {"anchor": "testes", "title": "Testes", "level": 2, "tokens": 33, "summary": "cd web/app && node --test test/ (roteador, mapa do orbit, formatação, h com dado hostil, erros)."},
+    {
+     "anchor": "testes",
+     "title": "Testes",
+     "level": 2,
+     "tokens": 45,
+     "summary": "cd web/app && node --test (descobre test/*.test.js: roteador, mapa do orbit, formatação, h com dado hostil, erros, açõe…"
+    },
     {
      "anchor": "publicar",
      "title": "Publicar",
      "level": 2,
-     "tokens": 133,
-     "summary": "deploy/publish-web.sh (idempotente, usa sudo install, dono zcockpit, 644/775): copia o dist/ do zui para www/zui/, web/…"
+     "tokens": 360,
+     "summary": "Pelo relatório (ação fixa, job deploy): o servidor propõe Publicar front para commits que tocam web/ e o alvo z-cockpit…"
     }
    ]
   },

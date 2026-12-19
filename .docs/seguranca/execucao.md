@@ -6,7 +6,7 @@ kind: reference
 tags: [seguranca, jobs, runner, aprovacao]
 parent: cockpit.seguranca
 status: stable
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # Segurança: aprovação, execução e jobs
@@ -21,7 +21,7 @@ Separação rígida:
 
 | Quem | Pode |
 | --- | --- |
-| UI (navegador) | listar `jobs`, criar job **só a partir de modelo fixo do servidor ou despachando uma tarefa existente** (id da tarefa + agente + tier, listas fechadas; prompt e pasta montados pelo servidor), aprovar, rejeitar (só `melchior`), editar campos do projeto |
+| UI (navegador) | listar `jobs`, criar job **só a partir de modelo fixo do servidor, de ação fixa do relatório ou despachando uma tarefa existente** (id da tarefa + agente + tier, listas fechadas; prompt e pasta montados pelo servidor; na ação, só o id da ação e o servidor revalida alvo/commit/allowlist), aprovar, rejeitar (só `melchior`), editar campos do projeto |
 | Produtor (agente/script) | criar `jobs` com token, ingerir deploy e execução |
 | Runner | executar `jobs` em `state=approved` |
 | Timer de coletores | executar `collect_requests` gravados por `/api/sync` e `/api/databases/{id}/check` |
@@ -30,7 +30,7 @@ Regras:
 
 1. **Nenhum handler HTTP executa comando.** Execução de job só no `runner.py`; coleta sob demanda só no timer de coletores. O handler apenas grava o pedido.
 2. `kind` fechado: `run_agent`, `deploy`, `restart_service`, `backup`, `docs_write` (este só pela gestão de docs: [Gestão dos docs](#gestão-dos-docs-docs_write)).
-3. `payload` é validado por schema na criação e **imutável** depois. A UI não envia comando nem conteúdo: escolhe o id de um modelo fixo definido no servidor, e `kind`, projeto e `payload` vêm do modelo. Todo job criado assim passa por aprovação.
+3. `payload` é validado por schema na criação e **imutável** depois. A UI não envia comando nem conteúdo: escolhe o id de um modelo fixo definido no servidor (ou de uma ação fixa do relatório: `publish_front`, `install_cockpit`, `restart_cockpit`), e `kind`, projeto e `payload` vêm do modelo/ação revalidados no servidor. Todo job criado assim passa por aprovação.
 4. `timeout` obrigatório por `kind` (ex.: agente 900s, deploy 300s, backup 3600s).
 5. Log em `/opt/data/z-cockpit/logs/{job_id}.log`, `0600`.
 6. Job sem aprovação expira em 24h.

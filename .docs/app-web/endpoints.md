@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, api, endpoints]
 parent: cockpit.web
 status: stable
-updated: 2026-12-06
+updated: 2026-12-18
 ---
 
 # App web: telas e endpoints
@@ -21,7 +21,7 @@ Tabela única: para cada tela, as leituras (`GET`) e as escritas (que exigem ses
 | --- | --- | --- |
 | Hoje | `today`, `projects`, `infra`, `infra/summary` (card Infraestrutura), `jobs?state=requested`, `tasks?status=proposta`, `events?open=1` | nenhuma |
 | Portfólio | lista: `projects`; abas do projeto (cada uma busca só o seu): `tarefas` -> `tasks?project=`; `bancos` -> `databases`; `memoria` -> `projects/{slug}/changes?limit=30`; `prds` -> `projects/{slug}/docs?status=vigente`; `saude` (padrão do detalhe) -> `databases` e `tasks?project=` | `PATCH projects/{slug}` (`next_action` ao sair do campo; `is_active`); `PATCH tasks/{id}` / `POST tasks` só com `assigned_to` (atribuir tarefa, lê também `agents`) |
-| Agentes | dashboard: `agents/overview`, `agents/runs?limit=50`, `settings/thresholds`, `jobs?state=requested`; `fila`: `jobs?limit=100`, `job-templates`; `execucoes`: `agents/runs?limit=50`; `propostas`: `tasks?status=proposta`; `acessos`: `agents`, `grants`; detalhe do agente: `agents/runs?agent=`, `jobs?limit=100` | `POST jobs/{id}/approve` (428 com `confirm_token` -> diálogo de confirmação dupla -> reenvio) e `reject`; `POST jobs/from-template` (só `template_id`); `POST tasks/{id}/approve`; `PATCH tasks/{id}` com `descartada` (rejeitar); `PATCH tasks/{id}` com `assigned_to` (atribuir; detalhe do agente lê `tasks?assigned_to=`) |
+| Agentes | dashboard: `agents/overview`, `agents/runs?limit=50`, `settings/thresholds`, `jobs?state=requested`; `fila`: `jobs?limit=100`, `job-templates`; `execucoes`: `agents/runs?limit=50`; `propostas`: `tasks?status=proposta`; `acessos`: `agents`, `grants`; detalhe do agente: `agents/runs?agent=`, `jobs?limit=100`; relatório/card: `jobs/{id}`, `tasks/{id}/reports` (com `report.actions` e o estado do job da ação) | `POST jobs/{id}/approve` (428 com `confirm_token` -> diálogo de confirmação dupla -> reenvio) e `reject`; `POST jobs/{id}/actions/{action_id}` (ação fixa do relatório: cria o job `requested`; o botão também aprova e responde à confirmação dupla); `POST jobs/from-template` (só `template_id`); `POST tasks/{id}/approve`; `PATCH tasks/{id}` com `descartada` (rejeitar); `PATCH tasks/{id}` com `assigned_to` (atribuir; detalhe do agente lê `tasks?assigned_to=`) |
 | Infra & Quotas (`#/infra[/<aba>]`, alias `#/infra-quotas`) | dashboard: `infra/summary`, `infra`, `network`, `settings/thresholds`; rede: `network`; quotas: `infra`, `collect/status`, `settings/thresholds`; backup e bancos: `infra`, `infra/summary`; certificados e host: `infra`; coletores: `infra`, `collect/status` | alvos de sonda: `POST network/targets`, `PATCH`/`DELETE network/targets/{id}`, `POST network/targets/{id}/check` (só o dono) |
 | Conhecimento | documentos: `knowledge/tree` (`depth=0` e do projeto), `knowledge/search`, `knowledge/doc/{id}` (`toc=1`, `section=`) ou `doc?path=`; abas `incidentes` e `eventos`: `projects`, `events?limit=60` | `POST events/{id}/resolve` |
 | Configuração | `settings/thresholds` | nenhuma (edição em `/cockpit/config/`) |

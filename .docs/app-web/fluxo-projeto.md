@@ -64,6 +64,13 @@ e um clique restaura os cards. Recolher não fecha o acompanhamento nem dispara 
 teclado (`inert`) e não recebem clique. O recolhido fica em `localStorage` (`cockpit.jobs.stack`). Os cards voltam
 depois de recarregar a página (`cockpit.jobs.watch`). Código: `lib/job-progress.js`, `job-watch.js`, `job-toast.js`.
 
+Quando o relatório traz `actions` (ações fixas derivadas pelo servidor dos commits da execução), o card, o diálogo
+do relatório e o diálogo da tarefa mostram cada ação com rótulo, alvo, commit e efeito; indisponível aparece com o
+motivo e botão desligado. O botão único cria o job da ação (`POST /api/jobs/{id}/actions/{action_id}`), responde à
+confirmação dupla (428 + `confirm_token`) e acompanha o job criado num card novo na pilha. Ação com job
+`requested`/`approved`/`running`/`done` só mostra o estado e não pede de novo; falha mostra o erro e deixa tentar
+novamente. Código: `lib/delivery-actions-ui.js` e `lib/run-report-ui.js`.
+
 Em `#/agentes/fila`, a última execução falha de cada tarefa tem **Executar de novo**.
 
 Limite: não há saída do agente ao vivo (o log só é gravado no fim e é `0600`).
