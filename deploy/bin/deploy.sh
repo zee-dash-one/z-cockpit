@@ -1,0 +1,67 @@
+#!/bin/sh
+# Instala o código VERSIONADO de um commit em /opt/z-cockpit/app e reinicia z-cockpit.service.
+# Uso (pelo runner, como zcockpit, com alvo de deploy `revision: true`): deploy.sh <commit-sha>
+#
+# Instalação e reinício no mesmo fluxo. Só lê o repositório com `git archive <commit>` (nada da árvore de
+# trabalho) e só copia os diretórios/arquivos do app. Requer escrita em /opt/z-cockpit/app (ReadWritePaths da
+# unidade do runner, decisão do Hil) e permissão polkit para reiniciar z-cockpit.service.
+set -eu
+
+REPO=${COCKPIT_REPO:-/data/git/z-one/z-cockpit}
+APP=${COCKPIT_APP_DIR:-/opt/z-cockpit/app}
+SYSTEMCTL=${COCKPIT_SYSTEMCTL:-/usr/bin/systemctl}
+REV=${1:-}
+
+case "$REV" in
+  ''|*[!0-9a-f]*) echo "uso: deploy.sh <commit-sha em hex minúsculo>" >&2; exit 2 ;;
+esac
+if [ "${#REV}" -lt 7 ] || [ "${#REV}" -gt 40 ]; then
+  echo "commit inválido: use 7 a 40 hex minúsculos" >&2; exit 2
+fi
+
+FULL=$(git -C "$REPO" rev-parse --verify "${REV}^{commit}" 2>/dev/null) || {
+  echo "commit não encontrado no repositório: $REV" >&2; exit 3
+}
+case "$FULL" in
+  *[!0-9a-f]*) echo "commit resolvido inválido" >&2; exit 3 ;;
+esac
+if [ "${#FULL}" -ne 40 ]; then
+  echo "commit resolvido inválido" >&2; exit 3
+fi
+
+# Primeiro 1 MB da saída guarda o marcador; imprima antes de copiar/reiniciar.
+echo "z-cockpit-deploy-commit: $FULL"
+
+[ -d "$APP" ] || { echo "app não existe: $APP" >&2; exit 4; }
+
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT INT TERM
+mkdir -p "$TMP/src"
+if ! git -C "$REPO" archive --format=tar "$FULL" > "$TMP/commit.tar"; then
+  echo "não foi possível arquivar o commit $FULL" >&2; exit 4
+fi
+if ! tar -xf "$TMP/commit.tar" -C "$TMP/src"; then
+  echo "não foi possível extrair o commit $FULL" >&2; exit 4
+fi
+SRC="$TMP/src"
+for d in server db zk web; do
+  [ -d "$SRC/$d" ] || continue
+  stage="$APP/.$d.tmp.$$"
+  rm -rf "$stage"
+  install -d -m 775 "$stage"
+  (cd "$SRC" && find "./$d" -type d ! -path '*/__pycache__*' ! -path '*/test*' | sort) | while IFS= read -r rel; do
+    install -d -m 775 "$stage/${rel#./$d/}"
+  done
+  (cd "$SRC" && find "./$d" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' ! -path '*/test*' | sort) | while IFS= read -r rel; do
+    install -m 664 "$SRC/${rel#./}" "$stage/${rel#./$d/}"
+  done
+  rm -rf "$APP/$d"
+  mv "$stage" "$APP/$d"
+done
+for f in requirements.txt AGENTS.md README.md .env.example .gitignore; do
+  [ -f "$SRC/$f" ] && install -m 664 "$SRC/$f" "$APP/$f"
+done
+echo "código instalado: $FULL -> $APP"
+
+"$SYSTEMCTL" restart z-cockpit.service
+echo "z-cockpit.service reiniciado"

@@ -7,7 +7,7 @@
 | `z-cockpit.service` | zcockpit | API em 127.0.0.1:9090 |
 | `z-cockpit-host-snapshot.timer` (1 min) | root | grava `docker ps`, status de cotas (incluindo `grok-usage.json`), e o resumo reduzido do Tailscale (`tailscale.json`: só estado, contagens e hostname do próprio nó, via jq) em `/opt/data/z-cockpit/host/` (`deploy/bin/host-snapshot.sh`; os scripts de cota rodam como melchior; a unidade libera escrita só em `~/.grok` e `~/.cursor`) |
 | `z-cockpit-collect.timer` (1 min) | zcockpit | coletores; docker e cotas vêm do retrato do host (`COCKPIT_HOST_SNAPSHOT_DIR`) |
-| `z-cockpit-runner.timer` (1 min) | zcockpit | jobs `backup` e `restart_service` (`--kinds`) |
+| `z-cockpit-runner.timer` (1 min) | zcockpit | jobs `deploy`, `backup` e `restart_service` (`--kinds`); `deploy` só executa alvos da allowlist (`revision: true` para publicar/instalar um commit) |
 | `z-cockpit-agent-runner@1..5.timer` (1 min cada) | melchior, grupo zcockpit | só jobs `run_agent`, com as credenciais dos agentes do melchior; cinco vagas, cada uma pega um job por vez (limite real: `max_agent_jobs`) |
 | `z-cockpit-backup.timer` (diário 03:30) | zcockpit | `deploy/bin/backup-db.sh`, 7 cópias em `/opt/data/z-cockpit/backups` |
 
@@ -16,7 +16,7 @@ Permissões e arquivos:
 - `zcockpit` no grupo `zdev` (leitura de `/data/git/z-one`; as unidades são `ProtectSystem=strict`, então não escrevem nos repos).
 - `melchior` no grupo `zcockpit`. `/opt/data/z-cockpit` é `2775`, `cockpit.db` é `660` (o runner de agentes escreve no banco).
 - `producer.token`: `640 zcockpit:zcockpit`, gerado no host, nunca impresso.
-- `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): backup e restart só do `z-cockpit`. Deploy fica fora até existir um script de deploy (forma objeto com projeto e ambiente: ver "Publicação registrada em `deploys`").
+- `/etc/z-cockpit/job-targets.json` (cópia de `deploy/job-targets.json`): em 18/12/2026 tem `backup`, `restart_service` e `script`; `deploy` ainda não está na allowlist instalada (os scripts e alvos novos estão versionados, ver "Ações fixas do relatório").
 - `/etc/polkit-1/rules.d/50-z-cockpit.rules` (cópia de `deploy/polkit/`): `zcockpit` só pode dar `restart` em `z-cockpit.service`. Mantenha igual à allowlist.
 - `snapshot.json`: gravado ao fim de cada ciclo do `z-cockpit-collect.timer` em `COCKPIT_WWW` (padrão `/opt/data/z-cockpit/www`, já montado no nginx). É o mesmo conteúdo de `/api/today`, escrito de forma atômica; falha ali não derruba os coletores (o resumo do ciclo traz `snapshot: failed: ...`). A unidade `z-cockpit.service` está versionada em `deploy/systemd/`.
 - Verificado: 11 coletores `ok`; job de backup, de restart (confirmação dupla + polkit) e de agente (codex, cota antes/depois) concluídos.
@@ -190,18 +190,55 @@ o alvo precisa estar na **forma objeto** em `/etc/z-cockpit/job-targets.json` (a
 executando, mas não registra):
 
 ```json
-{"deploy": {"z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod"}}}
+{"deploy": {"z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod", "revision": true}}}
 ```
 
-- `project` é o slug cadastrado no cockpit; `env` é `homol` ou `prod`. Nunca vêm do payload do job.
+- `project` é o slug cadastrado no cockpit; `env` é `homol` ou `prod`. Nunca vêm do payload do job. `revision: true`
+  (opcional, booleano) autoriza o payload do job a levar `commit` (sha hex minúsculo, 7 a 40); o runner passa o
+  commit como último argumento do script. Sem `revision: true`, `commit` no payload dá 422 e o runner também recusa.
 - O script imprime, em linha própria, `z-cockpit-deploy-commit: <sha>` (hex minúsculo, 7 a 40; a última linha vale).
   Sem a linha, o deploy é gravado com commit vazio e o alerta "main à frente de prod" não tem como comparar.
   O runner guarda só o **primeiro 1 MB** da saída (o resto é descartado): imprima a linha **no começo** do script
   (o commit é conhecido antes de publicar), não depois de um build verboso.
-- Hoje não existe script de deploy, o arquivo de alvos instalado não tem `deploy` e o timer do runner usa
-  `--kinds backup,restart_service`: ligar a publicação são três passos, cada um com o "sim" do Hil.
 - `migrate()` acrescenta `deploys.commit_sha`, `deploys.job_id`, `git_state.main_commit` e o cursor
   `cursor:deploys_backup` (idempotente).
+
+## Ações fixas do relatório (18/12/2026; nada instalado)
+
+`server/delivery_actions.py` propõe ao fim de uma execução `run_agent` do `z-cockpit`, a partir dos commits e
+arquivos conferidos pelo próprio servidor (nunca do texto do agente):
+
+- `publish_front` (`deploy` no alvo `z-cockpit-front`, `revision: true`): commit toca `web/`; roda
+  `deploy/bin/publish-front.sh <commit>`, que extrai só `git archive <commit>`, substitui `www/app`, `www/lib`,
+  `www/login`, `www/config` e `www/revisao` (sem `test/`, removendo obsoletos) e não reinicia a API.
+- `install_cockpit` (`deploy` no alvo `z-cockpit`, `revision: true`): commit toca backend e a cópia em
+  `/opt/z-cockpit/app` difere do commit; roda `deploy/bin/deploy.sh <commit>`, que instala o código versionado
+  (`server`, `db`, `zk`, `web` e arquivos raiz) e reinicia `z-cockpit.service`.
+- `restart_cockpit` (`restart_service` em `z-cockpit`): commit de backend e cópia instalada já igual; só reinicia.
+
+O botão da interface (`POST /api/jobs/{id}/actions/{action_id}`, só o `hil` com sessão) cria um job `requested`
+normal; a aprovação usa o fluxo existente, com confirmação dupla em `deploy`/`restart_service`, e duplicata ativa ou
+concluída é recusada (409). O alvo sem allowlist ou sem `revision: true` aparece indisponível com o motivo.
+
+Instalação (cada passo muda o servidor; exige o "sim" do Hil e fica pendente até lá):
+
+1. `sudo install -m 755 -o root -g root deploy/bin/publish-front.sh deploy/bin/deploy.sh /opt/z-cockpit/bin/`
+2. Acrescentar ao `/etc/z-cockpit/job-targets.json` (sem remover as chaves atuais):
+   ```json
+   "deploy": {
+     "z-cockpit-front": {"script": "/opt/z-cockpit/bin/publish-front.sh", "project": "z-cockpit", "env": "prod", "revision": true},
+     "z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod", "revision": true}
+   }
+   ```
+3. Copiar `deploy/systemd/z-cockpit-runner.service` para `/etc/systemd/system/` (`ReadWritePaths` agora inclui
+   `/opt/z-cockpit/app`, para o `deploy.sh`, e isso sai de `ReadOnlyPaths`) e `sudo systemctl daemon-reload`.
+4. Instalar o código novo em `/opt/z-cockpit/app` e reiniciar `z-cockpit.service` (o endpoint e a proposta das ações
+   só existem depois disso). Depois publicar o front pelo novo caminho (ou uma vez por `deploy/publish-web.sh`).
+5. Conferir no relatório de uma execução que tocou `web/` que a ação `Publicar front` aparece com alvo, commit e
+   efeito e que o clique aprova e acompanha o job.
+
+Reverter: retirar as chaves `deploy` da allowlist, restaurar a unidade anterior e `daemon-reload`; os jobs já criados
+seguem o fluxo normal.
 
 ## Rotinas de exemplo (comando de operador; não rodado em produção)
 

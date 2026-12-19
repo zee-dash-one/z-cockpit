@@ -1,5 +1,8 @@
 {
-  "deploy": {"z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod"}},
+  "deploy": {
+    "z-cockpit-front": {"script": "/opt/z-cockpit/bin/publish-front.sh", "project": "z-cockpit", "env": "prod", "revision": true},
+    "z-cockpit": {"script": "/opt/z-cockpit/bin/deploy.sh", "project": "z-cockpit", "env": "prod", "revision": true}
+  },
   "backup": {"z-cockpit": "/opt/z-cockpit/bin/backup-db.sh"},
   "restart_service": {"z-cockpit": "z-cockpit.service"}
 }

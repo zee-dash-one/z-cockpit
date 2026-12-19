@@ -23,7 +23,7 @@ ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 LockPersonality=yes
-# Banco e logs de job. Os scripts de deploy/backup e o agent-fallback.sh podem precisar de mais caminhos
-# graváveis (ex.: /opt/data/MALICE/logs): decisão do Hil, ver deploy/README.md.
-ReadWritePaths=/opt/data/z-cockpit
-ReadOnlyPaths=/opt/z-cockpit/app /data/git/z-one /opt/data/MALICE
+# Banco, logs de job, www (publish-front.sh) e código instalado (deploy.sh). Os scripts de deploy/backup e o
+# agent-fallback.sh podem precisar de mais caminhos graváveis (ex.: /opt/data/MALICE/logs): decisão do Hil, ver deploy/README.md.
+ReadWritePaths=/opt/data/z-cockpit /opt/z-cockpit/app
+ReadOnlyPaths=/data/git/z-one /opt/data/MALICE
