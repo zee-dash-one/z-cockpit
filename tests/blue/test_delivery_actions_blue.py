@@ -392,7 +392,8 @@ def test_publish_front_script_publishes_only_the_approved_commit(tmp_path):
     (www / "app/stale.js").write_text("sobra antiga\n")           # não está no commit: sai
     (www / "index.html").write_text("backup da raiz\n")
     script = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "publish-front.sh")
-    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_WWW": str(www)}
+    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_WWW": str(www),
+           "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}
     r = subprocess.run([script, c1], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert f"z-cockpit-deploy-commit: {c1}" in r.stdout
@@ -430,7 +431,8 @@ def test_deploy_script_installs_versioned_code_and_restarts(tmp_path):
     (app / "server/stale.py").write_text("antigo\n")
     ctl = _script(tmp_path / "systemctl", f'echo "$@" > {tmp_path / "ctl"}\n')
     script = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "deploy.sh")
-    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_APP_DIR": str(app), "COCKPIT_SYSTEMCTL": str(ctl)}
+    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_APP_DIR": str(app), "COCKPIT_SYSTEMCTL": str(ctl),
+           "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}
     r = subprocess.run([script, c2], capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stderr
     assert f"z-cockpit-deploy-commit: {c2}" in r.stdout

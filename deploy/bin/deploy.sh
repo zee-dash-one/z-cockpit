@@ -19,7 +19,11 @@ if [ "${#REV}" -lt 7 ] || [ "${#REV}" -gt 40 ]; then
   echo "commit inválido: use 7 a 40 hex minúsculos" >&2; exit 2
 fi
 
-FULL=$(git -C "$REPO" rev-parse --verify "${REV}^{commit}" 2>/dev/null) || {
+REPO=$(cd "$REPO" && pwd -P)
+# O runner lê este checkout do operador como zcockpit.
+repo_git() { git -c "safe.directory=$REPO" -C "$REPO" "$@"; }
+
+FULL=$(repo_git rev-parse --verify "${REV}^{commit}" 2>/dev/null) || {
   echo "commit não encontrado no repositório: $REV" >&2; exit 3
 }
 case "$FULL" in
@@ -37,7 +41,7 @@ echo "z-cockpit-deploy-commit: $FULL"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 mkdir -p "$TMP/src"
-if ! git -C "$REPO" archive --format=tar "$FULL" > "$TMP/commit.tar"; then
+if ! repo_git archive --format=tar "$FULL" > "$TMP/commit.tar"; then
   echo "não foi possível arquivar o commit $FULL" >&2; exit 4
 fi
 if ! tar -xf "$TMP/commit.tar" -C "$TMP/src"; then
