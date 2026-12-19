@@ -40,8 +40,8 @@ test("tone follows the user's thresholds, default bands otherwise", () => {
 
 import { recentRuns } from "../lib/active-agents.js";
 import { installFakeDom } from "./fake-dom.js";
-import { reportLine, reportView, needsAttention } from "../lib/run-report-ui.js";
-import { progress } from "../lib/job-progress.js";
+import { reportLine, reportView } from "../lib/run-report-ui.js";
+import { progress, needsAttention } from "../lib/job-progress.js";
 
 test("recentRuns: finished agent runs of the last 24 h, newest first", () => {
   const ended = (id, state, at) => J(id, state, { ended_at: at, report: { structured: true } });
@@ -70,7 +70,7 @@ test("progress: a finished run with leftovers says so and offers the report", ()
   assert.equal(p.tone, "warn");
   assert.deepEqual(p.actions, ["report"]);
   const clean = progress({ job: J(7, "done", { report: { structured: true, attention: false } }) });
-  assert.equal(clean.title, "Tarefa concluída");
+  assert.equal(clean.title, "Execução encerrada");
   assert.deepEqual(clean.actions, ["report"]);
   assert.deepEqual(progress({ job: J(7, "done") }).actions, []);
 });

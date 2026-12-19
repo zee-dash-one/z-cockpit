@@ -4,7 +4,8 @@
 import { compactAccountQuotas } from "./quota-ui.js";
 import { h, icon } from "./dom.js";
 import { activeRuns, activeCount, limitOf, tone, sinceText, recentRuns } from "./active-agents.js";
-import { reportLine, needsAttention } from "./run-report-ui.js";
+import { jobState } from "./job-progress.js";
+import { reportLine } from "./run-report-ui.js";
 import { reportDialog } from "./job-toast.js";
 import { pctText, dateTimeText } from "./format.js";
 import { linkifyRefs, refNode } from "./refs.js";
@@ -46,9 +47,9 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
     if (!st.recent.length) return "";
     return h("section", { class: "agbell__recent" }, h("h5", { class: "rr__head" }, "Terminaram há pouco"),
       h("ul", { class: "bell__list agbell__list" }, st.recent.map((r) => {
-        const warn = r.state === "failed" || needsAttention(r.report);
+        const { label } = jobState(r.job);
         return h("li", { class: "agbell__item", "data-group": "ended", "data-state": r.state },
-          h("div", { class: "bell__row" }, h("strong", null, r.agent), h("span", { class: "bell__meta" }, r.state === "failed" ? "Falhou" : warn ? "Concluída, com pendências" : "Concluída")),
+          h("div", { class: "bell__row" }, h("strong", null, r.agent), h("span", { class: "bell__meta" }, label)),
           h("span", { class: "bell__title" }, "Tarefa ", refNode(r.task, () => { close(false); dlg && dlg.close(); })),
           h("span", { class: "bell__meta" }, `${sinceText(r.endedAt, now())} atrás${r.report ? ` · ${reportLine(r.report)}` : ""}`),
           r.report ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { close(false); dlg && dlg.close(); reportDialog(r.job, { agent: r.agent }); } }, "Ver relatório") : null);

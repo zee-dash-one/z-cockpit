@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { progress, lastError } from "../lib/job-progress.js";
+import { progress, jobState, lastError } from "../lib/job-progress.js";
 
 const J = (state, extra = {}) => ({ id: 7, state, ...extra });
 
@@ -9,7 +9,7 @@ test("progress: one sentence per state the API can tell apart", () => {
   assert.equal(progress({ job: J("requested") }).title, "Aguardando aprovação");
   assert.equal(progress({ job: J("approved") }).title, "Na fila");
   assert.equal(progress({ job: J("running") }).title, "Em execução");
-  assert.equal(progress({ job: J("done") }).title, "Tarefa concluída");
+  assert.equal(progress({ job: J("done") }).title, "Execução encerrada");
   assert.equal(progress({ job: J("failed") }).title, "A execução falhou");
   assert.equal(progress({ job: J("rejected") }).title, "Execução recusada");
   assert.equal(progress({ job: J("expired") }).title, "O pedido expirou sem aprovação");
@@ -97,4 +97,14 @@ test("progress: non-agent jobs (deploy/restart) talk about the action, never the
   const requested = progress({ job: deploy("requested") });
   assert.match(requested.text, /aprovar|aprove/i);
   assert.deepEqual(requested.actions, ["approve"]);
+});
+
+test("queue and execution cards show a partial report as pending, including historical reports", () => {
+  const partial = J("done", { kind: "run_agent", report: {
+    structured: true, nao_feito: ["Tela de Config"], precisa: ["Aprovar deploy"],
+  } });
+  assert.deepEqual(jobState(partial), { label: "Encerrada com pendências", tone: "warn" });
+  assert.equal(progress({ job: partial }).title, "Execução encerrada");
+  assert.equal(jobState(J("done", { kind: "run_agent" })).label, "Execução encerrada");
+  assert.equal(jobState(J("done", { kind: "deploy" })).label, "Ação concluída");
 });

@@ -22,14 +22,28 @@ const when = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", mo
 
 const TASK_WORD = { aberta: "aberta", em_andamento: "em andamento", feita: "feita", aguardando: "aguardando", proposta: "proposta", descartada: "descartada" };
 
+export const taskStatusWord = (status) => TASK_WORD[status] || "";
+
 function taskBit(taskStatus) {
-  const word = TASK_WORD[taskStatus];
+  const word = taskStatusWord(taskStatus);
   return word ? ` A tarefa está ${word}.` : "";
 }
 
-function needsNextSteps(job, taskStatus) {
-  if (job.report && (job.report.attention || !job.report.structured)) return true;
-  return !!taskStatus && taskStatus !== "feita";
+/** True when the run ended but is not clean: something left, no report in the format, or git disagrees. */
+export const needsAttention = (report) => !!report && (!!report.attention || !report.structured || (report.nao_feito || []).length > 0 || (report.precisa || []).length > 0);
+
+const isAction = (job) => !!job.kind && job.kind !== "run_agent";
+const JOB_WORD = { requested: "Aguardando aprovação", approved: "Na fila", running: "Em execução",
+  failed: "Falhou", rejected: "Recusada", expired: "Expirou" };
+
+export function jobState(job) {
+  if (job.state === "done") {
+    if (isAction(job)) return { label: "Ação concluída" };
+    if (needsAttention(job.report)) return { label: "Encerrada com pendências", tone: "warn" };
+    return { label: "Execução encerrada" };
+  }
+  const tone = job.state === "failed" ? "fail" : job.state === "requested" ? "warn" : undefined;
+  return { label: JOB_WORD[job.state] || job.state, tone };
 }
 
 /** { title, text, tone, final, actions: approve|cancel|failure|retry|refresh } */
@@ -39,7 +53,7 @@ export function progress({ job = null, sending = false, sendError = null, offlin
   if (sending) return out("Enviando tarefa…", "O pedido está saindo. O card acompanha assim que a execução nascer.", "info");
   if (!job) return out("Consultando a tarefa…", offline ? "Sem resposta do cockpit, tentando de novo." : "Lendo o estado da execução.", "info");
   const retrying = offline && !FINAL.has(job.state) ? " (sem resposta do cockpit, tentando de novo)" : "";
-  const action = !!job.kind && job.kind !== "run_agent";
+  const action = isAction(job);
   switch (job.state) {
     case "requested":
       if (action) return out("Aguardando aprovação", `A ação ainda não começou. Aprove para executar no servidor.${retrying}`, "warn", ["approve"]);
@@ -55,10 +69,11 @@ export function progress({ job = null, sending = false, sendError = null, offlin
       const rep = job.report ? ["report"] : [];
       const actions = [...rep, ...(hasDoc ? ["refresh"] : [])];
       if (action) return out("Ação concluída", `A ação terminou com sucesso.${job.report ? " Leia o relatório para o detalhe." : ""}`, "ok", actions, true);
-      if (needsNextSteps(job, taskStatus)) {
+      if (needsAttention(job.report) || (taskStatus && taskStatus !== "feita")) {
         return out("Execução encerrada", `A execução terminou. Ainda há próximos passos: leia o relatório.${taskBit(taskStatus)}`, "warn", actions, true);
       }
-      return out("Tarefa concluída", `A execução terminou e a tarefa está feita. Leia o relatório para o detalhe.${taskBit(taskStatus)}`, "ok", actions, true);
+      if (taskStatus === "feita") return out("Tarefa concluída", "A tarefa está feita.", "ok", actions, true);
+      return out("Execução encerrada", "A execução terminou.", "info", actions, true);
     }
     case "failed": {
       const err = lastError(job.error) || "Sem detalhe do erro.";

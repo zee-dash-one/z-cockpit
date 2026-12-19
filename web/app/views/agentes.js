@@ -12,9 +12,9 @@ import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
 import { codexAllowance, rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
-import { followJob, runTask } from "../lib/job-toast.js";
+import { followJob, reportDialog, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
-import { isScheduled } from "../lib/job-progress.js";
+import { isScheduled, jobState } from "../lib/job-progress.js";
 import { loadExecutors } from "../lib/executors.js";
 import { addAgent, configureAgent } from "../lib/executor-ui.js";
 import { runGrantPanel } from "../lib/run-grant-view.js";
@@ -26,7 +26,6 @@ import { askAgent } from "../lib/ask-panel.js";
 export const refresh = { intervalMs: REFRESH.fastMs };
 
 const TAB_LABEL = { fila: "Fila", execucoes: "Execuções", propostas: "Propostas", acessos: "Acessos", skills: "Skills" };
-const JOB_TONE = { requested: "warn", failed: "fail" }; // only these two carry colour
 const RUN_TONE = { failure: "fail", failed: "fail", running: "active" };
 const thOf = (r) => (r.thresholds && r.thresholds.ok ? (r.thresholds.data.effective || {}).quota || null : null);
 let runsQuery = "";
@@ -254,13 +253,20 @@ function jobsTable(res, ctx, { title, keep }) {
       { label: "#", num: true, value: (j) => j.id, cell: (j) => j.id },
       { label: "Tipo", value: (j) => j.kind, cell: (j) => j.kind },
       { label: "Resumo", value: (j) => j.summary || "", cell: (j) => h("span", { class: "app-clamp" }, ...(j.summary ? linkifyRefs(j.summary) : ["(sem resumo)"])) },
-      { label: "Estado", value: (j) => j.state, cell: (j) => h("div", { class: "app-stack-tight" }, flowState(j.state, JOB_TONE[j.state]), j.wait_reason ? h("span", { class: "app-sub app-break", "data-reason": "" }, ...linkifyRefs(j.wait_reason)) : null, j.error ? h("span", { class: "app-sub" }, j.error) : null) },
+      { label: "Estado", value: (j) => jobState(j).label, cell: (j) => {
+        const { label, tone } = jobState(j);
+        return h("div", { class: "app-stack-tight" }, flowState(label, tone),
+          j.wait_reason ? h("span", { class: "app-sub app-break", "data-reason": "" }, ...linkifyRefs(j.wait_reason)) : null,
+          j.error ? h("span", { class: "app-sub" }, j.error) : null);
+      } },
       { label: "Pedido", value: (j) => j.requested_at || "", cell: (j) => h("span", { class: "app-sub" }, `${j.requested_by || "?"} · ${agoText(j.requested_at)}`) },
       { label: "Ações", sort: false, cell: (j) => (j.state === "requested" ? h("div", { class: "app-actions" },
         button("Aprovar", { kind: "primary", onclick: (e) => jobAction("approve", j, ctx, e.currentTarget) }),
         button("Rejeitar", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) }))
         : isScheduled(j) ? button("Cancelar agendamento", { onclick: (e) => jobAction("reject", j, ctx, e.currentTarget) })
-        : canRunAgain(j, jobs) ? button("Verificar entrega e retomar", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : "") },
+        : h("div", { class: "app-actions" },
+          j.kind === "run_agent" && j.report ? button("Ver relatório", { onclick: () => reportDialog(j, {}, api) }) : null,
+          canRunAgain(j, jobs) ? button("Verificar entrega e retomar", { onclick: (e) => runAgain(j, ctx, e.currentTarget) }) : null)) },
     ],
   });
 }

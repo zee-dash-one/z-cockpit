@@ -3,7 +3,7 @@ import { h, icon } from "./dom.js";
 import { refreshKnowledge, createDoneGate } from "./kn-saved.js";
 import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
-import { progress } from "./job-progress.js";
+import { progress, taskStatusWord } from "./job-progress.js";
 import { reportView } from "./run-report-ui.js";
 import { deliveryActionsView } from "./delivery-actions-ui.js";
 import { createWatcher } from "./job-watch.js";
@@ -56,7 +56,7 @@ export async function reportDialog(job, item = {}, api = defaultApi) {
   const agent = item.agent || (job && job.payload && job.payload.agent) || "";
   openRunDialog({
     title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
-    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title}`] : "",
+    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title} · ${taskStatusWord(task.status) || task.status}`] : "",
     body: reportView(job.report, { jobId: job.id, api, follow: followJob }),
     send: await sendOptions(api, task, job, agent),
   });
