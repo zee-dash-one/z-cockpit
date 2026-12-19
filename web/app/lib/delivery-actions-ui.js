@@ -1,6 +1,6 @@
 // Fixed delivery actions offered by the server after an agent run:
 // https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2336
-// The agent's text never chooses a command, target or commit: this module only shows `report.actions`
+// The agent's text never chooses a command, target or commit: explicit restart requests use the fixed server template
 // and asks the server for the fixed action id; the server revalidates the allowlist and the commit.
 import { h } from "./dom.js";
 import { button } from "./ui.js";
@@ -54,6 +54,21 @@ function defaultApi(...args) {
   return import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));
 }
 
+const restartTemplate = {
+  id: "restart_cockpit", label: "Reiniciar Cockpit", target: "z-cockpit.service",
+  effect: "Ao clicar, você aprova o reinício da API com o código já instalado. O acesso pode cair por alguns segundos.",
+};
+const restartRequests = new Map();
+
+function requestRestart(api, jobId) {
+  if (!restartRequests.has(jobId)) {
+    const request = api("jobs/from-template", { method: "POST", body: { template_id: "restart-cockpit" } })
+      .catch((error) => { restartRequests.delete(jobId); throw error; });
+    restartRequests.set(jobId, request);
+  }
+  return restartRequests.get(jobId);
+}
+
 function actionCard(action, { jobId, api, follow }) {
   const callApi = api || defaultApi;
   const state = action.job_state || null;
@@ -93,12 +108,15 @@ function actionCard(action, { jobId, api, follow }) {
         status.textContent = pending && pending.state === "requested" ? "Aprovando a ação…" : "Pedindo a ação…";
         try {
           if (!pending || pending.state !== "requested") {
-            pending = await createActionJob(callApi, jobId, action.id);
+            pending = action === restartTemplate
+              ? await requestRestart(callApi, jobId)
+              : await createActionJob(callApi, jobId, action.id);
           }
           let job = pending;
           if (!job || job.state === "requested") {
             job = await approveJob(callApi, job.id);
             pending = job;
+            if (action === restartTemplate) restartRequests.set(jobId, Promise.resolve(job));
           }
           status.textContent = `Job #${job.id}: ${STATE_WORD[job.state] || job.state}`;
           if (follow && !followed) {
@@ -127,6 +145,12 @@ function actionCard(action, { jobId, api, follow }) {
 /** DOM section of the delivery actions of a report, or null when the report has none. */
 export function deliveryActionsView(report, { jobId = null, api = null, follow = null } = {}) {
   const actions = actionsOf(report);
+  const requested = report?.structured && Array.isArray(report.precisa) && report.precisa.some(
+    (item) => typeof item === "string" && /^(?:reiniciar (?:o )?(?:z-)?cockpit(?:\.service)?|restart (?:do )?(?:z-)?cockpit)\.?$/i.test(item.trim())
+  );
+  if (jobId && requested && !actions.some((a) => ["install_cockpit", "restart_cockpit"].includes(a.id))) {
+    actions.push(restartTemplate);
+  }
   if (!actions.length) return null;
   return h("section", { class: "rr__sec da", "data-sec": "actions" },
     h("h5", { class: "rr__head" }, "Ações desta entrega"),

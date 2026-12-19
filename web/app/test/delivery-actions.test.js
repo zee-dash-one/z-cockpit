@@ -185,3 +185,20 @@ test("reportView includes the delivery actions section with the same renderer", 
   const without = reportView({ structured: true, feito: ["x"], nao_feito: [], precisa: [] });
   assert.doesNotMatch(textOf(without), /Ações desta entrega/);
 });
+
+test("explicit Cockpit restart request uses only the fixed template after a click", async () => {
+  const report = { structured: true, precisa: ["Reiniciar Cockpit"] };
+  const calls = [];
+  const api = async (path, opts) => {
+    calls.push([path, opts.body]);
+    return { id: 91, state: path.endsWith("approve") ? "approved" : "requested" };
+  };
+  const view = reportView(report, { jobId: 349, api });
+  assert.equal(calls.length, 0);
+  await click(byLabel(view, "Reiniciar Cockpit"));
+  assert.deepEqual(calls, [["jobs/from-template", { template_id: "restart-cockpit" }], ["jobs/91/approve", {}]]);
+  for (const item of ["Não reiniciar Cockpit", "Reiniciar Cockpit e outro serviço", "Aprovar o deploy"]) {
+    assert.equal(buttons(reportView({ ...report, precisa: [item] }, { jobId: 349 })).length, 0);
+  }
+  assert.equal(buttons(reportView({ ...report, actions: [{ ...ACTION, id: "install_cockpit" }] }, { jobId: 349 })).length, 1);
+});
