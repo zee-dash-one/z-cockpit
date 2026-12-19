@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from server import delivery_actions
 from server import job_templates as tpl
 from server import jobs_core as jc
 from server.collectors import iso
@@ -86,11 +87,30 @@ def require_producer(authorization: Optional[str] = None) -> None:
 
 # ---------------------------------------------------------------- saída
 
-def _report_of(r: sqlite3.Row) -> Optional[dict]:
+def _report_of(conn: sqlite3.Connection, r: sqlite3.Row) -> Optional[dict]:
     try:
-        return json.loads(r["report_json"]) if r["report_json"] else None
+        report = json.loads(r["report_json"]) if r["report_json"] else None
     except (ValueError, TypeError):
         return None
+    if isinstance(report, dict) and isinstance(report.get("actions"), list):
+        out = []
+        for raw in report["actions"]:
+            if not isinstance(raw, dict):
+                continue
+            action = dict(raw)
+            ok, why = delivery_actions.availability(action)
+            action["available"], action["reason"] = ok, why
+            jid = action.get("job_id")
+            if isinstance(jid, int) and not isinstance(jid, bool):
+                job = conn.execute("SELECT state, error, ended_at, exit_code FROM jobs WHERE id = ?", (jid,)).fetchone()
+                if job is not None:
+                    action["job_state"] = job["state"]
+                    action["job_error"] = job["error"]
+                    action["job_ended_at"] = job["ended_at"]
+                    action["job_exit_code"] = job["exit_code"]
+            out.append(action)
+        report = {**report, "actions": out}
+    return report
 
 
 def _wait_reason(conn: sqlite3.Connection, r: sqlite3.Row):
@@ -121,7 +141,7 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         "approved_by": r["approved_by"], "approved_at": r["approved_at"], "started_at": r["started_at"],
         "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
         "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
-        "report": _report_of(r),
+        "report": _report_of(conn, r),
         "wait_reason": _wait_reason(conn, r),
     }
 
@@ -264,6 +284,75 @@ def get_job(job_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     if row is None:
         raise HTTPException(status_code=404, detail="job não encontrado")
     return _job_out(conn, row)
+
+
+# ---------------------------------------------------------------- ação proposta no relatório
+
+@router.post("/jobs/{job_id}/actions/{action_id}", status_code=201, dependencies=[Depends(require_write)],
+             summary="Cria o job da ação fixa proposta no relatório (humano hil; revisar alvo, commit e efeito)")
+def create_job_action(job_id: int, action_id: str, owner: Principal = Depends(require_human_owner),
+                      conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    """Cria `requested` a partir de `report.actions` da execução de origem. Nada vem do cliente além do id da ação.
+
+    A ação é revalidada contra a definição fixa do servidor e a allowlist atual; o commit é o aprovado no
+    relatório. Aprovar é o fluxo normal (`/approve`, confirmação dupla em deploy/restart_service).
+    Evita duplicata: se a ação já aponta para um job `requested/approved/running/done`, responde 409.
+    """
+    actor = owner.id
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        if row is None:
+            raise HTTPException(status_code=404, detail="job não encontrado")
+        if row["kind"] != "run_agent" or not row["report_json"]:
+            raise HTTPException(status_code=404, detail="esta execução não tem relatório de agente")
+        try:
+            report = json.loads(row["report_json"])
+        except (ValueError, TypeError):
+            report = None
+        actions = report.get("actions") if isinstance(report, dict) else None
+        if not isinstance(actions, list):
+            raise HTTPException(status_code=404, detail="ação não encontrada neste relatório")
+        action = next((a for a in actions if isinstance(a, dict) and a.get("id") == action_id), None)
+        if action is None:
+            raise HTTPException(status_code=404, detail="ação não encontrada neste relatório")
+        spec, why = delivery_actions.action_payload(action)
+        if spec is None:
+            raise HTTPException(status_code=422, detail=why)
+        try:
+            payload, project_id = jc.validate_payload(spec["kind"], spec["payload"], conn)
+        except jc.PayloadError as exc:
+            raise HTTPException(status_code=422, detail=exc.errors) from None
+        previous = action.get("job_id")
+        if isinstance(previous, int) and not isinstance(previous, bool):
+            prev = conn.execute("SELECT state FROM jobs WHERE id = ?", (previous,)).fetchone()
+            if prev is not None and prev["state"] in ("requested", "approved", "running", "done"):
+                raise HTTPException(status_code=409, detail=f"ação já pedida: job #{previous} está '{prev['state']}'")
+        pending = conn.execute("SELECT COUNT(*) FROM jobs WHERE state = 'requested'").fetchone()[0]
+        if pending >= jc.MAX_PENDING:
+            raise HTTPException(status_code=429, detail="fila de aprovação cheia")
+        now = jc.utcnow()
+        commit = action.get("commit") or ""
+        label = action.get("label") or action_id
+        summary = redact(f"{label}: commit {commit[:7]} (execução #{job_id})" if commit else f"{label} (execução #{job_id})")[:200]
+        payload_json = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        cur = conn.execute(
+            "INSERT INTO jobs (project_id, kind, template_id, summary, payload_json, state, requested_by, requested_at) "
+            "VALUES (?, ?, NULL, ?, ?, 'requested', ?, ?)",
+            (project_id if project_id is not None else row["project_id"], spec["kind"], summary, payload_json,
+             actor, iso(now)))
+        new_id = cur.lastrowid
+        action["job_id"] = new_id
+        conn.execute("UPDATE jobs SET report_json = ? WHERE id = ?",
+                     (json.dumps(report, ensure_ascii=False), job_id))
+        jc.add_event(conn, row["project_id"],
+                     f"job #{new_id} {spec['kind']} criado pela ação '{action_id}' do relatório da execução #{job_id} ({summary})")
+        conn.commit()
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    return _job_out(conn, conn.execute("SELECT * FROM jobs WHERE id = ?", (new_id,)).fetchone())
 
 
 # ---------------------------------------------------------------- aprovação

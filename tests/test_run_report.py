@@ -55,15 +55,34 @@ def test_attention_when_something_is_left_or_nothing_was_committed():
 
 def test_git_facts_uses_fixed_arguments_and_survives_failure():
     calls = []
+    full = "a" * 40
 
     def fake(args, **kw):
         calls.append(args)
-        out = "abc1 primeiro\ndef2 segundo\n" if "log" in args else " M a.py\n?? b.py\n"
+        if "status" in args:
+            out = " M a.py\n?? b.py\n"
+        elif "--name-only" in args:
+            out = "web/app/x.js\nserver/y.py\nweb/app/x.js\n"
+        elif "--format=%H" in args:
+            out = full + "\n"
+        else:
+            out = "abc1 primeiro\ndef2 segundo\n"
         return type("R", (), {"returncode": 0, "stdout": out})()
 
     g = rr.git_facts("/repo", "2026-12-09T18:00:00Z", run=fake)
-    assert g == {"commits": ["abc1 primeiro", "def2 segundo"], "dirty": 2}
+    assert g == {"commits": ["abc1 primeiro", "def2 segundo"], "dirty": 2, "head": full,
+                 "files": ["server/y.py", "web/app/x.js"]}
     assert all(a[0] == "git" and a[1] == "-C" for a in calls)
+
+    def empty(args, **kw):
+        calls.append(args)
+        if "status" in args:
+            return type("R", (), {"returncode": 0, "stdout": ""})()
+        if "log" in args:
+            return type("R", (), {"returncode": 0, "stdout": ""})()
+        raise AssertionError(args)
+
+    assert rr.git_facts("/repo", "2026-12-09T18:00:00Z", run=empty) == {"commits": [], "dirty": 0, "head": None, "files": []}
 
     def broken(args, **kw):
         raise OSError("sem git")

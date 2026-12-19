@@ -57,6 +57,7 @@ def _valid_script(value: Any) -> bool:
 
 DEPLOY_ENVS = ("homol", "prod")
 _DEPLOY_META_KEYS = {"script", "project", "env"}
+_DEPLOY_OPTION_KEYS = {"revision"}       # alvo que publica/instala uma revisão explícita recebe o commit como argumento
 
 
 def _read_targets_file() -> dict:
@@ -99,18 +100,29 @@ def load_targets() -> dict[str, dict[str, str]]:
 
 
 def deploy_target_meta(name: str) -> Optional[dict]:
-    """{"project", "env"} do alvo de deploy na forma objeto, lido do arquivo do servidor (nunca do payload).
-    None = alvo antigo (só o script), alvo inválido, chave a mais, ambiente fora de homol/prod ou slug inválido."""
+    """{"project", "env", "revision"} do alvo de deploy na forma objeto, lido do arquivo do servidor (nunca do payload).
+
+    None = alvo antigo (só o script), alvo inválido, chave a mais, ambiente fora de homol/prod, slug inválido ou
+    `revision` fora de booleano. `revision: true` autoriza o payload a levar `commit` (último argumento do script).
+    """
     if not isinstance(name, str) or not TARGET_RE.match(name):
         return None
     section = _read_targets_file().get("deploy")
     entry = section.get(name) if isinstance(section, dict) else None
-    if not isinstance(entry, dict) or set(entry) != _DEPLOY_META_KEYS or not _valid_script(entry.get("script")):
+    if not isinstance(entry, dict) or not _DEPLOY_META_KEYS <= set(entry) \
+            or not set(entry) <= _DEPLOY_META_KEYS | _DEPLOY_OPTION_KEYS or not _valid_script(entry.get("script")):
         return None
     project, env = entry.get("project"), entry.get("env")
-    if env not in DEPLOY_ENVS or not valid_slug(project):
+    revision = entry.get("revision", False)
+    if env not in DEPLOY_ENVS or not valid_slug(project) or not isinstance(revision, bool):
         return None
-    return {"project": project, "env": env}
+    return {"project": project, "env": env, "revision": revision}
+
+
+def deploy_accepts_revision(name: str) -> bool:
+    """True só quando o alvo de deploy está na allowlist e declara `revision: true`."""
+    meta = deploy_target_meta(name)
+    return bool(meta and meta["revision"])
 
 
 # ---------------------------------------------------------------- payloads por kind
@@ -161,6 +173,11 @@ class TargetPayload(BaseModel):
         return v
 
 
+class DeployPayload(TargetPayload):
+    # Revisão explícita (sha hex minúsculo): só aceita quando o alvo declara `revision: true` na allowlist.
+    commit: Optional[str] = Field(default=None, pattern=r"^[0-9a-f]{7,40}$")
+
+
 class PayloadError(Exception):
     def __init__(self, errors: list[dict]):
         super().__init__("payload inválido")
@@ -181,12 +198,14 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
                              "(POST /api/knowledge/changes)", "type": "value_error"}])
     if not isinstance(raw, dict):
         raise PayloadError([{"loc": ["payload"], "msg": "payload deve ser um objeto", "type": "dict_type"}])
-    model = RunAgentPayload if kind == "run_agent" else TargetPayload
+    model = RunAgentPayload if kind == "run_agent" else DeployPayload if kind == "deploy" else TargetPayload
     try:
         parsed = model.model_validate(raw)
     except ValidationError as exc:
         raise PayloadError(_clean_errors(exc)) from None
     data = parsed.model_dump()
+    if kind == "deploy" and data.get("commit") is None:
+        data.pop("commit", None)             # payload antigo fica idêntico
     project_id = None
     if kind == "run_agent":
         if executors.enabled(conn, data["agent"]) is None:
@@ -210,6 +229,9 @@ def validate_payload(kind: str, raw: Any, conn: sqlite3.Connection) -> tuple[dic
     else:
         if data["target"] not in load_targets()[kind]:
             raise PayloadError([{"loc": ["payload", "target"], "msg": "target fora da allowlist do servidor",
+                                 "type": "value_error"}])
+        if kind == "deploy" and data.get("commit") is not None and not deploy_accepts_revision(data["target"]):
+            raise PayloadError([{"loc": ["payload", "commit"], "msg": "alvo de deploy não aceita revisão explícita",
                                  "type": "value_error"}])
     return data, project_id
 

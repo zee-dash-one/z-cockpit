@@ -291,7 +291,7 @@ def test_targets_object_form_keeps_script_allowlist(deploy_env):
     t = jc.load_targets()["deploy"]
     assert set(t) == {"alpha-prod", "alpha-homol", "beta-prod", "legado"}
     assert t["alpha-prod"].endswith("deploy-ok.sh")
-    assert jc.deploy_target_meta("alpha-prod") == {"project": "alpha", "env": "prod"}
+    assert jc.deploy_target_meta("alpha-prod") == {"project": "alpha", "env": "prod", "revision": False}
     assert jc.deploy_target_meta("legado") is None
 
 

@@ -217,7 +217,17 @@ def _build(kind: str, payload: dict) -> list[str]:
     targets = jc.load_targets()
     if kind == "restart_service":
         return [systemctl_path(), "restart", targets[kind][payload["target"]]]
-    if kind in ("deploy", "backup", "script"):
+    if kind == "deploy":
+        script = targets[kind][payload["target"]]
+        commit = payload.get("commit")
+        if commit is not None:
+            if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+                raise LookupError("commit inválido")
+            if not jc.deploy_accepts_revision(payload["target"]):
+                raise LookupError("alvo de deploy não aceita revisão")
+            return [script, commit]
+        return [script]
+    if kind in ("backup", "script"):
         return [targets[kind][payload["target"]]]
     raise LookupError("kind sem comando")
 
@@ -396,6 +406,10 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         report = run_report.extract(result.output.decode("utf-8", errors="replace"))
         if cwd_path:
             report["git"] = run_report.git_facts(cwd_path, row["started_at"] or iso(jc.utcnow()))
+            from server import delivery_actions
+            report["actions"] = delivery_actions.propose(
+                payload.get("cwd_project") or payload.get("project"), report.get("git"),
+                jc.load_targets(), cwd=cwd_path)
         if report.get("delegar"):    # o agente pediu continuidade em outro projeto: o servidor cria, com a identidade do job
             delegations.apply_from_report(conn, task_id=payload.get("task_id"), job_id=row["id"],
                                           agent=payload.get("agent", "agente"), report=report)

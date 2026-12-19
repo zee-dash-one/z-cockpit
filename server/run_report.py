@@ -78,20 +78,33 @@ def extract(text: str) -> dict:
     return out
 
 
+COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+MAX_FILES = 500
+
+
 def git_facts(cwd: str, since_iso: str, run: Callable = subprocess.run) -> Optional[dict]:
-    """Commits feitos desde `since_iso` e quantos arquivos seguem sem commit; None se não deu para ler."""
+    """Commits feitos desde `since_iso`, arquivos tocados por eles e quantos arquivos seguem sem commit; None se não deu para ler."""
     def git(*args):
         r = run(["git", "-C", cwd, *args], capture_output=True, text=True, timeout=20)
         if r.returncode != 0:
             raise OSError("git falhou")
         return r.stdout
     try:
-        commits = [l.strip() for l in git("log", f"--since={since_iso}", "--format=%h %s", "-n", "10").splitlines() if l.strip()]
+        raw = [l.strip() for l in git("log", f"--since={since_iso}", "--format=%h %s", "-n", "10").splitlines() if l.strip()]
+        commits = [redact(c)[:120] for c in raw]
+        head, files = None, []
+        if commits:
+            found = git("log", f"--since={since_iso}", "--format=%H", "-n", "1").strip().splitlines()
+            candidate = found[0].strip() if found else ""
+            if COMMIT_RE.match(candidate):
+                head = candidate
+            touched = git("log", f"--since={since_iso}", "--name-only", "--format=", "-n", "10").splitlines()
+            files = sorted({redact(l.strip())[:300] for l in touched if l.strip()})[:MAX_FILES]
         dirty = len([l for l in git("status", "--porcelain", "--untracked-files=all").splitlines()
                      if l.strip() and not any(e in l[3:] for e in EPHEMERAL)])
     except (OSError, subprocess.SubprocessError):
         return None
-    return {"commits": [redact(c)[:120] for c in commits], "dirty": dirty}
+    return {"commits": commits, "dirty": dirty, "head": head, "files": files}
 
 
 def unfinished(report: Optional[dict]) -> bool:
