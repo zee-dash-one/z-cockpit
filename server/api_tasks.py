@@ -614,8 +614,21 @@ def _previous_brief(conn: sqlite3.Connection, task_id: int) -> str:
         return ""
 
 
-def _followup(previous: str, instruction: Optional[str]) -> str:
+MARK_CORTADO = "\n[texto cortado]"
+
+
+def _shorten(text: str, limit: int) -> str:
+    """Corta ao limite com marca; quando não cabe nem a marca, corta seco."""
+    if len(text) <= limit:
+        return text
+    if limit <= len(MARK_CORTADO):
+        return text[:max(0, limit)]
+    return text[:limit - len(MARK_CORTADO)] + MARK_CORTADO
+
+
+def _followup(previous: str, instruction: Optional[str], previous_max: int = PREVIOUS_MAX) -> str:
     instr = _data(instruction).strip()[:INSTRUCTION_MAX]
+    previous = _shorten(previous, previous_max)
     if not previous and not instr:
         return ""
     parts = ["<<<REPETICAO"]
@@ -631,11 +644,9 @@ def _followup(previous: str, instruction: Optional[str]) -> str:
 
 def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str, row: sqlite3.Row,
              instruction: Optional[str], **fields: str) -> str:
-    """Monta o prompt dentro de MAX_PROMPT: o texto da tarefa é o que cede quando falta espaço."""
-    followup = _followup(_previous_brief(conn, row["id"]), instruction)
-    deps_ctx = delegations.completed_deps_context(conn, row)
-    if deps_ctx:
-        followup = deps_ctx + followup
+    """Monta o prompt dentro de MAX_PROMPT: cede o relatório anterior e, depois, o texto da tarefa."""
+    previous = _previous_brief(conn, row["id"])
+    prefix = delegations.completed_deps_context(conn, row)
     if row["parent_id"] is not None:
         sibling = conn.execute(
             "SELECT code, title FROM tasks WHERE parent_id = ? AND id > ? "
@@ -643,20 +654,21 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
             (row["parent_id"], row["id"]),
         ).fetchone()
         if sibling:
-            followup = (f"Próxima subtarefa da sequência: {_data(sibling['code'])} "
-                        f"— {_data(sibling['title'])[:200]}\n" + followup)
+            prefix += (f"Próxima subtarefa da sequência: {_data(sibling['code'])} "
+                       f"— {_data(sibling['title'])[:200]}\n")
     cite = prompt_store.render(prompt_store.template(conn, PROMPT_CITE, DEFAULT_CITE), DEFAULT_CITE, app=APP_URL)
     text = prompt_store.template(conn, which, default, required=("body",))
 
-    def build(body: str) -> str:
+    def build(body: str, followup: str) -> str:
         return prompt_store.render(text, default, body=body, followup=followup, cite=cite, **fields) + tail
 
-    base = build("")
-    body = _data(row["body"])
-    room = jc.MAX_PROMPT - len(base)
-    if len(body) > room:
-        body = body[:max(0, room - 20)] + "\n[texto cortado]"
-    return build(body)
+    # O limite é do prompt inteiro, não só do texto da tarefa. Quando o relatório anterior, a
+    # instrução e o rodapé já quase o esgotam, cede primeiro o relatório e só depois o corpo.
+    structure = len(_followup("x", instruction)) - 1
+    previous_max = max(0, jc.MAX_PROMPT - len(build("", "")) - len(prefix) - structure)
+    followup = prefix + _followup(previous, instruction, previous_max=previous_max)
+    room_body = max(0, jc.MAX_PROMPT - len(build("", followup)))
+    return build(_shorten(_data(row["body"]), room_body), followup)
 
 
 def _time_budget(tier: str) -> str:

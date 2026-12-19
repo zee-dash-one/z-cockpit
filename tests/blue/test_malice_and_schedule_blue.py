@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server import runner
+from server import api_tasks, runner
 from tests.blue.test_project_flow_blue import HIL, _script, create, env, tasks_of  # noqa: F401  (env é fixture)
 
 
@@ -75,6 +75,23 @@ def test_a_long_task_text_still_fits_the_prompt_limit(client, env, docker):
     assert res.status_code == 201, res.text
     assert len(res.json()["job"]["payload"]["prompt"]) <= 4000
     assert "RESULTADO: OK" in res.json()["job"]["payload"]["prompt"]
+
+
+def test_a_retry_with_a_long_body_and_a_failed_report_still_fits(client, env, docker):
+    """O relatório anterior e a instrução não podem estourar o limite: S-14.02 falhava com 422 (prompt > 4000)."""
+    made = client.post("/api/tasks", json={"scope": "servidor", "title": "grande",
+                                           "body": "x" * 6000, "status": "aberta"}, headers=HIL).json()
+    docker["out"].write_text("RELATORIO\nFEITO:\n- nada\nNAO FEITO:\n" + "- credencial\n" * 60 +
+                             "PRECISA DE VOCE:\n- token\nFIM\nRESULTADO: FALHOU sem token\n")
+    first = dispatch(client, made["id"]).json()["job"]["id"]
+    client.post(f"/api/jobs/{first}/approve", headers=HIL)
+    runner.run_once(kinds=["run_agent"])
+    res = dispatch(client, made["id"], tier="padrao", instruction="y" * 400)
+    assert res.status_code == 201, res.text
+    prompt = res.json()["job"]["payload"]["prompt"]
+    assert len(prompt) <= 4000
+    assert "[texto cortado]" in prompt and "y" * 400 in prompt
+    assert prompt.endswith(api_tasks.MALICE_END)
 
 
 def test_scheduled_run_waits_for_its_time(client, conn, env, docker):
