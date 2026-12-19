@@ -21,7 +21,7 @@ INTERVALS: dict[str, int] = {
     "docker": 300,
     "todo": 600,
     "adr": 3600,
-    "quotas": 3600,
+    "quotas": 180,
     "backups": 3600,
     "notificacoes": 60,
     "infra": 60,

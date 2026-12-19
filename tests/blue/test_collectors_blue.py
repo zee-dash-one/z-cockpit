@@ -394,8 +394,10 @@ def test_collect_runs_due_by_interval(conn, now):
     assert set(s1["ran"]) == {"quotas", "docker"}
     s2 = collect.run_cycle(now + timedelta(seconds=10), only=["quotas", "docker"], sources=src)
     assert s2["ran"] == {}
-    s3 = collect.run_cycle(now + timedelta(seconds=301), only=["quotas", "docker"], sources=src)
-    assert set(s3["ran"]) == {"docker"}
+    s3 = collect.run_cycle(now + timedelta(seconds=181), only=["quotas", "docker"], sources=src)
+    assert set(s3["ran"]) == {"quotas"}
+    s4 = collect.run_cycle(now + timedelta(seconds=301), only=["quotas", "docker"], sources=src)
+    assert set(s4["ran"]) == {"docker"}
 
 
 def test_retention_deletes_only_old_rows(conn, pid, now):
