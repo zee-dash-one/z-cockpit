@@ -632,6 +632,15 @@ body:has(.app-kn-window) { overflow: hidden; }
 .rr__head { margin: 0 0 var(--z-space-1); font-size: var(--z-fs-caption); text-transform: uppercase; letter-spacing: .04em; color: var(--z-text-2); }
 .rr__list { margin: 0; padding-left: var(--z-space-4); display: flex; flex-direction: column; gap: var(--z-space-1); overflow-wrap: anywhere; }
 .rr__sec[data-sec="nao_feito"] .rr__head, .rr__sec[data-sec="precisa"] .rr__head { color: var(--z-warn); }
+.da__list { display: flex; flex-direction: column; gap: var(--z-space-2); }
+.da__card { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--z-space-3); padding: var(--z-space-3); border: 1px solid var(--z-border-subtle); border-radius: 8px; background: var(--z-elevated, transparent); }
+.da__details { display: flex; flex-direction: column; gap: var(--z-space-1); min-width: min(100%, 220px); flex: 1 1 240px; }
+.da__label { font-size: var(--z-fs-body); }
+.da__effect { margin: 0; overflow-wrap: anywhere; }
+.da__meta { display: flex; flex-wrap: wrap; gap: var(--z-space-1) var(--z-space-3); }
+.da__status:empty { display: none; }
+.da__card[data-available="false"] { opacity: .75; }
+.da__act { flex: 0 0 auto; }
 
 /* ---- document window (lib/doc-window.js): the Conhecimento reader look, as a full-screen editor ---- */
 /* the Conhecimento editor is the shared zui document editor (z-docedit) inside the full-screen window */

@@ -5,6 +5,7 @@ import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { progress } from "./job-progress.js";
 import { reportView } from "./run-report-ui.js";
+import { deliveryActionsView } from "./delivery-actions-ui.js";
 import { createWatcher } from "./job-watch.js";
 import { openRunDialog, canSendAgain } from "./run-dialog.js";
 import { linkifyRefs, taskRefOf, taskLink } from "./refs.js";
@@ -56,7 +57,7 @@ export async function reportDialog(job, item = {}, api = defaultApi) {
   openRunDialog({
     title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
     subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title}`] : "",
-    body: reportView(job.report),
+    body: reportView(job.report, { jobId: job.id, api, follow: followJob }),
     send: await sendOptions(api, task, job, agent),
   });
 }
@@ -72,7 +73,7 @@ export async function taskDialog(api, item) {
     task ? h("p", { class: "app-sub" }, `Situação da tarefa: ${task.status.replace("_", " ")}.`) : null,
     job ? h("p", { class: "app-sub" }, `Execução #${job.id}: ${JOB_WORD[job.state] || job.state}.`) : null,
     job && job.error ? h("pre", { class: "app-job-log app-run__text" }, job.error) : null,
-    reports.map((r) => reportView(r.report, { title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}` })),
+    reports.map((r) => reportView(r.report, { title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}`, jobId: r.job_id, api, follow: followJob })),
     task && task.body ? h("pre", { class: "app-job-log app-run__text" }, task.body) : null,
     h("p", { class: "app-sub" }, h("a", { href: "#/agentes/fila", onclick: (e) => { const d = e.target.closest("dialog"); if (d) d.close(); } }, "Ver na fila de execuções")),
   ];
@@ -178,14 +179,26 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     return button("Ver falha", { onclick: () => taskDialog(api, item) });
   }
 
+  function followDelivery(job, extra = {}) {
+    return watcher.follow({
+      jobId: job.id, taskId: null, agent: null, docHref: null,
+      label: extra.label || job.summary || `ação #${job.id}`,
+    });
+  }
+
   function build(item, p) {
     const text = h("span", { class: "z-alert__text app-break", "aria-live": "off" }, ...linkifyRefs(p.text));
     const problem = h("span", { class: "z-alert__text", role: "alert" });
     const box = alertBox(p.tone, p.title, null, { role: "status" });
     const actions = p.actions.map((a) => actionButton(a, item));
     if (item.taskId && !p.actions.includes("failure")) actions.push(button("Ver tarefa", { onclick: () => taskDialog(api, item) }));
+    const delivery = item.job && item.job.report
+      ? deliveryActionsView(item.job.report, { jobId: item.job.id, api, follow: followDelivery })
+      : null;
     for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),
-      text, problem, h("div", { class: "app-actions" }, actions)]) box.children[1].appendChild(el);
+      text, problem, delivery, h("div", { class: "app-actions" }, actions)]) {
+      if (el) box.children[1].appendChild(el);
+    }
     box.appendChild(h("button", { type: "button", class: "app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
     return { box, text, problem };
   }
@@ -195,7 +208,10 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     for (const item of items) {
       if (justDone(item)) onDone(item);
       const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now(), taskStatus: item.task && item.task.status });
-      const signature = [p.title, p.tone, p.actions.join(), item.taskId, item.task && item.task.status].join("|");
+      const deliverySig = item.job && item.job.report && Array.isArray(item.job.report.actions)
+        ? item.job.report.actions.map((a) => [a && a.id, a && a.available, a && a.job_id, a && a.job_state].join(":")).join(",")
+        : "";
+      const signature = [p.title, p.tone, p.actions.join(), item.taskId, item.task && item.task.status, deliverySig].join("|");
       const old = nodes.get(item.key);
       if (old && old.signature === signature) { if (old.text.textContent !== p.text) old.text.replaceChildren(...linkifyRefs(p.text)); continue; } // keep focus and buttons
       const holder = old ? old.node : stack.appendChild(h("div", { class: "app-toast" }));

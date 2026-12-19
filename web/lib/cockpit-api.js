@@ -17,10 +17,11 @@ const BASE = "/cockpit/api/";
 const LOGIN = "/cockpit/login/";
 
 export class ApiError extends Error {
-  constructor(status, detail) {
+  constructor(status, detail, data = null) {
     super(typeof detail === "string" ? detail : JSON.stringify(detail));
     this.status = status;
     this.detail = detail;
+    this.data = data;
   }
 }
 
@@ -41,7 +42,7 @@ export async function api(path, { method = "GET", body, redirectOn401 = true } =
   if (res.status === 401 && method !== "GET" && redirectOn401) {
     location.assign(loginUrl());
   }
-  throw new ApiError(res.status, data && data.detail !== undefined ? data.detail : res.statusText);
+  throw new ApiError(res.status, data && data.detail !== undefined ? data.detail : res.statusText, data);
 }
 
 export async function me() {

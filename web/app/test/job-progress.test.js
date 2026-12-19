@@ -77,3 +77,24 @@ test("progress: a scheduled run says when and can be cancelled; cancelled says s
   assert.equal(progress({ job: { ...job, not_before: "2026-12-08T11:00:00Z" }, now }).title, "Na fila");
   assert.equal(progress({ job: { ...job, state: "rejected" }, now }).title, "Agendamento cancelado");
 });
+
+test("progress: non-agent jobs (deploy/restart) talk about the action, never the agent", () => {
+  const deploy = (state, extra = {}) => ({ id: 8, kind: "deploy", state, summary: "Publicar front", ...extra });
+  const running = progress({ job: deploy("running", { started_at: "2026-12-08T14:00:00Z" }), now: Date.parse("2026-12-08T14:02:05Z") });
+  assert.equal(running.title, "Em execução");
+  assert.match(running.text, /ação/i);
+  assert.doesNotMatch(running.text, /agente/i);
+  assert.match(running.text, /2 min 05 s/);
+  const done = progress({ job: deploy("done", { exit_code: 0 }) });
+  assert.equal(done.title, "Ação concluída");
+  assert.match(done.text, /sucesso/i);
+  assert.equal(done.final, true);
+  const failed = progress({ job: deploy("failed", { error: "Error: falha de publicação" }) });
+  assert.equal(failed.title, "A ação falhou");
+  assert.match(failed.text, /falha de publicação/);
+  assert.deepEqual(failed.actions, []);
+  assert.equal(failed.final, true);
+  const requested = progress({ job: deploy("requested") });
+  assert.match(requested.text, /aprovar|aprove/i);
+  assert.deepEqual(requested.actions, ["approve"]);
+});

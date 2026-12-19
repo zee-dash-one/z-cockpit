@@ -2,6 +2,7 @@
 // Shared by the toast, the agents panel and the task dialog. API text enters only through h().
 import { h } from "./dom.js";
 import { linkifyRefs } from "./refs.js";
+import { deliveryActionsView } from "./delivery-actions-ui.js";
 
 const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"], ["encaminhamento", "Próxima etapa"]];
 
@@ -32,8 +33,8 @@ export function gitLines(report) {
   return out;
 }
 
-/** DOM of the report. `title` is optional ("Execução #7 · claude"). */
-export function reportView(report, { title = "" } = {}) {
+/** DOM of the report. `title` is optional ("Execução #7 · claude"). `jobId`/`api`/`follow` enable the delivery action buttons. */
+export function reportView(report, { title = "", jobId = null, api = null, follow = null } = {}) {
   if (!report) return h("p", { class: "app-sub" }, "Esta execução não deixou relatório.");
   const kids = [];
   if (title) kids.push(h("strong", null, title));
@@ -69,6 +70,8 @@ export function reportView(report, { title = "" } = {}) {
     }
     if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
   }
+  const actions = deliveryActionsView(report, { jobId, api, follow });
+  if (actions) kids.push(actions);
   const git = gitLines(report);
   if (git.length) kids.push(h("section", { class: "rr__sec", "data-sec": "git" }, h("h5", { class: "rr__head" }, "No git (conferido pelo cockpit)"), h("ul", { class: "rr__list" }, git.map((l) => h("li", null, l)))));
   return h("div", { class: "rr z-stack z-gap-3" }, kids);
