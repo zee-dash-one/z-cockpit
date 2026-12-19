@@ -20,27 +20,49 @@ export const isScheduled = (job, now = Date.now()) => !!job && job.state === "ap
 
 const when = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
+const TASK_WORD = { aberta: "aberta", em_andamento: "em andamento", feita: "feita", aguardando: "aguardando", proposta: "proposta", descartada: "descartada" };
+
+function taskBit(taskStatus) {
+  const word = TASK_WORD[taskStatus];
+  return word ? ` A tarefa está ${word}.` : "";
+}
+
+function needsNextSteps(job, taskStatus) {
+  if (job.report && (job.report.attention || !job.report.structured)) return true;
+  return !!taskStatus && taskStatus !== "feita";
+}
+
 /** { title, text, tone, final, actions: approve|cancel|failure|retry|refresh } */
-export function progress({ job = null, sending = false, sendError = null, offline = false, hasDoc = false, now = Date.now() }) {
+export function progress({ job = null, sending = false, sendError = null, offline = false, hasDoc = false, now = Date.now(), taskStatus = null }) {
   const out = (title, text, tone, actions = [], final = false) => ({ title, text, tone, actions, final });
   if (sendError) return out("O pedido não foi enviado", sendError, "fail", [], true);
-  if (sending) return out("Enviando tarefa…", "", "info");
-  if (!job) return out("Consultando a tarefa…", offline ? "Sem resposta do cockpit, tentando de novo." : "", "info");
+  if (sending) return out("Enviando tarefa…", "O pedido está saindo. O card acompanha assim que a execução nascer.", "info");
+  if (!job) return out("Consultando a tarefa…", offline ? "Sem resposta do cockpit, tentando de novo." : "Lendo o estado da execução.", "info");
   const retrying = offline && !FINAL.has(job.state) ? " (sem resposta do cockpit, tentando de novo)" : "";
   switch (job.state) {
-    case "requested": return out("Aguardando a sua aprovação", `O agente só começa depois que você aprovar.${retrying}`, "warn", ["approve"]);
-    case "approved": if (isScheduled(job, now)) return out("Agendada", `O agente começa em ${when(job.not_before)}.${retrying}`, "info", ["cancel"]);
-      return out("Na fila", `${job.wait_reason || "O agente começa em até 1 minuto."}${retrying}`, "info");
-    case "running": return out("Agente trabalhando", `Em execução ${elapsed(job.started_at, now)}`.trim() + `.${retrying}`, "info");
+    case "requested": return out("Aguardando aprovação", `A execução ainda não começou. Aprove para o agente iniciar.${retrying}`, "warn", ["approve"]);
+    case "approved": if (isScheduled(job, now)) return out("Agendada", `O agente começa em ${when(job.not_before)}. Cancele se não quiser essa hora.${retrying}`, "info", ["cancel"]);
+      return out("Na fila", `${job.wait_reason || "A execução foi aprovada. O agente começa em até 1 minuto."}${retrying}`, "info");
+    case "running": {
+      const ago = elapsed(job.started_at, now);
+      return out("Em execução", `O agente está trabalhando${ago ? ` ${ago}` : ""}. Recolher a pilha não interrompe o acompanhamento.${retrying}`, "info");
+    }
     case "done": {
       const rep = job.report ? ["report"] : [];
-      if (job.report && (job.report.attention || !job.report.structured)) return out("Concluída, mas com pendências", "O agente terminou, mas deixou algo por fazer ou sem relatório claro. Leia o relatório.", "warn", [...rep, ...(hasDoc ? ["refresh"] : [])], true);
-      return out("Tarefa concluída", "O agente terminou sem erro.", "ok", [...rep, ...(hasDoc ? ["refresh"] : [])], true);
+      const actions = [...rep, ...(hasDoc ? ["refresh"] : [])];
+      if (needsNextSteps(job, taskStatus)) {
+        return out("Execução encerrada", `A execução terminou. Ainda há próximos passos: leia o relatório.${taskBit(taskStatus)}`, "warn", actions, true);
+      }
+      return out("Tarefa concluída", `A execução terminou e a tarefa está feita. Leia o relatório para o detalhe.${taskBit(taskStatus)}`, "ok", actions, true);
     }
-    case "failed": return out("A execução falhou", lastError(job.error) || "Sem detalhe do erro.", "fail", ["failure", ...(job.report && job.report.structured ? ["report"] : []), "retry"], true);
-    case "rejected": if (job.not_before) return out("Agendamento cancelado", "A tarefa continua aberta.", "warn", [], true);
-      return out("Execução recusada", "A tarefa continua aberta.", "warn", [], true);
-    case "expired": return out("O pedido expirou sem aprovação", "A tarefa continua aberta.", "warn", ["retry"], true);
+    case "failed": {
+      const err = lastError(job.error) || "Sem detalhe do erro.";
+      const stop = /[.!?]$/.test(err) ? err : `${err}.`;
+      return out("A execução falhou", `${stop} Verifique a entrega anterior e retome se o trabalho válido puder continuar.`, "fail", ["failure", ...(job.report && job.report.structured ? ["report"] : []), "retry"], true);
+    }
+    case "rejected": if (job.not_before) return out("Agendamento cancelado", "A tarefa continua aberta. Nada foi executado.", "warn", [], true);
+      return out("Execução recusada", "A tarefa continua aberta. Nada foi executado.", "warn", [], true);
+    case "expired": return out("O pedido expirou sem aprovação", "A tarefa continua aberta. Verifique a entrega e retome se ainda fizer sentido.", "warn", ["retry"], true);
     default: return out(`Estado: ${job.state}`, "", "info");
   }
 }

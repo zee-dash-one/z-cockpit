@@ -6,13 +6,35 @@ const J = (state, extra = {}) => ({ id: 7, state, ...extra });
 
 test("progress: one sentence per state the API can tell apart", () => {
   assert.equal(progress({ sending: true }).title, "Enviando tarefa…");
-  assert.equal(progress({ job: J("requested") }).title, "Aguardando a sua aprovação");
+  assert.equal(progress({ job: J("requested") }).title, "Aguardando aprovação");
   assert.equal(progress({ job: J("approved") }).title, "Na fila");
-  assert.equal(progress({ job: J("running") }).title, "Agente trabalhando");
+  assert.equal(progress({ job: J("running") }).title, "Em execução");
   assert.equal(progress({ job: J("done") }).title, "Tarefa concluída");
   assert.equal(progress({ job: J("failed") }).title, "A execução falhou");
   assert.equal(progress({ job: J("rejected") }).title, "Execução recusada");
   assert.equal(progress({ job: J("expired") }).title, "O pedido expirou sem aprovação");
+});
+
+test("progress: each state says what happened and which action is available", () => {
+  const wait = progress({ job: J("requested") });
+  assert.match(wait.text, /ainda não começou/i);
+  assert.match(wait.text, /aprove/i);
+  const run = progress({ job: J("running") });
+  assert.match(run.text, /trabalhando/i);
+  assert.match(run.text, /recolher/i);
+  const done = progress({ job: J("done"), taskStatus: "feita" });
+  assert.equal(done.title, "Tarefa concluída");
+  assert.match(done.text, /feita/i);
+  const next = progress({ job: J("done"), taskStatus: "aberta" });
+  assert.equal(next.title, "Execução encerrada");
+  assert.match(next.text, /próximos passos/i);
+  const pending = progress({ job: J("done", { report: { attention: true, structured: true } }), taskStatus: "feita" });
+  assert.equal(pending.title, "Execução encerrada");
+  assert.match(pending.text, /próximos passos/i);
+  const fail = progress({ job: J("failed", { error: "Error: HTTP 530" }) });
+  assert.match(fail.text, /HTTP 530\./);
+  assert.match(fail.text, /verifique a entrega/i);
+  assert.match(fail.text, /retome/i);
 });
 
 test("progress: only the end states are final, each with its actions", () => {

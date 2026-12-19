@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, projetos, opencode, tarefas]
 parent: cockpit.web
 status: stable
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 # App web: fluxo de projeto (criar, executar, aprovar)
@@ -54,11 +54,15 @@ Só roda a pedido do Hil: fora de rotinas, regras de aviso e permissão automát
 
 ## Acompanhar uma execução
 
-Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um aviso que **não some sozinho** e
-se atualiza a cada 3 s por `GET /api/jobs/{id}`: enviando → aguardando aprovação → na fila → agente trabalhando →
-concluída ou falhou. Tem **Fechar**, **Ver tarefa** (texto, situação e fim do erro) e, conforme o estado, **Aprovar
-execução**, **Executar de novo** (o clique já aprova) ou **Atualizar documento**. Volta depois de recarregar a página
-(`localStorage`, chave `cockpit.jobs.watch`). Código: `lib/job-progress.js`, `job-watch.js`, `job-toast.js`.
+Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um card na pilha da borda direita
+(`#watch`) que **não some sozinho** e se atualiza a cada 3 s por `GET /api/jobs/{id}` e, quando há tarefa,
+`GET /api/tasks/{id}`: enviando → aguardando aprovação → na fila → em execução → execução encerrada com próximos
+passos, tarefa concluída, ou falha. Cada card diz o que aconteceu e a ação disponível. Tem **Fechar**, **Ver tarefa**
+(texto, situação e fim do erro) e, conforme o estado, **Aprovar execução**, **Verificar entrega e retomar** (o clique
+já aprova) ou **Atualizar documento**. A pilha inteira recolhe no botão estreito da borda; a aba mostra a quantidade
+e um clique restaura os cards. Recolher não fecha o acompanhamento nem dispara execução nova; cards ocultos saem do
+teclado (`inert`) e não recebem clique. O recolhido fica em `localStorage` (`cockpit.jobs.stack`). Os cards voltam
+depois de recarregar a página (`cockpit.jobs.watch`). Código: `lib/job-progress.js`, `job-watch.js`, `job-toast.js`.
 
 Em `#/agentes/fila`, a última execução falha de cada tarefa tem **Executar de novo**.
 

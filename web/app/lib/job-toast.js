@@ -1,5 +1,5 @@
 // Toasts of agent runs: stay until closed, follow the run live, link to the task and to what to do next.
-import { h } from "./dom.js";
+import { h, icon } from "./dom.js";
 import { refreshKnowledge, createDoneGate } from "./kn-saved.js";
 import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
@@ -10,6 +10,9 @@ import { openRunDialog, canSendAgain } from "./run-dialog.js";
 import { linkifyRefs, taskRefOf, taskLink } from "./refs.js";
 
 const JOB_WORD = { requested: "aguardando aprovação", approved: "na fila", running: "em execução", done: "terminou", failed: "falhou", rejected: "recusada", expired: "expirou" };
+export const STACK_KEY = "cockpit.jobs.stack";
+const CHEVRON_HIDE = "M9 6l6 6-6 6";
+const CHEVRON_SHOW = "M15 6l-6 6 6 6";
 
 function goTo(href) {
   if (location.hash === href) window.dispatchEvent(new Event("hashchange")); // same screen: load it again
@@ -85,6 +88,57 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
   const justDone = createDoneGate();
   const nodes = new Map(); // key -> { node, signature }
   let watcher = null;
+  let collapsed = false;
+  try { collapsed = storage.getItem(STACK_KEY) === "1"; } catch (_) { collapsed = false; }
+
+  const stackId = nextId("watch");
+  const stack = h("div", { class: "app-watch__stack", id: stackId });
+  const count = h("span", { class: "app-watch__count", "aria-hidden": "true" });
+  const chevron = icon(CHEVRON_HIDE);
+  const toggle = h("button", {
+    type: "button", class: "app-watch__toggle", "aria-controls": stackId, "aria-expanded": "true",
+    onclick: () => setCollapsed(!collapsed, { focusToggle: true }),
+  }, chevron, count);
+  const cls = container.getAttribute("class") || "";
+  if (!/\bapp-watch\b/.test(cls)) container.setAttribute("class", `${cls} app-watch`.trim());
+  if (!container.getAttribute("aria-label")) container.setAttribute("aria-label", "Acompanhamento de execuções");
+  container.appendChild(stack);
+  container.appendChild(toggle);
+  container.setAttribute("hidden", "");
+  setCollapsed(collapsed);
+
+  function focusedInsideStack() {
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    return !!(active && stack.contains && stack.contains(active));
+  }
+
+  function paintToggle(n) {
+    const many = n === 1 ? "1 execução" : `${n} execuções`;
+    toggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    toggle.setAttribute("aria-label", collapsed ? `Mostrar acompanhamento, ${many}` : "Recolher acompanhamento");
+    toggle.setAttribute("title", collapsed ? `Mostrar acompanhamento (${many})` : "Recolher acompanhamento");
+    chevron.replaceChildren();
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", collapsed ? CHEVRON_SHOW : CHEVRON_HIDE);
+    chevron.appendChild(path);
+    count.textContent = collapsed && n ? String(n) : "";
+  }
+
+  function setCollapsed(next, { focusToggle = false } = {}) {
+    const steal = next && focusedInsideStack();
+    collapsed = !!next;
+    try { storage.setItem(STACK_KEY, collapsed ? "1" : "0"); } catch (_) { /* private mode */ }
+    container.setAttribute("data-collapsed", collapsed ? "true" : "false");
+    if (collapsed) {
+      stack.setAttribute("aria-hidden", "true");
+      stack.setAttribute("inert", "");
+    } else {
+      stack.removeAttribute("aria-hidden");
+      stack.removeAttribute("inert");
+    }
+    paintToggle(nodes.size);
+    if ((focusToggle || steal) && toggle.focus) toggle.focus();
+  }
 
   const run = async (btn, item, work) => {
     btn.disabled = true;
@@ -137,18 +191,21 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
   }
 
   function paint(items) {
-    for (const [key, n] of nodes) if (!items.some((i) => i.key === key)) { container.removeChild(n.node); nodes.delete(key); }
+    for (const [key, n] of nodes) if (!items.some((i) => i.key === key)) { stack.removeChild(n.node); nodes.delete(key); }
     for (const item of items) {
       if (justDone(item)) onDone(item);
-      const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now() });
-      const signature = [p.title, p.tone, p.actions.join(), item.taskId].join("|");
+      const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now(), taskStatus: item.task && item.task.status });
+      const signature = [p.title, p.tone, p.actions.join(), item.taskId, item.task && item.task.status].join("|");
       const old = nodes.get(item.key);
       if (old && old.signature === signature) { if (old.text.textContent !== p.text) old.text.replaceChildren(...linkifyRefs(p.text)); continue; } // keep focus and buttons
-      const holder = old ? old.node : container.appendChild(h("div", { class: "app-toast" }));
+      const holder = old ? old.node : stack.appendChild(h("div", { class: "app-toast" }));
       const fresh = build(item, p);
       holder.replaceChildren(fresh.box);
       nodes.set(item.key, { node: holder, text: fresh.text, problem: fresh.problem, signature });
     }
+    if (!items.length) container.setAttribute("hidden", "");
+    else container.removeAttribute("hidden");
+    setCollapsed(collapsed);
   }
 
   watcher = createWatcher({ api, storage, setTimeout: later, onChange: paint });
@@ -176,7 +233,7 @@ let shared = null;
 /** The app's toasts (in #toasts), or null outside the browser. */
 export function jobToasts() {
   if (shared || typeof document === "undefined" || !document.getElementById) return shared;
-  const container = document.getElementById("toasts");
+  const container = document.getElementById("watch") || document.getElementById("toasts");
   if (!container) return null;
   // loaded on demand: keeps this module importable in the node tests
   const api = (...args) => import("/cockpit/lib/cockpit-api.js").then((m) => m.api(...args));

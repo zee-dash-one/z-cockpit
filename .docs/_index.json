@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 187013,
+ "tokens_total": 187165,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -5161,9 +5161,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-11",
-   "bytes": 4316,
-   "tokens": 1234,
+   "updated": "2026-12-18",
+   "bytes": 4373,
+   "tokens": 1250,
    "sections": [
     {
      "anchor": "contexto",
@@ -5172,7 +5172,7 @@
      "tokens": 104,
      "summary": "Casca do app web em web/app/: index.html, app.css, app.js (roteador por hash e carga de views), uma view por tela e os…"
     },
-    {"anchor": "estrutura-da-casca", "title": "Estrutura da casca", "level": 2, "tokens": 136, "summary": "Arquivo Papel"},
+    {"anchor": "estrutura-da-casca", "title": "Estrutura da casca", "level": 2, "tokens": 153, "summary": "Arquivo Papel"},
     {
      "anchor": "rotas",
      "title": "Rotas",
@@ -5381,9 +5381,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-17",
-   "bytes": 6107,
-   "tokens": 1745,
+   "updated": "2026-12-18",
+   "bytes": 6583,
+   "tokens": 1881,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 64, "summary": "Tudo pela tela #/portfolio, sem shell. Segurança deliberadamente simples nesta fase (decisão do Hil em"},
     {
@@ -5418,8 +5418,8 @@
      "anchor": "acompanhar-uma-execução",
      "title": "Acompanhar uma execução",
      "level": 2,
-     "tokens": 230,
-     "summary": "Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um aviso que não some sozinho e"
+     "tokens": 366,
+     "summary": "Todo pedido (Pedir a um agente, Próximo passo, atribuição, Aprovar na Fila) abre um card na pilha da borda direita"
     },
     {
      "anchor": "sequência-padrão",

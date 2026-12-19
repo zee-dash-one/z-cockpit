@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, rotas, casca]
 parent: cockpit.web
 status: stable
-updated: 2026-12-11
+updated: 2026-12-18
 ---
 
 # App web: casca, rotas e limites
@@ -19,7 +19,7 @@ Casca do app web em `web/app/`: `index.html`, `app.css`, `app.js` (roteador por 
 
 | Arquivo | Papel |
 | --- | --- |
-| `index.html` | casca: sidebar com as telas (links funcionam sem JS), topo com sessão, `<main>` |
+| `index.html` | casca: sidebar com as telas (links funcionam sem JS), topo com sessão, `<main>`, avisos (`#toasts`) e pilha de acompanhamento (`#watch`) |
 | `app.css` | só o que é do app (layout, composição), com tokens `--z-*` |
 | `app.js` | roteador por hash, carga de views sob demanda, erros, liga o agendador de atualização |
 | `views/*.js` | uma view por tela: `{ title, load(route), render(data, route, ctx) }` |

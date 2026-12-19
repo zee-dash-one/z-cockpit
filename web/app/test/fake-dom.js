@@ -23,6 +23,8 @@ class Element_ extends Node_ {
   getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; }
   addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); }
   dispatch(t) { for (const fn of this.listeners[t] || []) fn({ type: t, target: this }); }
+  contains(el) { if (el === this) return true; return this.childNodes.some((c) => c.contains && c.contains(el)); }
+  focus() { if (this.ownerDocument) this.ownerDocument.activeElement = this; else if (globalThis.document) globalThis.document.activeElement = this; }
 }
 
 export function installFakeDom() {

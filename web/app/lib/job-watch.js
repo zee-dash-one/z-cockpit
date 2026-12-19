@@ -23,6 +23,9 @@ export function createWatcher({ api, storage, setTimeout: later = globalThis.set
     try {
       item.job = await api(`jobs/${item.jobId}`);
       item.offline = false;
+      if (item.taskId) {
+        try { item.task = await api(`tasks/${item.taskId}`); } catch (_) { /* keep the last task reading */ }
+      }
     } catch (_) {
       item.offline = true; // includes the abort of a screen change: try again, it says nothing about the run
     }

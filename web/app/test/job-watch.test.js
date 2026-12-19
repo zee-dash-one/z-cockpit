@@ -10,7 +10,11 @@ function world(states) {
     store, timers, calls,
     storage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
     setTimeout: (fn) => { timers.push(fn); return timers.length; },
-    api: async (path) => { calls.push(path); const s = states.shift(); if (s instanceof Error) throw s; return { id: 7, state: s }; },
+    api: async (path) => {
+      calls.push(path);
+      if (String(path).startsWith("tasks/")) return { id: 3, status: "em_andamento", title: "t" };
+      const s = states.shift(); if (s instanceof Error) throw s; return { id: 7, state: s };
+    },
     async tick() { const due = timers.splice(0); for (const fn of due) await fn(); },
   };
   return w;
@@ -25,7 +29,8 @@ test("watcher: follows the job until it ends, then stops asking", async () => {
   h.sent({ jobId: 7, taskId: 3 });
   await w.tick(); await w.tick(); await w.tick(); await w.tick();
   assert.equal(watcher.items()[0].job.state, "done");
-  assert.deepEqual(w.calls, ["jobs/7", "jobs/7", "jobs/7"]);
+  assert.deepEqual(w.calls, ["jobs/7", "tasks/3", "jobs/7", "tasks/3", "jobs/7", "tasks/3"]);
+  assert.equal(watcher.items()[0].task.status, "em_andamento");
   assert.equal(w.timers.length, 0);
 });
 

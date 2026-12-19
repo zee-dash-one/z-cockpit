@@ -66,7 +66,7 @@ test("report line and attention flag", () => {
 
 test("progress: a finished run with leftovers says so and offers the report", () => {
   const p = progress({ job: J(7, "done", { report: { structured: true, attention: true, nao_feito: ["x"] } }) });
-  assert.equal(p.title, "Concluída, mas com pendências");
+  assert.equal(p.title, "Execução encerrada");
   assert.equal(p.tone, "warn");
   assert.deepEqual(p.actions, ["report"]);
   const clean = progress({ job: J(7, "done", { report: { structured: true, attention: false } }) });
