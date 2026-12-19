@@ -19,6 +19,7 @@ Gravação em `quotas`:
 - agy-usage (retrato `agy-usage.json`, saída de `agy-usage-report.py --json`): `agy:gemini` e `agy:3p`
   em `5h|weekly` (ou `daily|monthly`), used em centésimos do percentual, lim = 10000 e `reset_at` da janela (ou null).
   Lido com sucesso, suprime `agy:tokens` e `agy:requests` do agent-control, mantendo `1m`/`30m` do rate-limiter.
+  As linhas locais de cota já gravadas são encerradas (sem uso), para saírem das telas.
 """
 
 from __future__ import annotations
@@ -315,6 +316,17 @@ def _real(path: str, snapshot_name: str = ""):
     return call
 
 
+def _close_local_agy(conn, ts: str) -> None:
+    """Grava a linha "encerrada" (sem uso) nas cotas locais sintéticas do AGY já guardadas: as telas mostram a
+    última linha de cada janela, então o teto local antigo ficaria para sempre ao lado da cota real."""
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) "
+        "SELECT q.provider, q.window, ? FROM quotas q JOIN "
+        "(SELECT MAX(id) mid FROM quotas WHERE provider IN ('agy:tokens', 'agy:requests') "
+        "AND window NOT IN ('1m', '30m') GROUP BY provider, window) m ON m.mid = q.id "
+        "WHERE q.used IS NOT NULL", (ts,))
+
+
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
     ts = iso(now)
     res = CollectResult()
@@ -367,6 +379,8 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
                     "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) VALUES (?,?,?,?,?,?)",
                     (provider, window, ts, used, lim, reset_at))
             res.items += 1
+    if "agy-usage" in collected:
+        _close_local_agy(conn, ts)
     conn.commit()
     res.warnings = res.warnings[:20]
     if failures == len(jobs):

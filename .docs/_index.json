@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 186983,
+ "tokens_total": 187013,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -782,8 +782,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 2978,
-   "tokens": 851,
+   "bytes": 3083,
+   "tokens": 881,
    "sections": [
     {
      "anchor": "contexto",
@@ -797,7 +797,7 @@
      "anchor": "linhas",
      "title": "Linhas",
      "level": 2,
-     "tokens": 246,
+     "tokens": 276,
      "summary": "O coletor (server/collectors/quotas.py, fonte agy-usage) exige o JSON v: 1 com as chaves do script. Fora disso, BadForm…"
     },
     {

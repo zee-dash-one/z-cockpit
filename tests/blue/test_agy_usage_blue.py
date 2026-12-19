@@ -1,6 +1,7 @@
 """Coletor do consumo real da conta AGY: o retrato agy-usage.json vira linhas agy:gemini e agy:3p."""
 
 import json
+from datetime import timedelta
 from pathlib import Path
 
 from server.collectors import quotas
@@ -134,3 +135,30 @@ def test_host_snapshot_runs_agy_report_as_melchior_and_allows_agy_dir():
     assert "agy usage" not in script
     assert "ProtectHome=read-only" in unit
     assert "/home/melchior/.gemini/antigravity-cli" in unit
+
+
+def test_first_agy_reading_closes_local_rows_already_stored(conn, now):
+    """Depois da implantação, o teto local antigo não pode continuar na tela como última leitura."""
+    for provider, window in (("agy:tokens", "weekly"), ("agy:requests", "weekly"), ("agy:requests", "1m"),
+                             ("gemini:tokens", "daily")):
+        conn.execute("INSERT INTO quotas (provider, window, ts, used, lim) VALUES (?,?,?,?,?)",
+                     (provider, window, "2026-01-01T00:00:00Z", 42, 1000))
+    sources = {
+        "quotas_agent_control": lambda: "",
+        "quotas_rate_limiter": lambda: "",
+        "quotas_opencode": lambda: (_ for _ in ()).throw(OSError("sem opencode")),
+        "quotas_claude": lambda: (_ for _ in ()).throw(OSError("sem claude")),
+        "quotas_grok": lambda: (_ for _ in ()).throw(OSError("sem grok")),
+        "quotas_agy": lambda: json.dumps(agy_doc()),
+    }
+    quotas.run(conn, now=now, sources=sources)
+    quotas.run(conn, now=now + timedelta(minutes=5), sources=sources)
+
+    def history(provider, window):
+        return [r["used"] for r in conn.execute(
+            "SELECT used FROM quotas WHERE provider=? AND window=? ORDER BY id", (provider, window))]
+
+    assert history("agy:tokens", "weekly") == [42, None]        # encerrada uma única vez
+    assert history("agy:requests", "weekly") == [42, None]
+    assert history("agy:requests", "1m") == [42]                # limite de taxa continua
+    assert history("gemini:tokens", "daily") == [42]

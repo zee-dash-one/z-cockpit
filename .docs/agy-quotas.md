@@ -39,7 +39,7 @@ O coletor (`server/collectors/quotas.py`, fonte `agy-usage`) exige o JSON `v: 1`
 | lim | 10000 |
 | reset_at | data ISO UTC, ou vazio quando a janela ainda não começou |
 
-Com o retrato lido, `agy:tokens` e `agy:requests` do `agent-control` são descartados; os limites de taxa `1m`/`30m` continuam. A tela mostra só o percentual.
+Com o retrato lido, `agy:tokens` e `agy:requests` do `agent-control` são descartados; os limites de taxa `1m`/`30m` continuam. As linhas locais de cota já gravadas no banco recebem uma linha "encerrada" (sem uso) e saem das telas. A tela mostra só o percentual.
 
 A janela `5h` entra na aba Quotas e no sinal de cota do Hoje (`quota_overview`). Ela não dispara o alerta `cota.agente` nem aparece no resumo de execuções (`/overview`), que olham só `daily`, `weekly` e `monthly`.
 
