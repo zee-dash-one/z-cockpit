@@ -27,6 +27,11 @@ write codex-quota.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit
 write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/.local/share/opencode/opencode.db /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py
 # Uso do Claude Code: soma dos transcritos locais (só id, uso e hora de cada resposta; nunca o conteúdo).
 write claude-usage.json runuser -u melchior -- env CLAUDE_PROJECTS_DIR=/home/melchior/.claude/projects /usr/bin/python3 -I /opt/z-cockpit/bin/claude-usage.py
+# Consulta da assinatura pelo cliente oficial. Controle a tentativa mesmo em caso de falha.
+if ! find "$OUT" -maxdepth 1 -name .claude-plan-attempt -mmin -15 | grep -q .; then
+    touch "$OUT/.claude-plan-attempt"
+    write claude-plan.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/claude-plan.py
+fi
 # Plano do Grok Build: o script imprime só o JSON reduzido (v: 1). O binário grava estado em ~/.grok;
 # a unidade libera escrita só nessa pasta e em ~/.cursor. Falha mantém o retrato anterior.
 write grok-usage.json runuser -u melchior -- /usr/bin/python3 -I /data/git/z-one/z-server-01/scripts/grok-usage-report.py --json

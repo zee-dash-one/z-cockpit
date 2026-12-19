@@ -9,9 +9,9 @@ export const TOP_METERS = 3;
 const WINDOW_PRIORITY = { "5h": 6, daily: 5, weekly: 4, monthly: 3, "30m": 2, "1m": 1 };
 export const WINDOW_WORD = { "1m": "1 minuto", "30m": "30 minutos", "5h": "5 horas", daily: "diária", weekly: "semanal", monthly: "mensal" };
 export const WINDOW_SHORT = { "1m": "1 min", "30m": "30 min", "5h": "5 h", daily: "diária", weekly: "semanal", monthly: "mensal" };
-export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido", plan: "Plano", gemini: "Gemini", "3p": "Claude/GPT" };
+export const METRIC_WORD = { tokens: "Tokens", requests: "Requisições", free_hits: "Limite grátis atingido", plan: "Plano", fable: "Fable", gemini: "Gemini", "3p": "Claude/GPT" };
 export const STATE_WORD = { ok: "Normal", warn: "Alerta", fail: "Perigo" };
-const PERCENT_METRICS = new Set(["plan", "gemini", "3p"]);
+const PERCENT_METRICS = new Set(["plan", "fable", "gemini", "3p"]);
 const NO_CEILING = 999_999; // the collector seeds "no cap" providers with 999999 (rate windows) or 999999999 (quotas)
 
 /** True when `used/limit` stores percentage in hundredths (`used/10000`), so the UI displays only the percent. */
@@ -41,6 +41,28 @@ export function topMeters(g, th, { max = TOP_METERS, stale = false } = {}) {
   const pool = allRows(g).filter((q) => !isFreeHits(q) && !noCeiling(q) && typeof q.pct === "number" && (quotaKind(q.window) === "cota" || ["warn", "fail"].includes(classify(q, th, stale))));
   pool.sort((a, b) => b.pct - a.pct || (WINDOW_PRIORITY[b.window] || 0) - (WINDOW_PRIORITY[a.window] || 0) || String(a.metric).localeCompare(b.metric));
   return pool.slice(0, max);
+}
+
+const ACCOUNT_WINDOWS = [
+  ["5h", "5h"],
+  ["weekly", "Semanal"],
+];
+
+export function accountQuotas(agent, rows) {
+  if (agent !== "agy" && agent !== "claude") return null;
+  const slot = (metric, window, label) => {
+    const row = rows.find((q) => q.provider === `${agent}:${metric}` && q.window === window && Number.isFinite(q.pct));
+    return { label, row: row && (row.metric === metric ? row : { ...row, metric }) };
+  };
+  if (agent === "claude") {
+    const main = ACCOUNT_WINDOWS.map(([window, label]) => slot("plan", window, label));
+    main.push(slot("fable", "weekly", "Fable"));
+    return { main, detail: main, columns: 3, others: null };
+  }
+  const main = ACCOUNT_WINDOWS.map(([window, label]) => slot("gemini", window, `Gemini ${label}`));
+  const other = ACCOUNT_WINDOWS.map(([window, label]) => slot("3p", window, `Claude/GPT ${label}`));
+  const others = other.map(({ row }, i) => `${ACCOUNT_WINDOWS[i][1]}: ${row ? pctText(row.pct) : "sem medição"}`);
+  return { main, detail: main.flatMap((entry, i) => [entry, other[i]]), columns: 2, others: `Outros · ${others.join(" / ")}` };
 }
 
 /** Rows of the group that are not in the top meters (shown as compact numbers), in a stable order: windows long to short, then metric. */

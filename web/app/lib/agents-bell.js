@@ -1,6 +1,7 @@
 // Header "agents working" button, next to the alert bell: how many agent runs are active across every project, a short list
 // on click and a full-screen view with one bar of the used limit per agent. Reads only (GET jobs, agents/overview, thresholds);
 // it does not depend on what this browser started, so it survives a reload. API text enters the page through h() only.
+import { compactAccountQuotas } from "./quota-ui.js";
 import { h, icon } from "./dom.js";
 import { activeRuns, activeCount, limitOf, tone, sinceText, recentRuns } from "./active-agents.js";
 import { reportLine, needsAttention } from "./run-report-ui.js";
@@ -13,13 +14,15 @@ const GROUP_WORD = { running: "Trabalhando", queued: "Na fila", waiting: "Espera
 const WHY = { requested: "aguardando aprovação", approved: "na fila" };
 
 export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 5000, doc = globalThis.document } = {}) {
-  const st = { runs: [], recent: [], quota: [], th: null, failed: false, open: false, timer: null, inflight: null };
+  const st = { runs: [], recent: [], quota: [], accountRows: [], quotaStale: true, th: null, failed: false, open: false, timer: null, inflight: null };
   const countEl = h("span", { class: "bell__count", hidden: true }, "");
   const btn = h("button", { type: "button", class: "bell__btn", "aria-expanded": "false", "aria-controls": "agents-panel", onclick: () => (st.open ? close(true) : open()) }, icon(ICON_BOT), countEl);
   const panel = h("div", { class: "bell__panel agbell__panel", id: "agents-panel", role: "region", "aria-label": "Agentes em execução", tabindex: "-1", hidden: true });
   const el = h("span", { class: "bell" }, btn, panel);
 
   function bar(run) {
+    const account = compactAccountQuotas(run.agent, st.accountRows, st.th, st.quotaStale);
+    if (account) return account;
     const lim = limitOf(run.agent, st.quota);
     if (!lim) return h("p", { class: "bell__meta" }, "Limite: sem medição para este agente");
     const t = tone(lim.pct, st.th);
@@ -93,10 +96,16 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
     if (st.inflight) return st.inflight;
     st.inflight = (async () => {
       try {
-        const [jobs, ov, th] = await Promise.all([api("jobs?limit=100"), api("agents/overview").catch(() => null), api("settings/thresholds").catch(() => null)]);
+        const [jobs, ov, th, infra, collect] = await Promise.all([
+          api("jobs?limit=100"), api("agents/overview").catch(() => null),
+          api("settings/thresholds").catch(() => null),
+          api("infra").catch(() => null), api("collect/status").catch(() => null),
+        ]);
         st.runs = activeRuns(jobs && jobs.jobs, now());
         st.recent = recentRuns(jobs && jobs.jobs, now());
         if (ov && Array.isArray(ov.quota)) st.quota = ov.quota;
+        st.accountRows = infra?.quotas || [];
+        st.quotaStale = collect?.collectors?.find((c) => c.name === "quotas")?.state !== "ok";
         if (th && th.effective) st.th = th.effective.quota || null;
         st.failed = false;
       } catch (_) { st.failed = true; } finally { st.inflight = null; }

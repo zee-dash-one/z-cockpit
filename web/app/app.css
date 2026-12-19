@@ -767,3 +767,14 @@ dialog.z-docedit > .app-ask { position: fixed; inset: auto var(--z-space-4) var(
 .app-sk__kind { margin: 0 0 var(--z-space-2); font-size: .8rem; font-weight: 600; opacity: .65; }
 .app-sk__item[data-kind="fluxo"] .app-sk__open { border-left: 3px solid var(--z-accent); }
 .app-sk__badge[data-state="fluxo"] { color: var(--z-accent); border-color: var(--z-accent); }
+
+.qa-account-grid { display: grid; gap: var(--z-space-4); }
+.qa-account-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.qa-account-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.qa-meter__track { height: 8px; border-radius: 4px; background: var(--z-divider); }
+.qa-compact__row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--z-space-2); }
+.qa-compact .agbell__bar { height: 4px; }
+.qa-compact [data-tone="neutral"] .agbell__fill { background: var(--z-accent); }
+@media (max-width: 560px) {
+  .qa-account-grid { grid-template-columns: minmax(0, 1fr); }
+}

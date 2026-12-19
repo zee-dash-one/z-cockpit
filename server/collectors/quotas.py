@@ -28,10 +28,10 @@ import json
 import os
 import re
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
-from server.collectors import CollectResult, clip, iso
+from server.collectors import CollectResult, clip, iso, parse_iso
 from server.collectors._util import read_snapshot, run_cmd, safe_env
 from server.codex_quota import codex_local_applies
 from server.config import agent_control_path, host_snapshot_dir, rate_limiter_path
@@ -327,6 +327,47 @@ def _close_local_agy(conn, ts: str) -> None:
         "WHERE q.used IS NOT NULL", (ts,))
 
 
+CLAUDE_PLAN_MAX_AGE = 20 * 60
+CLAUDE_PLAN_WINDOWS = {"5h": ("claude:plan", "5h"), "weekly": ("claude:plan", "weekly"),
+                       "fable": ("claude:fable", "weekly")}
+
+
+def expire_claude_plan(conn, now):
+    cutoff = iso(now - timedelta(seconds=CLAUDE_PLAN_MAX_AGE))
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) "
+        "SELECT q.provider, q.window, ? FROM quotas q JOIN "
+        "(SELECT MAX(id) mid FROM quotas WHERE provider IN ('claude:plan', 'claude:fable') "
+        "GROUP BY provider, window) latest ON q.id=latest.mid WHERE q.used IS NOT NULL AND q.ts<?",
+        (iso(now), cutoff),
+    )
+
+
+def collect_claude_plan(conn, now, read):
+    try:
+        snapshot = json.loads(read())
+        if not isinstance(snapshot, dict) or set(snapshot) != {"v", "sampled_at", "windows"} or type(snapshot["v"]) is not int or snapshot["v"] != 1:
+            raise ValueError
+        stamp, windows = snapshot["sampled_at"], snapshot["windows"]
+        sampled = parse_iso(stamp) if isinstance(stamp, str) and GROK_STAMP_RE.fullmatch(stamp) else None
+        if sampled is None or not 0 <= (now - sampled).total_seconds() <= CLAUDE_PLAN_MAX_AGE:
+            raise ValueError
+        if not isinstance(windows, dict) or not windows.keys() <= CLAUDE_PLAN_WINDOWS.keys() or not {"5h", "weekly"} & windows.keys():
+            raise ValueError
+        if any(type(value) is not int or not 0 <= value <= 100 for value in windows.values()):
+            raise ValueError
+    except (OSError, ValueError):
+        return 0
+    for name, (provider, window) in CLAUDE_PLAN_WINDOWS.items():
+        used = windows[name] * 100 if name in windows else None
+        conn.execute(
+            "INSERT INTO quotas (provider, window, ts, used, lim) SELECT ?, ?, ?, ?, 10000 "
+            "WHERE NOT EXISTS (SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts>=?)",
+            (provider, window, stamp, used, provider, window, stamp),
+        )
+    return len(windows)
+
+
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
     ts = iso(now)
     res = CollectResult()
@@ -381,6 +422,15 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             res.items += 1
     if "agy-usage" in collected:
         _close_local_agy(conn, ts)
+    snapshot_dir = host_snapshot_dir()
+    read_claude_plan = sources.get("quotas_claude_plan")
+    if read_claude_plan is None and snapshot_dir:
+        read_claude_plan = lambda: read_snapshot(
+            os.path.join(snapshot_dir, "claude-plan.json"), max_age=CLAUDE_PLAN_MAX_AGE
+        )
+    if read_claude_plan:
+        res.items += collect_claude_plan(conn, now, read_claude_plan)
+    expire_claude_plan(conn, now)
     conn.commit()
     res.warnings = res.warnings[:20]
     if failures == len(jobs):
