@@ -6,7 +6,7 @@ kind: reference
 tags: [claude, quotas, coletores]
 parent: cockpit
 status: stable
-updated: 2026-12-18
+updated: 2026-12-19
 ---
 
 # Claude Code: fonte das cotas da assinatura
@@ -14,7 +14,7 @@ updated: 2026-12-18
 ## Contexto
 
 A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
-**Resultado para o cockpit.** `/usage` funciona sob demanda na conta Pro do servidor e serve para diagnóstico. A saída é texto dentro de um envelope JSON. O `statusLine` tem campos estruturados documentados para captura durante sessões ativas. A investigação ainda não confirmou a paridade com o painel web nem encontrou uma fonte estruturada e suportada para consulta autônoma da assinatura.
+**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](#consulta-estruturada-get_usage) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
 A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
 
 ## Verificado
@@ -45,6 +45,32 @@ O teste processou a resposta em memória e registrou presença de campos e marca
 
 Na nova execução, a autenticação Pro e a versão 2.1.352 foram reconfirmadas. Uma chamada com as mesmas opções voltou a sair com código 0, zero turnos e custo reportado de US$ 0. O texto continha marcadores de percentual e renovação. O envelope observado não trouxe o objeto `rate_limits`. A checagem de marcadores confirma que o cliente devolveu texto de Usage, mas não verifica os valores de cada janela, a idade da leitura ou sua paridade com o painel.
 
+### Consulta estruturada get_usage
+
+Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um `control_request` enviado pela entrada `stream-json` retornou `success`. Não houve mensagem de resposta do modelo nem de resultado de turno.
+
+```sh
+printf '%s\n' '{"type":"control_request","request_id":"u1","request":{"subtype":"get_usage","skip_behaviors":true}}' |
+timeout 30s claude -p --input-format stream-json --output-format stream-json --verbose \
+  --no-session-persistence --setting-sources '' --settings '{"disableAllHooks":true}' \
+  --strict-mcp-config --mcp-config '{"mcpServers":{}}' --tools ''
+```
+
+| Item | Observado ou declarado nos tipos do Agent SDK |
+| --- | --- |
+| Janelas | `response.response.rate_limits.five_hour` e `.seven_day` (todos os modelos), cada uma com `utilization` (0 a 100 ou nulo) e `resets_at` (ISO 8601 ou nulo). |
+| Disponibilidade | `rate_limits_available=false` e `rate_limits` nulo quando o limite de plano não se aplica. `rate_limits` também pode vir nulo quando a leitura está indisponível. |
+| Autenticação | A sessão claude.ai do próprio cliente. Nenhuma credencial é lida pelo coletor. |
+| Dados a descartar | `session`, `behaviors`, créditos, gastos e `subscription_type`. `skip_behaviors` evita a varredura dos transcritos locais e devolveu `behaviors` nulo. |
+| Paridade com `/usage` | Percentuais iguais nas duas janelas. As renovações em UTC correspondem aos horários em America/Sao_Paulo do texto. |
+
+O pedido está nos tipos publicados (`SDKControlGetUsageRequest`, em [sdk.d.ts](https://unpkg.com/@anthropic-ai/claude-agent-sdk/sdk.d.ts)). O método correspondente do SDK se chama `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`: formato e nome podem mudar em qualquer versão. A resposta observada não informa a idade da leitura das janelas, e não há limite de frequência publicado.
+
+### Coleta já instalada e modo do runner
+
+O commit `d731045` instalou `deploy/bin/claude-plan.py`, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o texto do `/usage` e guarda só os percentuais, **sem as renovações**. Em 19/12/2026, o script instalado em `/opt/z-cockpit/bin` era igual ao do repositório e `claude-plan.json` tinha as janelas de 5 horas e semanal.
+O runner chama `claude -p <prompt>` com saída em texto (`server/agent_wrapper.py`), e o `statusLine` configurado na conta não grava os campos de cota. A captura passiva não cobre esse modo hoje.
+
 ### Janelas e atualização
 
 No Pro, a janela de sessão começa na primeira mensagem e renova cinco horas depois. A janela semanal de todos os modelos tem dia e hora definidos para a conta. O consumo é compartilhado entre as superfícies do Claude. Para comparar a barra de status com o Usage, use o percentual consumido e o instante de renovação de cada janela, com a mesma conta, observações próximas no tempo e o mesmo fuso. [Janelas e renovação](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work)
@@ -55,7 +81,7 @@ A documentação do `statusLine` define as janelas de 5 horas e 7 dias. O change
 
 ## Decisão
 
-Usar a leitura não interativa como evidência diagnóstica. Condicionar seu uso como fonte automática à validação de paridade, atualização e interpretação do texto. Considerar os campos estruturados da barra de status para captura passiva durante uso normal. Ler esse JSON não envia uma mensagem adicional. Iniciar uma inferência só para preencher os campos consumiria a cota do plano e poderia usar créditos, caso habilitados. A documentação descreve eventos da sessão que atualizam a barra e um agrupamento local de 300 ms. Esse intervalo não estabelece frequência de consulta à Anthropic, SLA de atualização ou disponibilidade quando o cliente está ocioso. [Atualizações da barra](https://code.claude.com/docs/en/statusline) · [Créditos de uso](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
+Preferir `get_usage` ao texto do `/usage` como fonte do coletor: os campos são estruturados e incluem a renovação. Por ser experimental, validar o formato a cada leitura e mostrar indisponibilidade quando ele divergir. A coleta por texto já instalada segue em vigor até a troca na [z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03). A paridade com o painel web é conferida na [z-cockpit#31.07](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.07). Considerar os campos estruturados da barra de status para captura passiva durante uso normal. Ler esse JSON não envia uma mensagem adicional. Iniciar uma inferência só para preencher os campos consumiria a cota do plano e poderia usar créditos, caso habilitados. A documentação descreve eventos da sessão que atualizam a barra e um agrupamento local de 300 ms. Esse intervalo não estabelece frequência de consulta à Anthropic, SLA de atualização ou disponibilidade quando o cliente está ocioso. [Atualizações da barra](https://code.claude.com/docs/en/statusline) · [Créditos de uso](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
 
 A rota OAuth de Usage citada em relatos públicos fica fora do contrato de integração. A documentação pública consultada não especifica estabilidade do esquema, custo da consulta ou limite de chamadas para um coletor externo. Os relatos de HTTP 429 não definem um orçamento de polling. A autenticação permanece no cliente oficial. [Política de autenticação](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use) · [Relato de HTTP 429](https://github.com/anthropics/claude-code/issues/31021)
 
@@ -69,4 +95,4 @@ Falta uma observação de Settings → Usage na mesma conta Pro usada no servido
 2. Executar o diagnóstico no mesmo intervalo, sem iniciar uma conversa com o modelo. Comparar janela por janela, convertendo as renovações para o mesmo fuso e usando a precisão exibida no painel. Se houver leitura antiga indicada, janela ausente ou renovação entre as observações, registrar o caso como inconclusivo para aquela janela. Barras semanais de modelos específicos ficam fora dessa comparação.
 3. Para avaliar a captura passiva, fazer a mesma conferência com o `statusLine` após uma resposta em sessão normal e verificar separadamente se os modos usados pelo runner entregam esses campos. Registrar o resultado por janela e modo, mantendo fora do registro a identidade da conta, as credenciais e as respostas brutas.
 
-Uma comparação coincidente comprova a leitura naquele momento. Um coletor sob demanda ainda depende de contrato público para esquema, atualização e frequência. Sem leitura oficial válida, mostrar indisponibilidade para a cota da assinatura e manter tokens e requisições locais identificados como telemetria.
+Uma comparação coincidente comprova a leitura naquele momento. Continuam sem contrato público a estabilidade do esquema, a idade da leitura e a frequência permitida. Sem leitura oficial válida, mostrar indisponibilidade para a cota da assinatura e manter tokens e requisições locais identificados como telemetria.

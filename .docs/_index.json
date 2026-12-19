@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 114,
- "tokens_total": 188867,
+ "tokens_total": 189664,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2190,22 +2190,22 @@
    ],
    "parent": "cockpit",
    "children": [],
-   "updated": "2026-12-18",
-   "bytes": 10800,
-   "tokens": 3086,
+   "updated": "2026-12-19",
+   "bytes": 13590,
+   "tokens": 3883,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 246,
+     "tokens": 233,
      "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
     },
     {
      "anchor": "verificado",
      "title": "Verificado",
      "level": 2,
-     "tokens": 1696,
+     "tokens": 2401,
      "summary": "Em 18/12/2026, no usuário que produz o retrato local do Claude, claude --version retornou 2.1.352. A projeção dos campo…"
     },
     {
@@ -2214,6 +2214,20 @@
      "level": 3,
      "tokens": 548,
      "summary": "No Claude Code 2.1.352, uma execução de /usage em modo print retornou código 0 e um envelope JSON com type=result, subt…"
+    },
+    {
+     "anchor": "consulta-estruturada-get_usage",
+     "title": "Consulta estruturada get_usage",
+     "level": 3,
+     "tokens": 538,
+     "summary": "Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um control_request enviado pela entrada stream-json…"
+    },
+    {
+     "anchor": "coleta-já-instalada-e-modo-do-runner",
+     "title": "Coleta já instalada e modo do runner",
+     "level": 3,
+     "tokens": 168,
+     "summary": "O commit d731045 instalou deploy/bin/claude-plan.py, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o…"
     },
     {
      "anchor": "janelas-e-atualização",
@@ -2226,14 +2240,14 @@
      "anchor": "decisão",
      "title": "Decisão",
      "level": 2,
-     "tokens": 593,
-     "summary": "Usar a leitura não interativa como evidência diagnóstica. Condicionar seu uso como fonte automática à validação de pari…"
+     "tokens": 697,
+     "summary": "Preferir get_usage ao texto do /usage como fonte do coletor: os campos são estruturados e incluem a renovação. Por ser…"
     },
     {
      "anchor": "pendência",
      "title": "Pendência",
      "level": 2,
-     "tokens": 437,
+     "tokens": 438,
      "summary": "Falta uma observação de Settings → Usage na mesma conta Pro usada no servidor. O diagnóstico de terminal pode ser repet…"
     }
    ]
