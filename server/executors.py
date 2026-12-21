@@ -48,6 +48,11 @@ TYPES: dict[str, dict] = {
             },
             "on_request": False, "direct": True, "provider": "Google Antigravity"},
     "malice": {"label": "MALICE (Hermes)", "efforts": ("none", "minimal") + _FIVE + ("ultra",), "suggestions": [],
+               "tier_defaults": {
+                   "junior": {"effort": "low"},
+                   "padrao": {"effort": "medium"},
+                   "senior": {"effort": "high"},
+               },
                "on_request": True, "direct": False, "provider": "Hermes", "quota_prefixes": ("openrouter-",)},
     "grok": {"label": "Grok Build", "efforts": _LMH + ("xhigh",),
              "suggestions": ["grok-4.7", "grok-4.6", "composer-2.5", "claude-opus-5-5"],

@@ -112,7 +112,7 @@ def test_quota_refusal_stops_the_direct_run(client, programs, monkeypatch, owner
 
 
 def test_malice_takes_model_and_reasoning(client, programs, owner):
-    patch(client, "malice", model="prov/m", effort="minimal")
+    patch(client, "malice", tiers={"junior": {"model": "prov/m", "effort": "minimal"}})
     assert run(client, "malice") == "done"
     sent = args(programs, "docker")
     i = sent.index("--oneshot")

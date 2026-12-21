@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, agentes, executores]
 parent: cockpit.web
 status: stable
-updated: 2026-12-08
+updated: 2026-12-21
 ---
 
 # App web: gestão de agentes
@@ -50,6 +50,8 @@ O Hil adiciona e gerencia agentes pela tela **Agentes**, sem pedir mudança de c
 - OpenCode sem modelo usa DeepSeek com reserva Hy4. Com modelo preenchido, usa só os que você escrever.
 - Claude, Codex, Gemini e Antigravity sem modelo nem esforço seguem pelo `agent-fallback.sh`. Com um deles
   preenchido, o programa roda direto, com a mesma checagem de cota, **sem trocar para outro agente**.
+- MALICE sem nível gravado usa esforço `low`, `medium` e `high` em júnior, padrão e sênior. O modelo continua o
+  do perfil do Hermes, salvo se o cadastro mandar outro. O comando leva `--reasoning <esforço>`.
 - Pendência conhecida: pelo script, o `claude` não está no PATH do executor (sai 127) e o pedido cai no `agy`.
 
 ## Regras

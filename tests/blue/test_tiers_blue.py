@@ -29,6 +29,19 @@ def test_dispatch_accepts_new_and_legacy_tiers(client, env, tier):
     assert r.json()["job"]["payload"]["tier"] == tier
 
 
+def test_malice_ships_with_default_junior_padrao_senior_efforts(client, programs, owner):
+    data = client.get("/api/executors").json()
+    malice = next(e for e in data["executors"] if e["slug"] == "malice")
+    assert malice["tiers"]["junior"] == {"model": None, "effort": "low"}
+    assert malice["tiers"]["padrao"] == {"model": None, "effort": "medium"}
+    assert malice["tiers"]["senior"] == {"model": None, "effort": "high"}
+
+    assert _dispatch_and_run(client, "malice", "junior") == "done"
+    sent = args(programs, "docker")
+    assert "--reasoning" in sent and sent[sent.index("--reasoning") + 1] == "low"
+    assert "-m" not in sent
+
+
 def test_agy_ships_with_default_junior_padrao_senior_tiers(client, programs, owner):
     data = client.get("/api/executors").json()
     agy = next(e for e in data["executors"] if e["slug"] == "agy")
