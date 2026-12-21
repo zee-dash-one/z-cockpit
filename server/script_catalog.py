@@ -266,9 +266,16 @@ def inventory(conn, query=""):
                 "scripts": [s["path"] for s in scripts], "gaps": gaps,
             })
             matched_paths.update(s["path"] for s in scripts)
+
+    def searchable(script):
+        values = [script.get("name"), script.get("path"), script.get("project"),
+                  script.get("project_label"), script.get("description")]
+        for key in ("targets", "calls", "called_by", "triggers", "after"):
+            values.extend(script.get(key) or ())
+        return values
+
     script_results = [
         s for s in catalog.scripts.values()
-        if s["path"] in matched_paths or matches(s["name"], s["path"], s["project"], s["project_label"],
-                                                 s["description"], *s["targets"], *s["calls"], *s["called_by"])
+        if s["path"] in matched_paths or matches(*searchable(s))
     ]
     return {"routines": routine_results, "scripts": script_results}

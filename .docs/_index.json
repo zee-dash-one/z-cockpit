@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 191607,
+ "tokens_total": 191647,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -556,7 +556,7 @@
    "id": "cockpit.agendamento.catalogo",
    "path": ".docs/agendamento/catalogo.md",
    "title": "Catálogo de rotinas e scripts",
-   "summary": "Consulta ao vivo por nome de rotina, script ou projeto. Mostra caminho, descrição, chamadas e lacunas na documentação da automação.",
+   "summary": "Consulta ao vivo por nome de rotina, script, projeto ou gatilho. Mostra caminho, chamadas, próximos passos e lacunas.",
    "kind": "reference",
    "status": "stable",
    "tags": [
@@ -568,8 +568,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-21",
-   "bytes": 2215,
-   "tokens": 633,
+   "bytes": 2355,
+   "tokens": 673,
    "sections": [
     {
      "anchor": "contexto",
@@ -582,7 +582,7 @@
      "anchor": "consultar",
      "title": "Consultar",
      "level": 2,
-     "tokens": 345,
+     "tokens": 391,
      "summary": "GET /api/knowledge/automation?q=<termos> segue as permissões de leitura do conhecimento. Sem q, lista o inventário inte…"
     },
     {

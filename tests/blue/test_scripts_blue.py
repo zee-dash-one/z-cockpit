@@ -68,6 +68,25 @@ def test_inventory_loads_snapshot_candidates_without_repository_access(tmp_path,
     assert load_discovery_manifest(manifest)[0]["project_label"] == "Alpha"
 
 
+def test_inventory_search_finds_trigger_and_next_step(tmp_path, monkeypatch, conn):
+    import server.script_catalog as script_catalog
+
+    manifest = tmp_path / "candidates.json"
+    manifest.write_text(
+        '[{"name":"start.sh","path":"alpha/scripts/start.sh","project":"alpha",'
+        '"project_label":"Alpha","language":"Shell","description":"Candidato",'
+        '"called_by":[],"calls":["LLM/framework: OpenRouter"],"targets":[],'
+        '"triggers":["package.json"],"after":["passo-unico-xyz"],"editable":false,"gaps":[]}]',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(script_catalog, "DISCOVERY_MANIFEST", manifest)
+
+    by_trigger = inventory(conn, "package.json")
+    by_next = inventory(conn, "passo-unico-xyz")
+    assert [entry["path"] for entry in by_trigger["scripts"]] == ["alpha/scripts/start.sh"]
+    assert [entry["path"] for entry in by_next["scripts"]] == ["alpha/scripts/start.sh"]
+
+
 def test_coleta_includes_trigger_and_llm_chain(tmp_path, monkeypatch, conn):
     monkeypatch.setattr(api_scripts, "ROOT", tmp_path)
     path = tmp_path / api_scripts.FOLDER / "rodar_coleta.sh"

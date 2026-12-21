@@ -4,22 +4,18 @@ import { docShell } from "../lib/doc-shell.js";
 import { h } from "../lib/dom.js";
 import { errorMessage, loadAll } from "../lib/errors.js";
 import { filterList, makeViewStore, searchBox } from "../lib/smart-search.js";
-import { scriptEndpoints } from "../lib/script-paths.js";
+import { scriptEndpoints, scriptSections, scriptTerms } from "../lib/script-paths.js";
 import { blockError, button, dataTable, panel } from "../lib/ui.js";
 
 const store = makeViewStore("cockpit.scripts.view", { q: "", project: "", language: "" });
-const links = [["Quem chama", "called_by"], ["Chamadas durante a execução", "calls"], ["O que acontece depois", "after"]];
 const plainColumn = (label, key) => ({ label, value: (s) => s[key], cell: (s) => s[key] });
-const terms = (s) => [s.name, s.description, s.path, s.project, s.project_label, ...(s.targets || []), ...links.flatMap(([, key]) => s[key])];
 
 function metadata(script) {
   return h("div", { class: "z-stack z-gap-2" },
     h("p", { class: "app-sub app-break" }, script.path),
     script.description ? h("p", null, script.description) : null,
-    ...links.filter(([, key]) => script[key].length).map(([label, key]) => {
-      const items = script[key].map((value) => h("li", null, value));
-      return h("section", null, h("h3", null, label), h("ul", null, items));
-    }),
+    ...scriptSections(script).map(({ label, items }) => h("section", null,
+      h("h3", null, label), h("ul", null, items.map((value) => h("li", null, value))))),
     (script.gaps || []).map((gap) => h("p", { class: "app-sub app-break" }, gap)));
 }
 
@@ -80,7 +76,7 @@ export default {
     const paint = () => {
       store.save(sessionStorage, view);
       const exact = query && view.q === query && scripts.find((s) => s.path === query);
-      const shown = (exact ? [exact] : filterList(scripts, view.q, terms)).filter((s) =>
+      const shown = (exact ? [exact] : filterList(scripts, view.q, scriptTerms)).filter((s) =>
         (!view.project || s.project_label === view.project) && (!view.language || s.language === view.language));
       const table = dataTable({
         title: "Scripts", label: "Scripts do projeto", rows: shown, pageSize: 25, searchLabel: "Filtrar tabela",
