@@ -45,6 +45,7 @@ LANGUAGES = {".sh": "Shell", ".py": "Python"}
 SCRIPT_EXTENSIONS = {".sh", ".py", ".js", ".mjs", ".ts"}
 SCRIPT_DIRECTORIES = {"scripts", "bin", "deploy", "automation", "automacao"}
 GENERATED_DIRECTORIES = {".venv", "node_modules", "dist", "build", "coverage", "__pycache__", ".docs"}
+TRIGGER_FILES = {"package.json", "Makefile", "crontab", "render.yaml", "compose.yaml", "docker-compose.yml"}
 DISCOVERY_MANIFEST = Path(__file__).with_name("script-candidates.json")
 
 
@@ -90,6 +91,32 @@ def enrich_candidates(entries, repos_base):
         grouped.setdefault(entry["project"], []).append(entry)
     for slug, candidates in grouped.items():
         root = Path(repos_base) / slug
+        try:
+            tracked = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z"],
+                check=True, capture_output=True, text=True, timeout=5,
+            ).stdout.split("\0")
+        except (OSError, subprocess.SubprocessError):
+            tracked = []
+        trigger_sources = []
+        for relative in tracked:
+            if not relative:
+                continue
+            path = Path(relative)
+            trigger_path = (path.name in TRIGGER_FILES or path.suffix in {".service", ".timer"}
+                            or ".github/workflows" in path.as_posix() or "systemd" in path.parts
+                            or "cron" in path.name.lower())
+            if trigger_path:
+                try:
+                    content = subprocess.run(
+                        ["git", "-C", str(root), "show", f"HEAD:{relative}"],
+                        check=True, capture_output=True, text=True, timeout=5,
+                    ).stdout
+                except (OSError, subprocess.SubprocessError):
+                    continue
+                for candidate in candidates:
+                    if re.search(rf"(?<![\w.-]){re.escape(candidate['name'])}(?![\w.-])", content):
+                        trigger_sources.append((candidate["name"], relative))
         for entry in candidates:
             relative = entry["path"].split("/", 1)[1]
             try:
@@ -104,6 +131,10 @@ def enrich_candidates(entries, repos_base):
             llms = [name for name in ("Hermes", "OpenAI", "Anthropic", "Claude", "Gemini", "Ollama", "TensorFlow")
                     if re.search(rf"\b{re.escape(name)}\b", source, re.IGNORECASE)]
             entry["calls"] = calls + [f"LLM/framework: {name}" for name in llms]
+            entry["triggers"] = [path for name, path in trigger_sources if name == entry["name"]]
+            if entry["triggers"]:
+                entry["gaps"] = [gap for gap in entry["gaps"] if gap != "Gatilho a documentar"]
+                entry["gaps"].append("Confirmar frequência e condição do gatilho")
             if calls or llms:
                 entry["gaps"] = [gap for gap in entry["gaps"] if gap != "Chamadas e dependências a documentar"]
                 entry["gaps"].append("Verificar chamadas detectadas automaticamente")

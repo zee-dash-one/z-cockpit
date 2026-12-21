@@ -14,7 +14,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build_editor.py",
@@ -31,7 +32,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "runtime.py",
@@ -50,7 +52,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run_tests.sh",
@@ -67,7 +70,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "agy_orchestrator.py",
@@ -86,7 +90,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "calibracao.py",
@@ -103,7 +108,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ceagesp_scraper.py",
@@ -120,7 +126,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -137,7 +144,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__main__.py",
@@ -154,7 +162,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -171,7 +180,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "base.py",
@@ -188,7 +198,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "bcb_ipca.py",
@@ -205,7 +216,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "dieese_cesta.py",
@@ -222,7 +234,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "fao_ffpi.py",
@@ -239,7 +252,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet_avisos.py",
@@ -256,7 +270,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "noaa_enso.py",
@@ -273,7 +288,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "s2id_atlas.py",
@@ -290,7 +306,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "sgb_risco.py",
@@ -307,7 +324,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cli.py",
@@ -324,7 +342,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "comparison.py",
@@ -341,7 +360,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "config.py",
@@ -358,7 +378,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "constants.py",
@@ -375,7 +396,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "estimate.py",
@@ -392,7 +414,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "http_client.py",
@@ -411,7 +434,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "models.py",
@@ -428,7 +452,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "numbers.py",
@@ -445,7 +470,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "pdf_text.py",
@@ -462,7 +488,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "pipeline.py",
@@ -482,7 +509,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "timeutil.py",
@@ -499,7 +527,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "writers.py",
@@ -516,7 +545,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -533,7 +563,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -550,7 +581,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ana_paranapanema.py",
@@ -567,7 +599,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ceagesp.py",
@@ -584,7 +617,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "iea_saa_sp.py",
@@ -601,7 +635,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet_alerts.py",
@@ -618,7 +653,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet_stations.py",
@@ -635,7 +671,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "nacional_slot.py",
@@ -652,7 +689,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "s2id_sp.py",
@@ -669,7 +707,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coleta_semanal_pipeline.py",
@@ -689,7 +728,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "news_filter.py",
@@ -706,7 +746,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ranking.py",
@@ -723,7 +764,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -740,7 +782,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "template_renderer.py",
@@ -757,7 +800,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_inmet_alerts.py",
@@ -774,7 +818,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coleta_semanal_pipeline.py",
@@ -794,7 +839,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coleta_semanal_sp.py",
@@ -814,7 +860,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "conhecimento.py",
@@ -836,7 +883,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "enviar_noticias_raw.py",
@@ -853,7 +901,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet-station-code.py",
@@ -870,7 +919,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet_explorer.py",
@@ -887,7 +937,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "aderencia.py",
@@ -904,7 +955,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "busca_setores.py",
@@ -926,7 +978,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "busca_setores.sh",
@@ -945,7 +998,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "carregar_d1.py",
@@ -967,7 +1021,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "carregar_portal.py",
@@ -988,7 +1043,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "chave_dedupe.mjs",
@@ -1007,7 +1063,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coletor.py",
@@ -1027,7 +1084,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "corte_externo.py",
@@ -1044,7 +1102,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "estudo_triagem.py",
@@ -1063,7 +1122,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "estudo_triplice.py",
@@ -1080,7 +1140,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "fatos_script.py",
@@ -1099,7 +1160,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rodar_fatos.py",
@@ -1118,7 +1180,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "texto_completo.py",
@@ -1135,7 +1198,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "fluxo_local.py",
@@ -1155,7 +1219,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "gancho_busca.py",
@@ -1176,7 +1241,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "gancho_busca.sh",
@@ -1195,7 +1261,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "hermes_triagem.py",
@@ -1216,7 +1283,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "limpar_brutas.py",
@@ -1235,7 +1303,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "painel.py",
@@ -1252,7 +1321,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "passagens.py",
@@ -1269,7 +1339,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "pautas.py",
@@ -1286,7 +1357,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "podar_brutas.py",
@@ -1306,7 +1378,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "portao.py",
@@ -1323,7 +1396,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "preencher_data_publicacao.py",
@@ -1340,7 +1414,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "prompts_editoriais.py",
@@ -1357,7 +1432,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "publicar_refeitos.py",
@@ -1374,7 +1450,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reavaliar_lote.py",
@@ -1391,7 +1468,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "amostra.py",
@@ -1408,7 +1486,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "analisar_ajustes.py",
@@ -1425,7 +1504,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cascata_modelos.py",
@@ -1444,7 +1524,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "comparar.py",
@@ -1463,7 +1544,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rodar.py",
@@ -1483,7 +1565,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "extrair.py",
@@ -1503,7 +1586,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "gerar.py",
@@ -1527,7 +1611,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inmet_alerta.py",
@@ -1546,7 +1631,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "interpretacao.py",
@@ -1565,7 +1651,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "lane_python.py",
@@ -1584,7 +1671,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "malfoyd.py",
@@ -1601,7 +1689,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "melhoria.py",
@@ -1620,7 +1709,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "modelos.py",
@@ -1641,7 +1731,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "montar_prompts.py",
@@ -1660,7 +1751,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "avaliar_db.py",
@@ -1677,7 +1769,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "avaliar_sem_angulo.py",
@@ -1694,7 +1787,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "decidir.py",
@@ -1713,7 +1807,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "exportar_itens.py",
@@ -1730,7 +1825,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "iterar.py",
@@ -1747,7 +1843,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "juiz.py",
@@ -1766,7 +1863,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "montar.py",
@@ -1786,7 +1884,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "pagina_de_leitura.py",
@@ -1803,7 +1902,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "preparo.py",
@@ -1822,7 +1922,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "recompor_db.py",
@@ -1839,7 +1940,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "refinar_db.py",
@@ -1856,7 +1958,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "relatorio.py",
@@ -1875,7 +1978,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "portao_texto.py",
@@ -1895,7 +1999,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "recuperar.py",
@@ -1915,7 +2020,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rodar_hermes.py",
@@ -1934,7 +2040,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "semear_tecnicas.py",
@@ -1951,7 +2058,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "sincronizar_tecnicas.py",
@@ -1969,8 +2077,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "automacao/pipeline-noticias/esteira/redacao/sincronizar_tecnicas.py"
     ]
   },
   {
@@ -1988,7 +2099,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "torneio.py",
@@ -2007,7 +2119,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reduzir_raw.py",
@@ -2024,7 +2137,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "regiao.py",
@@ -2043,7 +2157,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "regras_esteira.py",
@@ -2060,7 +2175,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rodar_coleta.sh",
@@ -2084,7 +2200,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rotina_semanal.sh",
@@ -2104,7 +2221,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "semear_fontes.py",
@@ -2121,7 +2239,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "semear_regras.py",
@@ -2138,7 +2257,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "sincronizar.py",
@@ -2153,8 +2273,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "automacao/pipeline-noticias/esteira/sincronizar.py"
     ]
   },
   {
@@ -2176,7 +2299,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "servidor.py",
@@ -2197,7 +2321,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "bateria.py",
@@ -2214,7 +2339,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "comparar.py",
@@ -2231,7 +2357,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "laya_metricas.py",
@@ -2248,7 +2375,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_aderencia.py",
@@ -2265,7 +2393,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_complemento.py",
@@ -2282,7 +2411,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_corte_externo.py",
@@ -2299,7 +2429,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_estudo_triplice.py",
@@ -2316,7 +2447,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_fatos_script.py",
@@ -2333,7 +2465,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_inmet_alerta.py",
@@ -2350,7 +2483,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_na_pratica.py",
@@ -2367,7 +2501,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_passagens.py",
@@ -2384,7 +2519,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_pautas.py",
@@ -2401,7 +2537,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_podar_brutas.py",
@@ -2418,7 +2555,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_portao_fonte.py",
@@ -2435,7 +2573,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_publicar_refeitos.py",
@@ -2452,7 +2591,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_reavaliar_lote.py",
@@ -2469,7 +2609,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_recuperar.py",
@@ -2486,7 +2627,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_reduzir.py",
@@ -2503,7 +2645,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_regiao.py",
@@ -2520,7 +2663,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_sincronizar.py",
@@ -2537,7 +2681,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_tipo.py",
@@ -2554,7 +2699,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_triagem_coleta.py",
@@ -2577,7 +2723,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "triagem_malice.py",
@@ -2600,7 +2747,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "triplice_malice.py",
@@ -2619,7 +2767,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ciclo.py",
@@ -2647,7 +2796,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "estatistica.py",
@@ -2664,7 +2814,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "etapas.py",
@@ -2686,7 +2837,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "padroes.py",
@@ -2703,7 +2855,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rodar.sh",
@@ -2723,7 +2876,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_bradley_terry_payload.py",
@@ -2740,7 +2894,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_evolucao.py",
@@ -2759,7 +2914,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_portao_neural.py",
@@ -2780,7 +2936,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -2799,7 +2956,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "bradley_terry.py",
@@ -2821,7 +2979,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coral.py",
@@ -2842,7 +3001,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "features.py",
@@ -2861,7 +3021,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "portao_neural.py",
@@ -2885,7 +3046,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_bradley_terry.py",
@@ -2904,7 +3066,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_ml.py",
@@ -2926,7 +3089,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "validacao.py",
@@ -2945,7 +3109,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "relatorio_conversao.py",
@@ -2962,7 +3127,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "resumos_conhecimento.py",
@@ -2979,7 +3145,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "roteador_noticias.py",
@@ -2996,7 +3163,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "slow_burn_controller.py",
@@ -3015,7 +3183,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "slow_burn_ebook_controller.py",
@@ -3034,7 +3203,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "__init__.py",
@@ -3051,7 +3221,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_ana_endpoints.py",
@@ -3068,7 +3239,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_bcb_parser.py",
@@ -3085,7 +3257,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_calibracao.py",
@@ -3102,7 +3275,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_coleta_semanal_sp.py",
@@ -3119,7 +3293,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_comparison.py",
@@ -3136,7 +3311,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_dieese_parser.py",
@@ -3153,7 +3329,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_enviar_noticias_raw.py",
@@ -3170,7 +3347,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_fao_parser.py",
@@ -3187,7 +3365,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_graphify.py",
@@ -3208,7 +3387,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_http_and_config.py",
@@ -3225,7 +3405,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_inmet_parser.py",
@@ -3242,7 +3423,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_news_filter_falha.py",
@@ -3259,7 +3441,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_noaa_parser.py",
@@ -3276,7 +3459,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_pipeline_itens.py",
@@ -3293,7 +3477,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_ranking.py",
@@ -3310,7 +3495,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_roteador_noticias.py",
@@ -3327,7 +3513,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_status_and_estimate.py",
@@ -3344,7 +3531,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "throttle_executor.py",
@@ -3365,7 +3553,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "create-admin.js",
@@ -3380,8 +3569,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3397,8 +3589,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3417,8 +3612,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3434,8 +3632,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3451,8 +3652,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3468,8 +3672,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3487,8 +3694,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3506,8 +3716,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "produtos/reserva-em-dia/portal/app/package.json"
     ]
   },
   {
@@ -3525,7 +3738,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build.py",
@@ -3546,7 +3760,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run.py",
@@ -3563,7 +3778,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run.py",
@@ -3580,7 +3796,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cockpit_import_tasks.py",
@@ -3599,7 +3816,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "runner.test.ts",
@@ -3616,7 +3834,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "runner.ts",
@@ -3633,7 +3852,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "peregrino-eval.mjs",
@@ -3648,8 +3868,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3665,8 +3888,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "apps/web/package.json"
     ]
   },
   {
@@ -3682,8 +3908,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "apps/web/package.json"
     ]
   },
   {
@@ -3701,7 +3930,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "prepare-licensed-bibles.mjs",
@@ -3716,8 +3946,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "apps/web/package.json"
     ]
   },
   {
@@ -3733,8 +3966,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3752,7 +3988,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "setup-admin.mjs",
@@ -3769,7 +4006,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-devotional-images.mjs",
@@ -3786,7 +4024,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-local.mjs",
@@ -3801,8 +4040,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3818,8 +4060,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3837,7 +4082,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reset-local-db.mjs",
@@ -3852,8 +4098,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3873,7 +4122,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "malice.sh",
@@ -3893,7 +4143,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "malice_conferir.py",
@@ -3912,7 +4163,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "preparar.sh",
@@ -3931,7 +4183,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "prepo-cenarios.sh",
@@ -3948,7 +4201,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "dev.js",
@@ -3963,8 +4217,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -3980,8 +4237,13 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json",
+      "web/package.json",
+      "win/package.json"
     ]
   },
   {
@@ -3999,7 +4261,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "builder.test.js",
@@ -4016,7 +4279,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "create-fixtures.js",
@@ -4033,7 +4297,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "native-abi.js",
@@ -4048,8 +4313,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "win/package.json"
     ]
   },
   {
@@ -4067,7 +4335,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run.py",
@@ -4086,7 +4355,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "backup-db.sh",
@@ -4101,8 +4371,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "deploy/systemd/z-cockpit-backup.service"
     ]
   },
   {
@@ -4124,7 +4397,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "claude-usage.py",
@@ -4145,7 +4419,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "codex-quota.py",
@@ -4164,7 +4439,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "coleta-noticias.sh",
@@ -4181,7 +4457,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "deploy.sh",
@@ -4198,8 +4475,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "deploy/systemd/z-cockpit-runner.service"
     ]
   },
   {
@@ -4217,7 +4497,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "host-snapshot.sh",
@@ -4239,8 +4520,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "deploy/systemd/z-cockpit-host-snapshot.service"
     ]
   },
   {
@@ -4256,8 +4540,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "deploy/systemd/z-cockpit-ninerouter-export.service"
     ]
   },
   {
@@ -4277,7 +4564,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "promover-reserva.sh",
@@ -4296,7 +4584,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "publish-front.sh",
@@ -4311,8 +4600,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "deploy/systemd/z-cockpit-runner.service"
     ]
   },
   {
@@ -4330,7 +4622,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reset-cotas-monthly.sh",
@@ -4347,7 +4640,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reset-cotas-weekly.sh",
@@ -4364,7 +4658,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "promote-or-verify.sh",
@@ -4384,7 +4679,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "nginx-cockpit.sh",
@@ -4401,7 +4697,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "publish-web.sh",
@@ -4418,7 +4715,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zk-sync.py",
@@ -4435,7 +4733,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build.mjs",
@@ -4452,8 +4751,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "packages/zui/package.json"
     ]
   },
   {
@@ -4473,7 +4775,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "backups.py",
@@ -4490,7 +4793,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run_grants.py",
@@ -4507,7 +4811,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run_report.py",
@@ -4524,7 +4829,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "runner.py",
@@ -4541,7 +4847,26 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
+  },
+  {
+    "name": "build-script-candidates.py",
+    "path": "z-cockpit/tools/build-script-candidates.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ],
+    "triggers": []
   },
   {
     "name": "build.py",
@@ -4558,7 +4883,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-dialog.js",
@@ -4577,7 +4903,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-grant-view.js",
@@ -4596,7 +4923,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-popover.js",
@@ -4615,7 +4943,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-report-ui.js",
@@ -4634,7 +4963,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-dialog.test.js",
@@ -4654,7 +4984,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-grant-view.test.js",
@@ -4674,7 +5005,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run-popover.test.js",
@@ -4694,7 +5026,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "agent-control.sh",
@@ -4717,8 +5050,12 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/agent-cron-reset.sh",
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4740,8 +5077,12 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/agent-cron-reset.sh",
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4765,8 +5106,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4789,7 +5133,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "notify-api.py",
@@ -4806,7 +5151,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "notify-event.sh",
@@ -4827,7 +5173,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "notify.sh",
@@ -4847,7 +5194,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "rate-limiter.sh",
@@ -4869,8 +5217,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4890,7 +5241,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "sync-legacy-notifications.py",
@@ -4907,7 +5259,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "z-cron-notify.sh",
@@ -4924,8 +5277,12 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "scripts/z-cron-notify.sh",
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4949,8 +5306,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/z-cron.sh"
     ]
   },
   {
@@ -4968,7 +5328,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inspect-9router-defaults.sh",
@@ -4985,7 +5346,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "inspect-9router-settings.sh",
@@ -5002,7 +5364,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "recreate-9router-with-initial-password.sh",
@@ -5019,7 +5382,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "reset-9router-default-password.sh",
@@ -5036,7 +5400,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "restore-9router-backup.sh",
@@ -5053,7 +5418,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "start-tunnel.sh",
@@ -5070,7 +5436,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test-9router-login.sh",
@@ -5087,7 +5454,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "wipe-wsl-docker-inner.sh",
@@ -5104,7 +5472,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zlab-stats.sh",
@@ -5121,7 +5490,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "agy-usage-report.py",
@@ -5142,7 +5512,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "anima-google-setup.sh",
@@ -5159,7 +5530,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "create-user-malfoyd.sh",
@@ -5176,7 +5548,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "check-session-key-fingerprints.py",
@@ -5197,7 +5570,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cubu-brain-extras.py",
@@ -5218,7 +5592,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test-byok-real.py",
@@ -5240,7 +5615,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test-internet.py",
@@ -5259,7 +5635,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_brain_provision.py",
@@ -5279,7 +5656,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify_communications.py",
@@ -5300,7 +5678,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs-brain-firewall.sh",
@@ -5317,7 +5696,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "docker-install.sh",
@@ -5334,7 +5714,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cubu-edge-watchdog.py",
@@ -5351,8 +5732,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "scripts/edge/cubu-edge-watchdog.service"
     ]
   },
   {
@@ -5372,7 +5756,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "grok-usage-report.py",
@@ -5391,7 +5776,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "configure-native-personas.py",
@@ -5408,7 +5794,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "configure-public-tools.py",
@@ -5425,7 +5812,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "cubu-chat-heal.sh",
@@ -5442,8 +5830,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "scripts/hermes/cubu-chat-heal.service"
     ]
   },
   {
@@ -5463,7 +5854,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "enable-full-tools.py",
@@ -5484,7 +5876,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "enable-native-personas.py",
@@ -5503,7 +5896,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "enable-public-web.py",
@@ -5522,7 +5916,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "enable-workspace-files.py",
@@ -5541,7 +5936,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "full_tools.py",
@@ -5562,7 +5958,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "migrate-full-tools.py",
@@ -5581,7 +5978,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "migrate-native-personas.py",
@@ -5598,7 +5996,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "prepare-channel-web-overlay.py",
@@ -5617,7 +6016,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "probe-native-persona.py",
@@ -5636,7 +6036,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "recover-format-response.py",
@@ -5653,7 +6054,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "restore-route.py",
@@ -5672,7 +6074,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "telegram_bootstrap.py",
@@ -5693,7 +6096,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "telegram_egress_broker.py",
@@ -5710,7 +6114,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-full-tools.py",
@@ -5729,7 +6134,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-json-chat.py",
@@ -5748,7 +6154,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-native-personas.py",
@@ -5767,7 +6174,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-native-profile-state.py",
@@ -5784,7 +6192,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-personas-isolated.py",
@@ -5803,7 +6212,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-stop.py",
@@ -5822,7 +6232,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-web-skills.py",
@@ -5841,7 +6252,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-workspace-chat.py",
@@ -5860,7 +6272,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-workspace-runtime.py",
@@ -5877,7 +6290,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs51-install-hermes.py",
@@ -5896,7 +6310,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs52-nginx.py",
@@ -5915,7 +6330,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "install-tailscale-host.sh",
@@ -5932,7 +6348,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "trocar-senha.py",
@@ -5953,7 +6370,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "media-pastas.sh",
@@ -5970,7 +6388,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "opencode-usage-report.py",
@@ -5987,8 +6406,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "scripts/opencode-usage/opencode-usage-monitor.service"
     ]
   },
   {
@@ -6006,7 +6428,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "proxy-route.py",
@@ -6023,7 +6446,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify.py",
@@ -6040,7 +6464,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "sshd-hardening.sh",
@@ -6057,7 +6482,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_agy_usage_report.py",
@@ -6078,7 +6504,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_grok_usage_report.py",
@@ -6097,7 +6524,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_opencode_usage_report.py",
@@ -6117,7 +6545,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "ufw-tailscale-host.sh",
@@ -6134,7 +6563,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "verify-open-webui.py",
@@ -6153,7 +6583,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "wake-zserver.sh",
@@ -6170,7 +6601,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs06-data-disk.sh",
@@ -6187,7 +6619,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs16-preflight.sh",
@@ -6204,7 +6637,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs17-adguard-bind.sh",
@@ -6221,7 +6655,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs17-resolved.sh",
@@ -6238,7 +6673,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs18-nginx.sh",
@@ -6255,7 +6691,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs31-omniroute-renew.sh",
@@ -6270,8 +6707,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "zserver/nginx/acme/zs31-omniroute-renew.service"
     ]
   },
   {
@@ -6291,7 +6731,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs39-mobile.sh",
@@ -6308,7 +6749,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs46-dashboard.sh",
@@ -6325,7 +6767,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs47-portal-icon.sh",
@@ -6342,7 +6785,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs48-wsl-dns.py",
@@ -6359,7 +6803,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zs48-wsl-preflight.py",
@@ -6376,7 +6821,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "integration.sh",
@@ -6393,7 +6839,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_zvm_ctl.py",
@@ -6410,7 +6857,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "zvm-firewall.sh",
@@ -6427,7 +6875,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "setup.py",
@@ -6446,7 +6895,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build.py",
@@ -6463,7 +6913,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "setup.sh",
@@ -6482,7 +6933,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "setup-webui.sh",
@@ -6501,7 +6953,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "setup.sh",
@@ -6525,7 +6978,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "avaliar-noticias.mjs",
@@ -6542,7 +6996,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build_review_docx.py",
@@ -6561,7 +7016,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "check_copyedit.py",
@@ -6578,7 +7034,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "check_tells.py",
@@ -6595,7 +7052,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "compare_sources.py",
@@ -6612,7 +7070,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "prose_stats.py",
@@ -6629,7 +7088,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "test_scripts.py",
@@ -6646,7 +7106,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "textutil.py",
@@ -6663,7 +7124,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build.sh",
@@ -6682,7 +7144,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Verificar chamadas detectadas automaticamente"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "run.sh",
@@ -6701,7 +7164,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "copy-zteam-skill.mjs",
@@ -6716,8 +7180,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6735,7 +7202,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "preview-live-dashboard.mjs",
@@ -6752,7 +7220,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "print-graph.mjs",
@@ -6767,8 +7236,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6788,8 +7260,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6805,8 +7280,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6822,8 +7300,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6839,8 +7320,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6856,8 +7340,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6873,8 +7360,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6890,8 +7380,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6907,8 +7400,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6924,8 +7420,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6941,8 +7440,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6958,8 +7460,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6975,8 +7480,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -6992,8 +7500,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -7009,8 +7520,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Confirmar frequência e condição do gatilho"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -7029,8 +7543,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -7048,8 +7565,11 @@
     "after": [],
     "editable": false,
     "gaps": [
-      "Gatilho a documentar",
+      "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": [
+      "package.json"
     ]
   },
   {
@@ -7070,7 +7590,8 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   },
   {
     "name": "build.py",
@@ -7087,6 +7608,7 @@
     "gaps": [
       "Gatilho a documentar",
       "Chamadas e dependências a documentar"
-    ]
+    ],
+    "triggers": []
   }
 ]
