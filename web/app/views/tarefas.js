@@ -7,7 +7,7 @@ import { blockError, dataTable, button, alertBox, routeTabs } from "../lib/ui.js
 import { SECTIONS } from "../lib/sections.js";
 import { runForm, doWrite, filterSelect } from "../lib/crud.js";
 import { validateTask, taskCreateBody, taskPatchBody, TASK_STATUS, TASK_PRIORITY, TASK_KINDS } from "../lib/forms.js";
-import { agoText } from "../lib/format.js";
+import { agoText, dateTimeText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { countBadge, flowState, status } from "../lib/status-ui.js";
 import { assignInline, agentSlugs, canRun, runAgentDefault, orderAgents, dispatchOffered, DEFAULT_TIER, LAST_KEY } from "../lib/assign-ui.js";
@@ -127,10 +127,26 @@ function pagerBar(pg, onPage) {
 }
 
 
+function scheduledRoutines(all, routines, view) {
+  const linked = new Set(all.map((task) => task.routine_id));
+  const rows = filterList(routines.filter((routine) => !linked.has(routine.id)), view.q,
+    (routine) => [routine.name, routine.description, routine.trigger.expr]);
+  if (view.project || view.status || view.origin || !rows.length) return null;
+  return dataTableNoSearch({
+    title: "Rotinas sem tarefa vinculada", label: "Rotinas agendadas", rows, pageSize: 25,
+    columns: [
+      { label: "Rotina", value: (r) => r.name, cell: (r) => h("a", { href: `#/rotinas/${r.id}` }, r.name) },
+      { label: "Agendamento", cell: (r) => scheduleText({ routine: r }) },
+      { label: "Último disparo", cell: (r) => dateTimeText(r.last_run_at) },
+      { label: "Próximo disparo", cell: (r) => dateTimeText(r.next_due_at) },
+    ],
+  });
+}
+
 export default {
   title: "Tarefas",
   titleFor: (route) => (tabFor(route) ? `Tarefas · ${TABS.find((x) => x.id === tabFor(route)).label}` : "Tarefas"),
-  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents"), prompts: () => api("prompts") }); },
+  load() { return loadAll({ tasks: () => api("tasks"), projects: () => api("projects"), agents: () => api("agents"), prompts: () => api("prompts"), routines: () => api("routines") }); },
 
   render(r, route, ctx) {
     if (!r.tasks.ok) return h("div", { class: "app-screen" }, blockError("Tarefas indisponíveis", r.tasks.error));
@@ -170,7 +186,9 @@ export default {
         h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
         shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
         tab === "complexas" ? complexList(ctx, shown, all, agents, slugs)
-          : tab === "recorrentes" ? recurringTable(ctx, pg.items, agents)
+          : tab === "recorrentes" ? h("div", { class: "z-stack z-gap-3" },
+              recurringTable(ctx, pg.items, agents),
+              r.routines?.ok ? scheduledRoutines(all, r.routines.data.routines, view) : null)
           : dataTableNoSearch({
           title: "Tarefas", label: "Tabela de tarefas", searchLabel: "Buscar tarefa", keep: "tasks", rows: pg.items, pageSize: PAGE_SIZE, emptyText: "Nenhuma tarefa com esses filtros.",
           columns: [

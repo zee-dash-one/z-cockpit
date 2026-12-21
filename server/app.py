@@ -44,6 +44,7 @@ from server.api_router import router as management_router
 from server.router_service import manager as router_manager
 from server.api_secrets import router as secrets_router
 from server.api_traffic import router as traffic_router
+from server.api_scripts import router as scripts_router
 from server.api_tasks import router as tasks_router
 from server.api_thresholds import router as thresholds_router
 from server.config import readonly
@@ -108,6 +109,7 @@ app.include_router(collect_router)
 app.include_router(infra_router)
 app.include_router(knowledge_changes_router)
 app.include_router(knowledge_router)
+app.include_router(scripts_router)
 app.include_router(traffic_router)
 app.include_router(databases_router)
 app.include_router(network_router)

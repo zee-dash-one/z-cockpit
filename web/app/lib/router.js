@@ -1,7 +1,7 @@
 // Hash router (pure). "#/hoje" -> { name: "hoje" }, "#/portfolio/z-cockpit" -> { name: "portfolio", slug: "z-cockpit" }.
 import { sectionFor } from "./sections.js";
 
-export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "notificacoes", "9router"];
+export const ROUTES = ["hoje", "portfolio", "agentes", "infra", "conhecimento", "config", "tarefas", "memoria", "prds", "bancos", "acessos", "rotinas", "scripts", "notificacoes", "9router"];
 /** Screens that take a project slug after the name (#/portfolio/z-cockpit, #/prds/z-cockpit). */
 export const SLUG_ROUTES = ["portfolio", "memoria", "prds"];
 export const DEFAULT_ROUTE = "hoje";
