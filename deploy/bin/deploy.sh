@@ -24,7 +24,15 @@ REPO=$(cd "$REPO" && pwd -P)
 repo_git() { git -c "safe.directory=$REPO" -C "$REPO" "$@"; }
 
 FULL=$(repo_git rev-parse --verify "${REV}^{commit}" 2>/dev/null) || {
-  echo "commit não encontrado no repositório: $REV" >&2; exit 3
+  _lib="${PROMOTE_OR_VERIFY_LIB:-/opt/z-cockpit/lib/promote-or-verify.sh}"
+  [ -f "$_lib" ] || _lib="/data/git/z-one/z-cockpit/deploy/lib/promote-or-verify.sh"
+  if [ -f "$_lib" ]; then
+    # shellcheck source=/dev/null
+    . "$_lib"
+    git_cockpit_repair_empty_objects "$REPO"
+    FULL=$(repo_git rev-parse --verify "${REV}^{commit}" 2>/dev/null) || true
+  fi
+  [ -n "$FULL" ] || { echo "commit não encontrado no repositório: $REV" >&2; exit 3; }
 }
 case "$FULL" in
   *[!0-9a-f]*) echo "commit resolvido inválido" >&2; exit 3 ;;

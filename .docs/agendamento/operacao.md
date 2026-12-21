@@ -73,6 +73,25 @@ O sistema precisa ser leve e não pode esgotar o servidor nem as cotas dos agent
 
 Quando o coletor percebe que o último commit da `main` de um projeto mudou, ele grava `git.main_changed`. A rotina fixa (script, sem agente) então atualiza o que o cockpit sabe do projeto (último commit, sinal de commit recente, resumo) e, se a main passou do que está em prod, registra isso no resumo diário. Trazer mudanças do remoto para a cópia local **não** faz parte desta versão.
 
+## Padrão promover ou verificar (scripts de rotina)
+
+Scripts que sobem algo para produção a partir do Git local do servidor (rotina `script_zcron`, ex. `promover-reserva`) usam a biblioteca shell `deploy/lib/promote-or-verify.sh` (instalada em `/opt/z-cockpit/lib/` com o restante do deploy).
+
+**Contrato**
+
+1. **Desejado** = árvore Git em `origin/main:<caminho>` do artefato a publicar.
+2. **Registrado** = hash gravado após o último deploy bem-sucedido (arquivo de estado do projeto, ex. `ultima-arvore`).
+3. **Produção** = checagens HTTP ou equivalentes definidas pelo projeto (`conferir_producao`).
+
+**Comportamento**
+
+- Desejado = registrado → **exit 0** (nada a fazer).
+- Git local com objeto vazio/corrompido, mas desejado = registrado → repara objetos 0 byte, lê `origin` se preciso, **confere produção** → **exit 0** (não conta falha na rotina).
+- Desejado ≠ registrado e pré-condições ok → roda o pipeline de promoção → grava o registrado → **exit 0**.
+- **Exit 1** só quando há **pendência real** (há algo novo em `origin` para subir) e o script **não** pode promover com segurança (git irreparável, `main` local atrás da `origin`, arquivos soltos no caminho, testes/deploy falharam, produção não confere).
+
+Jobs `deploy` do runner (commit explícito, marcador `z-cockpit-deploy-commit:`) são outro caminho; a comparação com prod fica na tabela `deploys`. Os dois compartilham a ideia: **subir ou provar que já subiu**; não alarmar por Git local quebrado se produção já está no alvo.
+
 ## Segurança
 
 - Escrita de rotina, regra, canal e permissão: só o `hil` com sessão local (mesma regra do cofre e da permissão por agente).
