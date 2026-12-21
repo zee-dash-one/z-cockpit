@@ -4,6 +4,8 @@ import { api } from "/cockpit/lib/cockpit-api.js";
 import { h } from "../lib/dom.js";
 import { loadAll } from "../lib/errors.js";
 import { panel, alertBox, blockError, empty, button, link, withBusy, confirmDialog } from "../lib/ui.js";
+import { filterSelect } from "../lib/crud.js";
+import { searchBox, makeViewStore, installSlashShortcut } from "../lib/smart-search.js";
 import { flowState, countBadge } from "../lib/status-ui.js";
 import { agoText, dateTimeText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
@@ -15,6 +17,15 @@ export const refresh = { intervalMs: REFRESH.fastMs };
 const session = () => api("auth/me", { redirectOn401: false });
 const routeKind = (route) => (route && route.section === "pipe" ? "pipe" : route && route.slug && /^\d+$/.test(route.slug) ? "detail" : "list");
 const pipeFilter = { routine: "", kind: "", severity: "", page: 0 };
+const listStore = makeViewStore("cockpit.rotinas.list", { name: "", id: "", project: "", status: "" });
+const listStorage = () => { try { return sessionStorage; } catch (_) { return null; } };
+const STATUS_OPTIONS = [
+  { value: "", label: "todos" },
+  { value: "ativa", label: "ativa" },
+  { value: "pausada", label: "pausada" },
+  { value: "pausada por falhas", label: "pausada por falhas" },
+  { value: "desligada", label: "desligada" },
+];
 
 export default {
   title: "Rotinas",
@@ -29,7 +40,7 @@ export default {
         catalog: () => api("routines/catalog"), settings: () => api("routines/settings"), globalRules: () => api("gate-rules?scope=global"), openRuns: () => api("routines/runs?limit=200"), session });
     }
     return loadAll({ routines: () => api("routines"), runs: () => api("routines/runs?limit=500"), globalRules: () => api("gate-rules?scope=global"), catalog: () => api("routines/catalog"),
-      settings: () => api("routines/settings"), session });
+      settings: () => api("routines/settings"), automation: () => api("knowledge/automation"), session });
   },
 
   render(r, route, ctx) {
@@ -70,7 +81,7 @@ function routineRow(rt, last, runs, globalRules, now, access, ctx) {
   const st = R.routineState(rt);
   const lim = R.dailyLimit(rt, globalRules);
   return h("li", { "data-routine": rt.id },
-    h("div", { class: "app-row" }, link(`#/rotinas/${rt.id}`, rt.name, { class: "app-link app-mono" }), flowState(st.words, st.tone), h("span", { class: "app-sub" }, `dono: ${rt.owner}`),
+    h("div", { class: "app-row" }, link(`#/rotinas/${rt.id}`, rt.name, { class: "app-link app-mono" }), h("span", { class: "app-sub app-mono" }, `#${rt.id}`), flowState(st.words, st.tone), h("span", { class: "app-sub" }, `dono: ${rt.owner}`),
       rt.fail_streak ? flowState(`${rt.fail_streak} falha(s) seguida(s)`, "warn") : null),
     h("span", { class: "app-sub app-break" }, rt.description || "Resumo a documentar"),
     routineScripts(rt),
@@ -115,13 +126,52 @@ function listPage(r, ctx) {
   const last = R.lastRunByRoutine(runs);
   const { access, notice } = accessBlock(r.session);
   const clock = R.clockHint(routines, runs, now);
-  const sorted = [...routines].sort((a, b) => (R.routineState(b).tone ? 1 : 0) - (R.routineState(a).tone ? 1 : 0) || a.name.localeCompare(b.name));
+  const projectsReady = !!(r.automation && r.automation.ok);
+  const projectsById = projectsReady ? R.routineProjects(r.automation.data) : new Map();
+  const knownProjects = [...new Set([...projectsById.values()].flat())].sort((a, b) => a.localeCompare(b));
+  const hasUnassigned = projectsReady && routines.some((rt) => !(projectsById.get(rt.id) || []).length);
+  const view = listStore.load(listStorage());
+  if (!projectsReady) view.project = "";
+  const slot = h("div", { class: "z-stack z-gap-2", "data-slot": "routines" });
+  const count = h("span", { class: "app-sub", "aria-live": "polite" });
+  const draw = () => {
+    const shown = R.filterRoutines(routines, view, projectsById);
+    const sorted = [...shown].sort((a, b) => (R.routineState(b).tone ? 1 : 0) - (R.routineState(a).tone ? 1 : 0) || a.name.localeCompare(b.name));
+    count.textContent = `${shown.length} de ${routines.length}`;
+    slot.replaceChildren(shown.length
+      ? h("ul", { class: "app-items" }, sorted.map((rt) => routineRow(rt, last.get(rt.id), runs, globalRules, now, access, ctx)))
+      : empty("Nenhuma rotina com esses filtros."));
+  };
+  const set = (patch) => { Object.assign(view, patch); listStore.save(listStorage(), view); draw(); };
+  const nameBox = searchBox({ id: "rotinas-nome", value: view.name, placeholder: "nome da rotina", onInput: (name) => set({ name }) });
+  nameBox.setAttribute("aria-label", "Nome");
+  const idBox = searchBox({ id: "rotinas-id", value: view.id, placeholder: "11", onInput: (id) => set({ id: id.trim() }) });
+  idBox.setAttribute("aria-label", "Id");
+  idBox.setAttribute("inputmode", "numeric");
+  installSlashShortcut(() => (nameBox.isConnected !== false ? nameBox : null));
+  draw();
+  const projectFilter = filterSelect({ label: "Projeto", value: view.project, onChange: (project) => set({ project }), options: projectsReady
+    ? [{ value: "", label: "todos" }, ...(hasUnassigned ? [{ value: "__none", label: "sem projeto" }] : []), ...knownProjects.map((slug) => ({ value: slug, label: slug }))]
+    : [{ value: "", label: "indisponível" }] });
+  const statusFilter = filterSelect({ label: "Status", value: view.status, onChange: (status) => set({ status }), options: STATUS_OPTIONS });
+  if (!projectsReady) projectFilter.querySelector("select").disabled = true;
+  const filters = h("div", { class: "app-toolbar app-filters", role: "group", "aria-label": "Filtros das rotinas" },
+    h("div", { class: "z-field app-filters__search" }, h("label", { class: "z-field__label", for: "rotinas-nome" }, "Nome"), h("span", { class: "z-input" }, nameBox)),
+    h("div", { class: "z-field" }, h("label", { class: "z-field__label", for: "rotinas-id" }, "Id"), h("span", { class: "z-input" }, idBox)),
+    projectFilter,
+    statusFilter,
+    button("Limpar filtros", { onclick: () => {
+      nameBox.value = "";
+      idBox.value = "";
+      for (const sel of [projectFilter, statusFilter]) { const node = sel.querySelector("select"); if (node && !node.disabled) node.value = ""; }
+      set({ name: "", id: "", project: "", status: "" });
+    } }));
   return [
     notice,
     catalogNote(r.catalog),
+    r.automation && r.automation.ok ? null : alertBox("warn", "Projetos indisponíveis", "O filtro de projeto usa o catálogo de scripts. Nome, id e status continuam."),
     routines.length ? (clock.kind === "late" ? alertBox("warn", "Relógio parado?", clock.text) : h("p", { class: "app-sub", "data-slot": "clock" }, clock.text)) : emptyState(r),
-    routines.length ? panel({ title: "Rotinas", meta: countBadge(routines.length, "neutral") },
-      h("ul", { class: "app-items", "data-slot": "routines" }, sorted.map((rt) => routineRow(rt, last.get(rt.id), runs, globalRules, now, access, ctx)))) : null,
+    routines.length ? panel({ title: "Rotinas", meta: countBadge(routines.length, "neutral") }, filters, h("div", { class: "app-row" }, count), slot) : null,
     !r.runs.ok ? blockError("Disparos indisponíveis", r.runs.error) : null,
     newRoutinePanel(r, ctx, access),
     r.globalRules.ok ? rulesPanel({ title: "Regras globais", routineId: null, rules: globalRules, catalog: catalogOf(r.catalog), access, ctx, note: "Valem para toda rotina que não tenha regra própria do mesmo tipo." }) : blockError("Regras globais indisponíveis", r.globalRules.error),

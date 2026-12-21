@@ -465,6 +465,32 @@ export async function removeRule(id, deps) {
 
 // ---------------------------------------------------------------- eventos da pipe
 
+/** Projetos da rotina, lidos do catálogo de automação (`GET knowledge/automation`). */
+export function routineProjects(automation) {
+  const map = new Map();
+  for (const row of (automation && automation.routines) || []) map.set(row.id, row.projects || []);
+  return map;
+}
+
+/** Lista no cliente: nome, id, projeto e status. Projeto vazio usa `__none`. */
+export function filterRoutines(routines, filter = {}, projectsById = new Map()) {
+  const name = String(filter.name || "").trim().toLocaleLowerCase();
+  const id = String(filter.id || "").trim();
+  const project = String(filter.project || "");
+  const status = String(filter.status || "");
+  return (routines || []).filter((rt) => {
+    if (name && !String(rt.name || "").toLocaleLowerCase().includes(name)) return false;
+    if (id && String(rt.id) !== id) return false;
+    if (status && routineState(rt).words !== status) return false;
+    if (project) {
+      const projects = projectsById.get(rt.id) || [];
+      if (project === "__none") return projects.length === 0;
+      if (!projects.includes(project)) return false;
+    }
+    return true;
+  });
+}
+
 /** Filtros no cliente (a API só filtra por rotina, tipo, agente e job; severidade é daqui). */
 export function filterEvents(events, { routine = "", kind = "", severity = "" } = {}) {
   return (events || []).filter((e) => (!routine || String(e.routine_id) === String(routine)) && (!kind || e.kind === kind) && (!severity || e.severity === severity));

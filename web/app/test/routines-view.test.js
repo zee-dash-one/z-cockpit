@@ -248,6 +248,25 @@ test("eventos: filtros, paginação e linha do tempo por disparo", () => {
   assert.equal(R.eventWord("algo.novo"), "algo.novo");
 });
 
+test("lista: filtra por nome, id, projeto e status", () => {
+  const rows = [
+    routine({ id: 11, name: "huggin-radar-coleta", enabled: false }),
+    routine({ id: 10, name: "promover-reserva", paused_at: "2026-12-21T15:51:01Z", paused_by: "gate" }),
+    routine({ id: 7, name: "coleta-noticias" }),
+    routine({ id: 9, name: "despachar-tarefas" }),
+  ];
+  const projects = new Map([[11, ["huggin-radar"]], [10, ["custo-zero"]], [7, ["custo-zero"]], [9, []]]);
+  assert.deepEqual(R.filterRoutines(rows, { name: "radar" }, projects).map((r) => r.id), [11]);
+  assert.deepEqual(R.filterRoutines(rows, { id: "10" }, projects).map((r) => r.id), [10]);
+  assert.deepEqual(R.filterRoutines(rows, { project: "custo-zero" }, projects).map((r) => r.id), [10, 7]);
+  assert.deepEqual(R.filterRoutines(rows, { project: "__none" }, projects).map((r) => r.id), [9]);
+  assert.deepEqual(R.filterRoutines(rows, { status: "desligada" }, projects).map((r) => r.id), [11]);
+  assert.deepEqual(R.filterRoutines(rows, { status: "pausada por falhas" }, projects).map((r) => r.id), [10]);
+  assert.deepEqual(R.filterRoutines(rows, { name: "coleta", project: "custo-zero", status: "ativa" }, projects).map((r) => r.id), [7]);
+  assert.equal(R.filterRoutines(rows, {}, projects).length, 4);
+  assert.deepEqual([...R.routineProjects({ routines: [{ id: 11, projects: ["huggin-radar"] }] }).get(11)], ["huggin-radar"]);
+});
+
 // ---------------------------------------------------------------- DOM
 
 test("rotina: estados vazios da linha do tempo e dos disparos", () => {

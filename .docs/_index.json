@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 191030,
+ "tokens_total": 191607,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -733,8 +733,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-12",
-   "bytes": 7427,
-   "tokens": 2122,
+   "bytes": 8974,
+   "tokens": 2564,
    "sections": [
     {
      "anchor": "contexto",
@@ -760,6 +760,13 @@
      "level": 2,
      "tokens": 127,
      "summary": "Quando o coletor percebe que o último commit da main de um projeto mudou, ele grava git.main_changed. A rotina fixa (sc…"
+    },
+    {
+     "anchor": "padrão-promover-ou-verificar-scripts-de-rotina",
+     "title": "Padrão promover ou verificar (scripts de rotina)",
+     "level": 2,
+     "tokens": 442,
+     "summary": "Scripts que sobem algo para produção a partir do Git local do servidor (rotina script_zcron, ex. promover-reserva) usam…"
     },
     {
      "anchor": "segurança",
@@ -5834,8 +5841,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-21",
-   "bytes": 6391,
-   "tokens": 1826,
+   "bytes": 6861,
+   "tokens": 1961,
    "sections": [
     {
      "anchor": "contexto",
@@ -5848,7 +5855,7 @@
      "anchor": "tela-de-rotinas",
      "title": "Tela de Rotinas",
      "level": 2,
-     "tokens": 1485,
+     "tokens": 1619,
      "summary": "Código: lib/routines-view.js (lógica pura: estados, textos, validação local, corpos, erros, chamadas), lib/routines-ui.…"
     },
     {
