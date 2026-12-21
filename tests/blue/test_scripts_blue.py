@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from server import api_scripts
 from server.api_scripts import catalog, source
-from server.script_catalog import discover_candidates
+from server.script_catalog import discover_candidates, inventory, load_discovery_manifest
 
 
 def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps(tmp_path):
@@ -24,6 +24,22 @@ def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps
     assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/scripts/worker.py"}
     assert all("gatilho" in " ".join(entry["gaps"]).lower() for entry in entries)
     assert all("chamadas" in " ".join(entry["gaps"]).lower() for entry in entries)
+
+
+def test_inventory_loads_snapshot_candidates_without_repository_access(tmp_path, monkeypatch, conn):
+    import server.script_catalog as script_catalog
+
+    manifest = tmp_path / "candidates.json"
+    manifest.write_text('[{"name":"run.sh","path":"alpha/bin/run.sh","project":"alpha",'
+                        '"project_label":"Alpha","language":"Shell","description":"Candidato",'
+                        '"called_by":[],"calls":[],"targets":[],"after":[],"editable":false,'
+                        '"gaps":["Gatilho a documentar"]}]', encoding="utf-8")
+    monkeypatch.setattr(script_catalog, "DISCOVERY_MANIFEST", manifest)
+
+    result = inventory(conn, "alpha")
+
+    assert [entry["path"] for entry in result["scripts"]] == ["alpha/bin/run.sh"]
+    assert load_discovery_manifest(manifest)[0]["project_label"] == "Alpha"
 
 
 def test_coleta_includes_trigger_and_llm_chain(tmp_path, monkeypatch, conn):

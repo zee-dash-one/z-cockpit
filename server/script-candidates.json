@@ -1,0 +1,6615 @@
+[
+  {
+    "name": "backup.sh",
+    "path": "cubu_bot/core/thalamus/deploy/backup.sh",
+    "project": "cubu_bot",
+    "project_label": "cubu_bot",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build_editor.py",
+    "path": "cubu_bot/core/thalamus/flows/editor/build_editor.py",
+    "project": "cubu_bot",
+    "project_label": "cubu_bot",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "runtime.py",
+    "path": "cubu_bot/core/thalamus/muninn/runtime.py",
+    "project": "cubu_bot",
+    "project_label": "cubu_bot",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run_tests.sh",
+    "path": "cubu_bot/core/thalamus/run_tests.sh",
+    "project": "cubu_bot",
+    "project_label": "cubu_bot",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agy_orchestrator.py",
+    "path": "custo-zero/automacao/agy_orchestrator.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "calibracao.py",
+    "path": "custo-zero/automacao/calibracao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ceagesp_scraper.py",
+    "path": "custo-zero/automacao/ceagesp_scraper.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/coleta_mensal/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__main__.py",
+    "path": "custo-zero/automacao/coleta_mensal/__main__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "base.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/base.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "bcb_ipca.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/bcb_ipca.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "dieese_cesta.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/dieese_cesta.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "fao_ffpi.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/fao_ffpi.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet_avisos.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/inmet_avisos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "noaa_enso.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/noaa_enso.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "s2id_atlas.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/s2id_atlas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "sgb_risco.py",
+    "path": "custo-zero/automacao/coleta_mensal/adapters/sgb_risco.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cli.py",
+    "path": "custo-zero/automacao/coleta_mensal/cli.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "comparison.py",
+    "path": "custo-zero/automacao/coleta_mensal/comparison.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "config.py",
+    "path": "custo-zero/automacao/coleta_mensal/config.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "constants.py",
+    "path": "custo-zero/automacao/coleta_mensal/constants.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "estimate.py",
+    "path": "custo-zero/automacao/coleta_mensal/estimate.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "http_client.py",
+    "path": "custo-zero/automacao/coleta_mensal/http_client.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "models.py",
+    "path": "custo-zero/automacao/coleta_mensal/models.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "numbers.py",
+    "path": "custo-zero/automacao/coleta_mensal/numbers.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "pdf_text.py",
+    "path": "custo-zero/automacao/coleta_mensal/pdf_text.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "pipeline.py",
+    "path": "custo-zero/automacao/coleta_mensal/pipeline.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "timeutil.py",
+    "path": "custo-zero/automacao/coleta_mensal/timeutil.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "writers.py",
+    "path": "custo-zero/automacao/coleta_mensal/writers.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/coleta_semanal/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ana_paranapanema.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/ana_paranapanema.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ceagesp.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/ceagesp.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "iea_saa_sp.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/iea_saa_sp.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet_alerts.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/inmet_alerts.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet_stations.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/inmet_stations.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "nacional_slot.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/nacional_slot.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "s2id_sp.py",
+    "path": "custo-zero/automacao/coleta_semanal/adapters/s2id_sp.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coleta_semanal_pipeline.py",
+    "path": "custo-zero/automacao/coleta_semanal/coleta_semanal_pipeline.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "news_filter.py",
+    "path": "custo-zero/automacao/coleta_semanal/news_filter.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ranking.py",
+    "path": "custo-zero/automacao/coleta_semanal/ranking.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/coleta_semanal/template/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "template_renderer.py",
+    "path": "custo-zero/automacao/coleta_semanal/template/template_renderer.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_inmet_alerts.py",
+    "path": "custo-zero/automacao/coleta_semanal/tests/test_inmet_alerts.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coleta_semanal_pipeline.py",
+    "path": "custo-zero/automacao/coleta_semanal_pipeline.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coleta_semanal_sp.py",
+    "path": "custo-zero/automacao/coleta_semanal_sp.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "conhecimento.py",
+    "path": "custo-zero/automacao/conhecimento.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "enviar_noticias_raw.py",
+    "path": "custo-zero/automacao/enviar_noticias_raw.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet-station-code.py",
+    "path": "custo-zero/automacao/inmet-station-code.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet_explorer.py",
+    "path": "custo-zero/automacao/inmet_explorer.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "aderencia.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/aderencia.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "busca_setores.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/busca_setores.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "busca_setores.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/busca_setores.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "carregar_d1.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/carregar_d1.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "carregar_portal.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/carregar_portal.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "chave_dedupe.mjs",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/chave_dedupe.mjs",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coletor.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/coletor.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "corte_externo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/corte_externo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "estudo_triagem.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/estudo_triagem.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "estudo_triplice.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/estudo_triplice.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "fatos_script.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/fatos/fatos_script.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rodar_fatos.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/fatos/rodar_fatos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "texto_completo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/fatos/texto_completo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "fluxo_local.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/fluxo_local.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "gancho_busca.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/gancho_busca.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "gancho_busca.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/gancho_busca.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "hermes_triagem.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/hermes_triagem.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "limpar_brutas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/limpar_brutas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "painel.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/painel.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "passagens.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/passagens.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "pautas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/pautas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "podar_brutas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/podar_brutas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "portao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/portao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "preencher_data_publicacao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/preencher_data_publicacao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prompts_editoriais.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/prompts_editoriais.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "publicar_refeitos.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/publicar_refeitos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reavaliar_lote.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/reavaliar_lote.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "amostra.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/amostra.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "analisar_ajustes.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/analisar_ajustes.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cascata_modelos.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/cascata_modelos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "comparar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/comparar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rodar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/comparativo/rodar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "extrair.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/extracao/extrair.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "gerar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/gerar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inmet_alerta.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/inmet_alerta.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "interpretacao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/interpretacao/interpretacao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "lane_python.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/lane_python.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "malfoyd.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/malfoyd/malfoyd.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "melhoria.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/melhoria/melhoria.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "modelos.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/modelos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "montar_prompts.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/montar_prompts.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "avaliar_db.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/avaliar_db.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "avaliar_sem_angulo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/avaliar_sem_angulo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "decidir.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/decidir.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "exportar_itens.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/exportar_itens.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "iterar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/iterar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "juiz.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/juiz.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "montar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/montar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "pagina_de_leitura.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/pagina_de_leitura.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "preparo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/preparo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "recompor_db.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/recompor_db.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "refinar_db.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/refinar_db.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "relatorio.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/na_pratica/relatorio.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "portao_texto.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/portao_texto.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "recuperar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/recuperar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rodar_hermes.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/rodar_hermes.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "semear_tecnicas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/semear_tecnicas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "sincronizar_tecnicas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/sincronizar_tecnicas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "testes_portao_texto.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/testes_portao_texto.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "torneio.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/redacao/torneio/torneio.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reduzir_raw.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/reduzir_raw.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "regiao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/regiao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "regras_esteira.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/regras_esteira.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rodar_coleta.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/rodar_coleta.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rotina_semanal.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/rotina_semanal.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "semear_fontes.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/semear_fontes.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "semear_regras.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/semear_regras.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "sincronizar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/sincronizar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "servico-subida.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/subida/servico-subida.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "servidor.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/subida/servidor.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "bateria.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/bateria.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "comparar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/comparar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "laya_metricas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/laya_metricas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_aderencia.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_aderencia.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_complemento.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_complemento.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_corte_externo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_corte_externo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_estudo_triplice.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_estudo_triplice.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_fatos_script.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_fatos_script.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_inmet_alerta.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_inmet_alerta.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_na_pratica.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_na_pratica.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_passagens.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_passagens.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_pautas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_pautas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_podar_brutas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_podar_brutas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_portao_fonte.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_portao_fonte.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_publicar_refeitos.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_publicar_refeitos.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_reavaliar_lote.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_reavaliar_lote.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_recuperar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_recuperar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_reduzir.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_reduzir.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_regiao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_regiao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_sincronizar.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_sincronizar.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_tipo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_tipo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_triagem_coleta.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/testes/test_triagem_coleta.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "triagem_malice.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/triagem_malice.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "triplice_malice.py",
+    "path": "custo-zero/automacao/pipeline-noticias/esteira/triplice_malice.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ciclo.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/ciclo.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "estatistica.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/estatistica.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "etapas.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/etapas.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "padroes.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/padroes.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rodar.sh",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/rodar.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_bradley_terry_payload.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/testes/test_bradley_terry_payload.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_evolucao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/testes/test_evolucao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_portao_neural.py",
+    "path": "custo-zero/automacao/pipeline-noticias/evolucao/testes/test_portao_neural.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "bradley_terry.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/bradley_terry.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coral.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/coral.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "features.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/features.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "portao_neural.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/portao_neural.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_bradley_terry.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/test_bradley_terry.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_ml.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/test_ml.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "validacao.py",
+    "path": "custo-zero/automacao/pipeline-noticias/ml/validacao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "relatorio_conversao.py",
+    "path": "custo-zero/automacao/relatorio_conversao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "resumos_conhecimento.py",
+    "path": "custo-zero/automacao/resumos_conhecimento.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "roteador_noticias.py",
+    "path": "custo-zero/automacao/roteador_noticias.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "slow_burn_controller.py",
+    "path": "custo-zero/automacao/slow_burn_controller.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "slow_burn_ebook_controller.py",
+    "path": "custo-zero/automacao/slow_burn_ebook_controller.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "__init__.py",
+    "path": "custo-zero/automacao/tests/__init__.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_ana_endpoints.py",
+    "path": "custo-zero/automacao/tests/test_ana_endpoints.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_bcb_parser.py",
+    "path": "custo-zero/automacao/tests/test_bcb_parser.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_calibracao.py",
+    "path": "custo-zero/automacao/tests/test_calibracao.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_coleta_semanal_sp.py",
+    "path": "custo-zero/automacao/tests/test_coleta_semanal_sp.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_comparison.py",
+    "path": "custo-zero/automacao/tests/test_comparison.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_dieese_parser.py",
+    "path": "custo-zero/automacao/tests/test_dieese_parser.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_enviar_noticias_raw.py",
+    "path": "custo-zero/automacao/tests/test_enviar_noticias_raw.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_fao_parser.py",
+    "path": "custo-zero/automacao/tests/test_fao_parser.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_graphify.py",
+    "path": "custo-zero/automacao/tests/test_graphify.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_http_and_config.py",
+    "path": "custo-zero/automacao/tests/test_http_and_config.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_inmet_parser.py",
+    "path": "custo-zero/automacao/tests/test_inmet_parser.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_news_filter_falha.py",
+    "path": "custo-zero/automacao/tests/test_news_filter_falha.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_noaa_parser.py",
+    "path": "custo-zero/automacao/tests/test_noaa_parser.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_pipeline_itens.py",
+    "path": "custo-zero/automacao/tests/test_pipeline_itens.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_ranking.py",
+    "path": "custo-zero/automacao/tests/test_ranking.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_roteador_noticias.py",
+    "path": "custo-zero/automacao/tests/test_roteador_noticias.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_status_and_estimate.py",
+    "path": "custo-zero/automacao/tests/test_status_and_estimate.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "throttle_executor.py",
+    "path": "custo-zero/automacao/throttle_executor.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "create-admin.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/create-admin.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "db-reset.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/db-reset.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "dev.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/dev.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "jobs.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/jobs.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "lint.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/lint.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "migrate.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/migrate.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "perf.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/perf.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke.js",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/app/scripts/smoke.js",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "promover_producao.sh",
+    "path": "custo-zero/produtos/reserva-em-dia/portal/modulos/noticias/app/deploy/promover_producao.sh",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.py",
+    "path": "custo-zero/tools/graphify/build.py",
+    "project": "custo-zero",
+    "project_label": "custo-zero",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run.py",
+    "path": "dark-channel-pipeline/pipeline/evidence/run.py",
+    "project": "dark-channel-pipeline",
+    "project_label": "Dark Channel Pipeline",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run.py",
+    "path": "dark-channel-pipeline/pipeline/ideation/run.py",
+    "project": "dark-channel-pipeline",
+    "project_label": "Dark Channel Pipeline",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cockpit_import_tasks.py",
+    "path": "dark-channel-pipeline/scripts/cockpit_import_tasks.py",
+    "project": "dark-channel-pipeline",
+    "project_label": "Dark Channel Pipeline",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "runner.test.ts",
+    "path": "dev-tycoon-life/harness/runner.test.ts",
+    "project": "dev-tycoon-life",
+    "project_label": "dev-tycoon-life",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "runner.ts",
+    "path": "dev-tycoon-life/harness/runner.ts",
+    "project": "dev-tycoon-life",
+    "project_label": "dev-tycoon-life",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "peregrino-eval.mjs",
+    "path": "devotio/scripts/peregrino-eval.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-bible.mjs",
+    "path": "devotio/scripts/prepare-bible.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-blivre.mjs",
+    "path": "devotio/scripts/prepare-blivre.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-devotional-images.mjs",
+    "path": "devotio/scripts/prepare-devotional-images.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-licensed-bibles.mjs",
+    "path": "devotio/scripts/prepare-licensed-bibles.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-local.mjs",
+    "path": "devotio/scripts/prepare-local.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "preview-devotional-images.mjs",
+    "path": "devotio/scripts/preview-devotional-images.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "setup-admin.mjs",
+    "path": "devotio/scripts/setup-admin.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-devotional-images.mjs",
+    "path": "devotio/scripts/verify-devotional-images.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-local.mjs",
+    "path": "devotio/scripts/verify-local.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-web-build.mjs",
+    "path": "devotio/scripts/verify-web-build.mjs",
+    "project": "devotio",
+    "project_label": "devotio",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "create-icons.py",
+    "path": "neon-maze/scripts/create-icons.py",
+    "project": "neon-maze",
+    "project_label": "neon-maze",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reset-local-db.mjs",
+    "path": "neon-maze/scripts/reset-local-db.mjs",
+    "project": "neon-maze",
+    "project_label": "neon-maze",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "descobrir.sh",
+    "path": "reserva-em-dia-bots/deploy/descobrir.sh",
+    "project": "reserva-em-dia-bots",
+    "project_label": "Reserva em Dia: bots do Discord",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "malice.sh",
+    "path": "reserva-em-dia-bots/deploy/malice.sh",
+    "project": "reserva-em-dia-bots",
+    "project_label": "Reserva em Dia: bots do Discord",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "malice_conferir.py",
+    "path": "reserva-em-dia-bots/deploy/malice_conferir.py",
+    "project": "reserva-em-dia-bots",
+    "project_label": "Reserva em Dia: bots do Discord",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "preparar.sh",
+    "path": "reserva-em-dia-bots/deploy/preparar.sh",
+    "project": "reserva-em-dia-bots",
+    "project_label": "Reserva em Dia: bots do Discord",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepo-cenarios.sh",
+    "path": "reserva-em-dia-bots/deploy/prepo-cenarios.sh",
+    "project": "reserva-em-dia-bots",
+    "project_label": "Reserva em Dia: bots do Discord",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "dev.js",
+    "path": "striviapp/scripts/dev.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-test-parity.js",
+    "path": "striviapp/scripts/verify-test-parity.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "create-fixtures.js",
+    "path": "striviapp/web/scripts/create-fixtures.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "builder.test.js",
+    "path": "striviapp/web/tests/builder.test.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "create-fixtures.js",
+    "path": "striviapp/win/scripts/create-fixtures.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "native-abi.js",
+    "path": "striviapp/win/scripts/native-abi.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "builder.test.js",
+    "path": "striviapp/win/tests/builder.test.js",
+    "project": "striviapp",
+    "project_label": "striviapp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run.py",
+    "path": "z-cockpit/bench/knowledge/run.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "backup-db.sh",
+    "path": "z-cockpit/deploy/bin/backup-db.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "claude-plan.py",
+    "path": "z-cockpit/deploy/bin/claude-plan.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "claude-usage.py",
+    "path": "z-cockpit/deploy/bin/claude-usage.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "codex-quota.py",
+    "path": "z-cockpit/deploy/bin/codex-quota.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "coleta-noticias.sh",
+    "path": "z-cockpit/deploy/bin/coleta-noticias.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "deploy.sh",
+    "path": "z-cockpit/deploy/bin/deploy.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "evolucao-esteira.sh",
+    "path": "z-cockpit/deploy/bin/evolucao-esteira.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "host-snapshot.sh",
+    "path": "z-cockpit/deploy/bin/host-snapshot.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ninerouter-usage-export.py",
+    "path": "z-cockpit/deploy/bin/ninerouter-usage-export.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "opencode-usage.py",
+    "path": "z-cockpit/deploy/bin/opencode-usage.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "promover-reserva.sh",
+    "path": "z-cockpit/deploy/bin/promover-reserva.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "publish-front.sh",
+    "path": "z-cockpit/deploy/bin/publish-front.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reset-cotas-daily.sh",
+    "path": "z-cockpit/deploy/bin/reset-cotas-daily.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reset-cotas-monthly.sh",
+    "path": "z-cockpit/deploy/bin/reset-cotas-monthly.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reset-cotas-weekly.sh",
+    "path": "z-cockpit/deploy/bin/reset-cotas-weekly.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "promote-or-verify.sh",
+    "path": "z-cockpit/deploy/lib/promote-or-verify.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "nginx-cockpit.sh",
+    "path": "z-cockpit/deploy/nginx-cockpit.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "publish-web.sh",
+    "path": "z-cockpit/deploy/publish-web.sh",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zk-sync.py",
+    "path": "z-cockpit/deploy/zk-sync.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.mjs",
+    "path": "z-cockpit/packages/zui/build.mjs",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.test.mjs",
+    "path": "z-cockpit/packages/zui/test/build.test.mjs",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "backups.py",
+    "path": "z-cockpit/server/collectors/backups.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run_grants.py",
+    "path": "z-cockpit/server/run_grants.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run_report.py",
+    "path": "z-cockpit/server/run_report.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "runner.py",
+    "path": "z-cockpit/server/runner.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.py",
+    "path": "z-cockpit/tools/graphify/build.py",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-dialog.js",
+    "path": "z-cockpit/web/app/lib/run-dialog.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-grant-view.js",
+    "path": "z-cockpit/web/app/lib/run-grant-view.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-popover.js",
+    "path": "z-cockpit/web/app/lib/run-popover.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-report-ui.js",
+    "path": "z-cockpit/web/app/lib/run-report-ui.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-dialog.test.js",
+    "path": "z-cockpit/web/app/test/run-dialog.test.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-grant-view.test.js",
+    "path": "z-cockpit/web/app/test/run-grant-view.test.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-popover.test.js",
+    "path": "z-cockpit/web/app/test/run-popover.test.js",
+    "project": "z-cockpit",
+    "project_label": "z-cockpit",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agent-control.sh",
+    "path": "z-cron/scripts/agent-control.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agent-cron-reset.sh",
+    "path": "z-cron/scripts/agent-cron-reset.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agent-fallback.sh",
+    "path": "z-cron/scripts/agent-fallback.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agent-run.sh",
+    "path": "z-cron/scripts/agent-run.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "notify-api.py",
+    "path": "z-cron/scripts/notify-api.py",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "notify-event.sh",
+    "path": "z-cron/scripts/notify-event.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "notify.sh",
+    "path": "z-cron/scripts/notify.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "rate-limiter.sh",
+    "path": "z-cron/scripts/rate-limiter.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-task.sh",
+    "path": "z-cron/scripts/run-task.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "sync-legacy-notifications.py",
+    "path": "z-cron/scripts/sync-legacy-notifications.py",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "z-cron-notify.sh",
+    "path": "z-cron/scripts/z-cron-notify.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "z-cron.sh",
+    "path": "z-cron/scripts/z-cron.sh",
+    "project": "z-cron",
+    "project_label": "z-cron",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "fix-wsl-docker-ipv4.sh",
+    "path": "z-lab/scripts/fix-wsl-docker-ipv4.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inspect-9router-defaults.sh",
+    "path": "z-lab/scripts/inspect-9router-defaults.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "inspect-9router-settings.sh",
+    "path": "z-lab/scripts/inspect-9router-settings.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "recreate-9router-with-initial-password.sh",
+    "path": "z-lab/scripts/recreate-9router-with-initial-password.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "reset-9router-default-password.sh",
+    "path": "z-lab/scripts/reset-9router-default-password.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "restore-9router-backup.sh",
+    "path": "z-lab/scripts/restore-9router-backup.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "start-tunnel.sh",
+    "path": "z-lab/scripts/start-tunnel.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test-9router-login.sh",
+    "path": "z-lab/scripts/test-9router-login.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "wipe-wsl-docker-inner.sh",
+    "path": "z-lab/scripts/wipe-wsl-docker-inner.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zlab-stats.sh",
+    "path": "z-lab/scripts/zlab-stats.sh",
+    "project": "z-lab",
+    "project_label": "z-lab",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "agy-usage-report.py",
+    "path": "z-server-01/scripts/agy-usage-report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "anima-google-setup.sh",
+    "path": "z-server-01/scripts/anima-google-setup.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "create-user-malfoyd.sh",
+    "path": "z-server-01/scripts/create-user-malfoyd.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "check-session-key-fingerprints.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/check-session-key-fingerprints.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cubu-brain-extras.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/cubu-brain-extras.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test-byok-real.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/test-byok-real.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test-internet.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/test-internet.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_brain_provision.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/tests/test_brain_provision.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify_communications.py",
+    "path": "z-server-01/scripts/cubu-chat-bot/verify_communications.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs-brain-firewall.sh",
+    "path": "z-server-01/scripts/cubu-chat-bot/zs-brain-firewall.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "docker-install.sh",
+    "path": "z-server-01/scripts/docker-install.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cubu-edge-watchdog.py",
+    "path": "z-server-01/scripts/edge/cubu-edge-watchdog.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_edge_watchdog.py",
+    "path": "z-server-01/scripts/edge/tests/test_edge_watchdog.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "grok-usage-report.py",
+    "path": "z-server-01/scripts/grok-usage-report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "configure-native-personas.py",
+    "path": "z-server-01/scripts/hermes/configure-native-personas.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "configure-public-tools.py",
+    "path": "z-server-01/scripts/hermes/configure-public-tools.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "cubu-chat-heal.sh",
+    "path": "z-server-01/scripts/hermes/cubu-chat-heal.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "disable-separate-web.py",
+    "path": "z-server-01/scripts/hermes/disable-separate-web.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "enable-full-tools.py",
+    "path": "z-server-01/scripts/hermes/enable-full-tools.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "enable-native-personas.py",
+    "path": "z-server-01/scripts/hermes/enable-native-personas.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "enable-public-web.py",
+    "path": "z-server-01/scripts/hermes/enable-public-web.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "enable-workspace-files.py",
+    "path": "z-server-01/scripts/hermes/enable-workspace-files.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "full_tools.py",
+    "path": "z-server-01/scripts/hermes/full_tools.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "migrate-full-tools.py",
+    "path": "z-server-01/scripts/hermes/migrate-full-tools.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "migrate-native-personas.py",
+    "path": "z-server-01/scripts/hermes/migrate-native-personas.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-channel-web-overlay.py",
+    "path": "z-server-01/scripts/hermes/prepare-channel-web-overlay.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "probe-native-persona.py",
+    "path": "z-server-01/scripts/hermes/probe-native-persona.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "recover-format-response.py",
+    "path": "z-server-01/scripts/hermes/recover-format-response.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "restore-route.py",
+    "path": "z-server-01/scripts/hermes/restore-route.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "telegram_bootstrap.py",
+    "path": "z-server-01/scripts/hermes/telegram_bootstrap.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "telegram_egress_broker.py",
+    "path": "z-server-01/scripts/hermes/telegram_egress_broker.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-full-tools.py",
+    "path": "z-server-01/scripts/hermes/verify-full-tools.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-json-chat.py",
+    "path": "z-server-01/scripts/hermes/verify-json-chat.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-native-personas.py",
+    "path": "z-server-01/scripts/hermes/verify-native-personas.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-native-profile-state.py",
+    "path": "z-server-01/scripts/hermes/verify-native-profile-state.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-personas-isolated.py",
+    "path": "z-server-01/scripts/hermes/verify-personas-isolated.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-stop.py",
+    "path": "z-server-01/scripts/hermes/verify-stop.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-web-skills.py",
+    "path": "z-server-01/scripts/hermes/verify-web-skills.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-workspace-chat.py",
+    "path": "z-server-01/scripts/hermes/verify-workspace-chat.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-workspace-runtime.py",
+    "path": "z-server-01/scripts/hermes/verify-workspace-runtime.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs51-install-hermes.py",
+    "path": "z-server-01/scripts/hermes/zs51-install-hermes.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs52-nginx.py",
+    "path": "z-server-01/scripts/hermes/zs52-nginx.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "install-tailscale-host.sh",
+    "path": "z-server-01/scripts/install-tailscale-host.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "trocar-senha.py",
+    "path": "z-server-01/scripts/malice-bot/trocar-senha.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "media-pastas.sh",
+    "path": "z-server-01/scripts/media-pastas.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "opencode-usage-report.py",
+    "path": "z-server-01/scripts/opencode-usage-report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prepare-admin.py",
+    "path": "z-server-01/scripts/portainer/prepare-admin.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "proxy-route.py",
+    "path": "z-server-01/scripts/portainer/proxy-route.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify.py",
+    "path": "z-server-01/scripts/portainer/verify.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "sshd-hardening.sh",
+    "path": "z-server-01/scripts/sshd-hardening.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_agy_usage_report.py",
+    "path": "z-server-01/scripts/tests/test_agy_usage_report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_grok_usage_report.py",
+    "path": "z-server-01/scripts/tests/test_grok_usage_report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_opencode_usage_report.py",
+    "path": "z-server-01/scripts/tests/test_opencode_usage_report.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "ufw-tailscale-host.sh",
+    "path": "z-server-01/scripts/ufw-tailscale-host.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "verify-open-webui.py",
+    "path": "z-server-01/scripts/verify-open-webui.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "wake-zserver.sh",
+    "path": "z-server-01/scripts/wake-zserver.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs06-data-disk.sh",
+    "path": "z-server-01/scripts/zs06-data-disk.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs16-preflight.sh",
+    "path": "z-server-01/scripts/zs16-preflight.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs17-adguard-bind.sh",
+    "path": "z-server-01/scripts/zs17-adguard-bind.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs17-resolved.sh",
+    "path": "z-server-01/scripts/zs17-resolved.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs18-nginx.sh",
+    "path": "z-server-01/scripts/zs18-nginx.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs31-omniroute-renew.sh",
+    "path": "z-server-01/scripts/zs31-omniroute-renew.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs39-browser.sh",
+    "path": "z-server-01/scripts/zs39-browser.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs39-mobile.sh",
+    "path": "z-server-01/scripts/zs39-mobile.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs46-dashboard.sh",
+    "path": "z-server-01/scripts/zs46-dashboard.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs47-portal-icon.sh",
+    "path": "z-server-01/scripts/zs47-portal-icon.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs48-wsl-dns.py",
+    "path": "z-server-01/scripts/zs48-wsl-dns.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zs48-wsl-preflight.py",
+    "path": "z-server-01/scripts/zs48-wsl-preflight.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "integration.sh",
+    "path": "z-server-01/scripts/zvm/tests/integration.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_zvm_ctl.py",
+    "path": "z-server-01/scripts/zvm/tests/test_zvm_ctl.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "zvm-firewall.sh",
+    "path": "z-server-01/scripts/zvm/zvm-firewall.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "setup.py",
+    "path": "z-server-01/zserver/browser/setup.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.py",
+    "path": "z-server-01/zserver/nginx/terminal-web/build.py",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "setup.sh",
+    "path": "z-server-01/zserver/setup.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "setup-webui.sh",
+    "path": "z-server-01/zserver/z-lab-ai/setup-webui.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "setup.sh",
+    "path": "z-server-01/zserver/z-lab-ai/setup.sh",
+    "project": "z-server-01",
+    "project_label": "z-server-01",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "avaliar-noticias.mjs",
+    "path": "z-skills/conteudo/textos/qualidade-noticias/scripts/avaliar-noticias.mjs",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build_review_docx.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/build_review_docx.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "check_copyedit.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/check_copyedit.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "check_tells.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/check_tells.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "compare_sources.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/compare_sources.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "prose_stats.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/prose_stats.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "test_scripts.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/test_scripts.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "textutil.py",
+    "path": "z-skills/conteudo/textos/revisao-editorial-livro-ptbr/scripts/textutil.py",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.sh",
+    "path": "z-skills/tools/graphify/build.sh",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run.sh",
+    "path": "z-skills/tools/graphify/run.sh",
+    "project": "z-skills",
+    "project_label": "z-skills",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "copy-zteam-skill.mjs",
+    "path": "z-team-mcp/scripts/copy-zteam-skill.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "gen-skill-stubs.mjs",
+    "path": "z-team-mcp/scripts/gen-skill-stubs.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "preview-live-dashboard.mjs",
+    "path": "z-team-mcp/scripts/preview-live-dashboard.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "print-graph.mjs",
+    "path": "z-team-mcp/scripts/print-graph.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-pipeline.mjs",
+    "path": "z-team-mcp/scripts/run-pipeline.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-architecture-progress.mjs",
+    "path": "z-team-mcp/scripts/smoke-architecture-progress.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-c.mjs",
+    "path": "z-team-mcp/scripts/smoke-c.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-execution-economy.mjs",
+    "path": "z-team-mcp/scripts/smoke-execution-economy.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-files.mjs",
+    "path": "z-team-mcp/scripts/smoke-files.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-implementation-progress.mjs",
+    "path": "z-team-mcp/scripts/smoke-implementation-progress.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-improvements.mjs",
+    "path": "z-team-mcp/scripts/smoke-improvements.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-live-dashboard.mjs",
+    "path": "z-team-mcp/scripts/smoke-live-dashboard.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-mcp-observability.mjs",
+    "path": "z-team-mcp/scripts/smoke-mcp-observability.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-reqs.mjs",
+    "path": "z-team-mcp/scripts/smoke-reqs.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-role-prompts.mjs",
+    "path": "z-team-mcp/scripts/smoke-role-prompts.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-skill-resolve.mjs",
+    "path": "z-team-mcp/scripts/smoke-skill-resolve.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-verify-delivery.mjs",
+    "path": "z-team-mcp/scripts/smoke-verify-delivery.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-workflows.mjs",
+    "path": "z-team-mcp/scripts/smoke-workflows.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "smoke-zteam-config.mjs",
+    "path": "z-team-mcp/scripts/smoke-zteam-config.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run.mjs",
+    "path": "z-team-mcp/scripts/workflows/run.mjs",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "run-context.ts",
+    "path": "z-team-mcp/src/run-context.ts",
+    "project": "z-team-mcp",
+    "project_label": "z-team-mcp",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  },
+  {
+    "name": "build.py",
+    "path": "z-terminal/web/build.py",
+    "project": "z-terminal",
+    "project_label": "z-terminal",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar"
+    ]
+  }
+]

@@ -1,9 +1,9 @@
 """Read-only inventory of configured targets and documented script calls."""
 from pathlib import Path
+import json
 import subprocess
 
 from server import jobs_core, routines
-from server.config import repos_base
 from zk.core import norm_text
 
 KNOWLEDGE_ID = "cockpit.agendamento.catalogo"
@@ -44,6 +44,7 @@ LANGUAGES = {".sh": "Shell", ".py": "Python"}
 SCRIPT_EXTENSIONS = {".sh", ".py", ".js", ".mjs", ".ts"}
 SCRIPT_DIRECTORIES = {"scripts", "bin", "deploy", "automation", "automacao"}
 GENERATED_DIRECTORIES = {".venv", "node_modules", "dist", "build", "coverage", "__pycache__", ".docs"}
+DISCOVERY_MANIFEST = Path(__file__).with_name("script-candidates.json")
 
 
 def discover_candidates(projects, repos_base):
@@ -79,6 +80,16 @@ def discover_candidates(projects, repos_base):
             entry["project_label"] = label
             entries.append(entry)
     return entries
+
+
+def load_discovery_manifest(path=None):
+    path = DISCOVERY_MANIFEST if path is None else path
+    try:
+        entries = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    return [entry for entry in entries if isinstance(entry, dict) and
+            isinstance(entry.get("path"), str) and isinstance(entry.get("project"), str)]
 
 
 def _entry(name, path, project, description, *, calls=(), callers=(), after=(), editable=False, gaps=()):
@@ -147,9 +158,10 @@ class ScriptCatalog:
 
 def inventory(conn, query=""):
     catalog = ScriptCatalog(jobs_core.load_targets())
-    projects = conn.execute("SELECT slug, name FROM projects ORDER BY slug").fetchall()
-    for entry in discover_candidates(((row["slug"], row["name"]) for row in projects), repos_base()):
-        catalog.scripts.setdefault(entry["path"], entry)
+    curated = {(entry["project"], entry["name"]) for entry in catalog.scripts.values()}
+    for entry in load_discovery_manifest():
+        if (entry["project"], entry["name"]) not in curated:
+            catalog.scripts.setdefault(entry["path"], entry)
     terms = norm_text(query).split()
 
     def matches(*values):
