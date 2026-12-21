@@ -91,16 +91,18 @@ def test_probe_limits_and_combo_conflict(conn):
 
     class Adapter:
         def call(self, path, *args):
+            if path == "providers":
+                return {"connections": [{"id": "p", "provider": "openrouter"}]}
             if path == "models/test":
                 return {"status": 429, "error": "SECRET"}
             assert not args
             return {"id": "id", "models": ["changed"]}
 
     manager = Management(Adapter())
-    result = manager.probe(conn, dict(id="a", account="p", eligible=True))
+    result = manager.probe(conn, dict(id="a", account="p", provider="openrouter", eligible=True))
     assert not result["ok"] and "SECRET" not in str(result)
     with pytest.raises(HTTPException):
-        manager.probe(conn, dict(id="b", account="p", eligible=True))
+        manager.probe(conn, dict(id="b", account="p", provider="openrouter", eligible=True))
     with pytest.raises(HTTPException) as error:
         manager.save_combo(
             conn,
@@ -108,6 +110,57 @@ def test_probe_limits_and_combo_conflict(conn):
             "id",
         )
     assert error.value.status_code == 409
+
+
+def test_probe_limit_is_three_per_provider_across_accounts(conn, monkeypatch):
+    from server.router_service import Management
+    from server import router_service
+
+    day = 20000
+    monkeypatch.setattr(router_service.time, "time", lambda: day * 86400 + 100)
+
+    class Adapter:
+        def __init__(self):
+            self.test_calls = 0
+
+        def call(self, path, *args):
+            if path == "providers":
+                return {"connections": [
+                    {"id": "account-a", "provider": "openrouter"},
+                    {"id": "account-b", "provider": "openrouter"},
+                    {"id": "account-c", "provider": "groq"},
+                ]}
+            if path == "models/test":
+                self.test_calls += 1
+                return {"ok": True}
+            raise AssertionError(path)
+
+    adapter = Adapter()
+    manager = Management(adapter)
+    conn.executemany(
+        "INSERT INTO router_probes VALUES(?,?,?,?,?)",
+        [
+            ("account-a", "openrouter/a:free", day, day * 86400 + 1, "missing"),
+            ("account-b", "openrouter/b:free", day, day * 86400 + 2, "missing"),
+            ("account-a", "openrouter/c:free", day, day * 86400 + 3, "missing"),
+        ],
+    )
+    conn.commit()
+
+    with pytest.raises(HTTPException) as error:
+        manager.probe(
+            conn,
+            dict(id="openrouter/d:free", account="account-b", provider="openrouter", eligible=True),
+        )
+
+    assert error.value.status_code == 409
+    assert adapter.test_calls == 0
+
+    result = manager.probe(
+        conn,
+        dict(id="groq/a", account="account-c", provider="groq", eligible=True),
+    )
+    assert result["ok"] and adapter.test_calls == 1
 
 
 def test_radar_health_never_forwards_raw_data(tmp_path):

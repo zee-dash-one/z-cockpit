@@ -21,6 +21,8 @@ from server.router_admin import (
     revision,
 )
 
+MAX_PROBES_PER_PROVIDER = 3
+
 
 def ensure(condition, detail="Dados inválidos.", status=422):
     if not condition:
@@ -264,16 +266,25 @@ class Management:
             "Exige oferta gratuita atual e conta com testes habilitados (teto zero).",
             409,
         )
+        provider = m.get("provider")
+        ensure(provider in TYPES, "Provedor incompatível.", 409)
+        accounts = [
+            a["id"]
+            for a in self.client.call("providers")["connections"]
+            if a.get("provider") == provider and isinstance(a.get("id"), str)
+        ]
+        ensure(m.get("account") in accounts, "Conta incompatível.", 409)
         now = int(time.time())
         key = (m["account"], m["id"], now // DAY)
+        placeholders = ",".join("?" for _ in accounts)
         c.execute("BEGIN IMMEDIATE")
         try:
             today = c.execute(
-                "SELECT model,status FROM router_probes WHERE account=? AND day=?",
-                (key[0], key[2]),
+                f"SELECT model,status FROM router_probes WHERE account IN ({placeholders}) AND day=?",
+                (*accounts, key[2]),
             ).fetchall()
             ensure(
-                len(today) < 60
+                len(today) < MAX_PROBES_PER_PROVIDER
                 and all(
                     r["model"] != key[1]
                     and r["status"] not in ("quota", "auth", "pending")
