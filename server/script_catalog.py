@@ -1,7 +1,9 @@
 """Read-only inventory of configured targets and documented script calls."""
 from pathlib import Path
+import subprocess
 
 from server import jobs_core, routines
+from server.config import repos_base
 from zk.core import norm_text
 
 KNOWLEDGE_ID = "cockpit.agendamento.catalogo"
@@ -39,6 +41,44 @@ RELATED_SCRIPTS = {
 }
 
 LANGUAGES = {".sh": "Shell", ".py": "Python"}
+SCRIPT_EXTENSIONS = {".sh", ".py", ".js", ".mjs", ".ts"}
+SCRIPT_DIRECTORIES = {"scripts", "bin", "deploy", "automation", "automacao"}
+GENERATED_DIRECTORIES = {".venv", "node_modules", "dist", "build", "coverage", "__pycache__", ".docs"}
+
+
+def discover_candidates(projects, repos_base):
+    """Return tracked script candidates without reading their contents."""
+    entries = []
+    for slug, label in projects:
+        root = Path(repos_base) / slug
+        if not (root / ".git").exists():
+            continue
+        try:
+            tracked = subprocess.run(
+                ["git", "-C", str(root), "ls-files", "-z"],
+                check=True, capture_output=True, text=True, timeout=5,
+            ).stdout.split("\0")
+        except (OSError, subprocess.SubprocessError):
+            continue
+        for relative in tracked:
+            if not relative:
+                continue
+            path = Path(relative)
+            if any(part in GENERATED_DIRECTORIES for part in path.parts):
+                continue
+            if path.suffix not in SCRIPT_EXTENSIONS:
+                continue
+            if not (SCRIPT_DIRECTORIES.intersection(path.parts[:-1]) or
+                    path.stem.startswith(("run", "setup", "deploy", "build", "backup", "sync"))):
+                continue
+            full_path = f"{slug}/{path.as_posix()}"
+            entry = _entry(
+                path.name, full_path, slug, "Candidato versionado; revisar o propósito.",
+                gaps=["Gatilho a documentar", "Chamadas e dependências a documentar"],
+            )
+            entry["project_label"] = label
+            entries.append(entry)
+    return entries
 
 
 def _entry(name, path, project, description, *, calls=(), callers=(), after=(), editable=False, gaps=()):
@@ -107,6 +147,9 @@ class ScriptCatalog:
 
 def inventory(conn, query=""):
     catalog = ScriptCatalog(jobs_core.load_targets())
+    projects = conn.execute("SELECT slug, name FROM projects ORDER BY slug").fetchall()
+    for entry in discover_candidates(((row["slug"], row["name"]) for row in projects), repos_base()):
+        catalog.scripts.setdefault(entry["path"], entry)
     terms = norm_text(query).split()
 
     def matches(*values):

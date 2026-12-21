@@ -1,9 +1,29 @@
+import subprocess
+
 import pytest
 
 from fastapi import HTTPException
 
 from server import api_scripts
 from server.api_scripts import catalog, source
+from server.script_catalog import discover_candidates
+
+
+def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps(tmp_path):
+    repo = tmp_path / "alpha"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    for relative in ("scripts/worker.py", "bin/run.sh", "src/application.py", "dist/deploy.sh", ".env"):
+        path = repo / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("SECRET=never-read\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+
+    entries = discover_candidates([("alpha", "Alpha")], tmp_path)
+
+    assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/scripts/worker.py"}
+    assert all("gatilho" in " ".join(entry["gaps"]).lower() for entry in entries)
+    assert all("chamadas" in " ".join(entry["gaps"]).lower() for entry in entries)
 
 
 def test_coleta_includes_trigger_and_llm_chain(tmp_path, monkeypatch, conn):
