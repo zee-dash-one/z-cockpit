@@ -153,6 +153,11 @@ test("toast: a finished run with a delivery action can publish the front in one 
   assert.match(s.container.textContent, /Publicar front/);
   assert.match(s.container.textContent, /z-cockpit-front/);
   assert.match(s.container.textContent, /aaaaaaa/);
+  await s.toasts.syncTasks([{ id: 7, task_status: "feita" }]);
+  assert.match(s.container.textContent, /Tarefa concluída/);
+  assert.doesNotMatch(s.container.textContent, /Publicar front|próximos passos/);
+  await s.toasts.syncTasks([{ id: 7, task_status: "aberta" }]);
+  assert.match(s.container.textContent, /Publicar front/);
   await click(byLabel(s.container, "Publicar front"));
   assert.deepEqual(calls.filter((c) => c.startsWith("POST")), [
     "POST jobs/7/actions/publish_front",

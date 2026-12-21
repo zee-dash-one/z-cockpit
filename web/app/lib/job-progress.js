@@ -36,9 +36,15 @@ const isAction = (job) => !!job.kind && job.kind !== "run_agent";
 const JOB_WORD = { requested: "Aguardando aprovação", approved: "Na fila", running: "Em execução",
   failed: "Falhou", rejected: "Recusada", expired: "Expirou" };
 
+const pastResult = { failed: "falhou", rejected: "foi recusada", expired: "expirou" };
+
 export function jobState(job) {
+  if (!isAction(job) && job.task_status === "feita" && pastResult[job.state]) {
+    return { label: "Tarefa concluída · execução " + pastResult[job.state], tone: "info" };
+  }
   if (job.state === "done") {
     if (isAction(job)) return { label: "Ação concluída" };
+    if (job.task_status === "feita") return { label: "Tarefa concluída", tone: "ok" };
     if (needsAttention(job.report)) return { label: "Encerrada com pendências", tone: "warn" };
     return { label: "Execução encerrada" };
   }
@@ -54,6 +60,11 @@ export function progress({ job = null, sending = false, sendError = null, offlin
   if (!job) return out("Consultando a tarefa…", offline ? "Sem resposta do cockpit, tentando de novo." : "Lendo o estado da execução.", "info");
   const retrying = offline && !FINAL.has(job.state) ? " (sem resposta do cockpit, tentando de novo)" : "";
   const action = isAction(job);
+  taskStatus ??= job.task_status;
+  if (!action && taskStatus === "feita" && pastResult[job.state]) {
+    return out("Tarefa concluída", "Esta execução " + pastResult[job.state] + ". A tarefa já está feita.",
+      "info", [...(job.state === "failed" ? ["failure"] : []), ...(job.report ? ["report"] : [])], true);
+  }
   switch (job.state) {
     case "requested":
       if (action) return out("Aguardando aprovação", `A ação ainda não começou. Aprove para executar no servidor.${retrying}`, "warn", ["approve"]);
@@ -69,10 +80,10 @@ export function progress({ job = null, sending = false, sendError = null, offlin
       const rep = job.report ? ["report"] : [];
       const actions = [...rep, ...(hasDoc ? ["refresh"] : [])];
       if (action) return out("Ação concluída", `A ação terminou com sucesso.${job.report ? " Leia o relatório para o detalhe." : ""}`, "ok", actions, true);
-      if (needsAttention(job.report) || (taskStatus && taskStatus !== "feita")) {
+      if (taskStatus === "feita") return out("Tarefa concluída", "A tarefa está feita.", "ok", actions, true);
+      if (needsAttention(job.report) || taskStatus) {
         return out("Execução encerrada", `A execução terminou. Ainda há próximos passos: leia o relatório.${taskBit(taskStatus)}`, "warn", actions, true);
       }
-      if (taskStatus === "feita") return out("Tarefa concluída", "A tarefa está feita.", "ok", actions, true);
       return out("Execução encerrada", "A execução terminou.", "info", actions, true);
     }
     case "failed": {

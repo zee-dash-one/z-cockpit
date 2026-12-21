@@ -56,6 +56,13 @@ test("report line and attention flag", () => {
   installFakeDom();
   const dom = reportView({ structured: false, timed_out: true, limit_min: 60, text: "" });
   const textOf = (n) => (!n ? "" : n.nodeType === 3 ? n.data : (n.childNodes || []).map(textOf).join(""));
+  const report = { structured: true, precisa: ["Publicar versão"], attention: true };
+  const history = textOf(reportView(report, { taskStatus: "feita" }));
+  assert.match(history, /Tarefa concluída/);
+  assert.match(history, /Publicar versão/);
+  assert.doesNotMatch(history, /Precisa de você/);
+  assert.match(reportLine(report, "feita"), /histórico/);
+  assert.match(reportLine(report, "aberta"), /precisa de você/);
   assert.match(textOf(dom), /limite de tempo.*60 min/);
   assert.doesNotMatch(textOf(dom), /não usou o formato pedido/);
   assert.match(textOf(dom), /nenhuma saída enviada antes do corte de tempo/);

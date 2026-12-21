@@ -29,8 +29,9 @@ test("progress: each state says what happened and which action is available", ()
   assert.equal(next.title, "Execução encerrada");
   assert.match(next.text, /próximos passos/i);
   const pending = progress({ job: J("done", { report: { attention: true, structured: true } }), taskStatus: "feita" });
-  assert.equal(pending.title, "Execução encerrada");
-  assert.match(pending.text, /próximos passos/i);
+  assert.equal(pending.title, "Tarefa concluída");
+  assert.equal(pending.tone, "ok");
+  assert.equal(jobState(J("done", { task_status: "feita", report: { attention: true } })).label, "Tarefa concluída");
   const fail = progress({ job: J("failed", { error: "Error: HTTP 530" }) });
   assert.match(fail.text, /HTTP 530\./);
   assert.match(fail.text, /verifique a entrega/i);
@@ -107,4 +108,13 @@ test("queue and execution cards show a partial report as pending, including hist
   assert.equal(progress({ job: partial }).title, "Execução encerrada");
   assert.equal(jobState(J("done", { kind: "run_agent" })).label, "Execução encerrada");
   assert.equal(jobState(J("done", { kind: "deploy" })).label, "Ação concluída");
+});
+
+test("a previous failure stays visible without asking to retry a completed task", () => {
+  const job = J("failed", { task_status: "feita", error: "timeout" });
+  const result = progress({ job });
+  assert.match(result.title, /Tarefa concluída/);
+  assert.match(result.text, /falhou/);
+  assert.ok(!result.actions.includes("retry"));
+  assert.match(jobState(job).label, /concluída/);
 });

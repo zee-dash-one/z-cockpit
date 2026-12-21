@@ -57,7 +57,7 @@ export async function reportDialog(job, item = {}, api = defaultApi) {
   openRunDialog({
     title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
     subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title} · ${taskStatusWord(task.status) || task.status}`] : "",
-    body: reportView(job.report, { jobId: job.id, api, follow: followJob }),
+    body: reportView(job.report, { taskStatus: task?.status ?? job.task_status, jobId: job.id, api, follow: followJob }),
     send: await sendOptions(api, task, job, agent),
   });
 }
@@ -73,7 +73,7 @@ export async function taskDialog(api, item) {
     task ? h("p", { class: "app-sub" }, `Situação da tarefa: ${task.status.replace("_", " ")}.`) : null,
     job ? h("p", { class: "app-sub" }, `Execução #${job.id}: ${JOB_WORD[job.state] || job.state}.`) : null,
     job && job.error ? h("pre", { class: "app-job-log app-run__text" }, job.error) : null,
-    reports.map((r) => reportView(r.report, { title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}`, jobId: r.job_id, api, follow: followJob })),
+    reports.map((r) => reportView(r.report, { taskStatus: task?.status, title: `Relatório da execução #${r.job_id} · ${r.agent || "agente"}`, jobId: r.job_id, api, follow: followJob })),
     task && task.body ? h("pre", { class: "app-job-log app-run__text" }, task.body) : null,
     h("p", { class: "app-sub" }, h("a", { href: "#/agentes/fila", onclick: (e) => { const d = e.target.closest("dialog"); if (d) d.close(); } }, "Ver na fila de execuções")),
   ];
@@ -192,7 +192,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     const box = alertBox(p.tone, p.title, null, { role: "status" });
     const actions = p.actions.map((a) => actionButton(a, item));
     if (item.taskId && !p.actions.includes("failure")) actions.push(button("Ver tarefa", { onclick: () => taskDialog(api, item) }));
-    const delivery = item.job && item.job.report
+    const delivery = (item.task?.status ?? item.job?.task_status) !== "feita" && item.job && item.job.report
       ? deliveryActionsView(item.job.report, { jobId: item.job.id, api, follow: followDelivery })
       : null;
     for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),

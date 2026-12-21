@@ -61,11 +61,15 @@ def parse_dep_ref(raw: str, default_scope: str = "projeto",
 
 
 def job_task_ref(conn: sqlite3.Connection, payload: object, summary: Optional[str]) -> Optional[str]:
+    return job_task_info(conn, payload, summary)[0]
+
+
+def job_task_info(conn: sqlite3.Connection, payload: object, summary: Optional[str]) -> tuple[Optional[str], Optional[str]]:
     """Ref da tarefa de um job de agente: lido pelo `task_id` do payload (fonte única); o resumo é só o plano B."""
     tid = payload.get("task_id") if isinstance(payload, dict) else None
     if isinstance(tid, int):
-        r = conn.execute("SELECT t.scope, t.code, p.slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
+        r = conn.execute("SELECT t.scope, t.code, t.status, p.slug FROM tasks t LEFT JOIN projects p ON p.id = t.project_id "
                          "WHERE t.id = ?", (tid,)).fetchone()
         if r:
-            return task_ref(r["scope"], r["slug"], r["code"])
-    return ref_from_summary(summary)
+            return task_ref(r["scope"], r["slug"], r["code"]), r["status"]
+    return ref_from_summary(summary), None

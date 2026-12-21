@@ -51,6 +51,29 @@ export function createWatcher({ api, storage, setTimeout: later = globalThis.set
 
   return {
     follow,
+    async syncTasks(jobs) {
+      const statuses = new Map(jobs.map(j => [j.id, j.task_status]));
+      // Cards survive reloads and may outlive the 100 runs in the header.
+      const older = list.filter(i => FINAL.has(i.job?.state) && i.taskId &&
+        !statuses.has(i.jobId) && (!i.nextCheck || Date.now() >= i.nextCheck));
+      let changed = false;
+      for (const item of list) {
+        const status = statuses.get(item.jobId);
+        if (!status || !FINAL.has(item.job?.state) || item.task?.status === status) continue;
+        item.task = { ...item.task, status };
+        changed = true;
+      }
+      if (changed) emit();
+      await Promise.all(older.map(async item => {
+        item.nextCheck = Date.now() + 60_000;
+        let task;
+        try { task = await api(`tasks/${item.taskId}`); } catch (_) { return; }
+        if (alive(item) && task?.status && task.status !== item.task?.status) {
+          item.task = task;
+          emit();
+        }
+      }));
+    },
     /** A request being sent: returns { sent({ jobId, taskId }), failed(message) }. */
     start(meta) {
       const item = add({ ...meta, sending: true });

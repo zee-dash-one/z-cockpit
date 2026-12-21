@@ -43,6 +43,7 @@ def test_job_carries_the_task_ref_and_prds_carry_the_doc_url(client):
     assert job["task_ref"] == t["ref"] and job["task_url"] == t["url"]
     got = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == job["id"])
     assert got["task_ref"] == t["ref"]
+    assert got["task_status"] == client.get(f"/api/tasks/{t['id']}").json()["status"]
     assert ref_from_summary("Tarefa devotio#05 → codex") == "devotio#05" and ref_from_summary("outra coisa") is None
     assert doc_url("cockpit.api.tarefas").endswith("#/conhecimento/cockpit.api.tarefas")
     assert doc_url("cockpit.api.tarefas", project="z-cockpit").endswith("#/conhecimento/cockpit.api.tarefas")

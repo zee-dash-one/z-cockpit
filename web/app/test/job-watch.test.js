@@ -80,3 +80,24 @@ test("watcher: garbage in storage is ignored", () => {
   watcher.restore();
   assert.equal(watcher.items().length, 0);
 });
+
+test("finished cards follow completion and reopening without polling the job again", async () => {
+  const w = world(["done"]);
+  const watcher = createWatcher({ ...w, onChange: () => {} });
+  watcher.follow({ jobId: 7, taskId: 3 });
+  await w.tick();
+  for (const status of ["feita", "aberta"]) {
+    watcher.syncTasks([{ id: 7, task_status: status }]);
+    assert.equal(watcher.items()[0].task.status, status);
+  }
+  assert.equal(w.timers.length, 0);
+});
+
+test("a card older than the recent jobs list checks its task directly", async () => {
+  const w = world(["done"]);
+  const watcher = createWatcher({ ...w, onChange: () => {} });
+  watcher.follow({ jobId: 7, taskId: 3 });
+  await w.tick();
+  await watcher.syncTasks([]);
+  assert.deepEqual(w.calls, ["jobs/7", "tasks/3", "tasks/3"]);
+});

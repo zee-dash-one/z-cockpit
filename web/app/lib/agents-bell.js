@@ -6,7 +6,7 @@ import { h, icon } from "./dom.js";
 import { activeRuns, activeCount, limitOf, tone, sinceText, recentRuns } from "./active-agents.js";
 import { jobState } from "./job-progress.js";
 import { reportLine } from "./run-report-ui.js";
-import { reportDialog } from "./job-toast.js";
+import { reportDialog, jobToasts } from "./job-toast.js";
 import { pctText, dateTimeText } from "./format.js";
 import { linkifyRefs, refNode } from "./refs.js";
 
@@ -51,7 +51,7 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
         return h("li", { class: "agbell__item", "data-group": "ended", "data-state": r.state },
           h("div", { class: "bell__row" }, h("strong", null, r.agent), h("span", { class: "bell__meta" }, label)),
           h("span", { class: "bell__title" }, "Tarefa ", refNode(r.task, () => { close(false); dlg && dlg.close(); })),
-          h("span", { class: "bell__meta" }, `${sinceText(r.endedAt, now())} atrás${r.report ? ` · ${reportLine(r.report)}` : ""}`),
+          h("span", { class: "bell__meta" }, `${sinceText(r.endedAt, now())} atrás${r.report ? ` · ${reportLine(r.report, r.job.task_status)}` : ""}`),
           r.report ? h("button", { type: "button", class: "z-btn z-btn--sm", onclick: () => { close(false); dlg && dlg.close(); reportDialog(r.job, { agent: r.agent }); } }, "Ver relatório") : null);
       })));
   }
@@ -102,6 +102,7 @@ export function createAgentsBell({ api, now = () => Date.now(), intervalMs = 500
           api("settings/thresholds").catch(() => null),
           api("infra").catch(() => null), api("collect/status").catch(() => null),
         ]);
+        jobToasts()?.syncTasks(jobs?.jobs || []);
         st.runs = activeRuns(jobs && jobs.jobs, now());
         st.recent = recentRuns(jobs && jobs.jobs, now());
         if (ov && Array.isArray(ov.quota)) st.quota = ov.quota;

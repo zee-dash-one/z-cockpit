@@ -7,7 +7,8 @@ import { deliveryActionsView } from "./delivery-actions-ui.js";
 const SECTIONS = [["feito", "Feito"], ["nao_feito", "Não feito"], ["precisa", "Precisa de você"], ["encaminhamento", "Próxima etapa"]];
 
 /** One-line summary for lists: "3 feitos · 1 não feito · 1 precisa de você". */
-export function reportLine(report) {
+export function reportLine(report, taskStatus) {
+  if (taskStatus === "feita") return "Relatório histórico";
   if (!report) return "";
   if (!report.structured) {
     if (report.timed_out) {
@@ -31,9 +32,11 @@ export function gitLines(report) {
 }
 
 /** DOM of the report. `title` is optional ("Execução #7 · claude"). `jobId`/`api`/`follow` enable the delivery action buttons. */
-export function reportView(report, { title = "", jobId = null, api = null, follow = null } = {}) {
+export function reportView(report, { taskStatus, title = "", jobId = null, api = null, follow = null } = {}) {
   if (!report) return h("p", { class: "app-sub" }, "Esta execução não deixou relatório.");
+  const historical = taskStatus === "feita";
   const kids = [];
+  if (historical) kids.push(h("strong", null, "Tarefa concluída. Este relatório mostra o que estava pendente na data da execução."));
   if (title) kids.push(h("strong", null, title));
   if (!report.structured) {
     if (report.timed_out) {
@@ -49,7 +52,7 @@ export function reportView(report, { title = "", jobId = null, api = null, follo
     for (const [key, label] of SECTIONS) {
       const items = report[key] || [];
       if (!items.length) continue;
-      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i))))));
+      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, historical && key !== "feito" ? ({ nao_feito: "Pendências na época", precisa: "Solicitações na época", encaminhamento: "Próximos passos previstos na época" })[key] : label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i))))));
     }
     const dels = report.delegations || [];
     if (dels.length) {
@@ -67,7 +70,7 @@ export function reportView(report, { title = "", jobId = null, api = null, follo
     }
     if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
   }
-  const actions = deliveryActionsView(report, { jobId, api, follow });
+  const actions = !historical && deliveryActionsView(report, { jobId, api, follow });
   if (actions) kids.push(actions);
   const git = gitLines(report);
   if (git.length) kids.push(h("section", { class: "rr__sec", "data-sec": "git" }, h("h5", { class: "rr__head" }, "No git (conferido pelo cockpit)"), h("ul", { class: "rr__list" }, git.map((l) => h("li", null, l)))));
