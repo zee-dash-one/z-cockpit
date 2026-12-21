@@ -1,3 +1,4 @@
+import "./registry-fixture.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
@@ -166,4 +167,78 @@ test("toast: a finished run with a delivery action can publish the front in one 
   ]);
   await s.tick();
   assert.match(s.container.textContent, /Ação|ação/);
+});
+
+test("approval on a card confirms completion and offers only the next ready step", async () => {
+  const task = { id: 3, ref: "alpha#24.05", status: "aberta", completion_job_id: 7, parent_id: 2 };
+  const s = setup({ reply: {
+    "jobs/7": { id: 7, state: "done", report: { structured: true, precisa: ["Aprovar a conclusão"] } },
+    "tasks/3": task,
+    "tasks/3/complete-run/7": { ...task, status: "feita" },
+    "tasks/2": { progress: { next: { id: 4 } } },
+    "tasks/4": { id: 4, ref: "alpha#24.06", title: "Validar", status: "aberta", deps_ready: true, assigned_to: "codex" },
+    "tasks/4/dispatch": { job: { id: 8, state: "requested" } },
+    "jobs/8/approve": {},
+  } });
+  s.toasts.follow({ jobId: 7, taskId: 3, label: "alpha#24.05" });
+  await s.tick();
+  assert.match(s.container.textContent, /Aguardando sua aprovação/);
+  await click(byLabel(s.container, "Aprovar conclusão"));
+  assert.match(s.container.textContent, /Tarefa concluída/);
+  assert.match(s.container.textContent, /alpha#24.06/);
+  assert.ok(!s.calls.some(p => p.includes("dispatch")));
+  await click(byLabel(s.container, "Rodar"));
+  assert.ok(s.calls.includes("POST tasks/4/dispatch"));
+  assert.ok(s.calls.includes("POST jobs/8/approve"));
+});
+
+test("a linked proposal opens in place and waits for a separate run click", async () => {
+  const proposal = { id: 9, ref: "beta#02", title: "Gerar catálogo", status: "proposta" };
+  const s = setup({ reply: {
+    "jobs/7": { id: 7, state: "done", report: { structured: true, delegations: [{ task_id: 9, ref: proposal.ref }] } },
+    "tasks/3": { id: 3, status: "aguardando", delegations: [proposal] },
+    "tasks/9/approve": { ...proposal, status: "aberta", deps_ready: true },
+  } });
+  s.toasts.follow({ jobId: 7, taskId: 3 });
+  await s.tick();
+  assert.match(s.container.textContent, /beta#02/);
+  await click(byLabel(s.container, "Aprovar tarefa"));
+  assert.ok(byLabel(s.container, "Rodar"));
+  assert.ok(!s.calls.some(p => p.includes("dispatch")));
+});
+
+test("a refused approval stays actionable and never signals completion", async () => {
+  const s = setup({ api: async path => {
+    if (path === "jobs/7") return { id: 7, state: "done" };
+    if (path === "tasks/3") return { id: 3, status: "aberta", completion_job_id: 7 };
+    throw new Error("A tarefa mudou");
+  } });
+  s.toasts.follow({ jobId: 7, taskId: 3 });
+  await s.tick();
+  await click(byLabel(s.container, "Aprovar conclusão"));
+  assert.doesNotMatch(s.container.textContent, /Tarefa concluída/);
+  assert.ok(byLabel(s.container, "Aprovar conclusão"));
+});
+
+test("a created run stays visible if its approval fails, without dispatching twice", async () => {
+  const task = { id: 3, status: "proposta", ref: "alpha#03", title: "Teste" };
+  const calls = [];
+  const s = setup({ api: async path => {
+    calls.push(path);
+    if (path === "jobs/8/approve") throw new Error("Sem acesso");
+    return {
+      "jobs/7": { id: 7, state: "done" }, "tasks/3": task,
+      "tasks/3/approve": { ...task, status: "aberta" },
+      "tasks/3/dispatch": { job: { id: 8, state: "requested" } },
+      "jobs/8": { id: 8, state: "requested" },
+    }[path];
+  } });
+  s.toasts.follow({ jobId: 7, taskId: 3 });
+  await s.tick();
+  await click(byLabel(s.container, "Aprovar tarefa"));
+  await click(byLabel(s.container, "Rodar"));
+  await s.tick();
+  assert.ok(byLabel(s.container, "Aprovar execução"));
+  assert.ok(!byLabel(s.container, "Rodar"));
+  assert.equal(calls.filter(p => p.endsWith("dispatch")).length, 1);
 });

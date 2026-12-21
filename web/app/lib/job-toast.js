@@ -4,6 +4,7 @@ import { refreshKnowledge, createDoneGate } from "./kn-saved.js";
 import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { progress, taskStatusWord } from "./job-progress.js";
+import { approvalPanel } from "./report-approval.js";
 import { reportView } from "./run-report-ui.js";
 import { deliveryActionsView } from "./delivery-actions-ui.js";
 import { createWatcher } from "./job-watch.js";
@@ -54,10 +55,31 @@ async function taskOf(api, taskId) {
 export async function reportDialog(job, item = {}, api = defaultApi) {
   const task = await taskOf(api, item.taskId ?? (job && job.payload && job.payload.task_id));
   const agent = item.agent || (job && job.payload && job.payload.agent) || "";
+  const status = h("span", null, taskStatusWord(task?.status) || task?.status || "");
+  const body = h("div", { class: "z-stack z-gap-3" });
+  const draw = (current, panel) => {
+    status.textContent = taskStatusWord(current?.status) || current?.status || "";
+    body.replaceChildren(reportView(job.report, {
+      taskStatus: current?.status ?? job.task_status, jobId: job.id, api, follow: followJob, panel,
+    }));
+  };
+  const panel = approvalPanel({
+    task, job, api,
+    onChange: (updated, controls) => {
+      draw(updated, controls);
+      (item.watcher || shared)?.syncTasks([{ id: job.id, task_status: updated.status }]);
+    },
+    run: async (next, options) => {
+      const queued = await runTask(api, next.id, { ...options, followPending: true });
+      followJob(queued, { taskId: next.id, agent: options.agent });
+      return queued;
+    },
+  });
+  draw(task, panel);
   openRunDialog({
     title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
-    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title} · ${taskStatusWord(task.status) || task.status}`] : "",
-    body: reportView(job.report, { taskStatus: task?.status ?? job.task_status, jobId: job.id, api, follow: followJob }),
+    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title} · `, status] : "",
+    body,
     send: await sendOptions(api, task, job, agent),
   });
 }
@@ -174,7 +196,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       const b = button("Verificar entrega e retomar", { kind: "primary", onclick: () => run(b, item, () => again(item)) });
       return b;
     }
-    if (kind === "report") return button("Ver relatório", { kind: "primary", onclick: () => reportDialog(item.job, item, api) });
+    if (kind === "report") return button("Ver relatório", { kind: "primary", onclick: () => reportDialog(item.job, { ...item, watcher }, api) });
     if (kind === "refresh") return button("Atualizar documento", { kind: "primary", onclick: () => go(item.docHref) });
     return button("Ver falha", { onclick: () => taskDialog(api, item) });
   }
@@ -192,11 +214,25 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     const box = alertBox(p.tone, p.title, null, { role: "status" });
     const actions = p.actions.map((a) => actionButton(a, item));
     if (item.taskId && !p.actions.includes("failure")) actions.push(button("Ver tarefa", { onclick: () => taskDialog(api, item) }));
+    const panel = (item.continuationStatus === item.task?.status && item.continuation) || approvalPanel({
+      task: item.task, job: item.job, api,
+      onChange: (updated, controls) => {
+        item.continuation = controls;
+        item.continuationStatus = updated.status;
+        item.task = updated;
+        paint(watcher.items());
+      },
+      run: async (next, options) => {
+        const queued = await runTask(api, next.id, { ...options, followPending: true });
+        watcher.follow({ jobId: queued.id, taskId: next.id, agent: options.agent, label: next.ref });
+        return queued;
+      },
+    });
     const delivery = (item.task?.status ?? item.job?.task_status) !== "feita" && item.job && item.job.report
       ? deliveryActionsView(item.job.report, { jobId: item.job.id, api, follow: followDelivery })
       : null;
     for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),
-      text, problem, delivery, h("div", { class: "app-actions" }, actions)]) {
+      text, problem, panel, delivery, h("div", { class: "app-actions" }, actions)]) {
       if (el) box.children[1].appendChild(el);
     }
     box.appendChild(h("button", { type: "button", class: "app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
@@ -208,6 +244,11 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     for (const item of items) {
       if (justDone(item)) onDone(item);
       const p = progress({ job: item.job, sending: item.sending, sendError: item.sendError, offline: item.offline, hasDoc: !!item.docHref, now: now(), taskStatus: item.task && item.task.status });
+      if (item.task?.completion_job_id === item.job?.id && item.job?.state === "done" &&
+          ["aberta", "em_andamento"].includes(item.task?.status)) {
+        p.title = "Aguardando sua aprovação";
+        p.text = "O agente pediu a conclusão da tarefa. Confira o relatório antes de aprovar.";
+      }
       const deliverySig = item.job && item.job.report && Array.isArray(item.job.report.actions)
         ? item.job.report.actions.map((a) => [a && a.id, a && a.available, a && a.job_id, a && a.job_state].join(":")).join(",")
         : "";
@@ -229,10 +270,16 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
 }
 
 /** Asks a run of a task and approves it (the user's click is the approval). Returns the job. */
-export async function runTask(api, taskId, { agent = "opencode", tier = "light", instruction = "" } = {}) {
+export async function runTask(api, taskId, { agent = "opencode", tier = "light", instruction = "", followPending = false } = {}) {
   const text = String(instruction || "").trim();
   const out = await api(`tasks/${taskId}/dispatch`, { method: "POST", body: text ? { agent, tier, instruction: text } : { agent, tier } });
-  if (out.job.state === "requested") await api(`jobs/${out.job.id}/approve`, { method: "POST" });
+  if (out.job.state === "requested") {
+    try { await api(`jobs/${out.job.id}/approve`, { method: "POST" }); }
+    catch (err) {
+      if (!followPending) throw err;
+      return { ...out.job, approvalProblem: errorMessage(err) };
+    }
+  }
   return out.job;
 }
 

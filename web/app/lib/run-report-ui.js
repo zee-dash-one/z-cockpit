@@ -32,7 +32,7 @@ export function gitLines(report) {
 }
 
 /** DOM of the report. `title` is optional ("Execução #7 · claude"). `jobId`/`api`/`follow` enable the delivery action buttons. */
-export function reportView(report, { taskStatus, title = "", jobId = null, api = null, follow = null } = {}) {
+export function reportView(report, { taskStatus, panel, title = "", jobId = null, api = null, follow = null } = {}) {
   if (!report) return h("p", { class: "app-sub" }, "Esta execução não deixou relatório.");
   const historical = taskStatus === "feita";
   const kids = [];
@@ -52,7 +52,7 @@ export function reportView(report, { taskStatus, title = "", jobId = null, api =
     for (const [key, label] of SECTIONS) {
       const items = report[key] || [];
       if (!items.length) continue;
-      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, historical && key !== "feito" ? ({ nao_feito: "Pendências na época", precisa: "Solicitações na época", encaminhamento: "Próximos passos previstos na época" })[key] : label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i))))));
+      kids.push(h("section", { class: "rr__sec", "data-sec": key }, h("h5", { class: "rr__head" }, historical && key !== "feito" ? ({ nao_feito: "Pendências na época", precisa: "Solicitações na época", encaminhamento: "Próximos passos previstos na época" })[key] : label), h("ul", { class: "rr__list" }, items.map((i) => h("li", null, ...linkifyRefs(i)))), key === "precisa" && !historical ? panel : null));
     }
     const dels = report.delegations || [];
     if (dels.length) {
@@ -70,6 +70,7 @@ export function reportView(report, { taskStatus, title = "", jobId = null, api =
     }
     if (!kids.length) kids.push(h("p", { class: "app-sub" }, "O relatório veio vazio."));
   }
+  if (panel && (historical || !report.structured || !report.precisa?.length)) kids.unshift(panel);
   const actions = !historical && deliveryActionsView(report, { jobId, api, follow });
   if (actions) kids.push(actions);
   const git = gitLines(report);

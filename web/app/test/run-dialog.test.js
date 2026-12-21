@@ -77,3 +77,20 @@ test("Voltar keeps the text for the next time", async () => {
 });
 
 test("the text limit matches the server", () => assert.equal(INSTRUCTION_MAX, 800));
+
+test("report #427 signs off in Precisa de você and shows the end of the sequence", async () => {
+  const { reportDialog } = await import("../lib/job-toast.js");
+  const task = { id: 136, ref: "custo-zero#24.05", title: "Ranking", status: "aberta", parent_id: 131, completion_job_id: 427 };
+  const api = async path => ({
+    "tasks/136": task, "tasks/136/complete-run/427": { ...task, status: "feita" },
+    "tasks/131": { progress: { next: null } }, agents: [],
+  })[path];
+  await reportDialog({ id: 427, state: "done", payload: { task_id: 136 },
+    report: { structured: true, precisa: ["Aprovar a conclusão de custo-zero#24.05 no Cockpit."] } }, {}, api);
+  const dlg = document.body.children.at(-1);
+  const section = walk(dlg).find(el => el.getAttribute("data-sec") === "precisa");
+  await click(byText(section, "Aprovar conclusão"));
+  assert.match(textOf(dlg), /Tarefa concluída/);
+  assert.match(textOf(dlg), /Nenhuma próxima subtarefa/);
+  assert.doesNotMatch(textOf(dlg), /Precisa de você|Aprovar conclusão|Rodar/);
+});

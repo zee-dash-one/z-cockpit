@@ -283,7 +283,38 @@ def task_reports(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> 
 
 @router.get("/{task_id}", summary="Ler uma tarefa")
 def get_task(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    return _task_dict(_task_row(conn, task_id), conn)
+    task = _task_dict(_task_row(conn, task_id), conn)
+    task["completion_job_id"] = _completion_job(conn, task)
+    return task
+
+
+def _completion_job(conn, task):
+    """Only the latest run may request a human sign-off for this exact task."""
+    if task["status"] not in ("aberta", "em_andamento") or task["kind"] != "tarefa" or not task["deps_ready"]:
+        return None
+    job = conn.execute(
+        "SELECT id, state, report_json FROM jobs WHERE kind='run_agent' "
+        "AND json_extract(payload_json, '$.task_id')=? ORDER BY id DESC LIMIT 1",
+        (task["id"],),
+    ).fetchone()
+    if not job or job["state"] != "done" or not job["report_json"]:
+        return None
+    try:
+        report = json.loads(job["report_json"])
+    except ValueError:
+        return None
+    if not isinstance(report, dict) or not report.get("structured"):
+        return None
+    requests = report.get("precisa")
+    if not isinstance(requests, list) or len(requests) != 1 or not isinstance(requests[0], str):
+        return None
+    ref = re.escape(task["ref"])
+    message = requests[0].strip().replace("`", "").replace("**", "")
+    if re.fullmatch(rf"(?:aprovar|confirmar|autorizar) (?:a )?conclusão"
+                    rf"(?: (?:da tarefa|da|de) (?:{ref}|esta tarefa)| da tarefa)?"
+                    rf"(?: no cockpit)?[.!]?", message, re.I):
+        return job["id"]
+    return None
 
 
 @router.post("", status_code=201, summary="Criar tarefa ou proposta", dependencies=[Depends(require_write)])
@@ -473,6 +504,17 @@ def patch_task(
     _event(conn, task_id, _ref(row["scope"], row["project_slug"], row["code"]), actor, action, detail)
     conn.commit()
     return _task_dict(_task_row(conn, task_id), conn)
+
+
+@router.post("/{task_id}/complete-run/{job_id}", dependencies=[Depends(require_write)])
+def complete_run(task_id: int, job_id: int, principal: Principal = Depends(require_human_owner),
+                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    with conn:
+        conn.execute("BEGIN IMMEDIATE")
+        task = get_task(task_id, conn)
+        if task["completion_job_id"] != job_id:
+            raise HTTPException(409, "A tarefa ou a execução mudou. Reabra o relatório.")
+        return patch_task(task_id, TaskPatch(status="feita"), principal, conn)
 
 
 @router.post("/{task_id}/approve", summary="Aprovar proposta (vira tarefa aberta)",
