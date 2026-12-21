@@ -1,6 +1,7 @@
 """Read-only inventory of configured targets and documented script calls."""
 from pathlib import Path
 import json
+import re
 import subprocess
 
 from server import jobs_core, routines
@@ -79,6 +80,41 @@ def discover_candidates(projects, repos_base):
             )
             entry["project_label"] = label
             entries.append(entry)
+    return entries
+
+
+def enrich_candidates(entries, repos_base):
+    """Infer direct script references from tracked source and preserve unknowns as gaps."""
+    grouped = {}
+    for entry in entries:
+        grouped.setdefault(entry["project"], []).append(entry)
+    for slug, candidates in grouped.items():
+        root = Path(repos_base) / slug
+        for entry in candidates:
+            relative = entry["path"].split("/", 1)[1]
+            try:
+                source = subprocess.run(
+                    ["git", "-C", str(root), "show", f"HEAD:{relative}"],
+                    check=True, capture_output=True, text=True, timeout=5,
+                ).stdout
+            except (OSError, subprocess.SubprocessError):
+                continue
+            calls = [other["name"] for other in candidates if other is not entry and
+                     re.search(rf"(?<![\w.-]){re.escape(other['name'])}(?![\w.-])", source)]
+            llms = [name for name in ("Hermes", "OpenAI", "Anthropic", "Claude", "Gemini", "Ollama", "TensorFlow")
+                    if re.search(rf"\b{re.escape(name)}\b", source, re.IGNORECASE)]
+            entry["calls"] = calls + [f"LLM/framework: {name}" for name in llms]
+            if calls or llms:
+                entry["gaps"] = [gap for gap in entry["gaps"] if gap != "Chamadas e dependências a documentar"]
+                entry["gaps"].append("Verificar chamadas detectadas automaticamente")
+    callers = {(entry["project"], entry["name"]): [] for entry in entries}
+    for entry in entries:
+        for called in entry["calls"]:
+            key = (entry["project"], called)
+            if key in callers:
+                callers[key].append(entry["name"])
+    for entry in entries:
+        entry["called_by"] = callers[(entry["project"], entry["name"])]
     return entries
 
 

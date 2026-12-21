@@ -6,7 +6,7 @@ from fastapi import HTTPException
 
 from server import api_scripts
 from server.api_scripts import catalog, source
-from server.script_catalog import discover_candidates, inventory, load_discovery_manifest
+from server.script_catalog import discover_candidates, enrich_candidates, inventory, load_discovery_manifest
 
 
 def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps(tmp_path):
@@ -24,6 +24,26 @@ def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps
     assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/scripts/worker.py"}
     assert all("gatilho" in " ".join(entry["gaps"]).lower() for entry in entries)
     assert all("chamadas" in " ".join(entry["gaps"]).lower() for entry in entries)
+
+
+def test_enrich_candidates_detects_script_and_llm_references(tmp_path):
+    repo = tmp_path / "alpha"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "scripts").mkdir()
+    (repo / "scripts/start.sh").write_text("python worker.py\n# Hermes", encoding="utf-8")
+    (repo / "scripts/worker.py").write_text("print('work')\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", "test"], check=True)
+    entries = discover_candidates([("alpha", "Alpha")], tmp_path)
+
+    enriched = enrich_candidates(entries, tmp_path)
+    start = next(entry for entry in enriched if entry["name"] == "start.sh")
+    worker = next(entry for entry in enriched if entry["name"] == "worker.py")
+    assert "worker.py" in start["calls"]
+    assert "LLM/framework: Hermes" in start["calls"]
+    assert "start.sh" in worker["called_by"]
 
 
 def test_inventory_loads_snapshot_candidates_without_repository_access(tmp_path, monkeypatch, conn):

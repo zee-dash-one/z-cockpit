@@ -41,13 +41,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -75,13 +77,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -397,7 +401,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "throttle_executor.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -465,7 +471,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_graphify.py",
+      "throttle_executor.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -669,7 +678,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "coleta_semanal_sp.py",
+      "coleta_semanal_sp.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -771,7 +783,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "coleta_semanal_sp.py",
+      "coleta_semanal_sp.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -789,13 +804,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "coleta_semanal_pipeline.py",
+      "coleta_semanal_pipeline.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -805,7 +823,12 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "ciclo.py",
+      "test_evolucao.py",
+      "test_graphify.py",
+      "build.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -890,14 +913,19 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "busca_setores.sh",
+      "gancho_busca.py"
+    ],
+    "calls": [
+      "carregar_d1.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -908,13 +936,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "busca_setores.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -924,14 +954,19 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "busca_setores.py"
+    ],
+    "calls": [
+      "chave_dedupe.mjs",
+      "triagem_malice.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -941,7 +976,11 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "fluxo_local.py",
+      "rodar_coleta.sh",
+      "test_triagem_coleta.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -958,7 +997,9 @@
     "project_label": "custo-zero",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "carregar_d1.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -975,7 +1016,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "rodar_coleta.sh",
+      "test_triagem_coleta.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1010,13 +1054,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1044,13 +1090,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "extrair.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1060,7 +1108,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "gerar.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1095,13 +1145,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "carregar_portal.py",
+      "gerar.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1111,14 +1164,18 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "gancho_busca.sh"
+    ],
+    "calls": [
+      "busca_setores.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1129,13 +1186,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "gancho_busca.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1145,14 +1204,18 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "triagem_malice.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1163,13 +1226,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "podar_brutas.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1230,7 +1295,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "limpar_brutas.py",
+      "rotina_semanal.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1367,13 +1435,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1384,13 +1454,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1401,13 +1473,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1417,7 +1492,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "fatos_script.py",
+      "portao_texto.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1434,14 +1512,21 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "fluxo_local.py",
+      "montar.py",
+      "relatorio.py"
+    ],
+    "calls": [
+      "rodar_fatos.py",
+      "preparo.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1451,7 +1536,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "montar.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1469,13 +1556,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1486,13 +1575,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "regiao.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1520,13 +1611,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1537,13 +1630,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes",
+      "LLM/framework: OpenAI",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1553,7 +1650,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "ciclo.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1605,13 +1704,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "sincronizar_tecnicas.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1656,13 +1757,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1673,13 +1776,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "gerar.py",
+      "inmet_alerta.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1706,7 +1812,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "gerar.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1758,13 +1866,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "gerar.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1775,13 +1885,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "extrair.py",
+      "sincronizar_tecnicas.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1792,13 +1905,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1809,13 +1925,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1842,7 +1960,10 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "decidir.py",
+      "portao_texto.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1877,13 +1998,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1910,7 +2033,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "lane_python.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -1944,14 +2069,21 @@
     "project_label": "custo-zero",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "rotina_semanal.sh",
+      "test_triagem_coleta.py"
+    ],
+    "calls": [
+      "carregar_portal.py",
+      "coletor.py",
+      "triagem_malice.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -1962,13 +2094,16 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "podar_brutas.py",
+      "rodar_coleta.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2029,14 +2164,18 @@
     "project_label": "custo-zero",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "servidor.py"
+    ],
+    "calls": [
+      "servidor.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2046,14 +2185,18 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "servico-subida.sh"
+    ],
+    "calls": [
+      "servico-subida.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2421,13 +2564,19 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "carregar_portal.py",
+      "coletor.py",
+      "rodar_coleta.sh",
+      "triagem_malice.py",
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2437,14 +2586,20 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "carregar_d1.py",
+      "rodar_coleta.sh",
+      "test_triagem_coleta.py"
+    ],
+    "calls": [
+      "hermes_triagem.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2454,7 +2609,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "ciclo.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -2471,14 +2628,25 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "rodar.sh",
+      "test_portao_neural.py"
+    ],
+    "calls": [
+      "conhecimento.py",
+      "montar_prompts.py",
+      "triplice_malice.py",
+      "bradley_terry.py",
+      "portao_neural.py",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2505,14 +2673,19 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "test_portao_neural.py"
+    ],
+    "calls": [
+      "portao_neural.py",
+      "LLM/framework: TensorFlow"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2540,13 +2713,16 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "ciclo.py",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2574,13 +2750,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "conhecimento.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2591,13 +2769,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "ciclo.py",
+      "etapas.py",
+      "portao_neural.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2608,13 +2790,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: TensorFlow"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2624,14 +2808,19 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "ciclo.py",
+      "test_bradley_terry.py"
+    ],
+    "calls": [
+      "LLM/framework: TensorFlow"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2641,14 +2830,18 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "test_ml.py"
+    ],
+    "calls": [
+      "LLM/framework: TensorFlow"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2658,7 +2851,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_ml.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -2675,14 +2870,21 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "ciclo.py",
+      "etapas.py",
+      "test_portao_neural.py",
+      "test_ml.py"
+    ],
+    "calls": [
+      "LLM/framework: TensorFlow"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2693,13 +2895,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "bradley_terry.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2710,13 +2914,18 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "coral.py",
+      "features.py",
+      "portao_neural.py",
+      "validacao.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2726,7 +2935,9 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_ml.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -2795,13 +3006,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2812,13 +3025,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -2982,13 +3197,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "pipeline.py",
+      "conhecimento.py",
+      "build.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3135,13 +3354,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "http_client.py",
+      "pipeline.py",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3185,7 +3408,10 @@
     "project_label": "custo-zero",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "perf.js",
+      "smoke.js"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -3254,13 +3480,15 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "dev.js"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3271,13 +3499,15 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "dev.js"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3304,14 +3534,18 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "test_graphify.py"
+    ],
+    "calls": [
+      "conhecimento.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3356,13 +3590,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3628,13 +3864,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "preparar.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3645,13 +3883,16 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "malice_conferir.py",
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3661,7 +3902,9 @@
     "project_label": "Reserva em Dia: bots do Discord",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "malice.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -3678,7 +3921,9 @@
     "project_label": "Reserva em Dia: bots do Discord",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "descobrir.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -3832,13 +4077,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3865,14 +4112,18 @@
     "project_label": "z-cockpit",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "host-snapshot.sh"
+    ],
+    "calls": [
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3882,14 +4133,18 @@
     "project_label": "z-cockpit",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "host-snapshot.sh"
+    ],
+    "calls": [
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3899,7 +4154,9 @@
     "project_label": "z-cockpit",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "host-snapshot.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -3934,13 +4191,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "promote-or-verify.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -3968,13 +4227,20 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "claude-plan.py",
+      "claude-usage.py",
+      "codex-quota.py",
+      "opencode-usage.py",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4001,7 +4267,9 @@
     "project_label": "z-cockpit",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "host-snapshot.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4019,13 +4287,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "promote-or-verify.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4103,7 +4373,10 @@
     "project_label": "z-cockpit",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "deploy.sh",
+      "promover-reserva.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4171,7 +4444,9 @@
     "project_label": "z-cockpit",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "build.test.mjs"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4189,13 +4464,15 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "build.mjs"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4290,7 +4567,9 @@
     "project_label": "z-cockpit",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "run-dialog.test.js"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4307,7 +4586,9 @@
     "project_label": "z-cockpit",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "run-grant-view.test.js"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4324,7 +4605,9 @@
     "project_label": "z-cockpit",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "run-popover.test.js"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4342,13 +4625,15 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4359,13 +4644,16 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run-dialog.js",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4376,13 +4664,16 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run-grant-view.js",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4393,13 +4684,16 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run-popover.js",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4409,14 +4703,22 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "agent-cron-reset.sh",
+      "agent-fallback.sh",
+      "agent-run.sh",
+      "z-cron.sh"
+    ],
+    "calls": [
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4426,14 +4728,20 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "z-cron.sh"
+    ],
+    "calls": [
+      "agent-control.sh",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4443,14 +4751,22 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "z-cron.sh"
+    ],
+    "calls": [
+      "agent-control.sh",
+      "notify-event.sh",
+      "rate-limiter.sh",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4461,13 +4777,18 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "agent-control.sh",
+      "rate-limiter.sh",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4494,14 +4815,18 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "agent-fallback.sh"
+    ],
+    "calls": [
+      "notify.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4511,7 +4836,10 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "notify-event.sh",
+      "run-task.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4528,14 +4856,21 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "agent-fallback.sh",
+      "agent-run.sh",
+      "z-cron.sh"
+    ],
+    "calls": [
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4546,13 +4881,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "notify.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4579,7 +4916,9 @@
     "project_label": "z-cron",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "z-cron.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4597,13 +4936,21 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "agent-control.sh",
+      "agent-cron-reset.sh",
+      "agent-fallback.sh",
+      "rate-limiter.sh",
+      "z-cron-notify.sh",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4783,14 +5130,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "test_agy_usage_report.py"
+    ],
+    "calls": [
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4834,14 +5185,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "trocar-senha.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4851,14 +5206,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "test_brain_provision.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4869,13 +5228,18 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenAI",
+      "LLM/framework: Anthropic",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4886,13 +5250,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4903,13 +5269,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "cubu-brain-extras.py",
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4919,14 +5288,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "trocar-senha.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -4970,7 +5343,9 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_edge_watchdog.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -4988,13 +5363,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "cubu-edge-watchdog.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5004,7 +5381,9 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_grok_usage_report.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -5056,13 +5435,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5073,13 +5454,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5090,13 +5473,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "full_tools.py",
+      "telegram_bootstrap.py",
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5107,13 +5494,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5124,13 +5513,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5141,13 +5532,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5157,14 +5550,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "enable-full-tools.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5175,13 +5572,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5209,13 +5608,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5226,13 +5627,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5260,13 +5663,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5276,14 +5681,18 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "enable-full-tools.py"
+    ],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5311,13 +5720,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5328,13 +5739,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5345,13 +5758,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5379,13 +5794,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5396,13 +5813,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5413,13 +5832,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5430,13 +5851,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5464,13 +5887,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5481,13 +5906,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5515,13 +5942,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "check-session-key-fingerprints.py",
+      "verify_communications.py",
+      "LLM/framework: Hermes"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5548,7 +5979,9 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "test_opencode_usage_report.py"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -5634,13 +6067,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "agy-usage-report.py",
+      "LLM/framework: Claude",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5651,13 +6088,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "grok-usage-report.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5668,13 +6107,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "opencode-usage-report.py",
+      "LLM/framework: Gemini"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5702,13 +6144,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Ollama"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5838,13 +6282,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "setup.py"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -5990,7 +6436,9 @@
     "project_label": "z-server-01",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "zs39-browser.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -6024,7 +6472,9 @@
     "project_label": "z-server-01",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "setup.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -6042,13 +6492,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Ollama"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6058,14 +6510,21 @@
     "project_label": "z-server-01",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "setup.sh"
+    ],
+    "calls": [
+      "setup.sh",
+      "LLM/framework: Hermes",
+      "LLM/framework: OpenAI",
+      "LLM/framework: Ollama"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6093,13 +6552,15 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6212,13 +6673,15 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run.sh"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6228,7 +6691,9 @@
     "project_label": "z-skills",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "build.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
@@ -6313,14 +6778,18 @@
     "project_label": "z-team-mcp",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
-    "calls": [],
+    "called_by": [
+      "run.mjs"
+    ],
+    "calls": [
+      "run-context.ts"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6552,13 +7021,16 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run-context.ts",
+      "LLM/framework: Claude"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6569,13 +7041,15 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "run-pipeline.mjs"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Verificar chamadas detectadas automaticamente"
     ]
   },
   {
@@ -6585,7 +7059,10 @@
     "project_label": "z-team-mcp",
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "run-pipeline.mjs",
+      "smoke-zteam-config.mjs"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
