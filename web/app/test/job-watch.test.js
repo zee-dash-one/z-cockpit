@@ -101,3 +101,17 @@ test("a card older than the recent jobs list checks its task directly", async ()
   await watcher.syncTasks([]);
   assert.deepEqual(w.calls, ["jobs/7", "tasks/3", "tasks/3"]);
 });
+
+test("a continuation replaces the existing card and survives reload", async () => {
+  const w = world(["done", "running", "done"]);
+  const watcher = createWatcher({ ...w, onChange: () => {} });
+  const key = watcher.follow({ jobId: 7, taskId: 3 });
+  await w.tick();
+  watcher.replace(key, { jobId: 8, taskId: 3 });
+  assert.equal(watcher.items().length, 1);
+  await w.tick();
+  assert.equal(watcher.items()[0].job.state, "running");
+  assert.equal(JSON.parse(w.store.get("cockpit.jobs.watch"))[0].jobId, 8);
+  await w.tick();
+  assert.equal(watcher.items()[0].job.state, "done");
+});

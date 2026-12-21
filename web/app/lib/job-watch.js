@@ -51,6 +51,14 @@ export function createWatcher({ api, storage, setTimeout: later = globalThis.set
 
   return {
     follow,
+    replace(key, meta) {
+      const item = list.find(i => i.key === key);
+      if (!item) return follow(meta);
+      Object.assign(item, meta, { job: null, offline: false, continuation: null });
+      emit();
+      poll(item);
+      return key;
+    },
     async syncTasks(jobs) {
       const statuses = new Map(jobs.map(j => [j.id, j.task_status]));
       // Cards survive reloads and may outlive the 100 runs in the header.

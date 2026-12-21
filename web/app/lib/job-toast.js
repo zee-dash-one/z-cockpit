@@ -61,7 +61,12 @@ export async function reportDialog(job, item = {}, api = defaultApi) {
     body: reportView(job.report, { taskStatus: job.task_status, jobId: job.id, api, follow: followJob }),
   });
   return taskConversation({
-    task, job, api, agent, follow: followJob, runTask,
+    task, job, api, agent, follow: (next, extra) => {
+      const watcher = item.watcher || shared;
+      if (watcher && item.key && extra.taskId === task.id) {
+        watcher.replace(item.key, { jobId: next.id, taskId: task.id, agent: extra.agent });
+      } else followJob(next, extra);
+    }, runTask,
     sync: (id, status) => (item.watcher || shared)?.syncTasks([{ id, task_status: status }]),
   });
 }
