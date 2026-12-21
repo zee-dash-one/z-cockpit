@@ -24,6 +24,8 @@ def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps
     assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/scripts/worker.py"}
     assert all("gatilho" in " ".join(entry["gaps"]).lower() for entry in entries)
     assert all("chamadas" in " ".join(entry["gaps"]).lower() for entry in entries)
+    assert all("finalidade" in " ".join(entry["gaps"]).lower() for entry in entries)
+    assert all("próximas etapas" in " ".join(entry["gaps"]).lower() for entry in entries)
 
 
 def test_enrich_candidates_detects_script_and_llm_references(tmp_path):
@@ -31,9 +33,10 @@ def test_enrich_candidates_detects_script_and_llm_references(tmp_path):
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
     (repo / "scripts").mkdir()
-    (repo / "scripts/start.sh").write_text("python worker.py\n# Hermes", encoding="utf-8")
+    (repo / "scripts/start.sh").write_text("python worker.py\n# OpenRouter", encoding="utf-8")
     (repo / "scripts/worker.py").write_text("print('work')\n", encoding="utf-8")
     (repo / "package.json").write_text('{"scripts":{"start":"bash scripts/start.sh"}}', encoding="utf-8")
+    (repo / "Taskfile.yml").write_text("tasks:\n  run:\n    cmds: [bash scripts/start.sh]\n", encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                     "commit", "-qm", "test"], check=True)
@@ -43,9 +46,10 @@ def test_enrich_candidates_detects_script_and_llm_references(tmp_path):
     start = next(entry for entry in enriched if entry["name"] == "start.sh")
     worker = next(entry for entry in enriched if entry["name"] == "worker.py")
     assert "worker.py" in start["calls"]
-    assert "LLM/framework: Hermes" in start["calls"]
+    assert "LLM/framework: OpenRouter" in start["calls"]
     assert "start.sh" in worker["called_by"]
     assert "package.json" in start["triggers"]
+    assert "Taskfile.yml" in start["triggers"]
 
 
 def test_inventory_loads_snapshot_candidates_without_repository_access(tmp_path, monkeypatch, conn):

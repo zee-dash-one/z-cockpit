@@ -45,7 +45,12 @@ LANGUAGES = {".sh": "Shell", ".py": "Python"}
 SCRIPT_EXTENSIONS = {".sh", ".py", ".js", ".mjs", ".ts"}
 SCRIPT_DIRECTORIES = {"scripts", "bin", "deploy", "automation", "automacao"}
 GENERATED_DIRECTORIES = {".venv", "node_modules", "dist", "build", "coverage", "__pycache__", ".docs"}
-TRIGGER_FILES = {"package.json", "Makefile", "crontab", "render.yaml", "compose.yaml", "docker-compose.yml"}
+TRIGGER_FILES = {
+    "package.json", "Makefile", "makefile", "GNUmakefile", "Justfile", "Taskfile.yml",
+    "crontab", "Procfile", "Jenkinsfile", "pyproject.toml", "tox.ini", "setup.cfg",
+    "render.yaml", "compose.yaml", "docker-compose.yml", "Dockerfile", "fly.toml",
+    "vercel.json", "bitbucket-pipelines.yml", ".gitlab-ci.yml", "dagster.yaml", "prefect.yaml",
+}
 DISCOVERY_MANIFEST = Path(__file__).with_name("script-candidates.json")
 
 
@@ -77,7 +82,8 @@ def discover_candidates(projects, repos_base):
             full_path = f"{slug}/{path.as_posix()}"
             entry = _entry(
                 path.name, full_path, slug, "Candidato versionado; revisar o propósito.",
-                gaps=["Gatilho a documentar", "Chamadas e dependências a documentar"],
+                gaps=["Descrição e finalidade a documentar", "Gatilho a documentar",
+                      "Chamadas e dependências a documentar", "Próximas etapas a documentar"],
             )
             entry["project_label"] = label
             entries.append(entry)
@@ -128,7 +134,12 @@ def enrich_candidates(entries, repos_base):
                 continue
             calls = [other["name"] for other in candidates if other is not entry and
                      re.search(rf"(?<![\w.-]){re.escape(other['name'])}(?![\w.-])", source)]
-            llms = [name for name in ("Hermes", "OpenAI", "Anthropic", "Claude", "Gemini", "Ollama", "TensorFlow")
+            llms = [name for name in (
+                "Hermes", "MALICE", "OpenCode", "OpenAI", "Anthropic", "Claude", "Gemini", "Ollama",
+                "TensorFlow", "Grok", "xAI", "OpenRouter", "9Router", "Hugging Face", "Replicate",
+                "Mistral", "DeepSeek", "Qwen", "Zhipu", "Cerebras", "Groq", "Together", "Fireworks",
+                "Vertex AI", "Bedrock", "Azure OpenAI", "LiteLLM",
+            )
                     if re.search(rf"\b{re.escape(name)}\b", source, re.IGNORECASE)]
             entry["calls"] = calls + [f"LLM/framework: {name}" for name in llms]
             entry["triggers"] = [path for name, path in trigger_sources if name == entry["name"]]

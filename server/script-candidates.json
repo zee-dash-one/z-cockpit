@@ -12,8 +12,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -30,8 +32,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -50,7 +54,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -68,8 +74,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -82,13 +90,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
+      "LLM/framework: OpenCode",
       "LLM/framework: Gemini"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -106,8 +117,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -124,8 +137,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -142,8 +157,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -160,8 +177,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -178,8 +197,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -196,8 +217,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -214,8 +237,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -232,8 +257,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -250,8 +277,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -268,8 +297,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -286,8 +317,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -304,8 +337,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -322,8 +357,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -340,8 +377,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -358,8 +397,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -376,8 +417,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -394,8 +437,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -412,8 +457,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -432,8 +479,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -450,8 +499,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -468,8 +519,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -486,8 +539,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -507,8 +562,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -525,8 +582,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -543,8 +602,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -561,8 +622,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -579,8 +642,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -597,8 +662,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -615,8 +682,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -633,8 +702,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -651,8 +722,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -669,8 +742,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -687,8 +762,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -705,8 +782,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -726,8 +805,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -744,8 +825,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -762,8 +845,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -780,8 +865,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -798,8 +885,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -816,8 +905,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -837,8 +928,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -858,7 +951,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -876,13 +971,17 @@
       "test_graphify.py",
       "build.py"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -899,8 +998,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -917,8 +1018,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -935,8 +1038,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -953,8 +1058,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -970,13 +1077,16 @@
       "gancho_busca.py"
     ],
     "calls": [
-      "carregar_d1.py"
+      "carregar_d1.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -996,7 +1106,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1013,13 +1125,17 @@
     ],
     "calls": [
       "chave_dedupe.mjs",
-      "triagem_malice.py"
+      "triagem_malice.py",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1041,8 +1157,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1061,8 +1179,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1082,8 +1202,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1100,8 +1222,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1114,13 +1238,19 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
+      "LLM/framework: OpenRouter",
+      "LLM/framework: DeepSeek"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1133,13 +1263,19 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
+      "LLM/framework: OpenRouter"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1158,7 +1294,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1178,8 +1316,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1196,8 +1336,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1217,7 +1359,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1233,13 +1377,16 @@
       "gancho_busca.sh"
     ],
     "calls": [
-      "busca_setores.py"
+      "busca_setores.py",
+      "LLM/framework: OpenRouter"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1259,7 +1406,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1281,7 +1430,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1301,7 +1452,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1319,8 +1472,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1337,8 +1492,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1355,8 +1512,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1376,8 +1535,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1394,8 +1555,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1412,8 +1575,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1425,13 +1590,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1448,8 +1617,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1461,13 +1632,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1484,8 +1659,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1502,8 +1679,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1516,13 +1695,18 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Gemini"
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
+      "LLM/framework: Gemini",
+      "LLM/framework: DeepSeek"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1542,7 +1726,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1557,13 +1743,17 @@
     "called_by": [],
     "calls": [
       "LLM/framework: Hermes",
-      "LLM/framework: Claude"
+      "LLM/framework: MALICE",
+      "LLM/framework: Claude",
+      "LLM/framework: OpenRouter"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1584,8 +1774,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1603,13 +1795,17 @@
     ],
     "calls": [
       "rodar_fatos.py",
-      "preparo.py"
+      "preparo.py",
+      "LLM/framework: MALICE",
+      "LLM/framework: 9Router"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1629,8 +1825,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1643,13 +1841,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1669,7 +1870,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1687,8 +1890,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1701,13 +1906,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1722,14 +1930,19 @@
     "called_by": [],
     "calls": [
       "LLM/framework: Hermes",
+      "LLM/framework: MALICE",
       "LLM/framework: OpenAI",
-      "LLM/framework: Claude"
+      "LLM/framework: Claude",
+      "LLM/framework: OpenRouter",
+      "LLM/framework: 9Router"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1749,8 +1962,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1767,8 +1982,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1785,8 +2002,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1805,7 +2024,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1823,8 +2044,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1836,13 +2059,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1861,7 +2088,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1882,7 +2111,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1900,8 +2131,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1915,13 +2148,17 @@
     "called_by": [
       "gerar.py"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1938,8 +2175,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -1951,13 +2190,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -1970,13 +2213,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "gerar.py"
+      "gerar.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -1997,7 +2243,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2011,14 +2259,18 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
+      "LLM/framework: MALICE",
       "LLM/framework: Claude",
-      "LLM/framework: Gemini"
+      "LLM/framework: Gemini",
+      "LLM/framework: DeepSeek"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2032,13 +2284,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2056,8 +2311,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2077,7 +2334,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -2097,8 +2356,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2111,13 +2372,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2135,8 +2399,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2155,8 +2421,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2173,8 +2441,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2192,13 +2462,16 @@
     "calls": [
       "carregar_portal.py",
       "coletor.py",
-      "triagem_malice.py"
+      "triagem_malice.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2219,7 +2492,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2237,8 +2512,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2255,8 +2532,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2273,7 +2552,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -2297,7 +2578,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2319,7 +2602,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2337,8 +2622,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2355,8 +2642,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2373,8 +2662,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2391,8 +2682,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2409,8 +2702,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2427,8 +2722,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2440,13 +2737,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -2463,8 +2764,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2481,8 +2784,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2499,8 +2804,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2517,8 +2824,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2535,8 +2844,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2553,8 +2864,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2571,8 +2884,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2589,8 +2904,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2607,8 +2924,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2625,8 +2944,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2643,8 +2964,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2661,8 +2984,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2679,8 +3004,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2697,8 +3024,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2721,7 +3050,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2739,13 +3070,16 @@
       "test_triagem_coleta.py"
     ],
     "calls": [
-      "hermes_triagem.py"
+      "hermes_triagem.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2760,13 +3094,17 @@
     "called_by": [
       "ciclo.py"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -2787,14 +3125,20 @@
       "triplice_malice.py",
       "bradley_terry.py",
       "portao_neural.py",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
-      "LLM/framework: Gemini"
+      "LLM/framework: Gemini",
+      "LLM/framework: OpenRouter",
+      "LLM/framework: DeepSeek"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2812,8 +3156,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2829,13 +3175,16 @@
     ],
     "calls": [
       "portao_neural.py",
+      "LLM/framework: MALICE",
       "LLM/framework: TensorFlow"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2853,8 +3202,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -2868,13 +3219,16 @@
     "called_by": [],
     "calls": [
       "ciclo.py",
-      "LLM/framework: Claude"
+      "LLM/framework: Claude",
+      "LLM/framework: OpenRouter"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2887,13 +3241,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -2906,13 +3264,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "conhecimento.py"
+      "conhecimento.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2928,13 +3289,16 @@
     "calls": [
       "ciclo.py",
       "etapas.py",
-      "portao_neural.py"
+      "portao_neural.py",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2954,7 +3318,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2977,7 +3343,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -2999,7 +3367,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3019,8 +3389,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3044,7 +3416,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3064,7 +3438,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3087,7 +3463,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3107,8 +3485,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3125,8 +3505,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3143,8 +3525,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3161,8 +3545,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3181,7 +3567,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3201,7 +3589,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3219,8 +3609,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3237,8 +3629,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3255,8 +3649,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3273,8 +3669,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3291,8 +3689,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3309,8 +3709,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3327,8 +3729,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3345,8 +3749,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3363,8 +3769,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3385,7 +3793,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3403,8 +3813,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3421,8 +3833,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3439,8 +3853,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3457,8 +3873,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3475,8 +3893,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3493,8 +3913,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3511,8 +3933,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3529,8 +3953,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3551,7 +3977,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3569,7 +3997,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3589,7 +4019,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3612,7 +4044,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3632,7 +4066,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3652,7 +4088,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3672,7 +4110,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3694,6 +4134,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -3716,6 +4158,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -3736,8 +4180,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3758,7 +4204,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3776,8 +4224,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3794,8 +4244,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3814,7 +4266,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -3832,8 +4286,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3850,8 +4306,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3863,13 +4321,17 @@
     "language": null,
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenRouter"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
-      "Chamadas e dependências a documentar",
-      "Confirmar frequência e condição do gatilho"
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
+      "Confirmar frequência e condição do gatilho",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": [
       "package.json"
@@ -3888,7 +4350,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3908,7 +4372,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3928,8 +4394,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -3946,7 +4414,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3966,7 +4436,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -3986,8 +4458,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4004,8 +4478,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4022,8 +4498,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4040,7 +4518,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4060,7 +4540,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4080,8 +4562,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4098,7 +4582,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4114,13 +4600,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "preparar.sh"
+      "preparar.sh",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4135,13 +4624,16 @@
     "called_by": [],
     "calls": [
       "malice_conferir.py",
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4156,13 +4648,17 @@
     "called_by": [
       "malice.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4176,13 +4672,17 @@
     "called_by": [
       "descobrir.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4199,8 +4699,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4217,7 +4719,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4237,7 +4741,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4259,8 +4765,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4277,8 +4785,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4295,8 +4805,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4313,7 +4825,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4333,8 +4847,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4347,13 +4863,17 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4371,7 +4891,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4395,7 +4917,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4417,7 +4941,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4437,8 +4963,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4455,8 +4983,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4475,6 +5005,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -4495,8 +5027,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4513,13 +5047,18 @@
       "claude-usage.py",
       "codex-quota.py",
       "opencode-usage.py",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
-      "LLM/framework: Gemini"
+      "LLM/framework: Gemini",
+      "LLM/framework: Grok"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -4535,13 +5074,18 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenRouter",
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
-      "Chamadas e dependências a documentar",
-      "Confirmar frequência e condição do gatilho"
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
+      "Confirmar frequência e condição do gatilho",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": [
       "deploy/systemd/z-cockpit-ninerouter-export.service"
@@ -4557,13 +5101,17 @@
     "called_by": [
       "host-snapshot.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenCode"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4582,7 +5130,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4600,7 +5150,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4615,13 +5167,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4633,13 +5189,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4651,13 +5211,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4677,8 +5241,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4690,13 +5256,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenCode"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -4713,8 +5283,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4731,8 +5303,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4751,7 +5325,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -4773,7 +5349,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4791,8 +5369,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4809,8 +5389,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4827,8 +5409,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4845,8 +5429,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4863,8 +5449,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4881,8 +5469,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4901,8 +5491,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4921,8 +5513,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4941,8 +5535,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -4961,7 +5557,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -4982,7 +5580,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5003,7 +5603,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5024,7 +5626,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5043,6 +5647,8 @@
       "z-cron.sh"
     ],
     "calls": [
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5050,6 +5656,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5070,6 +5678,8 @@
     ],
     "calls": [
       "agent-control.sh",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5077,6 +5687,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5099,6 +5711,8 @@
       "agent-control.sh",
       "notify-event.sh",
       "rate-limiter.sh",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5106,6 +5720,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5124,6 +5740,8 @@
     "calls": [
       "agent-control.sh",
       "rate-limiter.sh",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5131,7 +5749,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5144,13 +5764,18 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5165,13 +5790,16 @@
       "agent-fallback.sh"
     ],
     "calls": [
-      "notify.sh"
+      "notify.sh",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5187,13 +5815,17 @@
       "notify-event.sh",
       "run-task.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5210,6 +5842,8 @@
       "z-cron.sh"
     ],
     "calls": [
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5217,6 +5851,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5233,13 +5869,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "notify.sh"
+      "notify.sh",
+      "LLM/framework: OpenCode"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5252,13 +5891,18 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5272,13 +5916,17 @@
     "called_by": [
       "z-cron.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
-      "Chamadas e dependências a documentar",
-      "Confirmar frequência e condição do gatilho"
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
+      "Confirmar frequência e condição do gatilho",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": [
       "scripts/z-cron-notify.sh",
@@ -5299,6 +5947,8 @@
       "agent-fallback.sh",
       "rate-limiter.sh",
       "z-cron-notify.sh",
+      "LLM/framework: MALICE",
+      "LLM/framework: OpenCode",
       "LLM/framework: Claude",
       "LLM/framework: Gemini"
     ],
@@ -5306,6 +5956,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5321,13 +5973,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5339,13 +5995,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5357,13 +6017,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5375,13 +6039,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5393,13 +6061,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5411,13 +6083,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5429,13 +6105,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5452,8 +6132,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5470,8 +6152,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5488,8 +6172,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5504,13 +6190,16 @@
       "test_agy_usage_report.py"
     ],
     "calls": [
-      "LLM/framework: Gemini"
+      "LLM/framework: Gemini",
+      "LLM/framework: Grok"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5523,13 +6212,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5546,8 +6239,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5562,13 +6257,16 @@
       "trocar-senha.py"
     ],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5584,13 +6282,16 @@
       "test_brain_provision.py"
     ],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5604,16 +6305,21 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
+      "LLM/framework: MALICE",
       "LLM/framework: OpenAI",
       "LLM/framework: Anthropic",
       "LLM/framework: Claude",
-      "LLM/framework: Gemini"
+      "LLM/framework: Gemini",
+      "LLM/framework: OpenRouter",
+      "LLM/framework: 9Router"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5633,7 +6339,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5648,13 +6356,16 @@
     "called_by": [],
     "calls": [
       "cubu-brain-extras.py",
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5670,13 +6381,17 @@
       "trocar-senha.py"
     ],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE",
+      "LLM/framework: 9Router"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5689,13 +6404,17 @@
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: MALICE"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5712,8 +6431,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5732,7 +6453,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -5754,7 +6477,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5769,13 +6494,17 @@
     "called_by": [
       "test_grok_usage_report.py"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Grok"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -5792,8 +6521,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5810,8 +6541,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -5824,12 +6557,15 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -5852,7 +6588,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5874,7 +6612,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5894,7 +6634,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5914,7 +6656,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5934,7 +6678,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5956,7 +6702,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5976,7 +6724,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -5994,8 +6744,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6014,7 +6766,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6034,7 +6788,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6052,8 +6808,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6072,7 +6830,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6094,7 +6854,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6112,8 +6874,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6132,7 +6896,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6152,7 +6918,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6172,7 +6940,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6190,8 +6960,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6210,7 +6982,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6230,7 +7004,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6250,7 +7026,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6270,7 +7048,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6288,8 +7068,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6308,7 +7090,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6328,7 +7112,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6346,8 +7132,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6362,13 +7150,16 @@
     "calls": [
       "check-session-key-fingerprints.py",
       "verify_communications.py",
-      "LLM/framework: Hermes"
+      "LLM/framework: Hermes",
+      "LLM/framework: MALICE"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6386,8 +7177,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6401,13 +7194,17 @@
     "called_by": [
       "test_opencode_usage_report.py"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: OpenCode"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
-      "Chamadas e dependências a documentar",
-      "Confirmar frequência e condição do gatilho"
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
+      "Confirmar frequência e condição do gatilho",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": [
       "scripts/opencode-usage/opencode-usage-monitor.service"
@@ -6426,8 +7223,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6444,8 +7243,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6462,8 +7263,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6480,8 +7283,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6502,7 +7307,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6516,13 +7323,16 @@
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
     "calls": [
-      "grok-usage-report.py"
+      "grok-usage-report.py",
+      "LLM/framework: Grok"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6537,13 +7347,17 @@
     "called_by": [],
     "calls": [
       "opencode-usage-report.py",
-      "LLM/framework: Gemini"
+      "LLM/framework: OpenCode",
+      "LLM/framework: Gemini",
+      "LLM/framework: DeepSeek"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6561,8 +7375,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6581,7 +7397,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6599,8 +7417,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6617,8 +7437,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6635,8 +7457,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6653,8 +7477,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6671,8 +7497,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6689,8 +7517,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6707,7 +7537,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -6729,7 +7561,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6747,8 +7581,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6765,8 +7601,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6783,8 +7621,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6801,8 +7641,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6819,8 +7661,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6837,8 +7681,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6855,8 +7701,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6873,8 +7721,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6893,8 +7743,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6911,8 +7763,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -6926,13 +7780,17 @@
     "called_by": [
       "setup.sh"
     ],
-    "calls": [],
+    "calls": [
+      "LLM/framework: 9Router"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -6951,7 +7809,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6976,7 +7836,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -6994,8 +7856,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7014,7 +7878,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -7032,8 +7898,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7050,8 +7918,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7068,8 +7938,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7081,13 +7953,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Together"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -7104,8 +7980,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7117,13 +7995,17 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [],
+    "calls": [
+      "LLM/framework: Together"
+    ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
   },
@@ -7142,7 +8024,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Próximas etapas a documentar",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []
@@ -7162,8 +8046,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7180,7 +8066,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7200,8 +8088,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7218,8 +8108,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7236,7 +8128,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7260,6 +8154,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -7280,7 +8176,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7300,7 +8198,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7320,7 +8220,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7340,7 +8242,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7360,7 +8264,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7380,7 +8286,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7400,7 +8308,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7420,7 +8330,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7440,7 +8352,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7460,7 +8374,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7480,7 +8396,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7500,7 +8418,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7520,7 +8440,9 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho"
     ],
     "triggers": [
@@ -7537,12 +8459,16 @@
     "called_by": [],
     "calls": [
       "run-context.ts",
-      "LLM/framework: Claude"
+      "LLM/framework: Claude",
+      "LLM/framework: OpenRouter",
+      "LLM/framework: 9Router"
     ],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -7565,6 +8491,8 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
+      "Próximas etapas a documentar",
       "Confirmar frequência e condição do gatilho",
       "Verificar chamadas detectadas automaticamente"
     ],
@@ -7588,8 +8516,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   },
@@ -7606,8 +8536,10 @@
     "after": [],
     "editable": false,
     "gaps": [
+      "Descrição e finalidade a documentar",
       "Gatilho a documentar",
-      "Chamadas e dependências a documentar"
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
     ],
     "triggers": []
   }
