@@ -32,11 +32,11 @@ export function gitLines(report) {
 }
 
 /** DOM of the report. `title` is optional ("Execução #7 · claude"). `jobId`/`api`/`follow` enable the delivery action buttons. */
-export function reportView(report, { taskStatus, panel, title = "", jobId = null, api = null, follow = null } = {}) {
+export function reportView(report, { taskStatus, panel, archived = false, title = "", jobId = null, api = null, follow = null } = {}) {
   if (!report) return h("p", { class: "app-sub" }, "Esta execução não deixou relatório.");
-  const historical = taskStatus === "feita";
+  const historical = archived || taskStatus === "feita";
   const kids = [];
-  if (historical) kids.push(h("strong", null, "Tarefa concluída. Este relatório mostra o que estava pendente na data da execução."));
+  if (historical && !archived) kids.push(h("strong", null, "Tarefa concluída. Este relatório mostra o que estava pendente na data da execução."));
   if (title) kids.push(h("strong", null, title));
   if (!report.structured) {
     if (report.timed_out) {

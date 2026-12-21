@@ -94,3 +94,29 @@ test("report #427 signs off in Precisa de você and shows the end of the sequenc
   assert.match(textOf(dlg), /Nenhuma próxima subtarefa/);
   assert.doesNotMatch(textOf(dlg), /Precisa de você|Aprovar conclusão|Rodar/);
 });
+
+test("task conversation shows requests, keeps the reply field open and follows the same task", async () => {
+  const { reportDialog } = await import("../lib/job-toast.js");
+  const task = { id: 9, ref: "alpha#09", title: "Capa", body: "Criar a capa", status: "aberta", kind: "tarefa" };
+  const report = { structured: true, feito: ["Cor ajustada"] };
+  const writes = [];
+  const api = async (path, opts) => {
+    if (opts) writes.push([path, opts.body]);
+    return { "tasks/9": task, agents: ["codex"], "tasks/9/reports?conversation=true": {
+      reports: [{ job_id: 12, agent: "codex", state: "done", report, instruction: "Trocar a cor" }] },
+      "tasks/9/dispatch": { job: { id: 13, state: "approved" } },
+    }[path];
+  };
+  await reportDialog({ id: 12, state: "done", payload: { agent: "codex", task_id: 9 }, report }, {}, api);
+  const dlg = document.body.children.at(-1);
+  assert.match(textOf(dlg), /Criar a capa.*Trocar a cor.*Cor ajustada/s);
+  assert.ok(byText(dlg, "Concluir tarefa"));
+  const area = walk(dlg).find(n => n.tagName === "TEXTAREA");
+  type(area, "Mais contraste");
+  await click(byText(dlg, "Enviar"));
+  assert.equal(writes[0][0], "tasks/9/dispatch");
+  assert.equal(writes[0][1].instruction, "Mais contraste");
+  assert.match(textOf(dlg), /Mais contraste/);
+  assert.equal(dlg.closed, false);
+  dlg.close();
+});

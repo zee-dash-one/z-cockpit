@@ -16,7 +16,7 @@ export const canSendAgain = (task) => !!task && ["aberta", "em_andamento", "feit
  * `send` (optional): { agents: string[], agent: string (preselected), tier, onSend: async ({ agent, tier, instruction }) => void }.
  * Failure keeps the dialog open and the typed text; success closes it (the toast follows the new run).
  */
-export function openRunDialog({ title, subtitle = "", body, send = null }) {
+export function openRunDialog({ title, subtitle = "", body, send = null, footer = null }) {
   const tid = nextId("run-d");
   const fid = nextId("run-f");
   const problem = h("div", { class: "app-run__problem", role: "alert" });
@@ -76,7 +76,8 @@ export function openRunDialog({ title, subtitle = "", body, send = null }) {
     if (typeof text.focus === "function") text.focus();
   }
 
-  collapsed();
+  if (footer) foot.replaceChildren(footer);
+  else collapsed();
   dlg.addEventListener("close", () => dlg.remove());
   document.body.appendChild(dlg);
   if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");

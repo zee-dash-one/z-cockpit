@@ -28,3 +28,23 @@ def test_only_latest_successful_completion_request_can_close_task(client, conn):
     assert client.post(f"{path}/complete-run/{second}").status_code == 409
     assert conn.execute("SELECT count(*) FROM task_events WHERE task_id=? AND action='complete'",
                         (task["id"],)).fetchone()[0] == 1
+
+
+def test_conversation_pairs_saved_instructions_and_runs_without_internal_prompts(client, conn):
+    t = client.post("/api/tasks", json={"scope": "projeto", "project": "alpha", "title": "Editar capa"}).json()
+    path = f"/api/tasks/{t['id']}"
+    ids = []
+    for instruction in ["Trocar a cor", "Aumentar o título"]:
+        job = client.post(path + "/dispatch", json={"agent": "codex", "tier": "light",
+                                                     "instruction": instruction}).json()["job"]
+        ids.append(job["id"])
+        assert client.post(f"{path}/complete-run/{job['id']}?manual=true").status_code == 409
+        conn.execute("UPDATE jobs SET state='done',report_json=? WHERE id=?",
+                     (json.dumps({"structured": True, "feito": [instruction]}), job["id"]))
+        conn.commit()
+    rows = client.get(path + "/reports?conversation=true").json()["reports"]
+    assert [r["instruction"] for r in rows] == ["Aumentar o título", "Trocar a cor"]
+    assert [r["job_id"] for r in rows] == ids[::-1]
+    assert all("payload" not in r and "prompt" not in r for r in rows)
+    assert client.post(f"{path}/complete-run/{ids[0]}?manual=true").status_code == 409
+    assert client.post(f"{path}/complete-run/{ids[1]}?manual=true").json()["status"] == "feita"

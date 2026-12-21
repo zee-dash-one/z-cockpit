@@ -778,3 +778,26 @@ dialog.z-docedit > .app-ask { position: fixed; inset: auto var(--z-space-4) var(
 @media (max-width: 560px) {
   .qa-account-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Conversation inside the task report */
+.task-chat, .task-chat__footer, .task-chat__compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--z-space-2); }
+.task-chat { gap: var(--z-space-4); overflow-wrap: anywhere; }
+.task-chat__request, .task-chat__reply, .task-chat__brief { border: 1px solid var(--z-border-subtle); border-radius: 12px; padding: var(--z-space-3); }
+.task-chat__request { justify-self: end; max-width: 86%; background: color-mix(in srgb, var(--z-accent, #508aff) 12%, var(--z-surface)); border-bottom-right-radius: 3px; }
+.task-chat__request > div, .task-chat__brief > div { white-space: pre-wrap; margin-top: var(--z-space-2); }
+.task-chat__reply { background: var(--z-elevated); border-bottom-left-radius: 3px; }
+.task-chat__reply > strong, .task-chat__request > strong { display: block; color: var(--z-accent, currentColor); font-size: var(--z-fs-caption); margin-bottom: var(--z-space-2); }
+.task-chat summary { cursor: pointer; font-weight: 600; }
+.task-chat details[open] > summary { margin-bottom: var(--z-space-3); }
+.task-chat__footer [hidden], .task-chat__footer > :empty { display: none; }
+.task-chat__tools { display: flex; align-items: center; gap: var(--z-space-2); }
+.task-chat__tools select { width: auto; min-width: 0; max-width: 32%; }
+.task-chat__tools button { margin-inline-start: auto; }
+.task-chat__footer textarea { max-height: 18dvh; }
+.task-chat__footer { max-height: 42dvh; overflow: auto; }
+@media (max-width: 540px) {
+  .task-chat__tools > span { display: none; }
+  .task-chat__tools select { flex: 1; }
+  .task-chat__request { max-width: 94%; }
+  .app-run__foot:has(.task-chat__footer) { padding: var(--z-space-2); }
+}

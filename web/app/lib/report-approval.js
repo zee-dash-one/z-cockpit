@@ -3,7 +3,7 @@ import { button, withBusy } from "./ui.js";
 import { errorMessage } from "./errors.js";
 import { agentSlugs, dispatchOffered, runAgentDefault, DEFAULT_TIER } from "./assign-ui.js";
 
-export function approvalPanel({ task, job, api, onChange, run }) {
+export function approvalPanel({ task, job, api, onChange, run, manual = false }) {
   if (!task || !job || job.state !== "done") return null;
   const panel = h("div", { class: "z-stack z-gap-2" });
   const feedback = h("span", { role: "status", class: "app-sub" });
@@ -70,9 +70,9 @@ export function approvalPanel({ task, job, api, onChange, run }) {
   }
 
   if (task.status === "proposta") offerRun(task);
-  else if (task.completion_job_id === job.id && ["aberta", "em_andamento"].includes(task.status)) {
-    controls.appendChild(action("Aprovar conclusão", async () => {
-      const finished = await api(`tasks/${task.id}/complete-run/${job.id}`, { method: "POST" });
+  else if ((manual || task.completion_job_id === job.id) && ["aberta", "em_andamento"].includes(task.status)) {
+    controls.appendChild(action(manual ? "Concluir tarefa" : "Aprovar conclusão", async () => {
+      const finished = await api(`tasks/${task.id}/complete-run/${job.id}${manual ? "?manual=true" : ""}`, { method: "POST" });
       controls.replaceChildren();
       feedback.textContent = "Tarefa concluída.";
       onChange(finished, panel);

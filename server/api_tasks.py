@@ -272,13 +272,31 @@ def list_tasks(
 
 
 @router.get("/{task_id}/reports", summary="Relatórios finais das execuções de agentes nesta tarefa (mais recentes primeiro)")
-def task_reports(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+def task_reports(task_id: int, conn: sqlite3.Connection = Depends(get_conn),
+                 conversation: bool = False) -> dict:
     _task_row(conn, task_id)
+    instructions = {}
+    if conversation:
+        events = conn.execute("SELECT detail_json FROM task_events WHERE task_id=? AND action='update' "
+                              "AND json_valid(detail_json) ORDER BY id", (task_id,))
+        for event in events:
+            detail = json.loads(event["detail_json"])
+            if isinstance(detail, dict) and isinstance(detail.get("instruction"), str) and isinstance(detail.get("job_id"), int):
+                instructions[detail["job_id"]] = redact(detail["instruction"])[:INSTRUCTION_MAX]
     rows = conn.execute(
-        "SELECT * FROM jobs WHERE kind = 'run_agent' AND report_json IS NOT NULL "
-        "AND json_extract(payload_json, '$.task_id') = ? ORDER BY id DESC LIMIT 10", (task_id,)).fetchall()
-    return {"reports": [{"job_id": r["id"], "agent": json.loads(r["payload_json"]).get("agent"), "state": r["state"],
-                         "ended_at": r["ended_at"], "report": _job_out(conn, r)["report"]} for r in rows]}
+        "SELECT * FROM jobs WHERE kind='run_agent' AND (report_json IS NOT NULL OR ?) "
+        "AND json_extract(payload_json, '$.task_id')=? ORDER BY id DESC LIMIT ?",
+        (conversation, task_id, -1 if conversation else 10))
+    reports = []
+    for row in rows:
+        payload = json.loads(row["payload_json"])
+        entry = {"job_id": row["id"], "agent": payload.get("agent"), "state": row["state"],
+                 "ended_at": row["ended_at"], "report": _job_out(conn, row)["report"]}
+        if conversation:
+            entry.update(instruction=instructions.get(row["id"]), tier=payload.get("tier"),
+                         requested_at=row["requested_at"], not_before=row["not_before"])
+        reports.append(entry)
+    return {"reports": reports}
 
 
 @router.get("/{task_id}", summary="Ler uma tarefa")
@@ -288,7 +306,7 @@ def get_task(task_id: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict
     return task
 
 
-def _completion_job(conn, task):
+def _completion_job(conn, task, *, manual=False):
     """Only the latest run may request a human sign-off for this exact task."""
     if task["status"] not in ("aberta", "em_andamento") or task["kind"] != "tarefa" or not task["deps_ready"]:
         return None
@@ -299,6 +317,8 @@ def _completion_job(conn, task):
     ).fetchone()
     if not job or job["state"] != "done" or not job["report_json"]:
         return None
+    if manual:
+        return job["id"]
     try:
         report = json.loads(job["report_json"])
     except ValueError:
@@ -508,11 +528,11 @@ def patch_task(
 
 @router.post("/{task_id}/complete-run/{job_id}", dependencies=[Depends(require_write)])
 def complete_run(task_id: int, job_id: int, principal: Principal = Depends(require_human_owner),
-                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+                 conn: sqlite3.Connection = Depends(get_conn), manual: bool = False) -> dict:
     with conn:
         conn.execute("BEGIN IMMEDIATE")
-        task = get_task(task_id, conn)
-        if task["completion_job_id"] != job_id:
+        task = _task_dict(_task_row(conn, task_id), conn)
+        if _completion_job(conn, task, manual=manual) != job_id:
             raise HTTPException(409, "A tarefa ou a execução mudou. Reabra o relatório.")
         return patch_task(task_id, TaskPatch(status="feita"), principal, conn)
 

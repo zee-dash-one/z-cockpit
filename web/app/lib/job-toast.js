@@ -3,13 +3,14 @@ import { h, icon } from "./dom.js";
 import { refreshKnowledge, createDoneGate } from "./kn-saved.js";
 import { alertBox, button, nextId } from "./ui.js";
 import { errorMessage } from "./errors.js";
-import { progress, taskStatusWord } from "./job-progress.js";
+import { progress } from "./job-progress.js";
+import { taskConversation } from "./task-conversation.js";
 import { approvalPanel } from "./report-approval.js";
 import { reportView } from "./run-report-ui.js";
 import { deliveryActionsView } from "./delivery-actions-ui.js";
 import { createWatcher } from "./job-watch.js";
 import { openRunDialog, canSendAgain } from "./run-dialog.js";
-import { linkifyRefs, taskRefOf, taskLink } from "./refs.js";
+import { linkifyRefs, taskRefOf } from "./refs.js";
 
 const JOB_WORD = { requested: "aguardando aprovação", approved: "na fila", running: "em execução", done: "terminou", failed: "falhou", rejected: "recusada", expired: "expirou" };
 export const STACK_KEY = "cockpit.jobs.stack";
@@ -55,32 +56,13 @@ async function taskOf(api, taskId) {
 export async function reportDialog(job, item = {}, api = defaultApi) {
   const task = await taskOf(api, item.taskId ?? (job && job.payload && job.payload.task_id));
   const agent = item.agent || (job && job.payload && job.payload.agent) || "";
-  const status = h("span", null, taskStatusWord(task?.status) || task?.status || "");
-  const body = h("div", { class: "z-stack z-gap-3" });
-  const draw = (current, panel) => {
-    status.textContent = taskStatusWord(current?.status) || current?.status || "";
-    body.replaceChildren(reportView(job.report, {
-      taskStatus: current?.status ?? job.task_status, jobId: job.id, api, follow: followJob, panel,
-    }));
-  };
-  const panel = approvalPanel({
-    task, job, api,
-    onChange: (updated, controls) => {
-      draw(updated, controls);
-      (item.watcher || shared)?.syncTasks([{ id: job.id, task_status: updated.status }]);
-    },
-    run: async (next, options) => {
-      const queued = await runTask(api, next.id, { ...options, followPending: true });
-      followJob(queued, { taskId: next.id, agent: options.agent });
-      return queued;
-    },
+  if (!task) return openRunDialog({
+    title: `Relatório da execução #${job.id}`,
+    body: reportView(job.report, { taskStatus: job.task_status, jobId: job.id, api, follow: followJob }),
   });
-  draw(task, panel);
-  openRunDialog({
-    title: `Relatório da execução #${job.id}${agent ? ` · ${agent}` : ""}`,
-    subtitle: task ? ["Tarefa ", taskLink(taskRefOf(task)), ` · ${task.title} · `, status] : "",
-    body,
-    send: await sendOptions(api, task, job, agent),
+  return taskConversation({
+    task, job, api, agent, follow: followJob, runTask,
+    sync: (id, status) => (item.watcher || shared)?.syncTasks([{ id, task_status: status }]),
   });
 }
 
@@ -274,7 +256,10 @@ export async function runTask(api, taskId, { agent = "opencode", tier = "light",
   const text = String(instruction || "").trim();
   const out = await api(`tasks/${taskId}/dispatch`, { method: "POST", body: text ? { agent, tier, instruction: text } : { agent, tier } });
   if (out.job.state === "requested") {
-    try { await api(`jobs/${out.job.id}/approve`, { method: "POST" }); }
+    try {
+      const approved = await api(`jobs/${out.job.id}/approve`, { method: "POST" });
+      if (approved?.id === out.job.id) return approved;
+    }
     catch (err) {
       if (!followPending) throw err;
       return { ...out.job, approvalProblem: errorMessage(err) };
