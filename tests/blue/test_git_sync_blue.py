@@ -74,6 +74,14 @@ def test_conflict_pushes_a_branch_and_leaves_the_checkout_committed(world):
     assert done["status"] == "ok" and (repo / "a.txt").read_text() == "juntos\n", done
 
 
+def test_binary_diff_does_not_crash_the_sync(world):
+    repo, _, origin = world
+    (repo / "tool.bin").write_bytes(b"PK\x03\x04\xca\xe3not-utf8\n")
+    r = sync(repo)
+    assert r["status"] == "ok" and r["committed"] == 1 and r["sent"] == 1, r
+    assert git(origin, "rev-parse", "main") == git(repo, "rev-parse", "HEAD")
+
+
 def test_secrets_busy_agent_and_foreign_states_are_left_alone(world):
     repo, _, origin = world
     head = git(origin, "rev-parse", "main")

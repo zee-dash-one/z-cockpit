@@ -45,10 +45,12 @@ def state_dir() -> Path:
 
 def git(repo: Path, *args: str, check: bool = True, timeout: int = 300) -> str:
     env = {"EMAIL": "z-cockpit@localhost", **os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "ssh -o BatchMode=yes -o ConnectTimeout=15"}
-    r = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=off", *args], capture_output=True, text=True, timeout=timeout, env=env)
+    r = subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=off", *args], capture_output=True, timeout=timeout, env=env)
+    stdout = r.stdout.decode("utf-8", "replace")
+    stderr = r.stderr.decode("utf-8", "replace")
     if check and r.returncode:
-        raise Skip(f"git {args[0]} falhou: {redact((r.stderr or r.stdout).strip())[-200:]}")
-    return r.stdout.rstrip("\n") if not r.returncode else ""
+        raise Skip(f"git {args[0]} falhou: {redact((stderr or stdout).strip())[-200:]}")
+    return stdout.rstrip("\n") if not r.returncode else ""
 
 
 def repos() -> list[Path]:
