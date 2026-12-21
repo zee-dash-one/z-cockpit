@@ -4,6 +4,7 @@ import { docShell } from "../lib/doc-shell.js";
 import { h } from "../lib/dom.js";
 import { errorMessage, loadAll } from "../lib/errors.js";
 import { filterList, makeViewStore, searchBox } from "../lib/smart-search.js";
+import { scriptEndpoints } from "../lib/script-paths.js";
 import { blockError, button, dataTable, panel } from "../lib/ui.js";
 
 const store = makeViewStore("cockpit.scripts.view", { q: "", project: "", language: "" });
@@ -25,8 +26,8 @@ function metadata(script) {
 async function openEditor(host, script) {
   host.replaceChildren(h("p", { role: "status" }, "Carregando script…"));
   try {
-    const endpoint = `scripts/${encodeURIComponent(script.name)}`;
-    const source = await api(endpoint, { redirectOn401: false });
+    const endpoints = scriptEndpoints(script);
+    const source = await api(endpoints.source, { redirectOn401: false });
     const code = h("textarea", { class: "z-docedit__source app-mono", spellcheck: "false", "aria-label": "Código do script" });
     code.value = source.content;
     const reason = h("input", { type: "text", maxlength: "500", "aria-label": "Motivo da alteração" });
@@ -47,7 +48,7 @@ async function openEditor(host, script) {
         }
         editor.setPrimary({ disabled: true });
         try {
-          const result = await api(`${endpoint}/propose`, { method: "POST",
+          const result = await api(endpoints.proposal, { method: "POST",
             body: { revision: source.revision, content: code.value, reason: reason.value.trim() } });
           status.replaceChildren(h("a", { href: `#/tarefas?q=${encodeURIComponent(`${script.project}#${result.code}`)}` },
             `Proposta ${result.code} criada para revisão`));

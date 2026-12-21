@@ -58,6 +58,7 @@ def test_owner_api_and_redaction(client, conn, monkeypatch):
     add_user(conn)
     base = "/api/9router"
     assert client.get(base).status_code == 401
+    assert client.get("/api/scripts/source", params={"path": "alpha/scripts/run.sh"}).status_code == 401
     headers = session_headers(client)
     assert client.get(base, headers=headers).json()["connected"] is False
     assert (

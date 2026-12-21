@@ -92,6 +92,122 @@ def test_unlisted_files_are_inaccessible():
         assert exc.value.status_code == 404
 
 
+def test_discovered_script_editor_reads_only_tracked_project_script_and_proposes_review(tmp_path, monkeypatch, conn):
+    repo = tmp_path / "alpha"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    script = repo / "scripts" / "run.sh"
+    script.parent.mkdir()
+    script.write_text("echo old\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "scripts/run.sh"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", "add script"], check=True)
+    monkeypatch.setattr(api_scripts, "project_root", lambda _conn, slug: repo if slug == "alpha" else None)
+    monkeypatch.setattr(api_scripts, "projects_with_path", lambda _conn: [
+        {"slug": "alpha", "local_path": str(repo), "is_git": True},
+    ])
+    monkeypatch.setattr(api_scripts, "inventory", lambda _conn: {"scripts": [
+        {"name": "run.sh", "path": "alpha/scripts/run.sh", "project": "alpha", "editable": True, "gaps": []},
+        {"name": "private.sh", "path": "z-server-01/scripts/private.sh", "project": "z-server-01", "editable": False, "gaps": []},
+    ]})
+    ref = "alpha/scripts/run.sh"
+    rows = {script["project"]: script for script in api_scripts.catalog(conn)["scripts"]}
+    assert rows["alpha"]["editable"] is True
+    assert rows["z-server-01"]["editable"] is False
+    assert "consulta apenas" in rows["z-server-01"]["gaps"][0]
+    current = api_scripts.source_path(ref, conn)
+    proposals = []
+    monkeypatch.setattr(api_scripts, "create_task", lambda task, _principal, _conn: proposals.append(task) or {"code": "43"})
+
+    result = api_scripts.propose_path(
+        ref,
+        api_scripts.Proposal(revision=current["revision"], content="echo new\n", reason="Ajustar saída"),
+        None,
+        conn,
+    )
+
+    assert result == {"code": "43"}
+    assert proposals[0].project == "alpha" and proposals[0].status == "proposta"
+    assert "+echo new" in proposals[0].body
+    assert script.read_text(encoding="utf-8") == "echo old\n"
+    with pytest.raises(HTTPException) as secret:
+        api_scripts.propose_path(
+            ref,
+            api_scripts.Proposal(revision=current["revision"], content="TOKEN=secret-value-123456\n", reason="Teste"),
+            None,
+            conn,
+        )
+    assert secret.value.status_code == 409 and len(proposals) == 1
+
+
+def test_discovered_script_editor_rejects_sensitive_source_and_path_traversal(tmp_path, monkeypatch, conn):
+    repo = tmp_path / "alpha"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    script = repo / "scripts" / "run.sh"
+    script.parent.mkdir()
+    script.write_text("TOKEN=supersecret123456\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "scripts/run.sh"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", "add script"], check=True)
+    monkeypatch.setattr(api_scripts, "project_root", lambda _conn, slug: repo if slug == "alpha" else None)
+    monkeypatch.setattr(api_scripts, "inventory", lambda _conn: {"scripts": [{
+        "name": "run.sh", "path": "alpha/scripts/run.sh", "project": "alpha", "editable": True,
+    }]})
+
+    with pytest.raises(HTTPException) as secret:
+        api_scripts.source_path("alpha/scripts/run.sh", conn)
+    assert secret.value.status_code == 409 and "supersecret" not in str(secret.value)
+    with pytest.raises(HTTPException) as traversal:
+        api_scripts.source_path("alpha/../alpha/scripts/run.sh", conn)
+    assert traversal.value.status_code == 404
+
+
+def test_discovered_script_http_editor_requires_local_owner_and_creates_review_task(tmp_path, monkeypatch, client, conn):
+    from tests.authkit import add_user, session_headers
+
+    repo = tmp_path / "alpha"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    script = repo / "scripts" / "run.sh"
+    script.parent.mkdir()
+    script.write_text("echo old\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(repo), "add", "scripts/run.sh"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                    "commit", "-qm", "add script"], check=True)
+    monkeypatch.setenv("COCKPIT_AUTH_MODE", "local")
+    monkeypatch.setenv("COCKPIT_READONLY", "0")
+    monkeypatch.setattr(api_scripts, "project_root", lambda _conn, slug: repo if slug == "alpha" else None)
+    monkeypatch.setattr(api_scripts, "inventory", lambda _conn: {"scripts": [{
+        "name": "run.sh", "path": "alpha/scripts/run.sh", "project": "alpha", "editable": True,
+    }]})
+    add_user(conn)
+    headers = session_headers(client)
+    ref = "alpha/scripts/run.sh"
+
+    assert client.get("/api/scripts/source", params={"path": ref}).status_code == 401
+    invalid = client.post(
+        "/api/scripts/propose",
+        params={"path": ref},
+        json={"revision": "0" * 64, "content": ["SECRET"], "reason": "Teste"},
+        headers=headers,
+    )
+    assert invalid.status_code == 422 and "SECRET" not in invalid.text
+    current = client.get("/api/scripts/source", params={"path": ref}, headers=headers)
+    assert current.status_code == 200 and current.json()["content"] == "echo old\n"
+    tasks = []
+    monkeypatch.setattr(api_scripts, "create_task", lambda task, _principal, _conn: tasks.append(task) or {"code": "44"})
+    proposed = client.post(
+        "/api/scripts/propose",
+        params={"path": ref},
+        json={"revision": current.json()["revision"], "content": "echo reviewed\n", "reason": "Ajustar saída"},
+        headers=headers,
+    )
+    assert proposed.status_code == 201 and proposed.json() == {"code": "44"}
+    assert tasks[0].project == "alpha" and tasks[0].status == "proposta"
+    assert script.read_text(encoding="utf-8") == "echo old\n"
+
+
 def test_proposal_keeps_running_script_unchanged(tmp_path, monkeypatch):
     monkeypatch.setattr(api_scripts, "ROOT", tmp_path)
     file = tmp_path / api_scripts.FOLDER / "rodar_coleta.sh"
