@@ -1,0 +1,141 @@
+"""Read-only inventory of configured targets and documented script calls."""
+from pathlib import Path
+
+from server import jobs_core, routines
+from zk.core import norm_text
+
+KNOWLEDGE_ID = "cockpit.agendamento.catalogo"
+FOLDER = "automacao/pipeline-noticias/esteira"
+SCRIPTS = {
+    "rotina_semanal.sh": ("Coleta semanal", (), ("rodar_coleta.sh", "podar_brutas.py"), ("Poda após sucesso da coleta",)),
+    "rodar_coleta.sh": ("Coleta principal", ("Execução manual",), ("coletor.py", "carregar_portal.py", "triagem_malice.py"), ("Retorna à rotina semanal",)),
+    "coletor.py": ("Leitura e filtros dos feeds", (), ("RSS/Atom", "pautas.py", "aderencia.py", "portao.py"), ("carregar_portal.py (CSV consumido pelo orquestrador)",)),
+    "carregar_portal.py": ("Importação no painel", (), ("API do Reserva em Dia", "portao.py"), ("triagem_malice.py (IDs entregues ao orquestrador)",)),
+    "gancho_busca.py": ("Gancho de busca complementar", ("Botão de busca do portal",), ("busca_setores.py",), ()),
+    "busca_setores.py": ("Busca complementar", ("busca_setores.sh",), ("Google Notícias", "coletor.py", "carregar_d1.py"), ("Atualiza o pedido de busca",)),
+    "carregar_d1.py": ("Importação no D1", ("Execução manual",), ("Wrangler D1", "portao.py", "triagem_malice.py"), ("Triagem no espelho quando habilitada",)),
+    "triagem_malice.py": ("Pré-triagem editorial", ("Execução manual",), ("MALICE via Hermes (LLM)", "estudo_triagem.py", "hermes_triagem.py"), ("Grava notas e motivos no espelho",)),
+    "podar_brutas.py": ("Poda e restauração de notícias brutas", ("Execução manual",), ("SQLite do espelho", "Backup local"), ()),
+}
+
+# Operational targets take their executable paths from the same allowlist as the runner.
+TARGET_METADATA = {
+    "coleta-noticias.sh": ("custo-zero", "Inicia a coleta semanal no espelho.", ["rotina_semanal.sh"]),
+    "evolucao-esteira.sh": ("custo-zero", "Inicia o ciclo de evolução da esteira.", ["rodar.sh"]),
+    "promover-reserva.sh": ("custo-zero", "Inicia a promoção do portal para produção.", ["promover_producao.sh"]),
+    "huggin-radar-coleta.sh": ("huggin-radar", "Inicia a atualização do catálogo.", ["collect.sh"]),
+    **{f"reset-cotas-{period}.sh": ("z-cockpit", "Aciona o reset de cotas de agentes.", ["agent-cron-reset.sh"])
+       for period in ("daily", "weekly", "monthly")},
+    "backup-db.sh": ("z-cockpit", "Faz o backup do banco do Cockpit.", []),
+}
+
+RELATED_SCRIPTS = {
+    "rodar.sh": ("custo-zero", "Executa o ciclo de evolução da esteira.",
+                 "automacao/pipeline-noticias/evolucao/rodar.sh"),
+    "promover_producao.sh": ("custo-zero", "Executa a promoção do portal.",
+                           "produtos/reserva-em-dia/portal/modulos/noticias/app/deploy/promover_producao.sh"),
+    "collect.sh": ("huggin-radar", "Executa a coleta do catálogo.", "bin/collect.sh"),
+    "agent-cron-reset.sh": (None, "Redefine as cotas dos agentes.", "/opt/data/MALICE/scripts/agent-cron-reset.sh"),
+}
+
+LANGUAGES = {".sh": "Shell", ".py": "Python"}
+
+
+def _entry(name, path, project, description, *, calls=(), callers=(), after=(), editable=False, gaps=()):
+    return {
+        "name": name, "path": path, "project": project,
+        "project_label": "Reserva em Dia" if project == "custo-zero" else project,
+        "language": LANGUAGES.get(Path(path).suffix),
+        "description": description, "called_by": list(callers), "calls": list(calls), "targets": [],
+        "after": list(after), "editable": editable, "gaps": list(gaps),
+    }
+
+
+def _target(action):
+    params = action["params"]
+    target = params.get("script") if isinstance(params, dict) else None
+    return target if isinstance(target, str) else None
+
+
+class ScriptCatalog:
+    def __init__(self, targets):
+        self.scripts = {
+            f"{FOLDER}/{name}": _entry(name, f"{FOLDER}/{name}", "custo-zero", description,
+                                      calls=calls, callers=callers, after=after, editable=True)
+            for name, (description, callers, calls, after) in SCRIPTS.items()
+        }
+        for name, (project, description, path) in RELATED_SCRIPTS.items():
+            gaps = ["Chamadas internas a documentar"]
+            if not project:
+                gaps.append("Projeto a documentar")
+            self.scripts[path] = _entry(name, path, project, description, gaps=gaps)
+        self.related = {s["name"]: s for s in self.scripts.values()}
+        for kind in ("script", "deploy", "backup"):
+            for target, path in targets.get(kind, {}).items():
+                name = Path(path).name
+                project, description, calls = TARGET_METADATA.get(name, (None, None, []))
+                gaps = [] if description else ["Projeto, descrição e chamadas a documentar"]
+                entry = self.scripts.setdefault(path, _entry(name, path, project, description, calls=calls, gaps=gaps))
+                entry["targets"].append(target)
+
+        self.targets = {name: self.scripts[path] for name, path in targets.get("script", {}).items()}
+        for script in self.scripts.values():
+            for call in script["calls"]:
+                if call in self.related:
+                    callers = self.related[call]["called_by"]
+                    if script["name"] not in callers:
+                        callers.append(script["name"])
+                elif Path(call).suffix in LANGUAGES:
+                    script["gaps"].append(f"{call} fora do catálogo")
+
+    def routine_scripts(self, routine):
+        if routine["action"]["kind"] != "script_zcron":
+            return [], []
+        target = _target(routine["action"])
+        if not target or target not in self.targets:
+            return [], [f"Alvo sem caminho na configuração do runner: {target or 'sem nome'}"]
+
+        scripts, queue, seen = [], [self.targets[target]], set()
+        for script in queue:
+            if script["path"] in seen:
+                continue
+            seen.add(script["path"])
+            scripts.append(script)
+            queue.extend(self.related[call] for call in script["calls"] if call in self.related)
+        return scripts, []
+
+
+def inventory(conn, query=""):
+    catalog = ScriptCatalog(jobs_core.load_targets())
+    terms = norm_text(query).split()
+
+    def matches(*values):
+        haystack = norm_text(" ".join(value for value in values if value))
+        return all(term in haystack for term in terms)
+
+    routine_results, matched_paths = [], set()
+    for row in conn.execute("SELECT * FROM routines WHERE deleted_at IS NULL ORDER BY name"):
+        routine = routines.routine_dict(row)
+        scripts, gaps = catalog.routine_scripts(routine)
+        description = routine["description"]
+        if not description:
+            gaps.append("Resumo a documentar")
+        action = routine["action"]
+        target = _target(action)
+        projects = sorted({s["project"] for s in scripts if s["project"]})
+        for script in scripts[:1]:
+            script["called_by"].append(f"Rotina {routine['name']}")
+        fields = [s[key] for s in scripts for key in ("name", "path", "project", "project_label")]
+        if matches(routine["name"], description, routine["owner"], target, *fields):
+            routine_results.append({
+                "id": routine["id"], "name": routine["name"], "description": description,
+                "action": action["kind"], "target": target, "projects": projects,
+                "scripts": [s["path"] for s in scripts], "gaps": gaps,
+            })
+            matched_paths.update(s["path"] for s in scripts)
+    script_results = [
+        s for s in catalog.scripts.values()
+        if s["path"] in matched_paths or matches(s["name"], s["path"], s["project"], s["project_label"],
+                                                 s["description"], *s["targets"], *s["calls"], *s["called_by"])
+    ]
+    return {"routines": routine_results, "scripts": script_results}

@@ -47,7 +47,7 @@ SEVERITIES = ("info", "aviso", "critico")
 
 EVENT_KINDS = (
     "routine.created", "routine.updated", "routine.paused", "routine.resumed", "routine.deleted", "routine.due",
-    "routine.notice", "rule.set", "rule.deleted", "settings.updated",
+    "routine.manual_requested", "routine.notice", "rule.set", "rule.deleted", "settings.updated",
     "gate.passed", "gate.queued", "gate.skipped",
     "job.created", "run.started", "run.succeeded", "run.failed", "run.timeout", "run.retry_scheduled",
     "run.cancelled", "dispatch.agent_paused", "tick.slow",
@@ -864,6 +864,41 @@ def _reconcile(conn: sqlite3.Connection, now: datetime, settings: dict, res: dic
             raise
 
 
+def request_run(conn: sqlite3.Connection, rid: int, *, actor: str) -> Optional[sqlite3.Row]:
+    """Queue a manual trigger for the regular tick without consuming a scheduled slot."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        routine = get_routine(conn, rid)
+        if routine is None:
+            conn.rollback()
+            return None
+        if not routine["enabled"] or routine["paused_at"]:
+            raise RoutineError([{"field": "(corpo)", "message": "ative ou retome a rotina antes de rodar"}],
+                               status=409)
+        run = conn.execute(
+            "SELECT r.* FROM routine_runs r WHERE r.routine_id = ? AND r.state IN ('pendente', 'processando') "
+            "AND EXISTS (SELECT 1 FROM pipeline_events e WHERE e.run_id = r.id "
+            "AND e.kind = 'routine.manual_requested') ORDER BY r.id DESC LIMIT 1", (rid,)).fetchone()
+        if run is None:
+            now = jc.utcnow()
+            # Scheduled slots use whole seconds. Preserve fractional precision for manual slots.
+            scheduled_for = now.isoformat(timespec="microseconds").replace("+00:00", "Z")
+            ts = iso(now)
+            cur = conn.execute(
+                "INSERT OR IGNORE INTO routine_runs (routine_id, scheduled_for, state, not_before, created_at) "
+                "VALUES (?, ?, 'pendente', ?, ?)", (rid, scheduled_for, ts, ts))
+            run = conn.execute("SELECT * FROM routine_runs WHERE routine_id = ? AND scheduled_for = ? "
+                               "AND attempt = 1", (rid, scheduled_for)).fetchone()
+            if cur.rowcount:
+                emit(conn, "routine.manual_requested", f"rotina {routine['name']}: disparo solicitado por {actor}",
+                     routine_id=rid, run_id=run["id"])
+        conn.commit()
+        return run
+    except BaseException:
+        conn.rollback()
+        raise
+
+
 def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[int]:
     """Reivindica (transação curta) novas tentativas vencidas e rotinas vencidas. Devolve ids de disparo."""
     cap = settings["max_fires_per_tick"]
@@ -928,10 +963,10 @@ def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[int]
 
 
 def _process(conn: sqlite3.Connection, run_id: int, now: datetime, settings: dict, res: dict) -> None:
-    run = conn.execute("SELECT * FROM routine_runs WHERE id = ?", (run_id,)).fetchone()
-    routine = conn.execute("SELECT * FROM routines WHERE id = ?", (run["routine_id"],)).fetchone()
     conn.execute("BEGIN IMMEDIATE")
     try:
+        run = conn.execute("SELECT * FROM routine_runs WHERE id = ?", (run_id,)).fetchone()
+        routine = conn.execute("SELECT * FROM routines WHERE id = ?", (run["routine_id"],)).fetchone()
         if routine is None or routine["deleted_at"] or not routine["enabled"] or routine["paused_at"]:
             conn.execute("UPDATE routine_runs SET state = 'cancelado', ended_at = ?, reason = ? WHERE id = ?",
                          (iso(now), "rotina pausada, desligada ou apagada", run_id))

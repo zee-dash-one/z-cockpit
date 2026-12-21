@@ -622,8 +622,10 @@ def _writes(client, rid, rule_id):
     return [
         ("post", "/api/routines", GOOD),
         ("patch", f"/api/routines/{rid}", {"description": "x"}),
+        ("patch", f"/api/routines/{rid}", {"enabled": False}),
         ("post", f"/api/routines/{rid}/pause", None),
         ("post", f"/api/routines/{rid}/resume", None),
+        ("post", f"/api/routines/{rid}/run-now", None),
         ("delete", f"/api/routines/{rid}", None),
         ("put", "/api/gate-rules", RULE),
         ("delete", f"/api/gate-rules/{rule_id}", None),

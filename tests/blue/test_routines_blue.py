@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server import cronexpr, gate, routines
+from server import cronexpr, gate, routines, runner
 from server import jobs_core as jc
 from tests.authkit import add_user, local_mode, session_headers  # noqa: F401
 from tests.routinekit import (T0, clock, evs, make_due, make_routine, repos, routine, runs,  # noqa: F401
@@ -591,3 +591,59 @@ def test_old_tables_with_rows_are_kept(tmp_path):
     names = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     c.close()
     assert "schedules" in names                    # tem dado: não apaga sozinho
+
+
+def test_manual_run_uses_tick_gate_without_changing_schedule(client, conn, clock, hil, monkeypatch, tmp_path):
+    script = tmp_path / "weekly.sh"
+    script.write_text("#!/bin/sh\nexit 0\n")
+    script.chmod(0o755)
+    config = tmp_path / "targets.json"
+    config.write_text(json.dumps({"script": {"weekly": str(script)}}))
+    monkeypatch.setenv("COCKPIT_JOB_TARGETS_FILE", str(config))
+    rid = make_routine(conn, expr="0 0 1 1 *", action="script_zcron", params={"script": "weekly"})
+    set_rule(conn, rid, "aprovacao", {"modo": "sempre_humana"})
+    set_rule(conn, rid, "limite_dia", {"max": 1})
+    before = routine(conn, rid)
+    endpoint = f"/api/routines/{rid}/run-now"
+
+    assert client.post(endpoint, json={"script": "outro"}, headers=hil).status_code == 422
+    response = client.post(endpoint, headers=hil)
+    assert response.status_code == 202
+    run_id = response.json()["id"]
+    assert response.json()["state"] == "pendente"
+    assert client.post(endpoint, headers=hil).json()["id"] == run_id
+    assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 0
+    routines.tick()
+    first = runs(conn, rid)[0]
+    assert first["id"] == run_id and first["decision"] == "fila"
+    job = conn.execute("SELECT kind, state, routine_run_id FROM jobs WHERE id = ?", (first["job_id"],)).fetchone()
+    assert tuple(job) == ("script", "requested", run_id)
+    assert runner.run_once(kinds=["script"]) == []
+    assert client.post(f"/api/jobs/{first['job_id']}/approve", headers=hil).status_code == 200
+    assert runner.run_once(kinds=["script"])[0]["state"] == "done"
+    routines.tick()
+    assert runs(conn, rid)[0]["state"] == "concluido"
+    clock.advance(seconds=5)
+    assert client.post(endpoint, headers=hil).status_code == 202
+    routines.tick()
+    assert runs(conn, rid)[-1]["decision"] == "pulou"
+    after = routine(conn, rid)
+    assert (after["next_due_at"], after["last_due_at"]) == (before["next_due_at"], before["last_due_at"])
+
+
+def test_manual_run_requires_active_routine_and_keeps_pause(client, conn, clock, hil):
+    rid = make_routine(conn, enabled=False)
+    endpoint = f"/api/routines/{rid}"
+    assert client.post(f"{endpoint}/run-now", headers=hil).status_code == 409
+    assert client.patch(endpoint, json={"enabled": True}, headers=hil).json()["enabled"]
+    assert client.post(f"{endpoint}/pause", headers=hil).json()["paused_at"]
+    disabled = client.patch(endpoint, json={"enabled": False}, headers=hil).json()
+    assert not disabled["enabled"] and disabled["paused_at"]
+    assert client.post(f"{endpoint}/run-now", headers=hil).status_code == 409
+    assert not runs(conn, rid)
+    assert client.patch(endpoint, json={"enabled": True}, headers=hil).json()["paused_at"]
+    assert client.post(f"{endpoint}/resume", headers=hil).json()["paused_at"] is None
+    assert client.post(f"{endpoint}/run-now", headers=hil).status_code == 202
+    assert client.patch(endpoint, json={"enabled": False}, headers=hil).status_code == 200
+    routines.tick()
+    assert runs(conn, rid)[0]["state"] == "cancelado"

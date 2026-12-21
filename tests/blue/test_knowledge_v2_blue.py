@@ -247,3 +247,20 @@ def test_the_minute_cycle_reindexes_a_changed_doc_without_waiting_for_the_hour(c
     assert out["changed_docs"] == 1
     title = conn.execute("SELECT title FROM knowledge_docs WHERE path = ?", (doc.relative_to(repo).as_posix(),)).fetchone()["title"]
     assert title.startswith("Novo ")
+
+
+def test_search_discovers_automation_catalog_by_live_script(client, conn, repo, now, monkeypatch):
+    from server import jobs_core
+    from server.script_catalog import KNOWLEDGE_ID
+
+    (repo / ".docs/velho.md").write_text(node(KNOWLEDGE_ID, "Catálogo da automação", "Consulta ao vivo",
+                                            kind="reference", parent="demo", body="## Contexto\n\nInventário.\n"),
+                                          encoding="utf-8")
+    collect(conn, now)
+    monkeypatch.setattr(jobs_core, "load_targets", lambda: {
+        "script": {"atualizar-demo": "/srv/atualizar-demo.sh"},
+    })
+    response = client.get("/api/knowledge/search", params={"q": "atualizar-demo.sh"})
+    assert [r["id"] for r in response.json()["results"]] == [KNOWLEDGE_ID]
+    response = client.get("/api/knowledge/automation", params={"q": "atualizar-demo.sh"})
+    assert response.json()["scripts"][0]["path"] == "/srv/atualizar-demo.sh"

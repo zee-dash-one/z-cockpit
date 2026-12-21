@@ -64,6 +64,10 @@ export function parseHash(hash) {
     const q = new URLSearchParams(qAt === -1 ? "" : full.slice(qAt + 1)).get("q");
     if (q && q.length <= 80 && /^[\w#./ -]+$/.test(q)) params = { q };
   }
+  if (name === "scripts") {
+    const q = new URLSearchParams(qAt === -1 ? "" : full.slice(qAt + 1)).get("q");
+    if (q && q.length < 4096 && !/[\u0000-\u001f\u007f]/.test(q)) params = { q };
+  }
   // #/portfolio/<slug>/<aba>: the tab needs a valid project slug.
   if (name === "portfolio" && slug) {
     section = sectionFor(name, decode(rest[1]));

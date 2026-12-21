@@ -4,12 +4,23 @@ import { docShell } from "../lib/doc-shell.js";
 import { h } from "../lib/dom.js";
 import { errorMessage, loadAll } from "../lib/errors.js";
 import { filterList, makeViewStore, searchBox } from "../lib/smart-search.js";
-import { blockError, button, dataTable } from "../lib/ui.js";
+import { blockError, button, dataTable, panel } from "../lib/ui.js";
 
 const store = makeViewStore("cockpit.scripts.view", { q: "", project: "", language: "" });
 const links = [["Quem chama", "called_by"], ["Chamadas durante a execução", "calls"], ["O que acontece depois", "after"]];
 const plainColumn = (label, key) => ({ label, value: (s) => s[key], cell: (s) => s[key] });
-const terms = (s) => [s.name, s.description, s.path, s.project_label, ...links.flatMap(([, key]) => s[key])];
+const terms = (s) => [s.name, s.description, s.path, s.project, s.project_label, ...(s.targets || []), ...links.flatMap(([, key]) => s[key])];
+
+function metadata(script) {
+  return h("div", { class: "z-stack z-gap-2" },
+    h("p", { class: "app-sub app-break" }, script.path),
+    script.description ? h("p", null, script.description) : null,
+    ...links.filter(([, key]) => script[key].length).map(([label, key]) => {
+      const items = script[key].map((value) => h("li", null, value));
+      return h("section", null, h("h3", null, label), h("ul", null, items));
+    }),
+    (script.gaps || []).map((gap) => h("p", { class: "app-sub app-break" }, gap)));
+}
 
 async function openEditor(host, script) {
   host.replaceChildren(h("p", { role: "status" }, "Carregando script…"));
@@ -23,10 +34,8 @@ async function openEditor(host, script) {
     const editor = docShell({
       title: script.name, crumbs: [{ label: "Scripts" }, { label: script.project_label }],
       body: code, footer: status,
-      notice: h("p", { class: "app-sub" }, script.path),
       aside: h("div", { class: "z-stack z-gap-3" },
-        ...links.map(([label, key]) => h("section", null, h("h3", null, label),
-          script[key].length ? h("ul", null, script[key].map((value) => h("li", null, value))) : h("p", null, "Sem disparo automático registrado."))),
+        metadata(script),
         h("label", null, "Motivo da alteração", reason)),
       onCloseClick: () => {
         if (code.value === source.content || window.confirm("Descartar a edição deste script?")) host.replaceChildren();
@@ -60,22 +69,26 @@ async function openEditor(host, script) {
 export default {
   title: "Scripts",
   load: () => loadAll({ scripts: () => api("scripts") }),
-  render(data) {
+  render(data, route) {
     if (!data.scripts.ok) return blockError("Scripts indisponíveis", data.scripts.error);
     const scripts = data.scripts.data.scripts;
-    const view = store.load(sessionStorage);
+    const query = route?.params?.q;
+    const view = query ? { q: query, project: "", language: "" } : store.load(sessionStorage);
     const editor = h("div");
     const rows = h("div");
     const paint = () => {
       store.save(sessionStorage, view);
-      const shown = filterList(scripts, view.q, terms).filter((s) =>
+      const exact = query && view.q === query && scripts.find((s) => s.path === query);
+      const shown = (exact ? [exact] : filterList(scripts, view.q, terms)).filter((s) =>
         (!view.project || s.project_label === view.project) && (!view.language || s.language === view.language));
       const table = dataTable({
         title: "Scripts", label: "Scripts do projeto", rows: shown, pageSize: 25, searchLabel: "Filtrar tabela",
         emptyText: "Nenhum script com esses filtros.",
         columns: [
           { label: "Script", value: (s) => s.name, cell: (s) => button(s.name, { onclick: () => {
-            if (!editor.querySelector("textarea") || window.confirm("Trocar o script aberto?")) openEditor(editor, s);
+            if (editor.querySelector("textarea") && !window.confirm("Trocar o script aberto?")) return;
+            if (s.editable !== false) openEditor(editor, s);
+            else editor.replaceChildren(panel({ title: s.name }, metadata(s)));
           } }) },
           plainColumn("Projeto", "project_label"),
           plainColumn("Linguagem", "language"),
@@ -86,14 +99,16 @@ export default {
       rows.replaceChildren(table);
     };
     const select = (label, key, field) => filterSelect({ label, value: view[key],
-      options: [{ value: "", label: "Todos" }, ...[...new Set(scripts.map((s) => s[field]))].sort().map((value) => ({ value, label: value }))],
+      options: [{ value: "", label: "Todos" }, ...[...new Set(scripts.map((s) => s[field]).filter(Boolean))].sort().map((value) => ({ value, label: value }))],
       onChange: (value) => { view[key] = value; paint(); } });
     const search = searchBox({ value: view.q, placeholder: "Buscar script, chamada ou LLM",
       onInput: (q) => { view.q = q; paint(); } });
     search.setAttribute("aria-label", "Buscar scripts");
     paint();
+    const linked = scripts.find((s) => s.path === query);
+    if (linked) editor.replaceChildren(panel({ title: linked.name }, metadata(linked)));
     return h("div", { class: "app-screen z-stack z-gap-3" },
-      h("p", { class: "app-sub" }, "Abra um script para consultar o código, a cadeia de chamadas e propor uma edição."),
+      h("p", { class: "app-sub" }, "Selecione um script para consultar as chamadas. Os scripts editáveis aceitam propostas de alteração."),
       editor, h("div", { class: "z-cluster z-gap-3" }, search, select("Projeto", "project", "project_label"), select("Linguagem", "language", "language")), rows);
   },
 };

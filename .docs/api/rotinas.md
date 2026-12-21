@@ -6,12 +6,12 @@ kind: reference
 tags: [api, rotinas, agendamento, eventos, portao]
 parent: cockpit.api
 status: stable
-updated: 2026-12-06
+updated: 2026-12-21
 ---
 
 # API: rotinas, portão de regras e eventos
 
-> **TL;DR:** Rotas: `/api/routines` (POST, PATCH, pause, resume, DELETE, settings), `PUT /api/gate-rules`, `DELETE /api/gate-rules/{id}`, eventos só leitura.
+> **TL;DR:** Rotas: `/api/routines` (POST, PATCH, pause, resume, run-now, DELETE, settings), `PUT /api/gate-rules`, `DELETE /api/gate-rules/{id}`, eventos só leitura.
 
 ## Contexto
 
@@ -23,12 +23,14 @@ Desenho em [agendamento.md](../agendamento.md). Rotina = tudo que roda sem o Hil
 relógio (`python -m server.routines --tick`, timer `z-cockpit-tick` de 1 min) avalia o portão e cria jobs pelo
 caminho de sempre (permissão do agente, aprovação, runner). Nenhuma rota executa nada.
 
-**Leitura** (segue `COCKPIT_AUTH_READS`, como as outras leituras; agentes leem as rotinas e os eventos):
+## Leitura
+
+Segue `COCKPIT_AUTH_READS`, como as outras leituras. Agentes leem as rotinas e os eventos.
 
 | Rota | Devolve |
 | --- | --- |
 | `GET /api/routines?owner=` | `{"routines": [...]}`: `id`, `name`, `description`, `owner`, `trigger {kind, expr, timezone}`, `action {kind, params, implemented}`, `enabled`, `paused_at`, `paused_by`, `paused_reason`, `fail_streak`, `next_due_at`, `last_due_at`, `max_retries`, `retry_delays_min`, `heartbeat_timeout_min`, `rules` (regras próprias), `last_run_at` e `last_state` (último disparo), `used_today` (disparos que contaram no limite do dia, no fuso da rotina) |
-| `GET /api/routines/{id}` | uma rotina (apagada: 404) |
+| `GET /api/routines/{id}` | uma rotina (apagada: 404). A lista e o detalhe incluem `scripts` (nomes, caminhos, lacunas) e `script_gaps` do alvo |
 | `GET /api/routines/{id}/runs?limit=50` · `GET /api/routines/runs?routine_id=&state=&limit=` | disparos: `scheduled_for`, `attempt`, `state` (`processando`, `pendente`, `aguardando`, `concluido`, `falhou`, `pulado`, `so_aviso`, `cancelado`), `decision` (`passou`, `fila`, `pulou`, `so_avisar`), `reason`, `failure_kind`, `job_id`, `not_before`, `result` |
 | `GET /api/routines/catalog` | vocabulário fechado: ações (com `implemented`, `idempotent` e o schema dos parâmetros), gatilhos, tipos de regra, tipos de evento |
 | `GET /api/routines/settings` | padrões globais: `max_agent_jobs` (5), `max_script_jobs` (2), `heartbeat_timeout_min` (30), `max_retries` (3), `retry_delays_min` ([1, 5, 30]), `max_fires_per_tick` (10) |
@@ -36,7 +38,9 @@ caminho de sempre (permissão do agente, aprovação, runner). Nenhuma rota exec
 | `GET /api/pipeline-events?routine_id=&kind=&agent=&job_id=&severity=&since_id=&before_id=&limit=100` (também `GET /api/routines/pipeline-events`) | eventos, o mais novo primeiro: `ts`, `kind`, `severity` (`info`, `aviso`, `critico`), `message` (português), `routine_id`, `run_id`, `job_id`, `agent`, `detail` (redigido). Paginação: `next_before_id` (id do último da página, ou `null` se a página veio incompleta) vai em `before_id` |
 | `GET /api/routines/status` | relógio e concorrência: `last_tick_at` (último tick bem-sucedido, `engine_state.tick_last_at`; `null` = nunca rodou), `tick_age_s`, `stalled` (idade acima de `stall_after_min`, padrão 5), `running_agent_jobs`, `running_script_jobs`, `limits {max_agent_jobs, max_script_jobs}` |
 
-**Escrita**: só o humano `hil` com sessão `local` própria (mesma regra de `run-grant`). **401** sem sessão; **403**
+## Escrita
+
+Só o humano `hil` com sessão `local` própria (mesma regra de `run-grant`). **401** sem sessão; **403**
 token de agente, outro usuário, modo `stub`, sessão emprestada ou `Origin` de outro host. Corpo estrito (campo
 extra, tipo errado ou faltando: **422** com `detail = [{"field", "message"}]` em português), até 16 KB (**413**).
 
@@ -71,6 +75,12 @@ Campos aceitos: `description`, `trigger`, `action_params` (da mesma ação), `en
 Pausar não cancela jobs já criados. Retomar (inclusive a rotina pausada pelo portão por falhas seguidas) zera
 `fail_streak`, cancela tentativas pendentes e recalcula o próximo disparo; só o hil retoma. Apagar é soft delete:
 o nome fica livre, as regras da rotina saem, os disparos e os eventos ficam.
+
+### `POST /api/routines/{id}/run-now`
+
+Recebe corpo vazio e devolve **202** com o disparo solicitado. O relógio pega o disparo na próxima volta com vaga, aplica o mesmo portão e encaminha qualquer job pelo fluxo de aprovação e runner. O pedido preserva `next_due_at` e `last_due_at`. Uma solicitação em fila ou processamento é reaproveitada. Rotina desligada ou pausada retorna **409**. O evento `routine.manual_requested` registra o autor.
+
+Ativar e desativar usam `PATCH` com `enabled`. Uma pausa existente continua em vigor até a retomada.
 
 ### `PUT /api/gate-rules` · `DELETE /api/gate-rules/{id}`
 

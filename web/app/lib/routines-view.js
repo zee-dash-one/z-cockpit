@@ -51,7 +51,7 @@ const RUN_KIND = { concluido: "ok", falhou: "fail", pulado: "warn", so_aviso: "w
 
 export const EVENT_WORD = {
   "routine.created": "rotina criada", "routine.updated": "rotina editada", "routine.paused": "rotina pausada", "routine.resumed": "rotina retomada",
-  "routine.deleted": "rotina apagada", "routine.due": "vencida", "routine.notice": "aviso da rotina", "rule.set": "regra definida", "rule.deleted": "regra removida",
+  "routine.deleted": "rotina apagada", "routine.due": "vencida", "routine.manual_requested": "disparo manual solicitado", "routine.notice": "aviso da rotina", "rule.set": "regra definida", "rule.deleted": "regra removida",
   "settings.updated": "padrões alterados", "gate.passed": "portão liberou", "gate.queued": "portão: espera aprovação", "gate.skipped": "portão pulou",
   "job.created": "job criado", "run.started": "execução começou", "run.succeeded": "deu certo", "run.failed": "falhou", "run.timeout": "sem batimento",
   "run.retry_scheduled": "nova tentativa marcada", "run.cancelled": "cancelado", "dispatch.agent_paused": "agente pausado no despacho", "tick.slow": "relógio lento",
@@ -73,8 +73,8 @@ export function routineState(r) {
   if (!r) return { kind: "off", words: "sem dado", tone: null, detail: "" };
   if (r.paused_at) {
     const byGate = r.paused_by && r.paused_by !== "hil";
-    return { kind: "paused", words: byGate ? "pausada por falhas" : "pausada", tone: byGate ? "warn" : null,
-      detail: [r.paused_reason, r.paused_by ? `por ${r.paused_by}` : "", r.paused_at ? agoText(r.paused_at) : ""].filter(Boolean).join(" · ") };
+    return { kind: r.enabled ? "paused" : "off", words: !r.enabled ? "desligada" : byGate ? "pausada por falhas" : "pausada", tone: byGate ? "warn" : null,
+      detail: [!r.enabled ? "Pausa mantida" : "", r.paused_reason, r.paused_by ? `por ${r.paused_by}` : "", r.paused_at ? agoText(r.paused_at) : ""].filter(Boolean).join(" · ") };
   }
   if (!r.enabled) return { kind: "off", words: "desligada", tone: null, detail: "" };
   return { kind: "on", words: "ativa", tone: null, detail: "" };
@@ -181,7 +181,7 @@ export function mapRoutineError(err, known = null) {
 /** 401/403 tardios (a sessão mudou depois do carregamento) viram o aviso de sessão. */
 export function sessionNoticeFor(mapped) {
   if (mapped.kind === "auth") return accessNotice("sem-sessao");
-  if (mapped.kind === "forbidden") return { title: "O servidor recusou a alteração", text: `${mapped.text}. Se o cockpit estiver em modo stub ou sem sessão, rode \`${PASSWORD_CMD}\` no terminal, entre como hil e tente de novo.` };
+  if (mapped.kind === "forbidden") return { title: "O servidor recusou a alteração", text: mapped.text };
   return null;
 }
 
@@ -432,6 +432,29 @@ export const saveRoutine = (body, deps) => call(deps, "routines", "POST", body);
 export const patchRoutine = (id, body, deps) => call(deps, `routines/${encodeURIComponent(id)}`, "PATCH", body);
 export const pauseRoutine = (id, deps) => call(deps, `routines/${encodeURIComponent(id)}/pause`, "POST");
 export const resumeRoutine = (id, deps) => call(deps, `routines/${encodeURIComponent(id)}/resume`, "POST");
+export function routineActions(routine, { includePause = false } = {}) {
+  const id = routine.id;
+  const enabled = routine.enabled;
+  const actions = [{
+    label: enabled ? "Desativar" : "Ativar",
+    title: () => enabled ? "Rotina desativada" : "Rotina ativada",
+    request: (deps) => patchRoutine(id, { enabled: !enabled }, deps),
+  }];
+  if (!enabled) return actions;
+  if (routine.paused_at) {
+    actions.push({ label: "Retomar", title: () => "Rotina retomada", request: (deps) => resumeRoutine(id, deps) });
+    return actions;
+  }
+  if (routine.action?.implemented !== false) actions.push({
+    label: "Rodar agora", title: (run) => `Disparo #${run.id} solicitado`,
+    message: "O portão avalia no próximo tick.",
+    request: (deps) => call(deps, `routines/${encodeURIComponent(id)}/run-now`, "POST"),
+  });
+  if (includePause) actions.push({
+    label: "Pausar", title: () => "Rotina pausada", request: (deps) => pauseRoutine(id, deps),
+  });
+  return actions;
+}
 export const removeRoutine = (id, deps) => call(deps, `routines/${encodeURIComponent(id)}`, "DELETE");
 export const saveRule = (body, deps) => call(deps, "gate-rules", "PUT", body);
 export async function removeRule(id, deps) {

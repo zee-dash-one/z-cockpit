@@ -6,13 +6,18 @@ from server import api_scripts
 from server.api_scripts import catalog, source
 
 
-def test_coleta_includes_trigger_and_llm_chain(tmp_path, monkeypatch):
+def test_coleta_includes_trigger_and_llm_chain(tmp_path, monkeypatch, conn):
     monkeypatch.setattr(api_scripts, "ROOT", tmp_path)
     path = tmp_path / api_scripts.FOLDER / "rodar_coleta.sh"
     path.parent.mkdir(parents=True)
     path.write_text("python3 coletor.py\n")
-    rows = {row["name"]: row for row in catalog()["scripts"]}
-    assert "coleta-noticias" in rows["rotina_semanal.sh"]["called_by"][0]
+    from server import jobs_core
+
+    monkeypatch.setattr(jobs_core, "load_targets", lambda: {
+        "script": {"coleta-noticias": "/opt/z-cockpit/bin/coleta-noticias.sh"},
+    })
+    rows = {row["name"]: row for row in catalog(conn)["scripts"]}
+    assert rows["rotina_semanal.sh"]["called_by"] == ["coleta-noticias.sh"]
     assert "triagem_malice.py" in rows["rodar_coleta.sh"]["calls"]
     assert "MALICE" in rows["triagem_malice.py"]["calls"][0]
     assert "python3 coletor.py" in source("rodar_coleta.sh")["content"]
@@ -48,3 +53,33 @@ def test_proposal_keeps_running_script_unchanged(tmp_path, monkeypatch):
         api_scripts.propose(file.name, proposal, None, None)
     assert exc.value.status_code == 409
     assert len(tasks) == 1
+
+
+def test_live_script_metadata_in_routines_and_knowledge(client, conn, monkeypatch):
+    from server import jobs_core
+    from tests.routinekit import make_routine
+
+    monkeypatch.setattr(jobs_core, "load_targets", lambda: {
+        "script": {
+            "coleta-noticias": "/opt/z-cockpit/bin/coleta-noticias.sh",
+            "novo": "/srv/novo.sh",
+        }
+    })
+    rid = make_routine(conn, name="coleta-noticias", action="script_zcron", params={"script": "coleta-noticias"})
+    make_routine(conn, name="sem-script")
+    make_routine(conn, name="sem-alvo", action="script_zcron", params={"script": "novo"})
+    conn.execute("UPDATE routines SET action_params_json = ? WHERE name = 'sem-alvo'", ('{"script":"removido"}',))
+    conn.commit()
+
+    result = client.get(f"/api/routines/{rid}").json()
+    assert [s["name"] for s in result["scripts"]][:3] == ["coleta-noticias.sh", "rotina_semanal.sh", "rodar_coleta.sh"]
+    assert result["scripts"][0]["path"] == "/opt/z-cockpit/bin/coleta-noticias.sh"
+
+    for term in ("coleta-noticias", "rodar_coleta.sh", "Reserva em Dia"):
+        data = client.get("/api/knowledge/automation", params={"q": term}).json()
+        assert any(r["name"] == "coleta-noticias" for r in data["routines"])
+        assert any(s["name"] == "rodar_coleta.sh" for s in data["scripts"])
+    data = client.get("/api/knowledge/automation").json()
+    assert {r["name"] for r in data["routines"]} == {"coleta-noticias", "sem-script", "sem-alvo"}
+    assert next(r for r in data["routines"] if r["name"] == "sem-alvo")["gaps"]
+    assert next(s for s in data["scripts"] if s["name"] == "novo.sh")["gaps"]

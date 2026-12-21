@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
 import * as R from "../lib/routines-view.js";
-import { rulesPanel, routineForm, ruleForm, runItem, eventItem, timelinePanel, lastRunStatus, guide } from "../lib/routines-ui.js";
+import { rulesPanel, routineForm, ruleForm, runItem, eventItem, timelinePanel, lastRunStatus, guide, routineActionButtons, routineScripts } from "../lib/routines-ui.js";
 
 installFakeDom();
 
@@ -366,4 +366,48 @@ test("so_avisar: campo severidade vem do schema; regra antiga {} exibe e salva c
   old.el.dispatch("submit");
   await new Promise((r) => setTimeout(r, 5));
   assert.deepEqual(got, { routine_id: 7, kind: "so_avisar", params: { severidade: "aviso" }, enabled: true });
+});
+
+test("rotinas oferecem ativar, desativar e rodar agora sem ignorar pausas", async () => {
+  const deps = { api: async (path, opts) => [path, opts.method, opts.body] };
+  const [disable, run] = R.routineActions(routine());
+  assert.equal(disable.label, "Desativar");
+  assert.deepEqual((await disable.request(deps)).data, ["routines/7", "PATCH", { enabled: false }]);
+  assert.equal(run.label, "Rodar agora");
+  assert.equal(run.title({ id: 42 }), "Disparo #42 solicitado");
+  assert.deepEqual((await run.request(deps)).data, ["routines/7/run-now", "POST", undefined]);
+  const off = routine({ enabled: false, paused_at: "2026-12-05T10:00:00Z", paused_by: "portão" });
+  assert.equal(R.routineState(off).words, "desligada");
+  assert.match(R.routineState(off).detail, /portão/);
+  const [enable] = R.routineActions(off);
+  assert.deepEqual(R.routineActions(off).map((a) => a.label), ["Ativar"]);
+  assert.deepEqual((await enable.request(deps)).data, ["routines/7", "PATCH", { enabled: true }]);
+  assert.deepEqual(R.routineActions({ ...off, enabled: true }).map((a) => a.label), ["Desativar", "Retomar"]);
+});
+
+test("botões mostram retorno, atualizam a tela e bloqueiam sem sessão do Hil", async () => {
+  const calls = [];
+  const ctx = { notify: (...args) => calls.push(args), reload: () => calls.push("reload") };
+  const deps = { api: async () => ({ id: 42 }) };
+  const blocked = routineActionButtons({ routine: routine(), access: { allowed: false }, ctx, deps });
+  assert.ok(tags(blocked, "button").every((node) => node.getAttribute("disabled") !== null));
+  const buttons = routineActionButtons({ routine: routine(), access: { allowed: true }, ctx, deps });
+  const run = tags(buttons, "button").find((node) => node.textContent === "Rodar agora");
+  await run.listeners.click[0]({ currentTarget: run });
+  assert.deepEqual(calls, [["ok", "Disparo #42 solicitado", "O portão avalia no próximo tick."], "reload"]);
+
+  const refused = routineActionButtons({ routine: routine(), access: { allowed: true }, ctx,
+    deps: { api: async () => { throw err(409, "rotina pausada"); } } });
+  const refusedRun = tags(refused, "button").find((node) => node.textContent === "Rodar agora");
+  await refusedRun.listeners.click[0]({ currentTarget: refusedRun });
+  assert.deepEqual(calls.at(-1), ["fail", "Não deu certo", "conflito: rotina pausada"]);
+});
+
+test("scripts da rotina levam ao catálogo e mostram lacunas", () => {
+  const block = routineScripts(routine({
+    scripts: [{ name: "rodar_coleta.sh", path: "esteira/rodar_coleta.sh", gaps: ["Chamadas a documentar"] }],
+    script_gaps: [],
+  }));
+  assert.equal(tags(block, "a")[0].getAttribute("href"), "#/scripts?q=esteira%2Frodar_coleta.sh");
+  assert.match(text(block), /Chamadas a documentar/);
 });

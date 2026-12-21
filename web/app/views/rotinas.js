@@ -8,7 +8,7 @@ import { flowState, countBadge } from "../lib/status-ui.js";
 import { agoText, dateTimeText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import * as R from "../lib/routines-view.js";
-import { routineForm, rulesPanel, runItem, eventItem, timelinePanel, lastRunStatus, guide, apiOf } from "../lib/routines-ui.js";
+import { routineForm, rulesPanel, runItem, eventItem, timelinePanel, lastRunStatus, guide, apiOf, routineActionButtons, routineScripts } from "../lib/routines-ui.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -66,17 +66,20 @@ function emptyState(r) {
     h("p", { class: "app-sub" }, "Crie a primeira rotina abaixo (só o hil, com a senha do cockpit ativa). Veja \"Como funciona\" para o passo a passo."));
 }
 
-function routineRow(rt, last, runs, globalRules, now) {
+function routineRow(rt, last, runs, globalRules, now, access, ctx) {
   const st = R.routineState(rt);
   const lim = R.dailyLimit(rt, globalRules);
   return h("li", { "data-routine": rt.id },
     h("div", { class: "app-row" }, link(`#/rotinas/${rt.id}`, rt.name, { class: "app-link app-mono" }), flowState(st.words, st.tone), h("span", { class: "app-sub" }, `dono: ${rt.owner}`),
       rt.fail_streak ? flowState(`${rt.fail_streak} falha(s) seguida(s)`, "warn") : null),
+    h("span", { class: "app-sub app-break" }, rt.description || "Resumo a documentar"),
+    routineScripts(rt),
     h("span", { class: "app-sub app-break" }, `${R.triggerText(rt.trigger)} · ação ${R.actionText(rt.action)}`),
     h("div", { class: "app-row" }, h("span", { class: "app-sub" }, `Próximo: ${R.nextDueText(rt, now)}`), h("span", { class: "app-sub" }, "Último:"), lastRunStatus(last),
       h("span", { class: "app-sub" }, R.usageText(R.usedToday(runs, rt, now), lim))),
     st.detail ? h("span", { class: "app-sub app-break" }, st.detail) : null,
-    last && last.reason ? h("span", { class: "app-sub app-break" }, `${R.DECISION_WORD[last.decision] || last.decision || ""}${last.reason ? `: ${last.reason}` : ""}`) : null);
+    last && last.reason ? h("span", { class: "app-sub app-break" }, `${R.DECISION_WORD[last.decision] || last.decision || ""}${last.reason ? `: ${last.reason}` : ""}`) : null,
+    routineActionButtons({ routine: rt, access, ctx }));
 }
 
 function newRoutinePanel(r, ctx, access) {
@@ -118,7 +121,7 @@ function listPage(r, ctx) {
     catalogNote(r.catalog),
     routines.length ? (clock.kind === "late" ? alertBox("warn", "Relógio parado?", clock.text) : h("p", { class: "app-sub", "data-slot": "clock" }, clock.text)) : emptyState(r),
     routines.length ? panel({ title: "Rotinas", meta: countBadge(routines.length, "neutral") },
-      h("ul", { class: "app-items", "data-slot": "routines" }, sorted.map((rt) => routineRow(rt, last.get(rt.id), runs, globalRules, now)))) : null,
+      h("ul", { class: "app-items", "data-slot": "routines" }, sorted.map((rt) => routineRow(rt, last.get(rt.id), runs, globalRules, now, access, ctx)))) : null,
     !r.runs.ok ? blockError("Disparos indisponíveis", r.runs.error) : null,
     newRoutinePanel(r, ctx, access),
     r.globalRules.ok ? rulesPanel({ title: "Regras globais", routineId: null, rules: globalRules, catalog: catalogOf(r.catalog), access, ctx, note: "Valem para toda rotina que não tenha regra própria do mesmo tipo." }) : blockError("Regras globais indisponíveis", r.globalRules.error),
@@ -171,8 +174,6 @@ function detailPage(r, route, ctx) {
     ctx.notify("fail", "Não deu certo", res.text);
   }) });
   const deps = async () => ({ api: await apiOf({}) });
-  const pauseBtn = act("Pausar", async () => ({ ...(await R.pauseRoutine(rt.id, await deps())), title: "Rotina pausada" }));
-  const resumeBtn = act("Retomar", async () => ({ ...(await R.resumeRoutine(rt.id, await deps())), title: "Rotina retomada" }), { kind: "primary" });
   const delBtn = act("Apagar", async () => {
     const ok = await confirmDialog({ title: `Apagar a rotina ${rt.name}`, body: "A rotina deixa de disparar e some da lista. O histórico de disparos e a pipe continuam. Apagar não pode ser desfeito pela tela.", confirmLabel: "Apagar", danger: true, typed: rt.name });
     if (!ok) return null;
@@ -196,11 +197,12 @@ function detailPage(r, route, ctx) {
     notice,
     back,
     h("div", { class: "app-row" }, h("h2", { class: "app-mono" }, rt.name), flowState(st.words, st.tone), lastRunStatus(runs[0])),
-    rt.description ? h("p", { class: "app-break" }, rt.description) : null,
+    h("p", { class: "app-break" }, rt.description || "Resumo a documentar"),
     st.detail ? alertBox(st.tone === "warn" ? "warn" : "info", st.kind === "paused" ? "Rotina pausada" : "Estado", st.detail, { role: "status" }) : null,
     catalogNote(r.catalog),
-    panel({ title: "Resumo" }, facts(rt, runs, runs[0], globalRules, settings, now), slot,
-      h("div", { class: "app-actions", "data-slot": "actions" }, st.kind === "paused" ? resumeBtn : pauseBtn, delBtn)),
+    panel({ title: "Resumo" }, facts(rt, runs, runs[0], globalRules, settings, now), routineScripts(rt), slot,
+      routineActionButtons({ routine: rt, access, ctx, includePause: true }),
+      h("div", { class: "app-actions", "data-slot": "actions" }, delBtn)),
     panel({ title: "Editar rotina" }, editForm.el),
     rulesPanel({ title: "Regras de execução", routineId: rt.id, rules: rt.rules || [], catalog, access, ctx,
       note: inherited.length ? `Também valem as globais: ${inherited.map((g) => g.kind).join(", ")}.` : "A regra da rotina substitui a global do mesmo tipo." }),

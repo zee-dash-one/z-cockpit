@@ -4,8 +4,8 @@
  "root": "cockpit",
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
- "count": 115,
- "tokens_total": 189942,
+ "count": 116,
+ "tokens_total": 191030,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -100,12 +100,14 @@
   "atribuir": ["cockpit.web.atribuir-tarefa"],
   "autenticacao": ["cockpit.api.acesso"],
   "auth": ["cockpit.seguranca", "cockpit.seguranca.autenticacao"],
+  "automacao": ["cockpit.agendamento.catalogo"],
   "backup": ["cockpit.infra-rede.certificados", "cockpit.modelo-dados.retencao"],
   "banco": ["cockpit.modelo-dados"],
   "bancos": ["cockpit.api.bancos", "cockpit.bancos"],
   "busca": ["cockpit.api.conhecimento"],
   "canais": ["cockpit.agendamento.motor-alertas", "cockpit.agendamento.regras-alertas", "cockpit.api.alertas", "cockpit.modelo-dados.rotinas-alertas", "cockpit.seguranca.rotinas-alertas"],
   "casca": ["cockpit.design.casca", "cockpit.design.prd.prototipo", "cockpit.web.casca"],
+  "catalogo": ["cockpit.agendamento.catalogo"],
   "cerebro": ["cockpit.cerebro", "cockpit.cerebro-tipos-de-tarefa"],
   "certificados": ["cockpit.infra-rede.certificados"],
   "charts": ["cockpit.design.graficos"],
@@ -309,6 +311,7 @@
   "rotas": ["cockpit.api", "cockpit.web.casca"],
   "rotinas": [
    "cockpit.agendamento",
+   "cockpit.agendamento.catalogo",
    "cockpit.agendamento.desenho",
    "cockpit.agendamento.nucleo",
    "cockpit.agendamento.operacao",
@@ -320,6 +323,7 @@
   ],
   "runner": ["cockpit.api.jobs", "cockpit.seguranca.execucao"],
   "saude": ["cockpit.bancos", "cockpit.fonte-unica"],
+  "scripts": ["cockpit.agendamento.catalogo"],
   "segredos": ["cockpit.api.cofre", "cockpit.cofre", "cockpit.cofre.desenho", "cockpit.cofre.integracao", "cockpit.seguranca.segredos"],
   "seguranca": [
    "cockpit.agendamento.operacao",
@@ -525,20 +529,69 @@
     "mapa"
    ],
    "parent": "cockpit",
-   "children": ["cockpit.agendamento.desenho", "cockpit.agendamento.regras-alertas", "cockpit.agendamento.operacao", "cockpit.agendamento.nucleo", "cockpit.agendamento.motor-alertas"],
-   "updated": "2026-12-12",
-   "bytes": 2086,
-   "tokens": 596,
+   "children": [
+    "cockpit.agendamento.desenho",
+    "cockpit.agendamento.regras-alertas",
+    "cockpit.agendamento.operacao",
+    "cockpit.agendamento.catalogo",
+    "cockpit.agendamento.nucleo",
+    "cockpit.agendamento.motor-alertas"
+   ],
+   "updated": "2026-12-21",
+   "bytes": 2241,
+   "tokens": 641,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 63,
+     "tokens": 66,
      "summary": "Sistema central de automação: um relógio, um portão de regras que o Hil escolhe, eventos e alertas. Está ligado (z-cock…"
     },
-    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 262, "summary": "Nó O que tem Quando ler"},
+    {"anchor": "mapa", "title": "Mapa", "level": 2, "tokens": 303, "summary": "Nó O que tem Quando ler"},
     {"anchor": "pendências-e-decisões-do-hil", "title": "Pendências e decisões do Hil", "level": 2, "tokens": 165, "summary": "Exportador do OpenRouter: instalado em 09/12/2026 (timer ativo)."}
+   ]
+  },
+  {
+   "id": "cockpit.agendamento.catalogo",
+   "path": ".docs/agendamento/catalogo.md",
+   "title": "Catálogo de rotinas e scripts",
+   "summary": "Consulta ao vivo por nome de rotina, script ou projeto. Mostra caminho, descrição, chamadas e lacunas na documentação da automação.",
+   "kind": "reference",
+   "status": "stable",
+   "tags": [
+    "rotinas",
+    "scripts",
+    "catalogo",
+    "automacao"
+   ],
+   "parent": "cockpit.agendamento",
+   "children": [],
+   "updated": "2026-12-21",
+   "bytes": 2215,
+   "tokens": 633,
+   "sections": [
+    {
+     "anchor": "contexto",
+     "title": "Contexto",
+     "level": 2,
+     "tokens": 71,
+     "summary": "Use a consulta de conhecimento para descobrir qual script uma rotina dispara e seguir as chamadas registradas. A tela R…"
+    },
+    {
+     "anchor": "consultar",
+     "title": "Consultar",
+     "level": 2,
+     "tokens": 345,
+     "summary": "GET /api/knowledge/automation?q=<termos> segue as permissões de leitura do conhecimento. Sem q, lista o inventário inte…"
+    },
+    {
+     "anchor": "reserva-em-dia",
+     "title": "Reserva em Dia",
+     "level": 2,
+     "tokens": 107,
+     "summary": "Pesquise coleta-noticias, rotina_semanal.sh, rodar_coleta.sh ou Reserva em Dia. A rotina coleta-noticias seleciona o al…"
+    }
    ]
   },
   {
@@ -1804,9 +1857,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 9605,
-   "tokens": 2745,
+   "updated": "2026-12-21",
+   "bytes": 10254,
+   "tokens": 2930,
    "sections": [
     {
      "anchor": "contexto",
@@ -1819,9 +1872,11 @@
      "anchor": "rotinas-regras-de-execução-e-eventos-plano-09-fase-1",
      "title": "Rotinas, regras de execução e eventos (plano 09, fase 1)",
      "level": 2,
-     "tokens": 2333,
+     "tokens": 109,
      "summary": "Desenho em agendamento.md. Rotina = tudo que roda sem o Hil clicar. Ela nunca executa: o"
     },
+    {"anchor": "leitura", "title": "Leitura", "level": 2, "tokens": 682, "summary": "Segue COCKPIT_AUTH_READS, como as outras leituras. Agentes leem as rotinas e os eventos."},
+    {"anchor": "escrita", "title": "Escrita", "level": 2, "tokens": 1725, "summary": "Só o humano hil com sessão local própria (mesma regra de run-grant). 401 sem sessão; 403"},
     {
      "anchor": "post-apiroutines-201",
      "title": "`POST /api/routines` (201)",
@@ -1842,6 +1897,13 @@
      "level": 3,
      "tokens": 118,
      "summary": "Pausar não cancela jobs já criados. Retomar (inclusive a rotina pausada pelo portão por falhas seguidas) zera"
+    },
+    {
+     "anchor": "post-apiroutinesidrun-now",
+     "title": "`POST /api/routines/{id}/run-now`",
+     "level": 3,
+     "tokens": 158,
+     "summary": "Recebe corpo vazio e devolve 202 com o disparo solicitado. O relógio pega o disparo na próxima volta com vaga, aplica o…"
     },
     {
      "anchor": "put-apigate-rules--delete-apigate-rulesid",
@@ -5771,9 +5833,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 5602,
-   "tokens": 1601,
+   "updated": "2026-12-21",
+   "bytes": 6391,
+   "tokens": 1826,
    "sections": [
     {
      "anchor": "contexto",
@@ -5786,14 +5848,14 @@
      "anchor": "tela-de-rotinas",
      "title": "Tela de Rotinas",
      "level": 2,
-     "tokens": 1260,
+     "tokens": 1485,
      "summary": "Código: lib/routines-view.js (lógica pura: estados, textos, validação local, corpos, erros, chamadas), lib/routines-ui.…"
     },
     {
      "anchor": "lacunas-da-api",
      "title": "Lacunas da API",
      "level": 3,
-     "tokens": 296,
+     "tokens": 400,
      "summary": "Último tick: não há rota nem evento de \"tick ok\" (só tick.slow). O aviso de relógio parado é inferido do next_due_at ve…"
     },
     {

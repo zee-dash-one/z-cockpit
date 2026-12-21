@@ -2,12 +2,13 @@
 
 - GET /api/knowledge: índice plano de ADRs, `.docs/` e runbooks (rota antiga; ganhou os campos do front matter).
 - GET /api/knowledge/tree: árvore dos nós (`parent`) por projeto, com tokens; `depth` corta a descida.
-- GET /api/knowledge/search: busca por texto (id, título, summary, tags, títulos de seção), tag, kind e status.
+- GET /api/knowledge/search: busca por texto, tag, kind e status. O catálogo também considera a automação ao vivo.
+- GET /api/knowledge/automation: inventário consultável de rotinas e scripts.
 - GET /api/knowledge/doc/{id}?project=&section=&toc=: um nó inteiro, uma seção ou só o mapa de seções.
 - GET /api/knowledge/doc?project=&path=&section=&toc=: o mesmo por caminho (docs legados, ADRs e runbooks).
 
-Nenhuma rota escreve. Árvore e busca saem só do banco (cache do coletor). As rotas `doc` são as únicas do cockpit
-que leem arquivo no pedido (desvio documentado em .docs/conhecimento/decisoes.md): o caminho vem SÓ da linha do
+Nenhuma rota escreve. O índice e a árvore usam o cache do coletor. A consulta de automação lê também a
+configuração dos alvos do runner. Para as rotas `doc` (ver .docs/conhecimento/decisoes.md), o caminho vem da linha do
 índice, nunca do cliente; é recusado se for absoluto, tiver `..` ou sair do projeto depois de resolvido; o arquivo
 precisa ser regular, até 256 KB e UTF-8. Se o front matter relido não tiver o id pedido: 409 (índice desatualizado).
 """
@@ -22,7 +23,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 
-from server import derive
+from server import derive, script_catalog
 from server.collectors import iso
 from server.collectors._util import project_dir
 from server.deps import get_conn, project_row
@@ -163,6 +164,13 @@ def tree(project: Optional[str] = Query(default=None, pattern=SLUG),
 
 # ---------------------------------------------------------------- busca
 
+@router.get("/automation", summary="Consultar rotinas e scripts por nome, caminho ou projeto")
+def automation(q: str = Query(default="", max_length=100),
+               conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    _no_ctrl(q, "busca")
+    return script_catalog.inventory(conn, q)
+
+
 @router.get("/search", summary="Busca nos nós (texto sem acento, tags, kind, status), com tokens por resultado")
 def search(q: Optional[str] = Query(default=None, max_length=100),
            tag: Optional[list[str]] = Query(default=None),
@@ -211,7 +219,11 @@ def search(q: Optional[str] = Query(default=None, max_length=100),
                 if any(t in st for t in terms) and all(t in st or t in head or t in rest for t in terms):
                     hit_secs.append(s)
             if not doc_match and not hit_secs:
-                continue
+                if r["doc_id"] != script_catalog.KNOWLEDGE_ID:
+                    continue
+                live = script_catalog.inventory(conn, q or "")
+                if not live["routines"] and not live["scripts"]:
+                    continue
             score = sum(3 if t in head else 1 for t in terms) if doc_match else 1
         results.append((score, r, hit_secs))
     results.sort(key=lambda x: (-x[0], x[1]["project"], x[1]["doc_id"] or "~" + x[1]["path"]))

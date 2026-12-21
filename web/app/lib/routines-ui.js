@@ -11,6 +11,47 @@ const nid = (p) => `${p}-${(uid += 1)}`;
 const setErr = (el, msg) => { el.textContent = msg || ""; el.hidden = !msg; };
 export const apiOf = async (deps) => deps.api || (await import("/cockpit/lib/cockpit-api.js")).api;
 
+export function routineActionButtons({ routine, access, ctx, includePause, deps = {} }) {
+  const actions = R.routineActions(routine, { includePause });
+  const controls = actions.map((action) => button(action.label, {
+    disabled: !access.allowed,
+    onclick: async (event) => {
+      if (event.currentTarget.disabled) return;
+      const active = event.currentTarget;
+      for (const control of controls) control.disabled = true;
+      active.setAttribute("aria-busy", "true");
+      let allowed = true;
+      try {
+        const result = await action.request({ api: await apiOf(deps) });
+        if (result.ok) {
+          ctx.notify("ok", action.title(result.data), action.message || routine.name);
+          ctx.reload();
+          return;
+        }
+        const notice = R.sessionNoticeFor(result);
+        allowed = !notice;
+        if (notice) ctx.notify("fail", notice.title, notice.text);
+        else ctx.notify("fail", "Não deu certo", result.text);
+      } finally {
+        active.removeAttribute("aria-busy");
+        for (const control of controls) control.disabled = !allowed;
+      }
+    },
+  }));
+  return h("div", { class: "app-actions", "data-slot": "routine-actions" }, controls);
+}
+
+export function routineScripts(routine) {
+  const scripts = routine.scripts || [];
+  const gaps = [...(routine.script_gaps || []), ...scripts.flatMap((script) =>
+    (script.gaps || []).map((gap) => `${script.name} · ${gap}`))];
+  if (!scripts.length && !gaps.length) return null;
+  return h("div", { class: "z-stack z-gap-1" },
+    scripts.length ? h("div", { class: "app-row" }, h("span", { class: "app-sub" }, "Scripts"),
+      scripts.map((script) => h("a", { class: "app-link app-mono", href: `#/scripts?q=${encodeURIComponent(script.path)}` }, script.name))) : null,
+    gaps.map((gap) => h("p", { class: "app-sub app-break" }, gap)));
+}
+
 /** Campo com rótulo, controle, dica e erro. Devolve { wrap, err }. */
 function field(label, control, { hint, name } = {}) {
   const id = nid("rt-e");

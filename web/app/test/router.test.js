@@ -202,3 +202,9 @@ test("tarefas?q= carries a validated search; anything odd is dropped", () => {
   assert.equal(parseHash("#/tarefas?q=%3Cscript%3E").params, undefined);
   assert.equal(parseHash("#/tarefas").params, undefined);
 });
+
+test("script do catálogo abre com o caminho do link da rotina", () => {
+  const route = parseHash("#/scripts?q=%2Fopt%2Fz-cockpit%2Fbin%2Fcoleta-noticias.sh");
+  assert.equal(route.name, "scripts");
+  assert.deepEqual(route.params, { q: "/opt/z-cockpit/bin/coleta-noticias.sh" });
+});

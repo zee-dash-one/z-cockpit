@@ -6,11 +6,12 @@ Leitura (segue COCKPIT_AUTH_READS, como as outras leituras; agentes leem):
 
 Escrita só do humano `hil` com sessão `local` própria (mesma regra da permissão de execução): agente e outro
 humano 403, sem sessão 401, modo stub e sessão emprestada 403. Corpo estrito, até 16 KB, 422 em português por campo.
-- POST /api/routines · PATCH /api/routines/{id} · POST /api/routines/{id}/pause|resume · DELETE /api/routines/{id}
+- POST /api/routines · PATCH /api/routines/{id} · DELETE /api/routines/{id}
+- POST /api/routines/{id}/pause|resume|run-now
 - PUT /api/gate-rules · DELETE /api/gate-rules/{id}
 - PUT /api/routines/settings
 
-Não há rota que escreva, edite ou apague `pipeline_events`. Nenhuma rota executa nada: o tick cria os jobs.
+Os eventos são gerados pelas operações, sem rota de edição. O disparo manual entra na fila do tick, que cria os jobs.
 """
 
 from __future__ import annotations
@@ -22,10 +23,11 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from server import gate, routines
+from server import gate, jobs_core, routines
 from server.api_run_grants import local_owner_dependency
 from server.auth import Principal, require_principal
 from server.deps import get_conn, require_write
+from server.script_catalog import ScriptCatalog
 
 MAX_PROPOSALS = 5        # propostas de rotina esperando o hil, por autor
 router = APIRouter(prefix="/api", tags=["rotinas"])
@@ -54,17 +56,19 @@ def _http(exc: Exception) -> HTTPException:
     return HTTPException(status_code=status, detail=getattr(exc, "errors", [{"field": "(corpo)", "message": str(exc)}]))
 
 
-def _routine_out(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
-    from server import jobs_core as jc
-
+def _routine_out(conn: sqlite3.Connection, row: sqlite3.Row, catalog: Optional[ScriptCatalog] = None) -> dict:
     out = routines.routine_dict(row)
+    if catalog is not None:
+        scripts, gaps = catalog.routine_scripts(out)
+        out["scripts"] = [{"name": s["name"], "path": s["path"], "gaps": s["gaps"]} for s in scripts]
+        out["script_gaps"] = gaps
     out["rules"] = [gate.rule_dict(r) for r in conn.execute(
         "SELECT * FROM gate_rules WHERE routine_id = ? ORDER BY kind", (row["id"],))]
     last = conn.execute("SELECT state, COALESCE(ended_at, started_at, created_at) at FROM routine_runs "
                         "WHERE routine_id = ? ORDER BY id DESC LIMIT 1", (row["id"],)).fetchone()
     out["last_run_at"] = last["at"] if last else None
     out["last_state"] = last["state"] if last else None
-    out["used_today"] = gate.used_today(conn, row["id"], gate.local_day(jc.utcnow(), row["timezone"]))
+    out["used_today"] = gate.used_today(conn, row["id"], gate.local_day(jobs_core.utcnow(), row["timezone"]))
     return out
 
 
@@ -155,12 +159,13 @@ def list_routines(owner: Optional[str] = None, conn: sqlite3.Connection = Depend
         sql += " AND owner = ?"
         args.append(owner[:40])
     rows = conn.execute(sql + " ORDER BY name", args).fetchall()
-    return {"routines": [_routine_out(conn, r) for r in rows]}
+    catalog = ScriptCatalog(jobs_core.load_targets())
+    return {"routines": [_routine_out(conn, r, catalog) for r in rows]}
 
 
 @router.get("/routines/{rid}", summary="Ler uma rotina")
 def get_routine(rid: int, conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    return _routine_out(conn, _routine_or_404(conn, rid))
+    return _routine_out(conn, _routine_or_404(conn, rid), ScriptCatalog(jobs_core.load_targets()))
 
 
 @router.get("/routines/{rid}/runs", summary="Histórico de disparos e tentativas da rotina")
@@ -290,6 +295,21 @@ def resume_routine(rid: int, owner: Principal = Depends(require_owner),
     if not ok:
         raise HTTPException(status_code=404, detail="rotina não encontrada")
     return _routine_out(conn, _routine_or_404(conn, rid))
+
+
+@router.post("/routines/{rid}/run-now", status_code=202, dependencies=[Depends(require_write)],
+             summary="Solicitar disparo manual no próximo tick (só o Hil)")
+async def run_now(rid: int, request: Request, owner: Principal = Depends(require_owner),
+                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    if await _body(request) != {}:
+        raise HTTPException(status_code=422, detail="o disparo manual não recebe parâmetros")
+    try:
+        row = routines.request_run(conn, rid, actor=owner.id)
+    except routines.RoutineError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.errors[0]["message"]) from None
+    if row is None:
+        raise HTTPException(status_code=404, detail="rotina não encontrada")
+    return _run_dict(row)
 
 
 @router.delete("/routines/{rid}", dependencies=[Depends(require_write)],

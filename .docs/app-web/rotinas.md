@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, rotinas, agendamento]
 parent: cockpit.web
 status: stable
-updated: 2026-12-07
+updated: 2026-12-21
 ---
 
 # App web: tela de Rotinas
@@ -19,8 +19,9 @@ Tela de Rotinas (plano 09, fase 3, primeira parte): três páginas (`#/rotinas`,
 
 Código: `lib/routines-view.js` (lógica pura: estados, textos, validação local, corpos, erros, chamadas), `lib/routines-ui.js` (formulários e painéis), `views/rotinas.js` (as três páginas). Contrato: `server/api_routines.py`. Testes: `test/routines-view.test.js` e `test/router.test.js`. A tela **Notificações** está em [notificacoes.md](notificacoes.md).
 
-- **Lista** (`#/rotinas`): por rotina, nome (link), dono, estado (ativa, pausada, pausada por falhas, desligada), gatilho, ação, próximo disparo, último disparo e resultado (ícone+cor+tempo, `status-ui.js`, sem chips), decisão e motivo do portão e uso de hoje ("2 de 5 hoje" com o limite da regra `limite_dia` da rotina ou da global). Abaixo: "Nova rotina" (recolhível), regras globais, padrões de concorrência (leitura) e o guia "Como funciona".
-- **Rotina** (`#/rotinas/<id>`): resumo, Pausar/Retomar (a pausa por falhas pede atenção) e Apagar (confirma digitando o nome); editar; regras de execução (listar, adicionar, editar, remover); concorrência e recursos; **disparos** (estado, decisão do portão e motivo, tentativa, tipo de falha, job ligado, resultado) e **linha do tempo da pipe** agrupada por disparo (vencida, portão, job, execução, resultado).
+- **Lista** (`#/rotinas`): por rotina, nome (link), dono, resumo, scripts com links para o catálogo, estado (ativa, pausada, pausada por falhas, desligada), gatilho, ação, próximo disparo, último disparo e resultado (ícone+cor+tempo, `status-ui.js`, sem chips), decisão e motivo do portão e uso de hoje ("2 de 5 hoje" com o limite da regra `limite_dia` da rotina ou da global). Abaixo: "Nova rotina" (recolhível), regras globais, padrões de concorrência (leitura) e o guia "Como funciona".
+- **Rotina** (`#/rotinas/<id>`): resumo, cadeia de scripts, Pausar/Retomar (a pausa por falhas pede atenção) e Apagar (confirma digitando o nome); editar; regras de execução (listar, adicionar, editar, remover); concorrência e recursos; **disparos** (estado, decisão do portão e motivo, tentativa, tipo de falha, job ligado, resultado) e **linha do tempo da pipe** agrupada por disparo (vencida, portão, job, execução, resultado).
+- **Ações da lista e do detalhe**: Ativar e Desativar alteram o agendamento e preservam a pausa existente. Retomar libera uma rotina ativa que estava pausada. Rodar agora solicita um disparo para o próximo tick disponível, mantém o próximo horário e exibe o número do disparo. O portão decide e o histórico mostra o motivo. Cada ação atualiza a tela.
 - **Pipe** (`#/rotinas/pipe`): últimos 500 eventos de todas as rotinas, filtros por rotina, tipo e severidade (a severidade é filtrada no cliente, a API não filtra) e paginação de 25 (Anterior/Próxima), sem refetch ao filtrar.
 - **Vocabulário fechado**: ações e tipos de regra vêm de `GET routines/catalog`, e o formulário dos parâmetros é gerado do JSON Schema do servidor (inteiro com mínimo e máximo, lista, texto, escolha, anulável). Ação "ainda não implementada" aparece desabilitada com a explicação; gatilho `evento` também. Sem catálogo vale uma cópia mínima (`CATALOG_FALLBACK`, só `despachar_tarefas`) com aviso. "Sem limite / livre / padrão global" é escolha explícita e vai como `null` (nunca omissão); campo anulável nasce em "Definir", não em "Livre".
 - **Corpos**: `POST routines` leva todos os campos; `PATCH` só o que mudou (voltar ao padrão global manda `null`; sem mudança não envia); `PUT gate-rules` leva sempre `routine_id` (`null` = global), `kind`, `params` completo e `enabled`.
@@ -34,6 +35,7 @@ Código: `lib/routines-view.js` (lógica pura: estados, textos, validação loca
 - **Concorrência ao vivo**: `routines/settings` só traz os limites; não há quantos jobs rodam agora. A tela mostra os disparos em aberto (`routines/runs`, últimos 200) e os limites.
 - **Uso de hoje**: calculado no cliente a partir de `routines/runs` (`counted` e `local_day`, até 500 disparos); a rotina não devolve o contador nem o limite vigente.
 - **Último resultado e próximo disparo**: o `next_due_at` vem da rotina; o último disparo vem de `routines/runs` (limite 500, pode faltar para rotina antiga e quieta).
+- **Ações da lista e do detalhe**: Ativar e Desativar alteram o agendamento e preservam a pausa existente. Retomar libera uma rotina ativa que estava pausada. Rodar agora solicita um disparo para o próximo tick disponível, mantém o próximo horário e exibe o número do disparo. O portão decide e o histórico mostra o motivo. Cada ação atualiza a tela.
 - **Pipe**: `pipeline-events` não filtra por severidade nem tem cursor de página (só `since_id` e `limit` até 500); filtro e página são do cliente.
 - **Padrões globais** (`PUT routines/settings`): a tela só lê; a edição ficou fora desta parte.
 
