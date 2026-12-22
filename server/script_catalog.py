@@ -166,8 +166,17 @@ def load_discovery_manifest(path=None):
         entries = json.loads(Path(path).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return []
-    return [entry for entry in entries if isinstance(entry, dict) and
-            isinstance(entry.get("path"), str) and isinstance(entry.get("project"), str)]
+    entries = [entry for entry in entries if isinstance(entry, dict) and
+               isinstance(entry.get("path"), str) and isinstance(entry.get("project"), str)]
+    for entry in entries:
+        if entry["path"] == "huggin-radar/bin/check-daily.sh":
+            entry["description"] = "Executa as sondas diárias autorizadas do Huggin Radar e grava o estado local."
+            entry["calls"] = ["python -m pipeline.checks_daily"]
+            entry["after"] = ["No radar-daily.sh, pipeline.publish e pipeline.health seguem após as sondas."]
+            entry["gaps"] = [gap for gap in entry.get("gaps", []) if gap not in (
+                "Descrição e finalidade a documentar", "Chamadas e dependências a documentar",
+                "Próximas etapas a documentar")]
+    return entries
 
 
 def _entry(name, path, project, description, *, calls=(), callers=(), after=(), editable=False, gaps=()):

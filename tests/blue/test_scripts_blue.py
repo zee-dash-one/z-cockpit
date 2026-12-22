@@ -280,3 +280,11 @@ def test_live_script_metadata_in_routines_and_knowledge(client, conn, monkeypatc
     assert {r["name"] for r in data["routines"]} == {"coleta-noticias", "sem-script", "sem-alvo"}
     assert next(r for r in data["routines"] if r["name"] == "sem-alvo")["gaps"]
     assert next(s for s in data["scripts"] if s["name"] == "novo.sh")["gaps"]
+
+
+def test_huggin_radar_catalog_explains_daily_checks_and_sequence(conn):
+    result = inventory(conn, 'huggin-radar check-daily')
+    script = next(s for s in result['scripts'] if s['name'] == 'check-daily.sh')
+    assert 'sonda' in script['description'].lower()
+    assert any('pipeline.checks_daily' in call for call in script['calls'])
+    assert any('pipeline.publish' in step for step in script['after'])
