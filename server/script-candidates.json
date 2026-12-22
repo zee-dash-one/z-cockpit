@@ -818,10 +818,7 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [
-      "coleta_semanal_sp.py",
-      "coleta_semanal_sp.py"
-    ],
+    "called_by": [],
     "calls": [],
     "targets": [],
     "after": [],
@@ -941,10 +938,7 @@
     "project_label": "custo-zero",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [
-      "coleta_semanal_sp.py",
-      "coleta_semanal_sp.py"
-    ],
+    "called_by": [],
     "calls": [],
     "targets": [],
     "after": [],
@@ -965,18 +959,16 @@
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
     "called_by": [],
-    "calls": [
-      "coleta_semanal_pipeline.py",
-      "coleta_semanal_pipeline.py"
-    ],
+    "calls": [],
     "targets": [],
     "after": [],
     "editable": false,
     "gaps": [
       "Descrição e finalidade a documentar",
       "Gatilho a documentar",
+      "Chamadas e dependências a documentar",
       "Próximas etapas a documentar",
-      "Verificar chamadas detectadas automaticamente"
+      "Referência ambígua a coleta_semanal_pipeline.py; confirme o caminho chamado"
     ],
     "triggers": []
   },
@@ -7905,9 +7897,7 @@
     "project_label": "z-server-01",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [
-      "setup.sh"
-    ],
+    "called_by": [],
     "calls": [
       "LLM/framework: 9Router"
     ],
@@ -7951,11 +7941,8 @@
     "project_label": "z-server-01",
     "language": "Shell",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [
-      "setup.sh"
-    ],
+    "called_by": [],
     "calls": [
-      "setup.sh",
       "LLM/framework: Hermes",
       "LLM/framework: OpenAI",
       "LLM/framework: Ollama"
@@ -7967,6 +7954,7 @@
       "Descrição e finalidade a documentar",
       "Gatilho a documentar",
       "Próximas etapas a documentar",
+      "Referência ambígua a setup.sh; confirme o caminho chamado",
       "Verificar chamadas detectadas automaticamente"
     ],
     "triggers": []

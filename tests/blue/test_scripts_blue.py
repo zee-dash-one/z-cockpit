@@ -304,3 +304,32 @@ def test_inventory_keeps_different_script_paths_with_same_name(monkeypatch, conn
     assert 'custo-zero/other/coletor.py' in paths
     assert 'custo-zero/automacao/pipeline-noticias/esteira/coletor.py' not in paths
     assert 'automacao/pipeline-noticias/esteira/coletor.py' in paths
+
+
+def test_enrich_distinguishes_same_name_scripts_and_marks_ambiguous_references(tmp_path):
+    repo = tmp_path / 'alpha'
+    repo.mkdir()
+    subprocess.run(['git', 'init', '-q', str(repo)], check=True)
+    for path, text in {
+        'scripts/a/run.py': 'print(1)', 'scripts/b/run.py': 'print(2)',
+        'scripts/start.sh': 'python scripts/a/run.py\n',
+        'scripts/other.sh': 'python run.py\n',
+        'package.json': '{"scripts":{"one":"python scripts/a/run.py"}}',
+    }.items():
+        f = repo / path
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(text)
+    subprocess.run(['git', '-C', str(repo), 'add', '.'], check=True)
+    subprocess.run(['git', '-C', str(repo), '-c', 'user.name=Test', '-c',
+                    'user.email=test@example.invalid', 'commit', '-qm', 'test'], check=True)
+    entries = enrich_candidates(discover_candidates([('alpha', 'Alpha')], tmp_path), tmp_path)
+    by_path = {x['path']: x for x in entries}
+    a = by_path['alpha/scripts/a/run.py']
+    b = by_path['alpha/scripts/b/run.py']
+    assert 'package.json' in a['triggers']
+    assert 'package.json' not in b['triggers']
+    assert 'scripts/a/run.py' in by_path['alpha/scripts/start.sh']['calls']
+    assert 'scripts/b/run.py' not in by_path['alpha/scripts/start.sh']['calls']
+    other = by_path['alpha/scripts/other.sh']
+    assert 'run.py' not in other['calls']
+    assert any('ambígua' in g and 'run.py' in g for g in other['gaps'])

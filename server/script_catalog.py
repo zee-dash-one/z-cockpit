@@ -104,7 +104,30 @@ def enrich_candidates(entries, repos_base):
             ).stdout.split("\0")
         except (OSError, subprocess.SubprocessError):
             tracked = []
+        by_name = {}
+        for candidate in candidates:
+            by_name.setdefault(candidate["name"], []).append(candidate)
+
+        def mentions(content, candidates_by_name):
+            resolved, ambiguous = [], []
+            for name, matches in candidates_by_name.items():
+                if len(matches) == 1:
+                    if re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])", content):
+                        resolved.append((matches[0], name))
+                    continue
+                remaining = content
+                for candidate in matches:
+                    rel = candidate["path"].split("/", 1)[1]
+                    pattern = rf"(?<![\w.-]){re.escape(rel)}(?![\w.-])"
+                    if re.search(pattern, content):
+                        resolved.append((candidate, rel))
+                        remaining = re.sub(pattern, "", remaining)
+                if re.search(rf"(?<![\w.-]){re.escape(name)}(?![\w.-])", remaining):
+                    ambiguous.append(name)
+            return resolved, ambiguous
+
         trigger_sources = []
+        trigger_gaps = {}
         for relative in tracked:
             if not relative:
                 continue
@@ -120,9 +143,11 @@ def enrich_candidates(entries, repos_base):
                     ).stdout
                 except (OSError, subprocess.SubprocessError):
                     continue
-                for candidate in candidates:
-                    if re.search(rf"(?<![\w.-]){re.escape(candidate['name'])}(?![\w.-])", content):
-                        trigger_sources.append((candidate["name"], relative))
+                resolved, ambiguous = mentions(content, by_name)
+                for candidate, _ in resolved:
+                    trigger_sources.append((candidate["path"], relative))
+                for name in ambiguous:
+                    trigger_gaps.setdefault(name, set()).add(relative)
         for entry in candidates:
             relative = entry["path"].split("/", 1)[1]
             try:
@@ -132,8 +157,10 @@ def enrich_candidates(entries, repos_base):
                 ).stdout
             except (OSError, subprocess.SubprocessError):
                 continue
-            calls = [other["name"] for other in candidates if other is not entry and
-                     re.search(rf"(?<![\w.-]){re.escape(other['name'])}(?![\w.-])", source)]
+            resolved, ambiguous = mentions(source, by_name)
+            calls = [label for other, label in resolved if other is not entry]
+            for name in ambiguous:
+                entry["gaps"].append(f"Referência ambígua a {name}; confirme o caminho chamado")
             llms = [name for name in (
                 "Hermes", "MALICE", "OpenCode", "OpenAI", "Anthropic", "Claude", "Gemini", "Ollama",
                 "TensorFlow", "Grok", "xAI", "OpenRouter", "9Router", "Hugging Face", "Replicate",
@@ -142,21 +169,29 @@ def enrich_candidates(entries, repos_base):
             )
                     if re.search(rf"\b{re.escape(name)}\b", source, re.IGNORECASE)]
             entry["calls"] = calls + [f"LLM/framework: {name}" for name in llms]
-            entry["triggers"] = [path for name, path in trigger_sources if name == entry["name"]]
+            entry["triggers"] = [path for candidate, path in trigger_sources if candidate == entry["path"]]
+            if entry["name"] in trigger_gaps:
+                files = ", ".join(sorted(trigger_gaps[entry["name"]]))
+                entry["gaps"].append(f"Referência ambígua a {entry['name']} em {files}; confirme o gatilho")
             if entry["triggers"]:
                 entry["gaps"] = [gap for gap in entry["gaps"] if gap != "Gatilho a documentar"]
                 entry["gaps"].append("Confirmar frequência e condição do gatilho")
             if calls or llms:
                 entry["gaps"] = [gap for gap in entry["gaps"] if gap != "Chamadas e dependências a documentar"]
                 entry["gaps"].append("Verificar chamadas detectadas automaticamente")
-    callers = {(entry["project"], entry["name"]): [] for entry in entries}
+    callers = {(entry["project"], entry["path"].split("/", 1)[1]): [] for entry in entries}
+    names = {}
+    for entry in entries:
+        names.setdefault((entry["project"], entry["name"]), []).append(entry)
     for entry in entries:
         for called in entry["calls"]:
-            key = (entry["project"], called)
+            match = names.get((entry["project"], called), [])
+            relative = match[0]["path"].split("/", 1)[1] if len(match) == 1 else called
+            key = (entry["project"], relative)
             if key in callers:
                 callers[key].append(entry["name"])
     for entry in entries:
-        entry["called_by"] = callers[(entry["project"], entry["name"])]
+        entry["called_by"] = callers[(entry["project"], entry["path"].split("/", 1)[1])]
     return entries
 
 
