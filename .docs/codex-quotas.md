@@ -6,7 +6,7 @@ kind: reference
 tags: [codex, quotas, coletores]
 parent: cockpit
 status: stable
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # Codex CLI: por que a leitura da conta some do cockpit
@@ -75,6 +75,25 @@ Verificado no z-server-01, ainda com codex-cli 0.173.0. O defeito continua.
 - A unidade instalada segue com `ProtectHome=read-only` e sem `~/.codex` em `ReadWritePaths`. Sem sessão recente, o descarte volta a ocorrer pelo mesmo caminho.
 - O coletor `quotas` instalado roda a cada 180 s.
 - `codex-quota.py`, `host-snapshot.sh` e `agentes.js` publicados são iguais ao repositório. A diferença em `collectors/quotas.py` é o commit `62247fa` ([z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03)), ainda não instalado; as linhas do diff conferidas são do Claude. Isso substitui, para o `host-snapshot.sh`, a comparação de 18/12 acima.
+
+## Impacto de instalar a unidade alterada
+
+Não exige reinstalar o Codex nem mudar permissão de pasta. `~/.codex` já pertence a `melchior`, com escrita; o bloqueio é o `ProtectHome=read-only` da unidade.
+A mudança é uma linha em `z-cockpit-host-snapshot.service`: acrescentar `/home/melchior/.codex` ao `ReadWritePaths`.
+
+Verificado em 22/12/2026, chamando só a consulta da conta (sem o plano B) em `bwrap` com `/` somente leitura, como `melchior`:
+
+- sem `~/.codex` gravável: falha (`JSONDecodeError`, o `app-server` não responde);
+- com `~/.codex` gravável: janelas de 300 e 10080 min em 0,5 s.
+
+O `bwrap` aproxima a unidade, sem reproduzi-la; a confirmação final é o retrato depois da instalação.
+
+- **Instalar:** copiar a unidade para `/etc/systemd/system/` e rodar `systemctl daemon-reload`. É `oneshot` com timer: o próximo disparo já usa a versão nova. API, servidor e sessões do Codex não reiniciam. A unidade versionada é igual à instalada, então a cópia leva só essa linha.
+- **Reverter:** restaurar o arquivo anterior e rodar `daemon-reload`.
+- **Acesso ampliado:** todos os comandos da unidade, inclusive os de root, passam a poder gravar em `~/.codex` (credencial, configuração, sessões e bancos).
+- **Efeito contínuo:** o `app-server` passa a abrir de fato a cada 60 s, ao lado das sessões em uso, e grava estado e logs ali. O crescimento dos logs não foi medido.
+- **Falha ou travamento:** o `write` do `host-snapshot.sh` limita a consulta a 20 s.
+- **Continua pendente:** falha da consulta sem sessão recente ainda grava retrato vazio, e as outras telas seguem sem as janelas.
 
 ## Decisão e pendências
 
