@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 192926,
+ "tokens_total": 193507,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2355,7 +2355,7 @@
    "id": "cockpit.codex-quotas",
    "path": ".docs/codex-quotas.md",
    "title": "Codex CLI: por que a leitura da conta some do cockpit",
-   "summary": "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência e diferenças de implantação.",
+   "summary": "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência, decisão de gravar em ~/.codex e diferenças de implantação.",
    "kind": "reference",
    "status": "stable",
    "tags": [
@@ -2366,10 +2366,10 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-22",
-   "bytes": 7985,
-   "tokens": 2282,
+   "bytes": 10018,
+   "tokens": 2863,
    "sections": [
-    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 132, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 170, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
     {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 240, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
     {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 458, "summary": "Elo Verificado Como"},
     {
@@ -2394,13 +2394,26 @@
      "summary": "Verificado no z-server-01, ainda com codex-cli 0.173.0. O defeito continua."
     },
     {
+     "anchor": "reconferência-às-1247-de-22122026",
+     "title": "Reconferência às 12:47 de 22/12/2026",
+     "level": 2,
+     "tokens": 272,
+     "summary": "Verificado de novo no z-server-01, ainda com codex-cli 0.173.0. O descarte está ativo agora."
+    },
+    {
      "anchor": "impacto-de-instalar-a-unidade-alterada",
      "title": "Impacto de instalar a unidade alterada",
      "level": 2,
-     "tokens": 465,
+     "tokens": 484,
      "summary": "Não exige reinstalar o Codex nem mudar permissão de pasta. ~/.codex já pertence a melchior, com escrita; o bloqueio é o…"
     },
-    {"anchor": "decisão-e-pendências", "title": "Decisão e pendências", "level": 2, "tokens": 221, "summary": "Nenhum código ou serviço foi alterado nesta auditoria."}
+    {
+     "anchor": "decisão-e-pendências",
+     "title": "Decisão e pendências",
+     "level": 2,
+     "tokens": 464,
+     "summary": "Decisão (22/12/2026): o Hil autorizou escrita em ~/.codex e a instalação da unidade com daemon-reload."
+    }
    ]
   },
   {

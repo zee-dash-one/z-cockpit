@@ -6,8 +6,8 @@ Type=oneshot
 ExecStart=/opt/z-cockpit/bin/host-snapshot.sh
 TimeoutStartSec=90
 ProtectHome=read-only
-# grok usage grava sqlite e socket em ~/.grok e ~/.cursor; agy usage pode atualizar cache/token em ~/.gemini/antigravity-cli. O resto de /home segue só leitura.
-ReadWritePaths=/home/melchior/.grok /home/melchior/.cursor /home/melchior/.gemini/antigravity-cli
+# grok usage grava sqlite e socket em ~/.grok e ~/.cursor; agy usage pode atualizar cache/token em ~/.gemini/antigravity-cli; o app-server do Codex grava estado em ~/.codex. O resto de /home segue só leitura.
+ReadWritePaths=/home/melchior/.grok /home/melchior/.cursor /home/melchior/.gemini/antigravity-cli /home/melchior/.codex
 PrivateTmp=yes
 ProtectKernelTunables=yes
 ProtectKernelModules=yes

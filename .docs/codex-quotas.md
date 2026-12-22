@@ -1,7 +1,7 @@
 ---
 id: cockpit.codex-quotas
 title: "Codex CLI: por que a leitura da conta some do cockpit"
-summary: "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência e diferenças de implantação."
+summary: "Auditoria do caminho coleta, retrato, API e tela das cotas do Codex: onde a leitura é descartada, origem dos tetos mensais, cadência, decisão de gravar em ~/.codex e diferenças de implantação."
 kind: reference
 tags: [codex, quotas, coletores]
 parent: cockpit
@@ -15,6 +15,7 @@ updated: 2026-12-22
 
 Auditoria de [z-cockpit#32.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.01) no z-server-01, em 18/12/2026, com codex-cli 0.173.0.
 A consulta da conta falha dentro da unidade do retrato, o plano B esvazia o arquivo e os tetos mensais locais voltam.
+O Hil autorizou escrita em `~/.codex` na unidade; a linha já está no repositório e a instalação no host ainda depende de `sudo`.
 Veja o [caminho](#caminho), a [causa](#causa-do-descarte), os [tetos e a cadência](#tetos-mensais-e-cadência) e as [pendências](#decisão-e-pendências).
 
 ## Caminho
@@ -76,6 +77,16 @@ Verificado no z-server-01, ainda com codex-cli 0.173.0. O defeito continua.
 - O coletor `quotas` instalado roda a cada 180 s.
 - `codex-quota.py`, `host-snapshot.sh` e `agentes.js` publicados são iguais ao repositório. A diferença em `collectors/quotas.py` é o commit `62247fa` ([z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03)), ainda não instalado; as linhas do diff conferidas são do Claude. Isso substitui, para o `host-snapshot.sh`, a comparação de 18/12 acima.
 
+## Reconferência às 12:47 de 22/12/2026
+
+Verificado de novo no z-server-01, ainda com codex-cli 0.173.0. O descarte está ativo agora.
+
+- `/opt/data/z-cockpit/host/codex-quota.json` tinha 33 bytes: `{"sampled_at": 0, "windows": []}`.
+- `GET /api/agents/overview` devolveu `codex_paid=false` e `codex_windows=[]`. As linhas locais eram `codex:tokens` 433846/1000000 e `codex:requests` 77/1000.
+- A mesma consulta fora do isolamento devolveu janelas de 300 min (90% usados) e 10080 min (42% usados). Sem credencial na saída.
+- A unidade instalada continua igual à versão anterior do repositório: `ProtectHome=read-only` e sem `~/.codex` em `ReadWritePaths`.
+- `codex-quota.py` publicado segue igual ao repositório. `host-snapshot.sh` publicado difere só no intervalo da consulta do plano Claude ([z-cockpit#31.05](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.05)); essa diferença não entra nesta mudança.
+
 ## Impacto de instalar a unidade alterada
 
 Não exige reinstalar o Codex nem mudar permissão de pasta. `~/.codex` já pertence a `melchior`, com escrita; o bloqueio é o `ProtectHome=read-only` da unidade.
@@ -88,7 +99,7 @@ Verificado em 22/12/2026, chamando só a consulta da conta (sem o plano B) em `b
 
 O `bwrap` aproxima a unidade, sem reproduzi-la; a confirmação final é o retrato depois da instalação.
 
-- **Instalar:** copiar a unidade para `/etc/systemd/system/` e rodar `systemctl daemon-reload`. É `oneshot` com timer: o próximo disparo já usa a versão nova. API, servidor e sessões do Codex não reiniciam. A unidade versionada é igual à instalada, então a cópia leva só essa linha.
+- **Instalar:** copiar a unidade para `/etc/systemd/system/` e rodar `systemctl daemon-reload`. É `oneshot` com timer: o próximo disparo já usa a versão nova. API, servidor e sessões do Codex não reiniciam. Com a linha já no repositório, a cópia leva só `/home/melchior/.codex` a mais em `ReadWritePaths`. Não copiar `host-snapshot.sh` neste passo.
 - **Reverter:** restaurar o arquivo anterior e rodar `daemon-reload`.
 - **Acesso ampliado:** todos os comandos da unidade, inclusive os de root, passam a poder gravar em `~/.codex` (credencial, configuração, sessões e bancos).
 - **Efeito contínuo:** o `app-server` passa a abrir de fato a cada 60 s, ao lado das sessões em uso, e grava estado e logs ali. O crescimento dos logs não foi medido.
@@ -97,9 +108,21 @@ O `bwrap` aproxima a unidade, sem reproduzi-la; a confirmação final é o retra
 
 ## Decisão e pendências
 
-Nenhum código ou serviço foi alterado nesta auditoria.
+**Decisão (22/12/2026):** o Hil autorizou escrita em `~/.codex` e a instalação da unidade com `daemon-reload`.
 
-- [z-cockpit#32.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.02): definir como o `app-server` grava estado sob o isolamento e validar a consulta.
+**Verificado no repositório:** `deploy/systemd/z-cockpit-host-snapshot.service` acrescenta `/home/melchior/.codex` ao `ReadWritePaths` e mantém `ProtectHome=read-only`. O teste `test_host_snapshot_keeps_home_read_only_and_allows_codex_state` cobre essa linha.
+
+**Pendência de instalação:** a unidade em `/etc/systemd/system/` ainda é a antiga. Esta execução não conseguiu `sudo` (`no new privileges`). Sem copiar o arquivo e recarregar o systemd, o retrato continua vazio.
+
+Comandos, no host, com o "sim" já dado:
+
+```sh
+sudo cp /data/git/z-one/z-cockpit/deploy/systemd/z-cockpit-host-snapshot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+```
+
+O timer dispara em até 60 s. Conferir janelas em `codex-quota.json` e `codex_windows` na API. Reverter: restaurar a unidade anterior e `daemon-reload`.
+
+- [z-cockpit#32.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.02): depois da instalação, validar a consulta da conta no retrato real, esquema, percentuais e resets.
 - [z-cockpit#32.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.03) e [z-cockpit#32.05](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.05): falha não sobrescreve a última leitura válida; leitura velha aparece como velha.
 - [z-cockpit#32.06](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.06): levar as janelas às telas que hoje não as mostram.
-- Mudar a unidade instalada exige o sim do Hil.

@@ -5,6 +5,8 @@ from pathlib import Path
 
 from server.codex_quota import account_is_paid, account_windows
 
+ROOT = Path(__file__).resolve().parents[2]
+
 
 def test_only_codex_account_percentages_and_reset_times(tmp_path):
     collector = runpy.run_path(str(Path(__file__).resolve().parents[2] / "deploy/bin/codex-quota.py"))
@@ -43,3 +45,11 @@ def test_no_window_or_expired_windows_or_no_file_is_not_paid(tmp_path):
     _write(tmp_path, [{"minutes": 43200, "used_pct": 1, "resets_at": 2000999999}], 1999999999)
     assert account_is_paid(tmp_path, 2000000000) is False         # só janela mensal: não é plano pago
     assert account_is_paid(None, 2000000000) is False
+
+
+def test_host_snapshot_keeps_home_read_only_and_allows_codex_state():
+    unit = (ROOT / "deploy" / "systemd" / "z-cockpit-host-snapshot.service").read_text(encoding="utf-8")
+    assert "ProtectHome=read-only" in unit
+    assert "/home/melchior/.codex" in unit
+    assert "ReadWritePaths=/home/melchior\n" not in unit
+    assert "ProtectHome=no" not in unit
