@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 194283,
+ "tokens_total": 194333,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -5507,8 +5507,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-22",
-   "bytes": 6000,
-   "tokens": 1715,
+   "bytes": 6175,
+   "tokens": 1765,
    "sections": [
     {
      "anchor": "contexto",
@@ -5517,7 +5517,7 @@
      "tokens": 91,
      "summary": "Tabela única: para cada tela, as leituras (GET) e as escritas (que exigem sessão), mais o mapa do z-orbit do Hoje. Leia…"
     },
-    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1514, "summary": "Tela Leitura Escrita (exige sessão)"}
+    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1564, "summary": "Tela Leitura Escrita (exige sessão)"}
    ]
   },
   {

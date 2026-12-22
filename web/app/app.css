@@ -92,6 +92,7 @@
 .app-stack-tight { display: flex; flex-direction: column; align-items: flex-start; gap: var(--z-space-2); }
 .app-meters { display: grid; gap: var(--z-space-4); grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .app-filters { display: flex; flex-wrap: wrap; gap: var(--z-space-4); align-items: end; }
+.app-filters__done { align-self: end; min-height: 36px; white-space: nowrap; }
 .app-filters .z-field { min-width: 180px; flex: 1; }
 .app-signals { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--z-space-2) var(--z-space-3); align-items: baseline; margin: 0; }
 .app-signals dt { font-weight: 500; }
@@ -712,6 +713,8 @@ a.z-tabs__tab { text-decoration: none; display: inline-flex; align-items: baseli
   .app-filters > .app-filters__search { grid-column: 1 / -1; }
   .app-filters > .app-grow { display: none; }
   .app-filters .z-field, .app-filters .z-input, .app-filters .z-select, .app-filters input, .app-filters select { min-width: 0; width: 100%; }
+  .app-filters .z-switch { width: auto; justify-self: start; }
+  .app-filters .z-switch > input { width: var(--z-space-10); min-width: var(--z-space-10); height: calc(var(--z-space-5) + var(--z-hair) * 2); }
 }
 
 /* Agentes · Skills (lib/skills-ui.js). */

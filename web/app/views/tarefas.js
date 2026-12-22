@@ -25,7 +25,7 @@ import { STATUS_WORD, STATUS_ORDER, STATUS_FLOW_TONE, linkChips } from "../lib/d
 
 export const refresh = { intervalMs: REFRESH.slowMs };
 
-const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "", linked: "" }); // "" = all
+const viewStore = makeViewStore("cockpit.tarefas.view", { q: "", project: "", status: "", origin: "", linked: "", showDone: false }); // "" = all
 const storage = () => { try { return sessionStorage; } catch (_) { return null; } };
 let searchEl = null; // current search input, for the "/" shortcut
 const TERM_KEY = { em_andamento: "andamento" };
@@ -89,6 +89,9 @@ export const taskCodeCell = (t) => h("div", null,
 
 const PRIORITY_ORDER = { alta: 0, media: 1, baixa: 2 };
 export const PAGE_SIZE = 25;
+
+/** A done task stays off the list unless the switch is on, the status filter is "feita", or the query names that task. */
+export const taskListed = (t, view, exact = false) => t.status !== "feita" || Boolean(view && view.showDone) || (view && view.status === "feita") || exact;
 
 /** Default ordering: active tasks first (em_andamento -> aberta -> proposta -> feita -> descartada), then priority, then newest. */
 export const sortTasks = (rows) => (rows || []).slice().sort((a, b) =>
@@ -158,7 +161,7 @@ export default {
         location.replace(`#/tarefas${want ? `/${want}` : ""}?q=${encodeURIComponent(link)}`);
         return h("div", { class: "app-screen" });
       }
-      Object.assign(view, { q: link, project: "", status: "", origin: "", linked: link }); viewStore.save(storage(), view);
+      Object.assign(view, { q: link, project: "", status: "", origin: "", linked: link, showDone: false }); viewStore.save(storage(), view);
     }
     else if (!link && view.linked) { view.linked = ""; viewStore.save(storage(), view); }
     const all = r.tasks.data.tasks || [];
@@ -178,14 +181,23 @@ export default {
       const kidMatch = (t) => tab === "complexas" && subtasksOf(all, t).some(matches);
       const matchesFilters = (t) => (!view.project || (view.project === "__servidor" ? t.scope === "servidor" : t.project === view.project))
         && (!view.status || t.status === view.status) && (!view.origin || originKind(t) === view.origin);
+      const exact = (t) => Boolean(idMatch && t.id === idMatch.id) || Boolean(q.trim() && taskRef(t).toLowerCase() === q.trim().toLowerCase());
       const shown = sortTasks(tabRows(all, tab)
-        .filter((t) => (idMatch || matchesFilters(t)) && (!q.trim() || matches(t) || kidMatch(t))));
+        .filter((t) => taskListed(t, view, exact(t)) && (idMatch || matchesFilters(t)) && (!q.trim() || matches(t) || kidMatch(t))));
+      const doneSwitch = document.getElementById("tarefas-feitas");
+      if (doneSwitch) {
+        doneSwitch.checked = Boolean(view.showDone) || view.status === "feita";
+        doneSwitch.disabled = Boolean(view.status);
+      }
+      const pool = tabRows(all, tab).filter((t) => taskListed(t, view, exact(t)));
+      syncTabCounts(all, view);
+      const userFilter = Boolean(view.q || view.project || view.status || view.origin || view.showDone);
       const pg = paginateRows(shown, page, PAGE_SIZE);
       page = pg.page;
       slot.replaceChildren(...slotChildren(
-        h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${tabRows(all, tab).length}`),
-        shown.length || !all.length ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "" }) }),
-        tab === "complexas" ? complexList(ctx, shown, all, agents, slugs)
+        h("p", { class: "app-sub", "aria-live": "polite" }, `${shown.length} de ${pool.length}`),
+        shown.length || !userFilter ? null : button("Limpar filtros", { onclick: () => set({ q: "", project: "", status: "", origin: "", showDone: false }) }),
+        tab === "complexas" ? complexList(ctx, shown, all, agents, slugs, pool.length)
           : tab === "recorrentes" ? h("div", { class: "z-stack z-gap-3" },
               recurringTable(ctx, pg.items, agents),
               r.routines?.ok ? scheduledRoutines(all, r.routines.data.routines, view) : null)
@@ -208,21 +220,26 @@ export default {
         tab === "complexas" ? null : pagerBar(pg, goPage)));
     };
     if (tab === "prompts") {
-      return h("div", { class: "app-screen" }, tabBar(all, tab, r.prompts),
+      return h("div", { class: "app-screen" }, tabBar(all, tab, r.prompts, view),
         panelOf(tab, r.prompts.ok ? promptsView(r.prompts.data) : blockError("Prompts indisponíveis", r.prompts.error)));
     }
     const search = searchBox({ id: "tarefas-busca", value: view.q, placeholder: "Buscar tarefa...", onInput: (q) => set({ q }) });
     searchEl = search;
     installSlashShortcut(() => (searchEl && searchEl.isConnected !== false ? searchEl : null));
+    const doneInput = h("input", { id: "tarefas-feitas", type: "checkbox", role: "switch" });
+    doneInput.checked = Boolean(view.showDone) || view.status === "feita";
+    doneInput.disabled = Boolean(view.status);
+    doneInput.addEventListener("change", () => set({ showDone: doneInput.checked }));
     paint();
     return h("div", { class: "app-screen" },
-      tabBar(all, tab, r.prompts),
+      tabBar(all, tab, r.prompts, view),
       panelOf(tab,
       h("div", { class: "app-toolbar app-filters" },
         h("div", { class: "z-field app-filters__search" }, h("label", { class: "z-field__label", for: "tarefas-busca" }, "Busca (/ foca, Esc limpa)"), h("span", { class: "z-input" }, search)),
         filterSelect({ label: "Projeto", value: view.project, onChange: (v) => { set({ project: v }); }, options: [{ value: "", label: "todos" }, { value: "__servidor", label: "servidor (sem projeto)" }, ...slugs.map((s) => ({ value: s, label: s }))] }),
         filterSelect({ label: "Estado", value: view.status, onChange: (v) => { set({ status: v }); }, options: [{ value: "", label: "todos" }, ...TASK_STATUS.map((s) => ({ value: s, label: STATUS_WORD[s] }))] }),
         filterSelect({ label: "Origem", value: view.origin, onChange: (v) => { set({ origin: v }); }, options: [{ value: "", label: "todas" }, ...origins.map((o) => ({ value: o, label: o }))] }),
+        h("label", { class: "z-switch app-filters__done", for: "tarefas-feitas" }, doneInput, h("span", null, "Mostrar feitas")),
         h("span", { class: "app-grow" }), proposalBadge(propostas), r.tasks.data.sampled_at ? status({ kind: "ok", at: r.tasks.data.sampled_at, live: true }) : null,
         button("Nova tarefa", { kind: "primary", small: false, onclick: () => createTask(ctx, slugs, { kind: tab === "complexas" ? "complexa" : tab === "recorrentes" ? "recorrente" : "tarefa" }) })),
       r.projects.ok ? null : alertBox("warn", "Lista de projetos indisponível", "A lista de projetos do formulário usa só os que já têm tarefa."),
@@ -233,15 +250,25 @@ export default {
 
 const PANEL_ID = "tarefas-painel";
 /** The four pages of Tarefas as ZUI tabs (routed by the hash); the content that follows is their one panel. */
-function tabBar(all, active, prompts) {
-  const count = (id) => (id === "prompts" ? (prompts && prompts.ok ? promptCount(prompts.data) : null) : tabRows(all, id).length);
+function syncTabCounts(all, view) {
+  for (const t of TABS) {
+    if (t.id === "prompts") continue;
+    const el = document.getElementById(`${PANEL_ID}-tab-${t.id || "inicio"}`);
+    const badge = el && el.querySelector(".app-sub");
+    if (badge) badge.textContent = ` ${tabRows(all, t.id).filter((row) => taskListed(row, view)).length}`;
+  }
+}
+
+function tabBar(all, active, prompts, view) {
+  const count = (id) => (id === "prompts" ? (prompts && prompts.ok ? promptCount(prompts.data) : null) : tabRows(all, id).filter((row) => taskListed(row, view)).length);
   return routeTabs({ label: "Abas de Tarefas", active, panelId: PANEL_ID,
     tabs: TABS.map((t) => ({ id: t.id, label: t.label, href: t.id ? `#/tarefas/${t.id}` : "#/tarefas", count: count(t.id) })) });
 }
 const panelOf = (tab, ...children) => h("div", { class: "z-tabs__panel z-stack z-gap-3", role: "tabpanel", id: PANEL_ID, "aria-labelledby": `${PANEL_ID}-tab-${tab || "inicio"}` }, ...children);
 
 /** Complex tasks: one card each (lib/complex-ui.js draws it); here only the actions are wired. */
-function complexList(ctx, shown, all, agents, slugs) {
+function complexList(ctx, shown, all, agents, slugs, poolCount = 0) {
+  if (!shown.length && poolCount) return h("p", { class: "app-sub" }, "Nenhuma tarefa complexa com esses filtros.");
   if (!shown.length) return h("p", { class: "app-sub" }, "Nenhuma tarefa complexa. Em «Nova tarefa», escolha o tipo complexa; depois acrescente as subtarefas, que são feitas em sequência, uma por vez.");
   return complexCards(shown, (p) => subtasksOf(all, p), {
     ref: taskRef, statusWord: (s) => STATUS_WORD[s] || s, ago: agoText, button, canRun,

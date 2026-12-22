@@ -1,7 +1,7 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { installFakeDom } from "./fake-dom.js";
-import { shortOrigin, priorityCell, responsibleCell, originCell, slotChildren, sortTasks, paginateRows, proposalBadge } from "../views/tarefas.js";
+import { shortOrigin, priorityCell, responsibleCell, originCell, slotChildren, sortTasks, paginateRows, proposalBadge, taskListed } from "../views/tarefas.js";
 import { assignInline } from "../lib/assign-ui.js";
 import { h } from "../lib/dom.js";
 
@@ -79,6 +79,20 @@ test("paginateRows: slices rows to pageSize and clamps page bounds", () => {
   assert.equal(empty.items.length, 0);
   assert.equal(empty.page, 1);
   assert.equal(empty.totalPages, 1);
+});
+
+test("taskListed: feitas stay out unless the switch, the status filter, or an exact link asks for them", () => {
+  const open = { id: 1, status: "aberta" };
+  const done = { id: 2, status: "feita" };
+  const dropped = { id: 3, status: "descartada" };
+  const hidden = { status: "", showDone: false };
+  assert.equal(taskListed(open, hidden), true);
+  assert.equal(taskListed(dropped, hidden), true);
+  assert.equal(taskListed(done, hidden), false);
+  assert.equal(taskListed(done, { status: "", showDone: true }), true);
+  assert.equal(taskListed(done, { status: "feita", showDone: false }), true);
+  assert.equal(taskListed(done, hidden, true), true);
+  assert.equal(taskListed(open, { status: "aberta", showDone: false }), true);
 });
 
 test("proposalBadge: clear label, aria-label and title; null when 0", () => {
