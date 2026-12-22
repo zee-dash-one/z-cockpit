@@ -15,7 +15,7 @@ updated: 2026-12-22
 
 Auditoria de [z-cockpit#32.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.01) no z-server-01, em 18/12/2026, com codex-cli 0.173.0.
 A consulta da conta falha dentro da unidade do retrato, o plano B esvazia o arquivo e os tetos mensais locais voltam.
-O Hil autorizou escrita em `~/.codex` na unidade; a linha já está no repositório e a instalação no host ainda depende de `sudo`.
+A unidade com escrita em `~/.codex` está instalada e o retrato voltou a vir da consulta da conta (verificado em 22/12/2026, 17:31). Ver a [fonte oficial](#fonte-oficial).
 Veja o [caminho](#caminho), a [causa](#causa-do-descarte), os [tetos e a cadência](#tetos-mensais-e-cadência) e as [pendências](#decisão-e-pendências).
 
 ## Caminho
@@ -112,17 +112,29 @@ O `bwrap` aproxima a unidade, sem reproduzi-la; a confirmação final é o retra
 
 **Verificado no repositório:** `deploy/systemd/z-cockpit-host-snapshot.service` acrescenta `/home/melchior/.codex` ao `ReadWritePaths` e mantém `ProtectHome=read-only`. O teste `test_host_snapshot_keeps_home_read_only_and_allows_codex_state` cobre essa linha.
 
-**Pendência de instalação:** a unidade em `/etc/systemd/system/` ainda é a antiga. Esta execução não conseguiu `sudo` (`no new privileges`). Sem copiar o arquivo e recarregar o systemd, o retrato continua vazio.
+**Instalação verificada (17:31):** a unidade em `/etc/systemd/system/` é igual à do repositório (`NeedDaemonReload=no`). Para reverter, restaure a unidade anterior e rode `daemon-reload`.
 
-Comandos, no host, com o "sim" já dado:
-
-```sh
-sudo cp /data/git/z-one/z-cockpit/deploy/systemd/z-cockpit-host-snapshot.service /etc/systemd/system/
-sudo systemctl daemon-reload
-```
-
-O timer dispara em até 60 s. Conferir janelas em `codex-quota.json` e `codex_windows` na API. Reverter: restaurar a unidade anterior e `daemon-reload`.
-
-- [z-cockpit#32.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.02): depois da instalação, validar a consulta da conta no retrato real, esquema, percentuais e resets.
 - [z-cockpit#32.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.03) e [z-cockpit#32.05](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.05): falha não sobrescreve a última leitura válida; leitura velha aparece como velha.
 - [z-cockpit#32.06](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.06): levar as janelas às telas que hoje não as mostram.
+
+## Fonte oficial
+
+Verificado no z-server-01 em 22/12/2026, codex-cli 0.173.0 (o CLI já anuncia a 0.179.0; reconferir o esquema ao atualizar).
+
+- **Chamada:** `codex app-server` por stdio, `initialize` e `account/rateLimits/read`. Respondeu em 0,4 s, sem inferência. O esquema sai de `codex app-server generate-json-schema --out <pasta>`.
+- **Autenticação:** login ChatGPT do usuário `melchior`, plano `plus`. Com `CODEX_HOME` vazio devolve erro `-32600`, `codex account authentication required to read rate limits`. Chave de API não foi testada.
+- **Percentual:** `usedPercent` é o **utilizado**, inteiro. A fonte deu 11 e 44; o `/status` do CLI mostrou 89% e 56% *left*. A coleta preserva o valor e a tela deriva o disponível.
+- **Resets:** `resetsAt` em segundos Unix, um por janela. 22/12 22:15 e 28/12 12:52 (-03) iguais aos do CLI.
+- **Campos opcionais:** `primary`, `secondary`, `resetsAt`, `windowDurationMins` e `rateLimitsByLimitId` podem ser nulos. A janela se identifica pela duração (300 ou 10080 min), não pela posição. A resposta traz `planType`.
+- **Fora das janelas:** `individualLimit.remainingPercent` é **restante** e trata de limite de gasto. `account/usage/read` e a notificação `account/rateLimits/updated` constam no esquema e não foram testados. `account/rateLimitResetCredit/consume` altera a conta: o coletor não deve chamá-lo.
+- **Retrato real:** `sampled_at` igual à data do arquivo, percentual inteiro e nova amostra a cada 60 s, ou seja, veio da consulta da conta e não do plano B.
+
+A comparação usou `codex --no-daemon` e só `/status`, sem enviar prompt. Sem `--no-daemon`, o TUI desta instalação não abre (`no complete local package`).
+
+### Falhas a tratar no coletor
+
+Lido no código, sem reproduzir nesta rodada:
+
+- Fim de arquivo ou erro de protocolo cai no plano B; sem sessão recente ele sai com 0 e retrato vazio, que **sobrescreve** a última leitura boa.
+- Resposta válida sem janela aproveitável também grava `windows: []` e sobrescreve.
+- `readline()` não tem limite próprio. Se o `app-server` travar, o `timeout 20` de `host-snapshot.sh` encerra o script: o arquivo anterior fica e o plano B não roda.

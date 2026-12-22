@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 193812,
+ "tokens_total": 194283,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2366,10 +2366,10 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-22",
-   "bytes": 10018,
-   "tokens": 2863,
+   "bytes": 11666,
+   "tokens": 3334,
    "sections": [
-    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 170, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
+    {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 181, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
     {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 240, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
     {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 458, "summary": "Elo Verificado Como"},
     {
@@ -2411,9 +2411,17 @@
      "anchor": "decisão-e-pendências",
      "title": "Decisão e pendências",
      "level": 2,
-     "tokens": 464,
+     "tokens": 302,
      "summary": "Decisão (22/12/2026): o Hil autorizou escrita em ~/.codex e a instalação da unidade com daemon-reload."
-    }
+    },
+    {
+     "anchor": "fonte-oficial",
+     "title": "Fonte oficial",
+     "level": 2,
+     "tokens": 623,
+     "summary": "Verificado no z-server-01 em 22/12/2026, codex-cli 0.173.0 (o CLI já anuncia a 0.179.0; reconferir o esquema ao atualiz…"
+    },
+    {"anchor": "falhas-a-tratar-no-coletor", "title": "Falhas a tratar no coletor", "level": 3, "tokens": 138, "summary": "Lido no código, sem reproduzir nesta rodada:"}
    ]
   },
   {
