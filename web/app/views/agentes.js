@@ -6,11 +6,11 @@ import { loadAll, errorMessage } from "../lib/errors.js";
 import { rawPost } from "../lib/raw.js";
 import { panel, alertBox, blockError, empty, dataTable, meter, button, link, withBusy, confirmDialog, routeTabs } from "../lib/ui.js";
 import { status, flowState, countBadge } from "../lib/status-ui.js";
-import { agoText, dateTimeText, durationText, pctText } from "../lib/format.js";
+import { agoText, dateTimeText, durationText, pctText, parseTs } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
-import { codexAllowance, rowLabel, compactLine, METRIC_WORD, WINDOW_WORD } from "../lib/quota-view.js";
+import { codexAllowance, rowLabel, compactLine, METRIC_WORD, WINDOW_WORD, officialUsageLine, renewalLine } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { followJob, reportDialog, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
@@ -154,6 +154,33 @@ function accountPanel(r) {
     }) : h("span", { class: "app-sub" }, "Sem medição recente da conta."));
 }
 
+function claudeOfficialStamp(meters) {
+  const stamps = meters.map((m) => m.row && m.row.ts).filter(Boolean);
+  if (!stamps.length) return null;
+  return stamps.reduce((best, ts) => (parseTs(ts) > parseTs(best) ? ts : best));
+}
+
+/** Official Claude / Anthropic bars: used, available, renewal, countdown and last reading. */
+function claudeAccountPanel(c, now = Date.now()) {
+  const meters = c.meters || [];
+  const missing = meters.every((m) => !m.row);
+  const unavailable = meters.some((m) => m.row && m.row.available === false);
+  const stamp = claudeOfficialStamp(meters);
+  return h("div", { class: "z-stack z-gap-2", "data-official": "claude" },
+    h("strong", null, missing ? "Cota oficial · indisponível" : unavailable ? "Cota oficial · leitura desatualizada" : "Cota oficial"),
+    stamp ? h("span", { class: "app-sub" }, `Última atualização ${agoText(stamp)}`) : null,
+    meters.map(({ row, label, state }) => {
+      if (!row) {
+        return h("div", null, meter({ label, pct: null, text: "Sem medição" }));
+      }
+      const usage = officialUsageLine(row);
+      return h("div", null,
+        meter({ label, pct: row.pct, state, text: usage }),
+        h("div", { class: "app-sub" }, renewalLine(row.reset_at, now)),
+        row.available === false ? h("div", { class: "app-sub" }, "Leitura oficial indisponível; última coleta válida preservada.") : null);
+    }));
+}
+
 function agentCard(c, ctx, r) {
   const registry = registryOf(r);
   const executor = registry && registry.executors.find((x) => x.slug === c.agent);
@@ -162,7 +189,9 @@ function agentCard(c, ctx, r) {
     c.off ? status({ kind: "unknown", showAge: false, words: "desligado" }) : c.last ? status({ kind: c.last.kind, at: c.last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" }),
     c.setup ? h("span", { class: "app-sub app-break" }, c.setup) : null,
     c.agent === "codex" ? accountPanel(r) : null,
+    c.agent === "claude" ? claudeAccountPanel(c) : null,
     c.agent === "codex" && c.meters.length ? h("strong", null, "Controle local") : null,
+    c.agent === "claude" ? h("span", { class: "app-sub" }, link(`#/infra/quotas/${c.agent}`, "Métricas locais e demais janelas", { class: "app-link" })) :
     c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c.numbers ? numbersBlock(c.numbers) : c.agent === "codex" && codexPaid(r) ? null : h("span", { class: "app-sub" }, "Sem medição de quota."),
     h("div", { "data-slot": "assign", class: "app-actions" },
       c.off ? null : button("Atribuir tarefa", { onclick: () => assignDialog(ctx, { agent: c.agent, agents: r.agents && r.agents.ok ? r.agents.data.agents : [] }) }),
@@ -177,6 +206,7 @@ function agentPage(r, agent, ctx) {
     h("div", { class: "app-row" }, link("#/agentes", "Voltar para os agentes", { class: "app-link" }), h("span", { class: "app-grow" }), link(`#/infra/quotas/${agent}`, "Ver quota", { class: "app-link" })),
     h("div", { class: "app-row" }, h("h2", null, agent), last ? status({ kind: last.kind, at: last.at }) : status({ kind: "unknown", showAge: false, words: "sem execução" })),
     agent === "codex" ? accountPanel(r) : null,
+    agent === "claude" && r.overview && r.overview.ok ? claudeAccountPanel(agentCards({ runs: [], overview: r.overview.data, th: thOf(r) }).find((x) => x.agent === "claude") || { meters: [] }) : null,
     limitsPanel(r, agent),
     runsUnattended(agent) ? runGrantPanel(r.runGrant, agent, r.session, ctx)
       : panel({ title: "Permissões" }, h("p", { class: "app-sub" }, "Só executa quando você pede: não entra em rotina nem em permissão automática.")),
@@ -191,6 +221,11 @@ function limitsPanel(r, agent) {
   if (!r.overview || !r.overview.ok) return panel({ title: "Limites" }, blockError("Quotas indisponíveis", r.overview && r.overview.error));
   const c = agentCards({ runs: [], overview: r.overview.data, th: thOf(r) }).find((x) => x.agent === agent);
   if (agent === "codex" && codexPaid(r) && !(c && (c.meters.length || c.numbers))) return null;   // paid plan: the account windows above are the limits
+  if (agent === "claude") {
+    return panel({ title: "Métricas locais" },
+      h("p", { class: "app-sub" }, "Tokens e requisições locais ficam fora da cota oficial."),
+      h("p", { class: "app-sub" }, link(`#/infra/quotas/${agent}`, "Ver todas as janelas", { class: "app-link" })));
+  }
   return panel({ title: agent === "codex" ? "Limites do controlador local" : "Limites" },
     c && c.meters.length ? c.meters.map(({ row, state }) => cardMeter(row, state)) : c && c.numbers ? numbersBlock(c.numbers) : h("p", { class: "app-sub" }, "Sem medição de quota para este agente."),
     h("p", { class: "app-sub" }, link(`#/infra/quotas/${agent}`, "Ver todas as janelas", { class: "app-link" })));

@@ -1,6 +1,6 @@
 // Pure model of the Agentes screen: executable agents, cards, last status per agent, alerts and run search terms. No DOM here.
 import { groupQuotas } from "./pulse.js";
-import { topMeters, classify, noCeiling, groupState, allRows, isFreeHits } from "./quota-view.js";
+import { topMeters, classify, noCeiling, groupState, allRows, isFreeHits, accountQuotas } from "./quota-view.js";
 import { AGENT_ALIASES, AGENT_PROVIDER, STATE_TERMS } from "./smart-search.js";
 import { parseTs } from "./format.js";
 
@@ -74,15 +74,27 @@ export function unlimitedNumbers(g) {
   return items.length || freeHits !== null ? { items, freeHits } : null;
 }
 
+/** Official Claude windows for the agent card: 5h session and weekly all-models. Local tokens stay out. */
+function claudeOfficialMeters(rows, th) {
+  return accountQuotas("claude", rows).main.map((slot) => ({
+    row: slot.row,
+    label: slot.label,
+    state: slot.row ? classify(slot.row, th, slot.row.available === false) : null,
+  }));
+}
+
 /** One card per executable agent: name, provider, last status, up to 3 top meters with their state. */
 export function agentCards({ runs, overview, th }) {
   const groups = groupQuotas(quotaRows(overview));
   return SCREEN_AGENTS.map((agent) => {
     const g = quotaGroupOf(groups, agent);
+    const rows = g ? allRows(g) : [];
+    const official = agent === "claude";
     return {
       agent, provider: AGENT_PROVIDER[agent] || "", name: CARD_INFO.get(agent)?.name || agent, setup: CARD_INFO.get(agent)?.setup || "", off: DISABLED.has(agent), last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
-      meters: g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
-      numbers: g ? unlimitedNumbers(g) : null,
+      meters: official ? claudeOfficialMeters(rows, th) : g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
+      numbers: official ? null : g ? unlimitedNumbers(g) : null,
+      official,
     };
   });
 }

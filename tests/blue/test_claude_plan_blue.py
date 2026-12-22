@@ -349,6 +349,50 @@ def test_snapshot_older_than_max_age_is_refused(conn, now):
     assert quotas.collect_claude_plan(conn, now, snapshot(old, windows)) == 0
 
 
+def test_overview_exposes_official_claude_windows_with_reset(client, conn, now):
+    from server.collectors import quotas
+
+    windows = {
+        "5h": {"utilization": 51, "resets_at": "2026-12-02T18:40:00Z"},
+        "weekly": {"utilization": 84, "resets_at": "2026-12-03T04:00:00Z"},
+    }
+    quotas.collect_claude_plan(conn, now, snapshot(now, windows))
+    conn.commit()
+    quota = client.get("/api/agents/overview").json()["quota"]
+    official = {(q["provider"], q["window"]): q for q in quota if q["provider"] == "claude:plan"}
+    assert set(official) == {("claude:plan", "5h"), ("claude:plan", "weekly")}
+    assert official[("claude:plan", "5h")]["reset_at"] == "2026-12-02T18:40:00Z"
+    assert official[("claude:plan", "weekly")]["reset_at"] == "2026-12-03T04:00:00Z"
+    assert official[("claude:plan", "5h")]["available"] is True
+    assert official[("claude:plan", "weekly")]["used"] == 8400
+
+
+def test_overview_keeps_last_valid_claude_plan_when_latest_row_closed(client, conn, now):
+    from server.collectors import quotas
+
+    windows = {
+        "5h": {"utilization": 51, "resets_at": "2026-12-02T18:40:00Z"},
+        "weekly": {"utilization": 84, "resets_at": "2026-12-03T04:00:00Z"},
+    }
+    quotas.collect_claude_plan(conn, now, snapshot(now, windows))
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) VALUES ('claude:plan', '5h', '2026-12-02T12:21:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) VALUES ('claude:plan', 'weekly', '2026-12-02T12:21:00Z')"
+    )
+    conn.commit()
+    official = {
+        (q["provider"], q["window"]): q
+        for q in client.get("/api/agents/overview").json()["quota"]
+        if q["provider"] == "claude:plan"
+    }
+    assert official[("claude:plan", "5h")]["used"] == 5100
+    assert official[("claude:plan", "5h")]["ts"] == "2026-12-02T12:00:00Z"
+    assert official[("claude:plan", "5h")]["available"] is False
+    assert official[("claude:plan", "weekly")]["reset_at"] == "2026-12-03T04:00:00Z"
+
+
 def test_closed_latest_claude_plan_row_still_exposes_last_valid_reading(conn, now):
     from server.api_infra import _quotas
     from server.collectors import quotas

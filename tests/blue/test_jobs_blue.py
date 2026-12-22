@@ -417,7 +417,7 @@ def test_agents_runs_and_overview(client, env, conn):
     ov = client.get("/api/agents/overview").json()
     assert ov["9router"] == "não monitorado" and ov["failures_24h"] == 2
     assert ov["queue"]["requested"] == 1 and len(ov["recent_runs"]) == 2
-    assert {"provider": "codex:tokens", "window": "monthly", "ts": "2026-12-02T10:00:00Z", "used": 5, "lim": 10, "reset_at": None} in ov["quota"]
+    assert {"provider": "codex:tokens", "window": "monthly", "ts": "2026-12-02T10:00:00Z", "used": 5, "lim": 10, "reset_at": None, "available": True} in ov["quota"]
 
 
 def test_agent_slug_route_still_works_and_runs_not_captured(client, env):

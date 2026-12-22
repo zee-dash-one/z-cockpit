@@ -60,13 +60,42 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
         (since,)).fetchone()[0]
     queue = {s: conn.execute("SELECT COUNT(*) FROM jobs WHERE state = ?", (s,)).fetchone()[0]
              for s in ("requested", "approved", "running")}
-    quota = [dict(r) for r in without_local_codex(conn.execute(
-        "SELECT q.provider, q.window, q.ts, q.used, q.lim, q.reset_at FROM quotas q "
-        "JOIN (SELECT provider, window, MAX(ts) ts FROM quotas WHERE window IN ('daily','weekly','monthly') "
-        "GROUP BY provider, window) m ON m.provider = q.provider AND m.window = q.window AND m.ts = q.ts "
-        "WHERE q.used IS NOT NULL GROUP BY q.provider, q.window ORDER BY q.provider, q.window"),
-        host_snapshot_dir(), now.timestamp())]
+    quota = _overview_quota(conn, now)
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
             "codex_windows": account_windows(host_snapshot_dir(), now.timestamp()),
             "codex_paid": account_is_paid(host_snapshot_dir(), now.timestamp()),
             "queue": queue, "quota": quota, "9router": _router_status(conn)}
+
+
+def _overview_quota(conn: sqlite3.Connection, now) -> list[dict]:
+    """Latest daily/weekly/monthly rows, plus Claude official 5h. Closed Claude rows keep the last valid reading."""
+    latest = conn.execute(
+        "SELECT q.provider, q.window, q.ts, q.used, q.lim, q.reset_at FROM quotas q JOIN "
+        "(SELECT provider, window, MAX(id) mid FROM quotas "
+        "WHERE window IN ('daily','weekly','monthly') OR (provider = 'claude:plan' AND window = '5h') "
+        "GROUP BY provider, window) m ON m.mid = q.id "
+        "ORDER BY q.provider, q.window").fetchall()
+    rows = []
+    for r in latest:
+        if r["used"] is not None:
+            rows.append((r, True))
+            continue
+        if r["provider"] != "claude:plan":
+            continue
+        prev = conn.execute(
+            "SELECT provider, window, ts, used, lim, reset_at FROM quotas "
+            "WHERE provider=? AND window=? AND used IS NOT NULL ORDER BY id DESC LIMIT 1",
+            (r["provider"], r["window"]),
+        ).fetchone()
+        if prev is not None:
+            rows.append((prev, False))
+    kept = without_local_codex([r for r, _ in rows], host_snapshot_dir(), now.timestamp())
+    kept_ids = {(r["provider"], r["window"], r["ts"], r["used"]) for r in kept}
+    out = []
+    for r, available in rows:
+        if (r["provider"], r["window"], r["ts"], r["used"]) not in kept_ids:
+            continue
+        item = dict(r)
+        item["available"] = available
+        out.append(item)
+    return out

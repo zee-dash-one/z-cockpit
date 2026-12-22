@@ -31,16 +31,37 @@ test("quota in danger only with the user's band", () => {
 });
 
 test("cards: one per executable agent, meters from quota, unknown agent", () => {
-  const overview = { quota: [quota("claude", 80, 100), quota("claude", 10, 100, "monthly")] };
+  const overview = { quota: [quota("gemini", 80, 100), quota("gemini", 10, 100, "monthly")] };
   const cards = agentCards({ runs: [], overview, th: TH });
   assert.deepEqual(cards.map((c) => c.agent), SCREEN_AGENTS);
-  const c = cards[0];
-  assert.equal(c.provider, "Anthropic");
+  const c = cards.find((card) => card.agent === "gemini");
+  assert.equal(c.provider, "Google");
   assert.equal(c.meters[0].state, "warn");
   assert.equal(c.last, null);
-  assert.equal(cards[1].meters.length, 0);
+  assert.equal(cards.find((card) => card.agent === "codex").meters.length, 0);
   assert.equal(isExecAgent("nope"), false);
   assert.equal(isExecAgent("agy"), true);
+});
+
+test("Claude card uses official 5h and weekly windows, never local 668% tokens", () => {
+  const overview = { quota: [
+    quota("claude", 3341168, 500000),
+    { provider: "claude:plan", window: "5h", used: 5100, lim: 10000, ts: "2026-12-22T19:20:00Z", reset_at: "2026-12-22T21:40:00Z", available: true },
+    { provider: "claude:plan", window: "weekly", used: 8400, lim: 10000, ts: "2026-12-22T19:20:00Z", reset_at: "2026-12-23T04:00:00Z", available: true },
+  ] };
+  const card = agentCards({ runs: [], overview, th: TH }).find((c) => c.agent === "claude");
+  assert.deepEqual(card.meters.map((m) => m.label), ["Sessão · 5 horas", "Todos os modelos · Semanal"]);
+  assert.deepEqual(card.meters.map((m) => m.row.pct), [51, 84]);
+  assert.equal(card.meters.some((m) => m.row.metric === "tokens"), false);
+  assert.equal(card.official, true);
+});
+
+test("Claude card without official reading stays empty instead of local tokens", () => {
+  const overview = { quota: [quota("claude", 3341168, 500000)] };
+  const card = agentCards({ runs: [], overview, th: TH }).find((c) => c.agent === "claude");
+  assert.equal(card.official, true);
+  assert.equal(card.meters.every((m) => !m.row), true);
+  assert.equal(card.meters.some((m) => m.row && m.row.metric === "tokens"), false);
 });
 
 test("monthly plan cycle restart comes from the measured row", () => {
