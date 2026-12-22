@@ -28,7 +28,6 @@ Gravação em `quotas`:
 from __future__ import annotations
 
 import json
-import math
 import os
 import re
 import sqlite3
@@ -37,8 +36,10 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from server.collectors import CollectResult, clip, iso, parse_iso
 from server.collectors._util import read_snapshot, run_cmd, safe_env
+from server.claude_adapter import ClaudeQuotaAdapter, MAX_AGE_SECONDS as CLAUDE_PLAN_MAX_AGE
 from server.codex_quota import codex_local_applies
 from server.config import agent_control_path, host_snapshot_dir, rate_limiter_path
+from server.quota_contract import WINDOWS
 
 TIMEOUT = 15
 MAX_NUM = 10**15
@@ -331,9 +332,7 @@ def _close_local_agy(conn, ts: str) -> None:
         "WHERE q.used IS NOT NULL", (ts,))
 
 
-CLAUDE_PLAN_MAX_AGE = 20 * 60
-CLAUDE_PLAN_WINDOWS = {"5h": ("claude:plan", "5h"), "weekly": ("claude:plan", "weekly")}
-CLAUDE_WINDOW_KEYS = {"utilization", "resets_at"}
+CLAUDE_PLAN_WINDOWS = {name: ("claude:plan", name) for name in WINDOWS}
 
 
 def expire_claude_plan(conn, now):
@@ -347,55 +346,26 @@ def expire_claude_plan(conn, now):
     )
 
 
-def _claude_plan_window(entry, sampled, now):
-    """(utilization, reset_at) de uma janela do get_usage; None se o formato for divergente ou a leitura vencida."""
-    if not isinstance(entry, dict) or set(entry) != CLAUDE_WINDOW_KEYS:
-        return None
-    utilization = entry["utilization"]
-    if (isinstance(utilization, bool) or not isinstance(utilization, (int, float))
-            or not math.isfinite(utilization) or not 0 <= utilization <= 100):
-        return None
-    resets_at = entry["resets_at"]
-    if resets_at is None:
-        return (utilization, None) if utilization == 0 else None
-    if not isinstance(resets_at, str) or not GROK_STAMP_RE.fullmatch(resets_at):
-        return None
-    reset_at = parse_iso(resets_at)
-    if reset_at is None or reset_at <= sampled or reset_at <= now:
-        return None
-    return utilization, resets_at
-
-
 def collect_claude_plan(conn, now, read):
     try:
-        snapshot = json.loads(read())
-        if not isinstance(snapshot, dict) or set(snapshot) != {"v", "sampled_at", "windows"} or type(snapshot["v"]) is not int or snapshot["v"] != 2:
-            raise ValueError
-        stamp, windows = snapshot["sampled_at"], snapshot["windows"]
-        sampled = parse_iso(stamp) if isinstance(stamp, str) and GROK_STAMP_RE.fullmatch(stamp) else None
-        if sampled is None or not 0 <= (now - sampled).total_seconds() <= CLAUDE_PLAN_MAX_AGE:
-            raise ValueError
-        if not isinstance(windows, dict) or not windows.keys() <= CLAUDE_PLAN_WINDOWS.keys() or not windows:
-            raise ValueError
+        reading = ClaudeQuotaAdapter().adapt(read(), now)
     except (OSError, ValueError):
         return 0
-    valid = {}
-    for name, entry in windows.items():
-        parsed = _claude_plan_window(entry, sampled, now)
-        if parsed is not None:
-            valid[name] = parsed
+    if reading is None:
+        return 0
+    valid = {window.id: window for window in reading.valid_windows()}
     if not valid:
         return 0
     for name, (provider, window) in CLAUDE_PLAN_WINDOWS.items():
         if name in valid:
-            utilization, reset_at = valid[name]
-            used = _grok_hundredths(utilization)
+            used = _grok_hundredths(valid[name].used_pct)
+            reset_at = valid[name].resets_at
         else:
             used, reset_at = None, None
         conn.execute(
             "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) SELECT ?, ?, ?, ?, 10000, ? "
             "WHERE NOT EXISTS (SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts>=?)",
-            (provider, window, stamp, used, reset_at, provider, window, stamp),
+            (provider, window, reading.sampled_at, used, reset_at, provider, window, reading.sampled_at),
         )
     return len(valid)
 
