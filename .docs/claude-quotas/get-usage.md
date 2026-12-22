@@ -6,7 +6,7 @@ kind: reference
 tags: [claude, quotas, coletores]
 parent: cockpit.claude-quotas
 status: stable
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Claude Code: consulta estruturada get_usage
@@ -42,3 +42,22 @@ O pedido está nos tipos publicados (`SDKControlGetUsageRequest`, em [sdk.d.ts](
 
 O commit `d731045` instalou `deploy/bin/claude-plan.py`, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o texto do `/usage` e guarda só os percentuais, **sem as renovações**. Em 21/12/2026, o script instalado em `/opt/z-cockpit/bin` continuava igual ao do repositório e `claude-plan.json` recente tinha só `5h` e `weekly`, sem renovações. Na 2.1.354, o texto do `/usage` passou a trazer também seções "What's contributing to your usage?"; o parser atual casa só os rótulos exatos das duas janelas e continua lendo os percentuais.
 O runner chama `claude -p <prompt>` com saída em texto (`server/agent_wrapper.py`), e o `statusLine` configurado na conta não grava os campos de cota. A captura passiva não cobre esse modo hoje.
+
+## Validação de ponta a ponta
+
+[z-cockpit#31.07](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.07), em 22/12/2026, na mesma conta do servidor. **Verificado**, com o código do repositório e sem gravar no host:
+
+- `/usage`, `deploy/bin/claude-plan.py` e `/usage` de novo, em 4 segundos: 9% na sessão e 5% na semana nas três leituras, com as mesmas renovações (UTC contra America/Sao_Paulo). `/usage` com `num_turns=0` e custo zero.
+- A amostra v2 passou por `collect_claude_plan` (banco em memória com o schema) e pela montagem de cotas de `/api/overview` em `server/api_agent_runs.py`: `claude:plan` 5h e semanal disponíveis, com os mesmos percentuais e `reset_at`.
+- Renovação independente, fonte indisponível, falha de coleta, recuperação, ausência de prompt e regressão dos outros agentes estão cobertos pela suíte: 2865 testes passaram e 2 foram pulados.
+
+**Pendência de produção:** o host ainda roda o produtor antigo em `/opt/z-cockpit/bin/claude-plan.py` (texto do `/usage`, retrato v1), diferente do repositório, e o coletor instalado só aceita v2. Enquanto o produtor não for instalado, a cota oficial do Claude não é atualizada no ar. O deploy da aplicação não atualiza `/opt/z-cockpit/bin`; a instalação é à parte:
+
+```sh
+cd /data/git/z-one/z-cockpit
+sudo install -m 755 -o root -g root deploy/bin/claude-plan.py deploy/bin/host-snapshot.sh /opt/z-cockpit/bin/
+```
+
+A coleta roda no máximo a cada 15 minutos. Está concluída quando `claude-plan.json` no diretório de retratos tiver `"v": 2` e a tela mostrar as duas janelas disponíveis. Isso substitui a observação de 21/12/2026 sobre script instalado igual ao do repositório.
+
+**Limitação:** `get_usage` é experimental no SDK e pode mudar sem aviso; a paridade foi medida em um único instante.
