@@ -13,6 +13,9 @@ Gravação em `quotas`:
 - claude-usage (retrato `claude-usage.json`, transcritos do Claude Code): `claude:requests` e `claude:tokens` nas três
   janelas com o uso medido. O teto semanal continua o do `limits.conf` (linha `claude:*` weekly do agent-control);
   diário e mensal ficam sem teto. Lido com sucesso, substitui as linhas `claude:*` do agent-control.
+- claude-plan (retrato `claude-plan.json`, consulta experimental `get_usage`): `claude:plan` em `5h|weekly`,
+  used em centésimos do percentual, lim = 10000 e `reset_at` da janela (ou null). Janela inativa com 0% e sem
+  reset é válida; janela ausente, inválida ou com reset no passado é gravada sem uso (indisponível).
 - grok-usage (retrato `grok-usage.json`, saída de `grok-usage-report.py --json`): `grok:plan` em
   `weekly|monthly`, used em centésimos do percentual, lim = 10000 e `reset_at` da janela.
   Lido com sucesso, essa linha deixa de vir de qualquer outra fonte. `kind` team ou no_billing grava zero linhas.
@@ -25,6 +28,7 @@ Gravação em `quotas`:
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import sqlite3
@@ -328,8 +332,8 @@ def _close_local_agy(conn, ts: str) -> None:
 
 
 CLAUDE_PLAN_MAX_AGE = 20 * 60
-CLAUDE_PLAN_WINDOWS = {"5h": ("claude:plan", "5h"), "weekly": ("claude:plan", "weekly"),
-                       "fable": ("claude:fable", "weekly")}
+CLAUDE_PLAN_WINDOWS = {"5h": ("claude:plan", "5h"), "weekly": ("claude:plan", "weekly")}
+CLAUDE_WINDOW_KEYS = {"utilization", "resets_at"}
 
 
 def expire_claude_plan(conn, now):
@@ -343,29 +347,57 @@ def expire_claude_plan(conn, now):
     )
 
 
+def _claude_plan_window(entry, sampled, now):
+    """(utilization, reset_at) de uma janela do get_usage; None se o formato for divergente ou a leitura vencida."""
+    if not isinstance(entry, dict) or set(entry) != CLAUDE_WINDOW_KEYS:
+        return None
+    utilization = entry["utilization"]
+    if (isinstance(utilization, bool) or not isinstance(utilization, (int, float))
+            or not math.isfinite(utilization) or not 0 <= utilization <= 100):
+        return None
+    resets_at = entry["resets_at"]
+    if resets_at is None:
+        return (utilization, None) if utilization == 0 else None
+    if not isinstance(resets_at, str) or not GROK_STAMP_RE.fullmatch(resets_at):
+        return None
+    reset_at = parse_iso(resets_at)
+    if reset_at is None or reset_at <= sampled or reset_at <= now:
+        return None
+    return utilization, resets_at
+
+
 def collect_claude_plan(conn, now, read):
     try:
         snapshot = json.loads(read())
-        if not isinstance(snapshot, dict) or set(snapshot) != {"v", "sampled_at", "windows"} or type(snapshot["v"]) is not int or snapshot["v"] != 1:
+        if not isinstance(snapshot, dict) or set(snapshot) != {"v", "sampled_at", "windows"} or type(snapshot["v"]) is not int or snapshot["v"] != 2:
             raise ValueError
         stamp, windows = snapshot["sampled_at"], snapshot["windows"]
         sampled = parse_iso(stamp) if isinstance(stamp, str) and GROK_STAMP_RE.fullmatch(stamp) else None
         if sampled is None or not 0 <= (now - sampled).total_seconds() <= CLAUDE_PLAN_MAX_AGE:
             raise ValueError
-        if not isinstance(windows, dict) or not windows.keys() <= CLAUDE_PLAN_WINDOWS.keys() or not {"5h", "weekly"} & windows.keys():
-            raise ValueError
-        if any(type(value) is not int or not 0 <= value <= 100 for value in windows.values()):
+        if not isinstance(windows, dict) or not windows.keys() <= CLAUDE_PLAN_WINDOWS.keys() or not windows:
             raise ValueError
     except (OSError, ValueError):
         return 0
+    valid = {}
+    for name, entry in windows.items():
+        parsed = _claude_plan_window(entry, sampled, now)
+        if parsed is not None:
+            valid[name] = parsed
+    if not valid:
+        return 0
     for name, (provider, window) in CLAUDE_PLAN_WINDOWS.items():
-        used = windows[name] * 100 if name in windows else None
+        if name in valid:
+            utilization, reset_at = valid[name]
+            used = _grok_hundredths(utilization)
+        else:
+            used, reset_at = None, None
         conn.execute(
-            "INSERT INTO quotas (provider, window, ts, used, lim) SELECT ?, ?, ?, ?, 10000 "
+            "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) SELECT ?, ?, ?, ?, 10000, ? "
             "WHERE NOT EXISTS (SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts>=?)",
-            (provider, window, stamp, used, provider, window, stamp),
+            (provider, window, stamp, used, reset_at, provider, window, stamp),
         )
-    return len(windows)
+    return len(valid)
 
 
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
