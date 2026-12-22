@@ -52,7 +52,17 @@ mkdir -p "$TMP/src"
 if ! repo_git archive --format=tar "$FULL" > "$TMP/commit.tar"; then
   echo "não foi possível arquivar o commit $FULL" >&2; exit 4
 fi
-if ! tar -xf "$TMP/commit.tar" -C "$TMP/src"; then
+# GNU tar quebra com RestrictSUIDSGID=yes (openat2 ENOSYS). Extrai com Python.
+EXTRACT=""
+for cand in \
+  "$(dirname "$0")/../lib/extract-tar.py" \
+  "/opt/z-cockpit/lib/extract-tar.py" \
+  "/data/git/z-one/z-cockpit/deploy/lib/extract-tar.py"
+do
+  [ -f "$cand" ] && EXTRACT=$cand && break
+done
+[ -n "$EXTRACT" ] || { echo "extrator ausente: extract-tar.py" >&2; exit 4; }
+if ! python3 "$EXTRACT" "$TMP/commit.tar" "$TMP/src"; then
   echo "não foi possível extrair o commit $FULL" >&2; exit 4
 fi
 SRC="$TMP/src"

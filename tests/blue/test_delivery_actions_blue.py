@@ -442,3 +442,43 @@ def test_deploy_script_installs_versioned_code_and_restarts(tmp_path):
     r1 = subprocess.run([script, c1], capture_output=True, text=True, env=env)
     assert r1.returncode == 0, r1.stderr
     assert (app / "server/app.py").read_text() == "v1\n"
+
+
+def _run_under_restrict_suid(argv, env):
+    """O runner de deploy sobe com RestrictSUIDSGID=yes; o GNU tar 1.35 falha aí com ENOSYS."""
+    systemd_run = subprocess.run(["systemd-run", "--user", "--wait", "--pipe", "--collect",
+                                  "-p", "RestrictSUIDSGID=yes", "--", "true"],
+                                 capture_output=True, text=True)
+    if systemd_run.returncode != 0:
+        pytest.skip("systemd-run --user indisponível para RestrictSUIDSGID")
+    setenv = [f"--setenv={key}={env[key]}" for key in
+              ("PATH", "HOME", "COCKPIT_REPO", "COCKPIT_APP_DIR", "COCKPIT_SYSTEMCTL",
+               "COCKPIT_WWW", "GIT_TEST_ASSUME_DIFFERENT_OWNER") if key in env]
+    return subprocess.run(
+        ["systemd-run", "--user", "--wait", "--pipe", "--collect",
+         "-p", "RestrictSUIDSGID=yes", *setenv, "--", *argv],
+        capture_output=True, text=True)
+
+
+def test_deploy_and_publish_extract_commit_under_restrict_suid(tmp_path):
+    repo = tmp_path / "repo"
+    commit, = _git_repo(repo, [{"server/app.py": "v1\n", "web/app/a.js": "web\n",
+                                "web/lib/x.js": "lib\n"}])
+    app = tmp_path / "app"
+    app.mkdir()
+    ctl = _script(tmp_path / "systemctl", f'echo "$@" > {tmp_path / "ctl"}\n')
+    deploy = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "deploy.sh")
+    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_APP_DIR": str(app),
+           "COCKPIT_SYSTEMCTL": str(ctl), "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}
+    r = _run_under_restrict_suid([deploy, commit], env)
+    assert r.returncode == 0, r.stderr
+    assert (app / "server/app.py").read_text() == "v1\n"
+
+    www = tmp_path / "www"
+    www.mkdir(exist_ok=True)
+    publish = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "publish-front.sh")
+    env_pub = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_WWW": str(www),
+               "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}
+    r2 = _run_under_restrict_suid([publish, commit], env_pub)
+    assert r2.returncode == 0, r2.stderr
+    assert (www / "app/a.js").read_text() == "web\n"

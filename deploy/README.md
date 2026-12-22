@@ -223,7 +223,7 @@ concluída é recusada (409). O alvo sem allowlist ou sem `revision: true` apare
 Instalação (cada passo muda o servidor; exige o "sim" do Hil e fica pendente até lá):
 
 1. `sudo install -m 755 -o root -g root deploy/bin/publish-front.sh deploy/bin/deploy.sh /opt/z-cockpit/bin/`
-   e `sudo install -d -m 755 /opt/z-cockpit/lib && sudo install -m 644 deploy/lib/promote-or-verify.sh /opt/z-cockpit/lib/` (padrão das rotinas de promoção por Git).
+   e `sudo install -d -m 755 /opt/z-cockpit/lib && sudo install -m 644 deploy/lib/promote-or-verify.sh deploy/lib/extract-tar.py /opt/z-cockpit/lib/` (padrão das rotinas de promoção por Git; `extract-tar.py` extrai o `git archive` sem o GNU tar, que falha com `RestrictSUIDSGID=yes`).
 2. Acrescentar ao `/etc/z-cockpit/job-targets.json` (sem remover as chaves atuais):
    ```json
    "deploy": {

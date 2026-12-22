@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 192884,
+ "tokens_total": 192926,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -5938,9 +5938,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-18",
-   "bytes": 2231,
-   "tokens": 638,
+   "updated": "2026-12-22",
+   "bytes": 2377,
+   "tokens": 680,
    "sections": [
     {
      "anchor": "contexto",
@@ -5960,7 +5960,7 @@
      "anchor": "publicar",
      "title": "Publicar",
      "level": 2,
-     "tokens": 360,
+     "tokens": 402,
      "summary": "Pelo relatório (ação fixa, job deploy): o servidor propõe Publicar front para commits que tocam web/ e o alvo z-cockpit…"
     }
    ]
