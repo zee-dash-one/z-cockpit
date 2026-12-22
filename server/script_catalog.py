@@ -77,7 +77,7 @@ def discover_candidates(projects, repos_base):
             if path.suffix not in SCRIPT_EXTENSIONS:
                 continue
             if not (SCRIPT_DIRECTORIES.intersection(path.parts[:-1]) or
-                    path.stem.startswith(("run", "setup", "deploy", "build", "backup", "sync"))):
+                    path.stem.startswith(("run", "setup", "install", "deploy", "build", "backup", "sync"))):
                 continue
             full_path = f"{slug}/{path.as_posix()}"
             entry = _entry(

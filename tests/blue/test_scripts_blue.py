@@ -13,7 +13,7 @@ def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps
     repo = tmp_path / "alpha"
     repo.mkdir()
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
-    for relative in ("scripts/worker.py", "bin/run.sh", "src/application.py", "dist/deploy.sh", ".env"):
+    for relative in ("scripts/worker.py", "bin/run.sh", "install.sh", "src/application.py", "dist/deploy.sh", ".env"):
         path = repo / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("SECRET=never-read\n", encoding="utf-8")
@@ -21,7 +21,7 @@ def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps
 
     entries = discover_candidates([("alpha", "Alpha")], tmp_path)
 
-    assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/scripts/worker.py"}
+    assert {entry["path"] for entry in entries} == {"alpha/bin/run.sh", "alpha/install.sh", "alpha/scripts/worker.py"}
     assert all("gatilho" in " ".join(entry["gaps"]).lower() for entry in entries)
     assert all("chamadas" in " ".join(entry["gaps"]).lower() for entry in entries)
     assert all("finalidade" in " ".join(entry["gaps"]).lower() for entry in entries)

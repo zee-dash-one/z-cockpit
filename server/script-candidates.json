@@ -1,5 +1,27 @@
 [
   {
+    "name": "install_workflows.py",
+    "path": "cubu_bot/core/hermes/install_workflows.py",
+    "project": "cubu_bot",
+    "project_label": "cubu_bot",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [
+      "LLM/framework: Hermes"
+    ],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": []
+  },
+  {
     "name": "backup.sh",
     "path": "cubu_bot/core/thalamus/deploy/backup.sh",
     "project": "cubu_bot",
@@ -8630,13 +8652,37 @@
     "triggers": []
   },
   {
+    "name": "install.sh",
+    "path": "z-terminal/install.sh",
+    "project": "z-terminal",
+    "project_label": "z-terminal",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [
+      "build.py"
+    ],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": []
+  },
+  {
     "name": "build.py",
     "path": "z-terminal/web/build.py",
     "project": "z-terminal",
     "project_label": "z-terminal",
     "language": "Python",
     "description": "Candidato versionado; revisar o propósito.",
-    "called_by": [],
+    "called_by": [
+      "install.sh"
+    ],
     "calls": [],
     "targets": [],
     "after": [],
