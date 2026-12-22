@@ -482,3 +482,20 @@ def test_deploy_and_publish_extract_commit_under_restrict_suid(tmp_path):
     r2 = _run_under_restrict_suid([publish, commit], env_pub)
     assert r2.returncode == 0, r2.stderr
     assert (www / "app/a.js").read_text() == "web\n"
+
+
+def test_publish_front_script_refuses_destination_it_cannot_replace(tmp_path):
+    repo = tmp_path / "repo"
+    commit, = _git_repo(repo, [{"web/app/a.js": "v1\n", "web/app/app.css": "css\n"}])
+    www = tmp_path / "www"
+    (www / "app").mkdir(parents=True)
+    (www / "app/app.css").write_text("velho\n")
+    (www / "app").chmod(0o555)
+    script = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "publish-front.sh")
+    r = subprocess.run([script, commit], capture_output=True, text=True,
+                       env={**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_WWW": str(www),
+                            "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"})
+    (www / "app").chmod(0o755)
+    assert r.returncode != 0
+    assert "destino sem escrita" in r.stderr
+    assert (www / "app/app.css").read_text() == "velho\n"

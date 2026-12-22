@@ -68,6 +68,10 @@ fi
 SRC="$TMP/src"
 for d in server db zk web; do
   [ -d "$SRC/$d" ] || continue
+  if [ -e "$APP/$d" ] && [ ! -w "$APP/$d" ]; then
+    echo "destino sem escrita: $APP/$d (o runner instala como zcockpit)" >&2
+    exit 4
+  fi
   stage="$APP/.$d.tmp.$$"
   rm -rf "$stage"
   install -d -m 775 "$stage"
@@ -83,6 +87,11 @@ done
 for f in requirements.txt AGENTS.md README.md .env.example .gitignore; do
   [ -f "$SRC/$f" ] && install -m 664 "$SRC/$f" "$APP/$f"
 done
+if [ "$(id -u)" -eq 0 ]; then
+  for p in server db zk web requirements.txt AGENTS.md README.md .env.example .gitignore; do
+    [ -e "$APP/$p" ] && chown -R zcockpit:zcockpit "$APP/$p"
+  done
+fi
 echo "código instalado: $FULL -> $APP"
 
 "$SYSTEMCTL" restart z-cockpit.service

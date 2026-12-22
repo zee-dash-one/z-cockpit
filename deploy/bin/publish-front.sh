@@ -3,7 +3,9 @@
 # Uso (pelo runner, como zcockpit): publish-front.sh <commit-sha>
 #
 # Só lê o repositório com `git archive <commit>`: arquivos não commitados na árvore de trabalho nunca são
-# publicados. Não usa sudo, não altera dono, não reinicia serviço e não toca em www/index.html nem nos .bak.
+# publicados. Não usa sudo e não reinicia serviço. Não toca em www/index.html nem nos .bak.
+# O runner roda como zcockpit: as pastas publicadas precisam ser desse dono. Se o script
+# rodar como root, devolve o dono a zcockpit para a próxima publicação pelo runner.
 # Variáveis (testes/instalação): COCKPIT_REPO (repo), COCKPIT_WWW (destino).
 set -eu
 
@@ -62,6 +64,10 @@ copy_tree() {
   rel=$2
   dst=$WWW/$rel
   [ -d "$src" ] || return 0
+  if [ -e "$dst" ] && [ ! -w "$dst" ]; then
+    echo "destino sem escrita: $dst (o runner publica como zcockpit)" >&2
+    exit 4
+  fi
   stage="$WWW/.$rel.tmp.$$"
   rm -rf "$stage"
   install -d -m 775 "$stage"
@@ -81,4 +87,7 @@ copy_tree "$TMP/src/web/lib" lib
 copy_tree "$TMP/src/web/login" login
 copy_tree "$TMP/src/web/config" config
 copy_tree "$TMP/src/web/revisao" revisao
+if [ "$(id -u)" -eq 0 ]; then
+  chown -R zcockpit:zcockpit "$WWW/app" "$WWW/lib" "$WWW/login" "$WWW/config" "$WWW/revisao"
+fi
 echo "publicado commit ${FULL} em $WWW"
