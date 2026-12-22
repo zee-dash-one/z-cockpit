@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 191647,
+ "tokens_total": 192108,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2268,15 +2268,15 @@
    ],
    "parent": "cockpit",
    "children": ["cockpit.claude-quotas.get-usage"],
-   "updated": "2026-12-19",
-   "bytes": 11262,
-   "tokens": 3218,
+   "updated": "2026-12-21",
+   "bytes": 11437,
+   "tokens": 3268,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 232,
+     "tokens": 258,
      "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
     },
     {
@@ -2304,7 +2304,7 @@
      "anchor": "decisão",
      "title": "Decisão",
      "level": 2,
-     "tokens": 697,
+     "tokens": 721,
      "summary": "Preferir get_usage ao texto do /usage como fonte do coletor: os campos são estruturados e incluem a renovação. Por ser…"
     },
     {
@@ -2330,23 +2330,23 @@
    ],
    "parent": "cockpit.claude-quotas",
    "children": [],
-   "updated": "2026-12-19",
-   "bytes": 3083,
-   "tokens": 881,
+   "updated": "2026-12-21",
+   "bytes": 4522,
+   "tokens": 1292,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 60, "summary": "Verificação da z-cockpit#31.02. A decisão de uso está em cockpit.claude-quotas."},
     {
      "anchor": "consulta-estruturada-get_usage",
      "title": "Consulta estruturada get_usage",
      "level": 2,
-     "tokens": 537,
+     "tokens": 886,
      "summary": "Em 19/12/2026, no Claude Code 2.1.353 e na mesma conta do servidor, um control_request enviado pela entrada stream-json…"
     },
     {
      "anchor": "coleta-já-instalada-e-modo-do-runner",
      "title": "Coleta já instalada e modo do runner",
      "level": 2,
-     "tokens": 168,
+     "tokens": 230,
      "summary": "O commit d731045 instalou deploy/bin/claude-plan.py, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o…"
     }
    ]

@@ -6,7 +6,7 @@ kind: reference
 tags: [claude, quotas, coletores]
 parent: cockpit
 status: stable
-updated: 2026-12-19
+updated: 2026-12-21
 ---
 
 # Claude Code: fonte das cotas da assinatura
@@ -14,7 +14,7 @@ updated: 2026-12-19
 ## Contexto
 
 A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
-**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](claude-quotas/get-usage.md) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
+**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](claude-quotas/get-usage.md) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. Reconferido no Claude Code 2.1.354 em 21/12/2026, com custo zero e sem resposta do modelo. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
 A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
 
 ## Verificado
@@ -57,7 +57,7 @@ A consulta por `get_usage`, a coleta já instalada e o modo do runner estão em 
 
 ## Decisão
 
-Preferir `get_usage` ao texto do `/usage` como fonte do coletor: os campos são estruturados e incluem a renovação. Por ser experimental, validar o formato a cada leitura e mostrar indisponibilidade quando ele divergir. A coleta por texto já instalada segue em vigor até a troca na [z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03). A paridade com o painel web é conferida na [z-cockpit#31.07](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.07). Considerar os campos estruturados da barra de status para captura passiva durante uso normal. Ler esse JSON não envia uma mensagem adicional. Iniciar uma inferência só para preencher os campos consumiria a cota do plano e poderia usar créditos, caso habilitados. A documentação descreve eventos da sessão que atualizam a barra e um agrupamento local de 300 ms. Esse intervalo não estabelece frequência de consulta à Anthropic, SLA de atualização ou disponibilidade quando o cliente está ocioso. [Atualizações da barra](https://code.claude.com/docs/en/statusline) · [Créditos de uso](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
+Preferir `get_usage` ao texto do `/usage` como fonte do coletor: os campos são estruturados e incluem a renovação. Por ser experimental, validar o formato a cada leitura e mostrar indisponibilidade quando ele divergir. Janela inativa pode vir com renovação nula; distinguir isso de indisponibilidade. A coleta por texto já instalada segue em vigor até a troca na [z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03). A paridade com o painel web é conferida na [z-cockpit#31.07](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.07). Considerar os campos estruturados da barra de status para captura passiva durante uso normal. Ler esse JSON não envia uma mensagem adicional. Iniciar uma inferência só para preencher os campos consumiria a cota do plano e poderia usar créditos, caso habilitados. A documentação descreve eventos da sessão que atualizam a barra e um agrupamento local de 300 ms. Esse intervalo não estabelece frequência de consulta à Anthropic, SLA de atualização ou disponibilidade quando o cliente está ocioso. [Atualizações da barra](https://code.claude.com/docs/en/statusline) · [Créditos de uso](https://support.claude.com/en/articles/12429409-manage-usage-credits-for-paid-claude-plans)
 
 A rota OAuth de Usage citada em relatos públicos fica fora do contrato de integração. A documentação pública consultada não especifica estabilidade do esquema, custo da consulta ou limite de chamadas para um coletor externo. Os relatos de HTTP 429 não definem um orçamento de polling. A autenticação permanece no cliente oficial. [Política de autenticação](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use) · [Relato de HTTP 429](https://github.com/anthropics/claude-code/issues/31021)
 
