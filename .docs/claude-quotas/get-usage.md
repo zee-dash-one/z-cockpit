@@ -58,6 +58,16 @@ cd /data/git/z-one/z-cockpit
 sudo install -m 755 -o root -g root deploy/bin/claude-plan.py deploy/bin/host-snapshot.sh /opt/z-cockpit/bin/
 ```
 
-A coleta roda no máximo a cada 15 minutos. Está concluída quando `claude-plan.json` no diretório de retratos tiver `"v": 2` e a tela mostrar as duas janelas disponíveis. Isso substitui a observação de 21/12/2026 sobre script instalado igual ao do repositório.
+Para não esperar o intervalo de 15 minutos, forçar a primeira coleta depois de instalar:
+
+```sh
+sudo rm -f /opt/data/z-cockpit/host/.claude-plan-attempt
+sudo systemctl start z-cockpit-host-snapshot.service z-cockpit-collect.service
+cat /opt/data/z-cockpit/host/claude-plan.json
+```
+
+A instalação está concluída quando `claude-plan.json` tiver `"v": 2` e a tela mostrar as duas janelas disponíveis. Isso substitui a observação de 21/12/2026 sobre script instalado igual ao do repositório.
+
+**Reconferido em 22/12/2026, 18h02 (America/Sao_Paulo):** o coletor do repositório, rodado como `melchior` sem gravar no host, e o `/usage` (zero turnos, custo zero) mostraram 13% na sessão e 5% na semana, com as mesmas renovações. O código publicado em `/opt/z-cockpit/app` (`quotas.py` e `api_agent_runs.py`) é igual ao do repositório. No ar, `claude:plan` segue `available=false` porque o produtor instalado ainda é o antigo. A execução do agente não pode instalar: a sessão tem `NoNewPrivs` e o `sudo` é recusado.
 
 **Limitação:** `get_usage` é experimental no SDK e pode mudar sem aviso; a paridade foi medida em um único instante.
