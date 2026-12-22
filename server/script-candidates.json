@@ -4550,6 +4550,112 @@
     ]
   },
   {
+    "name": "check-daily.sh",
+    "path": "huggin-radar/bin/check-daily.sh",
+    "project": "huggin-radar",
+    "project_label": "Huggin Radar",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [
+      "radar-daily.sh"
+    ],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
+    ],
+    "triggers": []
+  },
+  {
+    "name": "collect.sh",
+    "path": "huggin-radar/bin/collect.sh",
+    "project": "huggin-radar",
+    "project_label": "Huggin Radar",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
+    ],
+    "triggers": []
+  },
+  {
+    "name": "radar-daily.sh",
+    "path": "huggin-radar/bin/radar-daily.sh",
+    "project": "huggin-radar",
+    "project_label": "Huggin Radar",
+    "language": "Shell",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [
+      "check-daily.sh"
+    ],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": []
+  },
+  {
+    "name": "deploy.py",
+    "path": "huggin-radar/pipeline/deploy.py",
+    "project": "huggin-radar",
+    "project_label": "Huggin Radar",
+    "language": "Python",
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Chamadas e dependências a documentar",
+      "Próximas etapas a documentar"
+    ],
+    "triggers": []
+  },
+  {
+    "name": "app.ts",
+    "path": "huggin-radar/src/scripts/app.ts",
+    "project": "huggin-radar",
+    "project_label": "Huggin Radar",
+    "language": null,
+    "description": "Candidato versionado; revisar o propósito.",
+    "called_by": [],
+    "calls": [
+      "LLM/framework: OpenRouter"
+    ],
+    "targets": [],
+    "after": [],
+    "editable": false,
+    "gaps": [
+      "Descrição e finalidade a documentar",
+      "Gatilho a documentar",
+      "Próximas etapas a documentar",
+      "Verificar chamadas detectadas automaticamente"
+    ],
+    "triggers": []
+  },
+  {
     "name": "create-icons.py",
     "path": "neon-maze/scripts/create-icons.py",
     "project": "neon-maze",
