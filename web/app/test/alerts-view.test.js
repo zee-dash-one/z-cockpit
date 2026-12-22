@@ -229,11 +229,11 @@ test("chamadas: caminhos, métodos e corpos; 404 ao apagar regra já apagada é 
   const calls = [];
   const api = async (path, o) => { calls.push([path, o.method, o.body, o.redirectOn401]); return { ok: 1 }; };
   const d = { api };
-  await A.ackAlert(3, d); await A.dismissAlert(3, d); await A.createChannel({ a: 1 }, d); await A.patchChannel(2, { enabled: true }, d); await A.testChannel(2, d);
+  await A.ackAlert(3, d); await A.dismissAlert(3, d); await A.taskForAlert(3, d); await A.createChannel({ a: 1 }, d); await A.patchChannel(2, { enabled: true }, d); await A.testChannel(2, d);
   await A.saveSettings({ quota_faixa: {} }, d); await A.createRule({ r: 1 }, d); await A.patchRule(4, { enabled: false }, d); await A.deleteRule(4, d);
-  assert.deepEqual(calls.map((c) => `${c[1]} ${c[0]}`), ["POST alerts/3/ack", "POST alerts/3/dismiss", "POST alert-channels", "PATCH alert-channels/2", "POST alert-channels/2/test", "PUT alerts/settings", "POST notify-rules", "PATCH notify-rules/4", "DELETE notify-rules/4"]);
+  assert.deepEqual(calls.map((c) => `${c[1]} ${c[0]}`), ["POST alerts/3/ack", "POST alerts/3/dismiss", "POST alerts/3/task", "POST alert-channels", "PATCH alert-channels/2", "POST alert-channels/2/test", "PUT alerts/settings", "POST notify-rules", "PATCH notify-rules/4", "DELETE notify-rules/4"]);
   assert.ok(calls.every((c) => c[3] === false), "401 em escrita não redireciona: a tela avisa");
-  assert.deepEqual(calls[2][2], { a: 1 });
+  assert.deepEqual(calls[3][2], { a: 1 });
   const r = await A.deleteRule(9, { api: async () => { throw err(404, "regra não encontrada"); } });
   assert.equal(r.ok, true);
   const bad = await A.createChannel({}, { api: async () => { throw err(422, [{ field: "name", message: "nome ruim" }]); }, known: A.CHANNEL_KNOWN });
@@ -254,7 +254,7 @@ test("alerta: texto hostil é só texto; ações desabilitadas sem sessão local
   assert.equal(tags(node, "img").length, 0); assert.equal(tags(node, "script").length, 0);
   assert.ok(!/onerror/.test(attrs(node)));
   const btns = tags(node, "button");
-  assert.deepEqual(btns.map((b) => b.textContent), ["Ciente", "Dispensar"]);
+  assert.deepEqual(btns.map((b) => b.textContent), ["Ciente", "Chamar agente", "Dispensar"]);
   assert.ok(btns.every((b) => b.getAttribute("disabled") !== null));
   assert.match(text(node), /meu-telegram: enviada/);
   assert.match(text(node), /não dizem se alguém leu/);
@@ -263,6 +263,9 @@ test("alerta: texto hostil é só texto; ações desabilitadas sem sessão local
   assert.ok(tags(open, "button").every((b) => b.getAttribute("disabled") === null));
   const ack = alertItem({ alert: alert({ state: "reconhecido" }), deliveries: [], channels: new Map(), routineNames: new Map(), access: ALLOWED, onAct() {} });
   assert.equal(tags(ack, "button")[0].getAttribute("disabled"), "");
+  assert.equal(tags(ack, "button")[1].getAttribute("disabled"), null);
+  const resolved = alertItem({ alert: alert({ state: "resolvido" }), deliveries: [], channels: new Map(), routineNames: new Map(), access: ALLOWED, onAct() {} });
+  assert.equal(tags(resolved, "button").find((b) => b.textContent === "Chamar agente").getAttribute("disabled"), null);
   assert.match(text(open), /Sem entregas/);
 });
 

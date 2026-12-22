@@ -6,7 +6,7 @@ kind: reference
 tags: [seguranca, rotinas, alertas, canais]
 parent: cockpit.seguranca
 status: stable
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # Segurança: rotinas, portão, alertas e entregas
@@ -66,7 +66,7 @@ unidades `z-cockpit-task-cron.*` saíram do repo). Garantias:
   processo HTTP continua sem rede (`IPAddressDeny=any`) e nenhum handler envia.
 - **Canais externos nascem desligados**; o sininho existe sempre (semeado pela migração), não se apaga nem desliga
   (triggers no banco) e é único.
-- **"Ciente" e dispensar exigem a mesma sessão local do hil (decisão).** Pergunta: o hil com qualquer sessão válida
+- **"Ciente", "Chamar agente" e dispensar exigem a mesma sessão local do hil (decisão).** Pergunta: o hil com qualquer sessão válida
   poderia reconhecer? Resposta: não. A sessão emprestada (`grant-session`) é um agente com o cookie do hil; com
   "qualquer sessão", esse agente poderia dar Ciente ou dispensar o alerta da própria falha (ou de um login em série)
   e calar o reaviso e os outros canais. Reconhecer é uma ação de silenciar, então segue a regra mais forte. Agente,

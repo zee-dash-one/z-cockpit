@@ -32,14 +32,14 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
   try { history = (await api(path + "/reports?conversation=true"))?.reports; }
   catch { notice.textContent = "Histórico indisponível. Exibindo o relatório selecionado."; }
   for (const r of history || []) turns.set(r.job_id, { ...r, id: r.job_id });
-  if (!turns.has(job.id)) turns.set(job.id, { ...job, agent });
-  let latest = turns.get(Math.max(...turns.keys()));
+  if (job && !turns.has(job.id)) turns.set(job.id, { ...job, agent });
+  let latest = turns.size ? turns.get(Math.max(...turns.keys())) : null;
   const agents = agentSlugs().filter(dispatchOffered);
-  const preferred = latest.agent || agent || current.assigned_to;
+  const preferred = (latest && latest.agent) || agent || current.assigned_to;
   if (!agents.length && preferred) agents.push(preferred);
   picker.replaceChildren(...agents.map(a => h("option", { value: a }, a)));
   picker.value = agents.includes(preferred) ? preferred : agents[0] || "";
-  level.value = normalizeTier(latest.tier || job.payload?.tier || "padrao");
+  level.value = normalizeTier((latest && latest.tier) || job?.payload?.tier || "padrao");
 
   function update() {
     status.textContent = taskStatusWord(current.status) || current.status;
@@ -47,9 +47,9 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
     const draft = String(editor.value || "");
     counter.textContent = draft.length + "/" + INSTRUCTION_MAX;
     submit.textContent = current.status === "feita" ? "Reabrir e enviar" : "Enviar";
-    submit.disabled = busy || active(latest) || !draft.trim() || !picker.value || current.deps_ready === false;
+    submit.disabled = busy || (latest && active(latest)) || !draft.trim() || !picker.value || current.deps_ready === false;
     editor.disabled = busy;
-    actions.hidden = busy || !!draft.trim() || active(latest);
+    actions.hidden = busy || !!draft.trim() || !!(latest && active(latest));
   }
 
   function draw(continuation = null) {
@@ -61,7 +61,7 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
     const onChange = (updated, controls) => {
       notice.textContent = "";
       current = updated;
-      sync(latest.id, current.status);
+      if (latest) sync(latest.id, current.status);
       draw(controls);
     };
     const options = { task: current, job: latest, api, onChange, run: async (next, opts) => {
@@ -69,14 +69,14 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
       follow(queued, { taskId: next.id, agent: opts.agent });
       return queued;
     } };
-    const panel = continuation || approvalPanel(options);
-    const manual = !continuation && current.completion_job_id !== latest.id && latest.report &&
+    const panel = latest ? (continuation || approvalPanel(options)) : null;
+    const manual = !!latest && !continuation && current.completion_job_id !== latest.id && latest.report &&
       latest.state === "done" && current.kind === "tarefa" && current.deps_ready !== false &&
       ["aberta", "em_andamento"].includes(current.status);
     actions.replaceChildren(...(manual ? [approvalPanel({ ...options, manual: true })] : []));
     for (const turn of [...turns.values()].sort((a,b) => a.id - b.id)) {
       if (turn.instruction) nodes.push(message("Você", turn.instruction));
-      const last = turn.id === latest.id;
+      const last = !!latest && turn.id === latest.id;
       const at = Date.parse(turn.ended_at || turn.requested_at);
       const when = Number.isFinite(at) ? new Date(at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
       const label = [turn.agent || "Agente", "#" + turn.id, when].filter(Boolean).join(" · ");
@@ -87,7 +87,7 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
         : h("details", { class: "task-chat__reply", "data-run": turn.id, open: true },
           h("summary", null, label + " · " + jobState(turn).label), response));
     }
-    if (latest.state === "requested") {
+    if (latest && latest.state === "requested") {
       const approve = button("Aprovar execução", { kind: "primary", onclick: async () => {
         approve.disabled = true;
         try {
@@ -102,9 +102,10 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
   }
 
   function schedule() {
-    if (!closed && active(latest)) timer = setTimeout(refresh, 3000);
+    if (!closed && latest && active(latest)) timer = setTimeout(refresh, 3000);
   }
   async function refresh() {
+    if (!latest) return;
     try {
       const [next, fresh] = await Promise.all([api("jobs/" + latest.id), api(path)]);
       if (closed) return;
@@ -146,7 +147,7 @@ export async function taskConversation({ task, job, agent, api, follow, runTask,
   draw();
   const dialog = openRunDialog({ title: current.title, subtitle: [taskLink(taskRefOf(current)), " · ", status], body: thread, footer });
   dialog.addEventListener("close", () => { closed = true; clearTimeout(timer); });
-  const selected = thread.querySelector?.(`[data-run="${job.id}"]`);
+  const selected = job ? thread.querySelector?.(`[data-run="${job.id}"]`) : null;
   (selected || thread.lastElementChild)?.scrollIntoView({ block: "start" });
   schedule();
   return dialog;

@@ -9,7 +9,7 @@ Escrita: TODA só do humano `hil` com sessão `local` própria (a mesma de rotin
 do hil; com "qualquer sessão" esse agente poderia reconhecer ou dispensar o alerta da própria falha e calar o
 reaviso e os outros canais. O link das mensagens externas só ABRE a tela; nenhuma rota aceita token na URL e
 nenhum GET muda estado.
-- POST /api/alerts/{id}/ack · POST /api/alerts/{id}/dismiss
+- POST /api/alerts/{id}/ack · POST /api/alerts/{id}/dismiss · POST /api/alerts/{id}/task
 - POST /api/alert-channels · PATCH /api/alert-channels/{id} · POST /api/alert-channels/{id}/test (202)
 - POST /api/notify-rules · PATCH /api/notify-rules/{id} · DELETE /api/notify-rules/{id}
 - PUT /api/alerts/settings
@@ -143,6 +143,16 @@ def dismiss(aid: int, owner: Principal = Depends(require_owner),
             conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     try:
         return alerts.dismiss(conn, aid, actor=owner.id)
+    except alerts.AlertError as exc:
+        raise _http(exc) from None
+
+
+@router.post("/alerts/{aid}/task", dependencies=[Depends(require_write)],
+             summary="Chamar agente: abre ou reusa a tarefa do alerta (só o hil, sessão local)")
+def alert_task(aid: int, owner: Principal = Depends(require_owner),
+               conn: sqlite3.Connection = Depends(get_conn)) -> dict:
+    try:
+        return alerts.task_for_alert(conn, aid, actor=owner.id)
     except alerts.AlertError as exc:
         raise _http(exc) from None
 

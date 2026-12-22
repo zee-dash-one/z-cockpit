@@ -759,6 +759,73 @@ def dismiss(conn: sqlite3.Connection, aid: int, *, actor: str) -> dict:
     return alert_dict(get_alert(conn, aid))
 
 
+_PRIORITY = {"critico": "alta", "aviso": "media", "info": "baixa"}
+
+
+def task_for_alert(conn: sqlite3.Connection, aid: int, *, actor: str) -> dict:
+    """Abre ou reusa a tarefa do alerta. O clique seguinte devolve a mesma tarefa, salvo se ela foi descartada."""
+    from server import api_tasks
+
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = get_alert(conn, aid)
+        if row is None:
+            raise AlertError([{"field": "id", "message": "alerta não encontrado"}], status=404)
+        existing = None
+        if row["task_id"]:
+            existing = conn.execute("SELECT id, status FROM tasks WHERE id = ?", (row["task_id"],)).fetchone()
+        if existing is not None and existing["status"] != "descartada":
+            conn.commit()
+            task = api_tasks._task_dict(api_tasks._task_row(conn, existing["id"]), conn)
+            return {"created": False, "alert": alert_dict(get_alert(conn, aid)), "task": task}
+
+        project = row["project"]
+        project_id = None
+        scope = "servidor"
+        if project:
+            found = conn.execute("SELECT id FROM projects WHERE slug = ?", (project,)).fetchone()
+            if found is not None:
+                scope, project_id = "projeto", found["id"]
+        code = api_tasks._next_code(conn, scope, project_id)
+        title = plain(f"Alerta: {row['summary'] or row['kind']}", 200)
+        if len(title) < 3:
+            title = "Alerta do cockpit"
+        detail = alert_dict(row)["detail"]
+        detail_text = plain(json.dumps(detail, ensure_ascii=False), 1500) if detail else "sem detalhe"
+        body = "\n".join([
+            f"alerta #{aid}",
+            f"tipo: {row['kind']}",
+            f"severidade: {row['severity']}",
+            f"estado: {row['state']}",
+            f"resumo: {plain(row['summary'], 300)}",
+            f"detalhe: {detail_text}",
+            f"primeira: {row['first_at']}",
+            f"última: {row['last_at']}",
+            f"origem: {row['source']}",
+            "",
+            "Explique este alerta. Se puder resolver com segurança, diga o passo.",
+            "Não reinicie serviço, contêiner ou unidade sem o sim do Hil.",
+        ])
+        cur = conn.execute(
+            "INSERT INTO tasks (scope, project_id, code, title, status, priority, body, origin, kind) "
+            "VALUES (?, ?, ?, ?, 'aberta', ?, ?, ?, 'tarefa')",
+            (scope, project_id, code, title, _PRIORITY.get(row["severity"], "media"), body, f"alerta:{aid}"),
+        )
+        task_id = cur.lastrowid
+        conn.execute("UPDATE alerts SET task_id = ? WHERE id = ?", (task_id, aid))
+        ref = api_tasks.task_ref(scope, project if scope == "projeto" else None, code)
+        api_tasks._event(conn, task_id, ref, actor, "create", {"title": title, "status": "aberta", "alert_id": aid})
+        _emit(conn, "alert.task", f"alerta #{aid} virou a tarefa {ref}", routine_id=row["routine_id"],
+              detail={"alert_id": aid, "task_id": task_id})
+        conn.commit()
+    except BaseException:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+    task = api_tasks._task_dict(api_tasks._task_row(conn, task_id), conn)
+    return {"created": True, "alert": alert_dict(get_alert(conn, aid)), "task": task}
+
+
 def apply_retention(conn: sqlite3.Connection, now: datetime) -> int:
     """`pipeline_events` com mais de 90 dias e alertas dispensados há mais de 90 dias (entregas em cascata)."""
     cutoff = iso(now - timedelta(days=RETENTION_DAYS))
@@ -1188,7 +1255,7 @@ def alert_dict(row) -> dict:
             "dismissed_at": row["dismissed_at"], "dismissed_by": row["dismissed_by"],
             "last_notified_at": row["last_notified_at"], "reminders": row["reminders"],
             "routine_id": row["routine_id"], "job_id": row["job_id"], "project": row["project"],
-            "agent": row["agent"]}
+            "agent": row["agent"], "task_id": row["task_id"]}
 
 
 def delivery_dict(row) -> dict:

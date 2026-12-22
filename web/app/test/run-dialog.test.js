@@ -120,3 +120,33 @@ test("task conversation shows requests, keeps the reply field open and follows t
   assert.equal(dlg.closed, false);
   dlg.close();
 });
+
+test("task conversation opens before the first run and sends the first request", async () => {
+  const { SCREEN_AGENTS } = await import("../lib/agents-view.js");
+  SCREEN_AGENTS.splice(0, SCREEN_AGENTS.length, "grok");
+  const { taskConversation } = await import("../lib/task-conversation.js");
+  const task = { id: 4, ref: "servidor#S-02", title: "Alerta: contêiner fora", body: "Explique o alerta", status: "aberta", kind: "tarefa" };
+  const writes = [];
+  const api = async (path, opts) => {
+    if (opts) writes.push([path, opts.body]);
+    return { "tasks/4": task, agents: ["grok"], "tasks/4/reports?conversation=true": { reports: [] },
+      "tasks/4/dispatch": { job: { id: 21, state: "requested" } },
+      "jobs/21/approve": { id: 21, state: "approved" },
+    }[path];
+  };
+  await taskConversation({ task, job: null, agent: "", api, follow() {}, sync() {},
+    runTask: async (apiFn, id, opts) => {
+      const out = await apiFn(`tasks/${id}/dispatch`, { method: "POST", body: { agent: opts.agent, tier: opts.tier, instruction: opts.instruction } });
+      return out.job;
+    } });
+  const dlg = document.body.children.at(-1);
+  assert.match(textOf(dlg), /Explique o alerta/);
+  const area = walk(dlg).find((n) => n.tagName === "TEXTAREA");
+  type(area, "Explique e diga o que fazer");
+  await click(byText(dlg, "Enviar"));
+  assert.equal(writes[0][0], "tasks/4/dispatch");
+  assert.equal(writes[0][1].instruction, "Explique e diga o que fazer");
+  assert.equal(dlg.closed, false);
+  dlg.close();
+});
+

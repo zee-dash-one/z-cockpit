@@ -8,6 +8,8 @@ import { countBadge } from "../lib/status-ui.js";
 import { REFRESH } from "../lib/config.js";
 import * as A from "../lib/alerts-view.js";
 import { alertItem, emptyAlerts, channelsPanel, settingsPanels, rulesPanel, catalogPanels, guide, apiOf } from "../lib/alerts-ui.js";
+import { taskConversation } from "../lib/task-conversation.js";
+import { followJob, runTask } from "../lib/job-toast.js";
 
 export const refresh = { intervalMs: REFRESH.fastMs };
 
@@ -66,6 +68,25 @@ function alertsPage(r, ctx) {
 
   const onAct = async (what, a) => {
     const deps = { api: await apiOf({}) };
+    if (what === "agent") {
+      const res = await A.taskForAlert(a.id, deps);
+      if (!res.ok) {
+        const n = A.sessionNoticeFor(res);
+        if (n) { slot.replaceChildren(alertBox("warn", n.title, n.text)); return; }
+        ctx.notify("fail", "Não deu para chamar o agente", res.text || "O servidor recusou.");
+        return;
+      }
+      const task = res.data.task;
+      let reports = [];
+      try { reports = (await deps.api(`tasks/${task.id}/reports?conversation=true`, { redirectOn401: false })).reports || []; } catch (_) { reports = []; }
+      const latest = reports.length ? reports.reduce((best, r) => (r.job_id > best.job_id ? r : best)) : null;
+      const job = latest ? { id: latest.job_id, state: latest.state, report: latest.report, ended_at: latest.ended_at, requested_at: latest.requested_at, payload: { agent: latest.agent, tier: latest.tier, task_id: task.id } } : null;
+      await taskConversation({
+        task, job, agent: latest?.agent || "", api: deps.api, runTask, follow: followJob,
+        sync: () => ctx.reload(),
+      });
+      return;
+    }
     const res = what === "ack" ? await A.ackAlert(a.id, deps) : await A.dismissAlert(a.id, deps);
     if (res.ok) { ctx.notify("ok", what === "ack" ? "Ciente registrado" : "Alerta dispensado", a.title); ctx.reload(); return; }
     const n = A.sessionNoticeFor(res);

@@ -52,7 +52,7 @@ EVENT_KINDS = (
     "job.created", "run.started", "run.succeeded", "run.failed", "run.timeout", "run.retry_scheduled",
     "run.cancelled", "dispatch.agent_paused", "tick.slow",
     # fase 2 (alertas): o motor de alertas grava estes e nunca os consome (não se realimenta)
-    "alert.raised", "alert.resolved", "alert.reminded", "alert.acknowledged", "alert.dismissed",
+    "alert.raised", "alert.resolved", "alert.reminded", "alert.acknowledged", "alert.dismissed", "alert.task",
     "channel.set", "channel.test", "notify_rule.set", "notify_rule.deleted", "alert_settings.updated",
     "delivery.failed",
     # comando de operador (python -m server.routines_cli): rotinas de exemplo criadas ou removidas

@@ -82,6 +82,7 @@ export function alertItem({ alert: a, deliveries, channels, routineNames, access
   const st = A.alertState(a);
   const off = !access.allowed;
   const ack = canActBtn("Ciente", A.canAck(a), off, () => onAct("ack", a), "primary");
+  const ask = button("Chamar agente", { disabled: off, title: off ? "Só o hil com sessão local" : "Abre a conversa com o agente sobre este alerta", onclick: (e) => withBusy(e.currentTarget, () => onAct("agent", a)) });
   const dis = canActBtn("Dispensar", A.canDismiss(a), off, () => onAct("dismiss", a));
   return h("li", { "data-alert": a.id, id: `alerta-${a.id}` },
     h("div", { class: "app-row" }, sevNode(a.severity), h("strong", { class: "app-break" }, a.title), flowState(st.words, st.tone), h("span", { class: "app-sub" }, `${a.count || 1}x`), a.oneshot ? h("span", { class: "app-sub" }, "evento único") : null),
@@ -91,7 +92,7 @@ export function alertItem({ alert: a, deliveries, channels, routineNames, access
     a.state === "resolvido" && a.resolved_at ? h("span", { class: "app-sub app-break" }, `resolvido ${agoText(a.resolved_at)}${a.resolved_reason ? `: ${a.resolved_reason}` : ""}`) : null,
     a.acked_at ? h("span", { class: "app-sub" }, `Ciente de ${a.acked_by || "?"} ${agoText(a.acked_at)}`) : null,
     a.dismissed_at ? h("span", { class: "app-sub" }, `dispensado por ${a.dismissed_by || "?"} ${agoText(a.dismissed_at)}; some do sininho e é apagado 90 dias depois`) : null,
-    h("div", { class: "app-actions", "data-slot": "actions" }, ack, dis),
+    h("div", { class: "app-actions", "data-slot": "actions" }, ack, ask, dis),
     h("details", { class: "app-kn-group", open: open || undefined, "data-slot": "alert-more" }, h("summary", { class: "app-kn-head" }, h("strong", null, `Entregas (${(deliveries || []).length})`)), h("div", { class: "app-guide-body" }, deliveriesBlock(deliveries, channels))));
 }
 

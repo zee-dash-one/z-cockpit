@@ -476,6 +476,7 @@ async function call(deps, path, method, body) {
 const id = encodeURIComponent;
 export const ackAlert = (aid, deps) => call(deps, `alerts/${id(aid)}/ack`, "POST");
 export const dismissAlert = (aid, deps) => call(deps, `alerts/${id(aid)}/dismiss`, "POST");
+export const taskForAlert = (aid, deps) => call(deps, `alerts/${id(aid)}/task`, "POST");
 export const createChannel = (body, deps) => call(deps, "alert-channels", "POST", body);
 export const patchChannel = (cid, body, deps) => call(deps, `alert-channels/${id(cid)}`, "PATCH", body);
 export const testChannel = (cid, deps) => call(deps, `alert-channels/${id(cid)}/test`, "POST");

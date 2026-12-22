@@ -77,6 +77,7 @@ COLUMN_MIGRATIONS = [
     ("tasks", "delegated_from_id", "INTEGER REFERENCES tasks(id) ON DELETE SET NULL"),
     ("tasks", "delegated_by_job_id", "INTEGER REFERENCES jobs(id) ON DELETE SET NULL"),
     ("tasks", "unlocked_at", "TEXT"),
+    ("alerts", "task_id", "INTEGER"),
 ]
 DROPPED_INDEXES = ["uq_grant_active"]  # substituído por uq_grant_active_scope
 

@@ -824,6 +824,7 @@ CREATE TABLE IF NOT EXISTS alerts (
     job_id           INTEGER,
     project          TEXT,                            -- slug
     agent            TEXT,
+    task_id          INTEGER,                         -- tarefa aberta por "Chamar agente"; sem FK
     CHECK (severity IN ('info', 'aviso', 'critico')),
     CHECK (state IN ('aberto', 'reconhecido', 'resolvido')),
     CHECK (oneshot IN (0, 1)),

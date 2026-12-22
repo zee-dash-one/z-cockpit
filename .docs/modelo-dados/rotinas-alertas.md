@@ -6,7 +6,7 @@ kind: reference
 tags: [modelo-dados, rotinas, alertas, canais]
 parent: cockpit.modelo-dados
 status: stable
-updated: 2026-12-06
+updated: 2026-12-22
 ---
 
 # Modelo de dados: rotinas, alertas, canais e entregas
@@ -40,7 +40,7 @@ com outro formato. A fase 2 também recria `routines` (mesmos ids e colunas) par
 
 | Tabela | Conteúdo |
 | --- | --- |
-| `alerts` | um alerta por transição: `fingerprint` (`<detector>:<chave>`), `source` (detector), `kind` (catálogo), `severity`, `state` (`aberto`/`reconhecido`/`resolvido`), `summary` (curto, redigido, sem segredo), `detail_json`, `count`, `oneshot` (evento único: nasce resolvido), `resolve_on_ack`, `first_at`, `last_at`, `resolved_at` + motivo, `acked_*`, `dismissed_*`, `last_notified_at` e `reminders` (reaviso), `routine_id`, `job_id`, `project` (slug), `agent`. Sem FK. Índice único parcial: um vivo por fingerprint |
+| `alerts` | um alerta por transição: `fingerprint` (`<detector>:<chave>`), `source` (detector), `kind` (catálogo), `severity`, `state` (`aberto`/`reconhecido`/`resolvido`), `summary` (curto, redigido, sem segredo), `detail_json`, `count`, `oneshot` (evento único: nasce resolvido), `resolve_on_ack`, `first_at`, `last_at`, `resolved_at` + motivo, `acked_*`, `dismissed_*`, `last_notified_at` e `reminders` (reaviso), `routine_id`, `job_id`, `project` (slug), `agent`, `task_id` (tarefa aberta por "Chamar agente"). Sem FK. Índice único parcial: um vivo por fingerprint |
 | `channels` | `sininho` (id 1, semeado, não apaga nem desliga, único), `telegram`, `email`: `name`, `enabled` (externos nascem 0), `config_json` (não secreto), `secret_ref` (cofre). Segredo nunca |
 | `deliveries` | um envio por alerta e canal (`UNIQUE(alert_id, channel_id)`): `state` (`pendente`/`enviada`/`falhou`/`pulada`), `round` (reaviso rearma a mesma linha), `attempts`, `next_attempt_at`, `claimed_at`/`claim_id` (reserva do enviador), `sent_at`, `error` (categoria fixa), `reason`. Cascata ao apagar o alerta |
 | `notify_rules` | quando um alerta vai para quais canais: `severity`, `kind` (exato ou `x.*`), `routine_id`, `agent`, `project` (NULL = qualquer), `channels_json`, `enabled`; vence a mais específica |

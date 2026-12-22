@@ -6,7 +6,7 @@ kind: reference
 tags: [web, app, api, endpoints]
 parent: cockpit.web
 status: stable
-updated: 2026-12-18
+updated: 2026-12-22
 ---
 
 # App web: telas e endpoints
@@ -31,7 +31,7 @@ Tabela única: para cada tela, as leituras (`GET`) e as escritas (que exigem ses
 | Bancos (`#/bancos`) | `databases`, `projects` | `POST databases` (com `monitor` full/metadata), `POST databases/{id}/check`, `DELETE databases/{id}` (digitar o nome; não toca no arquivo) |
 | Acessos (`#/acessos`) | `agents`, `grants`, `projects` | `POST agents`, `PATCH agents/{slug}`, `DELETE agents/{slug}` (digitar o slug), `POST agents/{slug}/token`, `POST/PATCH/DELETE grants` |
 | Rotinas (`#/rotinas`) | lista: `routines`, `routines/runs?limit=500`, `gate-rules?scope=global`, `routines/catalog`, `routines/settings`, `auth/me`; pipe: `pipeline-events?limit=500`, `routines`, `routines/catalog`; rotina: `routines/{id}`, `routines/{id}/runs`, `pipeline-events?routine_id=`, `routines/runs?limit=200`, mais catálogo, padrões, regras globais e `auth/me` | `POST routines`, `PATCH routines/{id}`, `POST routines/{id}/pause` e `resume`, `DELETE routines/{id}`, `PUT gate-rules`, `DELETE gate-rules/{id}` (só o hil com sessão local) |
-| Notificações (`#/notificacoes`) | alertas: `alerts?include_dismissed=true&limit=500`, `alert-deliveries?limit=500`, `alert-channels`, `routines`, `auth/me`; canais: `alert-channels`, `alert-deliveries?limit=200`, `auth/me`; regras: `alerts/settings`, `notify-rules`, `alert-channels`, `alerts/catalog`, `routines`, `auth/me`; catálogo: `alerts/catalog` | `POST alerts/{id}/ack` e `dismiss`, `POST/PATCH alert-channels`, `POST alert-channels/{id}/test`, `POST/PATCH/DELETE notify-rules`, `PUT alerts/settings` (só o hil com sessão local) |
+| Notificações (`#/notificacoes`) | alertas: `alerts?include_dismissed=true&limit=500`, `alert-deliveries?limit=500`, `alert-channels`, `routines`, `auth/me`; canais: `alert-channels`, `alert-deliveries?limit=200`, `auth/me`; regras: `alerts/settings`, `notify-rules`, `alert-channels`, `alerts/catalog`, `routines`, `auth/me`; catálogo: `alerts/catalog` | `POST alerts/{id}/ack`, `dismiss` e `task`, `POST/PATCH alert-channels`, `POST alert-channels/{id}/test`, `POST/PATCH/DELETE notify-rules`, `PUT alerts/settings` (só o hil com sessão local) |
 | Eventos (em Conhecimento) | `events` | `POST events`, `POST events/{id}/resolve` |
 | Portfólio (detalhe) | (já listado) | `PATCH projects/{slug}`: `next_action` (ao sair do campo), `is_active`, `stage` |
 

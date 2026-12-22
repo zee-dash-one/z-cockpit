@@ -446,6 +446,7 @@ def _writes(aid, cid, rid):
     return [
         ("post", f"/api/alerts/{aid}/ack", None),
         ("post", f"/api/alerts/{aid}/dismiss", None),
+        ("post", f"/api/alerts/{aid}/task", None),
         ("post", "/api/alert-channels", ch),
         ("patch", f"/api/alert-channels/{cid}", {"enabled": True}),
         ("post", f"/api/alert-channels/{cid}/test", None),
@@ -481,6 +482,8 @@ def _unchanged(conn, aid, cid):
     assert conn.execute("SELECT COUNT(*) FROM notify_rules WHERE enabled = 1").fetchone()[0] == 1
     assert conn.execute("SELECT COUNT(*) FROM alert_settings").fetchone()[0] == 0
     assert conn.execute("SELECT COUNT(*) FROM alerts WHERE kind = 'canal.teste'").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM tasks").fetchone()[0] == 0
+    assert alerts.get_alert(conn, aid)["task_id"] is None
 
 
 def test_agent_cannot_ack_or_create_channel(client, conn, local_mode, seeded):  # noqa: F811

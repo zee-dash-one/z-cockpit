@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 193566,
+ "tokens_total": 193812,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1113,9 +1113,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 8854,
-   "tokens": 2530,
+   "updated": "2026-12-22",
+   "bytes": 9207,
+   "tokens": 2631,
    "sections": [
     {
      "anchor": "contexto",
@@ -1128,7 +1128,7 @@
      "anchor": "alertas-canais-entregas-e-regras-de-aviso-plano-09-fase-2",
      "title": "Alertas, canais, entregas e regras de aviso (plano 09, fase 2)",
      "level": 2,
-     "tokens": 2303,
+     "tokens": 2404,
      "summary": "Desenho em agendamento/motor-alertas.md. O alerta nasce de um detector"
     }
    ]
@@ -4662,9 +4662,9 @@
    ],
    "parent": "cockpit.modelo-dados",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 5496,
-   "tokens": 1571,
+   "updated": "2026-12-22",
+   "bytes": 5543,
+   "tokens": 1584,
    "sections": [
     {
      "anchor": "contexto",
@@ -4680,7 +4680,7 @@
      "tokens": 700,
      "summary": "Desenho em agendamento.md; regras em server/routines.py e server/gate.py."
     },
-    {"anchor": "alertas-canais-e-entregas-plano-09-fase-2", "title": "Alertas, canais e entregas (plano 09, fase 2)", "level": 2, "tokens": 681, "summary": "Tabela Conteúdo"}
+    {"anchor": "alertas-canais-e-entregas-plano-09-fase-2", "title": "Alertas, canais e entregas (plano 09, fase 2)", "level": 2, "tokens": 694, "summary": "Tabela Conteúdo"}
    ]
   },
   {
@@ -4889,9 +4889,9 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 9381,
-   "tokens": 2681,
+   "updated": "2026-12-22",
+   "bytes": 9405,
+   "tokens": 2688,
    "sections": [
     {
      "anchor": "contexto",
@@ -4935,7 +4935,7 @@
      "tokens": 88,
      "summary": "Escrita com cookie exige Origin (ou, sem ele, Referer) com o mesmo host do pedido (X-Forwarded-Host ou Host, porta padr…"
     },
-    {"anchor": "ação-por-rota", "title": "Ação por rota", "level": 2, "tokens": 864, "summary": "Rota Exige"},
+    {"anchor": "ação-por-rota", "title": "Ação por rota", "level": 2, "tokens": 870, "summary": "Rota Exige"},
     {
      "anchor": "padrão-das-concessões-vai-mudar",
      "title": "Padrão das concessões (vai mudar)",
@@ -5074,9 +5074,9 @@
    ],
    "parent": "cockpit.seguranca",
    "children": [],
-   "updated": "2026-12-18",
-   "bytes": 11243,
-   "tokens": 3213,
+   "updated": "2026-12-22",
+   "bytes": 11260,
+   "tokens": 3218,
    "sections": [
     {
      "anchor": "contexto",
@@ -5096,7 +5096,7 @@
      "anchor": "alertas-canais-e-entregas-plano-09-fase-2",
      "title": "Alertas, canais e entregas (plano 09, fase 2)",
      "level": 2,
-     "tokens": 995,
+     "tokens": 1000,
      "summary": "Segredo de canal nunca no banco. channels guarda só secret_ref (z-vault://<ns>/<env>/<CHAVE>, regex"
     },
     {
@@ -5498,9 +5498,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-18",
-   "bytes": 5992,
-   "tokens": 1712,
+   "updated": "2026-12-22",
+   "bytes": 6000,
+   "tokens": 1715,
    "sections": [
     {
      "anchor": "contexto",
@@ -5509,7 +5509,7 @@
      "tokens": 91,
      "summary": "Tabela única: para cada tela, as leituras (GET) e as escritas (que exigem sessão), mais o mapa do z-orbit do Hoje. Leia…"
     },
-    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1512, "summary": "Tela Leitura Escrita (exige sessão)"}
+    {"anchor": "telas-e-endpoints", "title": "Telas e endpoints", "level": 2, "tokens": 1514, "summary": "Tela Leitura Escrita (exige sessão)"}
    ]
   },
   {
@@ -5783,9 +5783,9 @@
    ],
    "parent": "cockpit.web",
    "children": [],
-   "updated": "2026-12-07",
-   "bytes": 6123,
-   "tokens": 1750,
+   "updated": "2026-12-22",
+   "bytes": 6533,
+   "tokens": 1867,
    "sections": [
     {
      "anchor": "contexto",
@@ -5798,7 +5798,7 @@
      "anchor": "tela-de-notificações",
      "title": "Tela de Notificações",
      "level": 2,
-     "tokens": 1391,
+     "tokens": 1508,
      "summary": "Código: lib/alerts-view.js (lógica pura: estados, filtros, validação local, corpos, erros, chamadas), lib/alerts-ui.js…"
     },
     {

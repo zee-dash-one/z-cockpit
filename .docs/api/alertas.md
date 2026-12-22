@@ -6,7 +6,7 @@ kind: reference
 tags: [api, alertas, canais, entregas, agendamento]
 parent: cockpit.api
 status: stable
-updated: 2026-12-06
+updated: 2026-12-22
 ---
 
 # API: alertas, canais, entregas e regras de aviso
@@ -37,7 +37,7 @@ Desenho em [agendamento/motor-alertas.md](../agendamento/motor-alertas.md). O al
 Alerta: `id`, `fingerprint`, `source` (detector), `kind`, `title`, `severity` (`info`, `aviso`, `critico`), `state`
 (`aberto`, `reconhecido`, `resolvido`), `summary` (português, curto, sem segredo), `detail`, `count`, `oneshot`
 (evento único: nasce resolvido e é entregue), `first_at`, `last_at`, `resolved_at`, `resolved_reason`, `acked_at`,
-`acked_by`, `dismissed_at`, `dismissed_by`, `last_notified_at`, `reminders`, `routine_id`, `job_id`, `project`, `agent`.
+`acked_by`, `dismissed_at`, `dismissed_by`, `last_notified_at`, `reminders`, `routine_id`, `job_id`, `project`, `agent`, `task_id`.
 
 **Escrita**: todas só do humano `hil` com sessão `local` própria, **inclusive "Ciente" e dispensar** (agente,
 outro humano, `stub` e sessão emprestada **403**; sem sessão **401**; `Origin` de outro host **403**). Corpo
@@ -47,6 +47,7 @@ estrito, até 16 KB (**413**), **422** com `detail = [{"field", "message"}]` em 
 | --- | --- |
 | `POST /api/alerts/{id}/ack` | "Ciente": `aberto → reconhecido` (tipo `resolve_on_ack`, como segurança, vai a `resolvido`); para o reaviso e pula as entregas ainda pendentes. Já resolvido: **409** |
 | `POST /api/alerts/{id}/dismiss` | some do sininho; entregas pendentes viram `pulada`. Se a condição continua, o alerta fica vivo e calado (não reabre a cada minuto) e resolve quando ela acaba. Apagado 90 dias depois |
+| `POST /api/alerts/{id}/task` | "Chamar agente": abre uma tarefa com o texto do alerta, ou devolve a tarefa já ligada se ela não foi descartada. Alerta sem projeto vira tarefa de servidor; com projeto cadastrado, tarefa desse projeto. Resposta: `created`, `alert`, `task`. Não despacha e não reinicia nada. Alerta inexistente: **404** |
 | `POST /api/alert-channels` (201) | `{"kind": "telegram", "name": "meu-telegram", "config": {"chat_id": "-100123"}, "secret_ref": "z-vault://z-cockpit/prod/TELEGRAM_BOT_TOKEN"}` ou e-mail com `config {para, de, smtp_host, smtp_porta, smtp_usuario, tls: ssl|starttls}`. Nasce **desligado** (`enabled` no corpo: 422). Valor com cara de segredo em qualquer campo: 422 sem ecoar o valor |
 | `PATCH /api/alert-channels/{id}` | `name`, `config`, `secret_ref`, `enabled`. Desligar pula as entregas pendentes do canal. O sininho não se edita (422) |
 | `POST /api/alert-channels/{id}/test` (202) | enfileira uma mensagem de teste só para esse canal (mesmo desligado). A rota não abre rede: o envio é do passo de entrega |
