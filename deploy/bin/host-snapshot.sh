@@ -28,7 +28,12 @@ write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/
 # Uso do Claude Code: soma dos transcritos locais (só id, uso e hora de cada resposta; nunca o conteúdo).
 write claude-usage.json runuser -u melchior -- env CLAUDE_PROJECTS_DIR=/home/melchior/.claude/projects /usr/bin/python3 -I /opt/z-cockpit/bin/claude-usage.py
 # Consulta da assinatura pelo cliente oficial. Controle a tentativa mesmo em caso de falha.
-if ! find "$OUT" -maxdepth 1 -name .claude-plan-attempt -mmin -15 | grep -q .; then
+# A frequência pode ser ajustada no ambiente do serviço; padrão: 15 minutos.
+CLAUDE_PLAN_INTERVAL_MINUTES=${CLAUDE_PLAN_INTERVAL_MINUTES:-15}
+case "$CLAUDE_PLAN_INTERVAL_MINUTES" in
+    ''|*[!0-9]*|0) CLAUDE_PLAN_INTERVAL_MINUTES=15 ;;
+esac
+if ! find "$OUT" -maxdepth 1 -name .claude-plan-attempt -mmin -"$CLAUDE_PLAN_INTERVAL_MINUTES" | grep -q .; then
     touch "$OUT/.claude-plan-attempt"
     write claude-plan.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/claude-plan.py
 fi
