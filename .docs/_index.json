@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 194858,
+ "tokens_total": 194860,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2331,8 +2331,8 @@
    "parent": "cockpit.claude-quotas",
    "children": [],
    "updated": "2026-12-22",
-   "bytes": 6358,
-   "tokens": 1817,
+   "bytes": 6365,
+   "tokens": 1819,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 60, "summary": "Verificação da z-cockpit#31.02. A decisão de uso está em cockpit.claude-quotas."},
     {
@@ -2353,7 +2353,7 @@
      "anchor": "validação-de-ponta-a-ponta",
      "title": "Validação de ponta a ponta",
      "level": 2,
-     "tokens": 525,
+     "tokens": 527,
      "summary": "z-cockpit#31.07, em 22/12/2026, na mesma conta do servidor. Verificado, com o código do repositório e sem gravar no hos…"
     }
    ]

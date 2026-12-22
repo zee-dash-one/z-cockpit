@@ -48,7 +48,7 @@ O runner chama `claude -p <prompt>` com saída em texto (`server/agent_wrapper.p
 [z-cockpit#31.07](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.07), em 22/12/2026, na mesma conta do servidor. **Verificado**, com o código do repositório e sem gravar no host:
 
 - `/usage`, `deploy/bin/claude-plan.py` e `/usage` de novo, em 4 segundos: 9% na sessão e 5% na semana nas três leituras, com as mesmas renovações (UTC contra America/Sao_Paulo). `/usage` com `num_turns=0` e custo zero.
-- A amostra v2 passou por `collect_claude_plan` (banco em memória com o schema) e pela montagem de cotas de `/api/overview` em `server/api_agent_runs.py`: `claude:plan` 5h e semanal disponíveis, com os mesmos percentuais e `reset_at`.
+- A amostra v2 passou por `collect_claude_plan` (banco em memória com o schema) e pela montagem de cotas de `/api/agents/overview` em `server/api_agent_runs.py`: `claude:plan` 5h e semanal disponíveis, com os mesmos percentuais e `reset_at`.
 - Renovação independente, fonte indisponível, falha de coleta, recuperação, ausência de prompt e regressão dos outros agentes estão cobertos pela suíte: 2865 testes passaram e 2 foram pulados.
 
 **Pendência de produção:** o host ainda roda o produtor antigo em `/opt/z-cockpit/bin/claude-plan.py` (texto do `/usage`, retrato v1), diferente do repositório, e o coletor instalado só aceita v2. Enquanto o produtor não for instalado, a cota oficial do Claude não é atualizada no ar. O deploy da aplicação não atualiza `/opt/z-cockpit/bin`; a instalação é à parte:
