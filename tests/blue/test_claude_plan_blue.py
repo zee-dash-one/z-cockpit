@@ -250,10 +250,28 @@ def test_partial_snapshot_hides_the_missing_window(conn, now):
     assert quotas.collect_claude_plan(conn, later, snapshot(later, partial)) == 1
     states = {"quotas": {"state": "ok"}}
     rows = {(r["provider"], r["window"], r["pct"]) for r in _quotas(conn, later, states, load(conn))}
-    assert rows == {("claude:plan", "weekly", 85.0)}
+    assert rows == {("claude:plan", "5h", 51.0), ("claude:plan", "weekly", 85.0)}
     latest = dict(conn.execute("SELECT window, used FROM quotas WHERE provider='claude:plan' ORDER BY id"))
-    assert latest["5h"] is None
+    assert latest["5h"] == 5100
     assert iso(later) == "2026-12-02T12:15:00Z"
+
+
+def test_stale_or_unavailable_snapshot_preserves_last_valid_reading(conn, now):
+    from datetime import timedelta
+
+    from server.collectors import quotas
+
+    windows = {
+        "5h": {"utilization": 51, "resets_at": "2026-12-03T18:40:00Z"},
+        "weekly": {"utilization": 84, "resets_at": "2026-12-04T04:00:00Z"},
+    }
+    quotas.collect_claude_plan(conn, now, snapshot(now, windows))
+    old = now - timedelta(minutes=21)
+    assert quotas.collect_claude_plan(conn, now, snapshot(old, windows)) == 0
+    assert quotas.collect_claude_plan(conn, now, lambda: (_ for _ in ()).throw(OSError("offline"))) == 0
+    rows = {r["window"]: r["used"] for r in conn.execute(
+        "SELECT window, used FROM quotas WHERE provider='claude:plan'")}
+    assert rows == {"5h": 5100, "weekly": 8400}
 
 
 def test_expired_reset_is_treated_as_stale_window(conn, now):
@@ -268,7 +286,7 @@ def test_expired_reset_is_treated_as_stale_window(conn, now):
         r["window"]: (r["used"], r["reset_at"])
         for r in conn.execute("SELECT window, used, reset_at FROM quotas WHERE provider='claude:plan'")
     }
-    assert rows == {"5h": (None, None), "weekly": (8400, "2026-12-03T04:00:00Z")}
+    assert rows == {"weekly": (8400, "2026-12-03T04:00:00Z")}
 
 
 def test_all_windows_expired_is_unavailable_without_writing(conn, now):
@@ -342,9 +360,8 @@ def test_old_reading_expires_and_fresh_one_returns(conn, now):
     }
     quotas.collect_claude_plan(conn, now, snapshot(now, windows))
     expired = now + timedelta(minutes=21)
-    quotas.expire_claude_plan(conn, expired)
     states = {"quotas": {"state": "ok"}}
-    assert _quotas(conn, expired, states, load(conn)) == []
+    assert len(_quotas(conn, expired, states, load(conn))) == 2
     fresh = expired + timedelta(seconds=1)
     quotas.collect_claude_plan(conn, fresh, snapshot(fresh, {
         "5h": {"utilization": 5, "resets_at": "2026-12-03T23:40:00Z"},
@@ -365,4 +382,4 @@ def test_malformed_window_entry_is_partial(conn, now):
         r["window"]: r["used"]
         for r in conn.execute("SELECT window, used FROM quotas WHERE provider='claude:plan'")
     }
-    assert rows == {"5h": None, "weekly": 8400}
+    assert rows == {"weekly": 8400}

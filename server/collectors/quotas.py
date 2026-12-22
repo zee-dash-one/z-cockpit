@@ -335,17 +335,6 @@ def _close_local_agy(conn, ts: str) -> None:
 CLAUDE_PLAN_WINDOWS = {name: ("claude:plan", name) for name in WINDOWS}
 
 
-def expire_claude_plan(conn, now):
-    cutoff = iso(now - timedelta(seconds=CLAUDE_PLAN_MAX_AGE))
-    conn.execute(
-        "INSERT INTO quotas (provider, window, ts) "
-        "SELECT q.provider, q.window, ? FROM quotas q JOIN "
-        "(SELECT MAX(id) mid FROM quotas WHERE provider IN ('claude:plan', 'claude:fable') "
-        "GROUP BY provider, window) latest ON q.id=latest.mid WHERE q.used IS NOT NULL AND q.ts<?",
-        (iso(now), cutoff),
-    )
-
-
 def collect_claude_plan(conn, now, read):
     try:
         reading = ClaudeQuotaAdapter().adapt(read(), now)
@@ -357,11 +346,10 @@ def collect_claude_plan(conn, now, read):
     if not valid:
         return 0
     for name, (provider, window) in CLAUDE_PLAN_WINDOWS.items():
-        if name in valid:
-            used = _grok_hundredths(valid[name].used_pct)
-            reset_at = valid[name].resets_at
-        else:
-            used, reset_at = None, None
+        if name not in valid:
+            continue
+        used = _grok_hundredths(valid[name].used_pct)
+        reset_at = valid[name].resets_at
         conn.execute(
             "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) SELECT ?, ?, ?, ?, 10000, ? "
             "WHERE NOT EXISTS (SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts>=?)",
@@ -432,7 +420,14 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
         )
     if read_claude_plan:
         res.items += collect_claude_plan(conn, now, read_claude_plan)
-    expire_claude_plan(conn, now)
+    if read_claude_plan:
+        plan_items = collect_claude_plan(conn, now, read_claude_plan)
+        res.items += plan_items
+        if not plan_items:
+            res.warnings.append("claude-plan: sem leitura válida; última coleta preservada")
+            res.detail = {**(res.detail or {}), "claude_plan": {"state": "unavailable"}}
+        else:
+            res.detail = {**(res.detail or {}), "claude_plan": {"state": "ok", "items": plan_items}}
     conn.commit()
     res.warnings = res.warnings[:20]
     if failures == len(jobs):
