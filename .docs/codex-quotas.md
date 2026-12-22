@@ -56,7 +56,7 @@ O consumo é o controle local desse script, não o da conta.
 | Etapa | Cadência |
 | --- | --- |
 | retrato do host (`codex-quota.json`) | 60 s |
-| coletor `quotas` (linhas `codex:*` no banco) | 3600 s; o timer `collect` roda a cada 1 min |
+| coletor `quotas` (linhas `codex:*` no banco) | 180 s desde o commit `792456d` (era 3600 s em 18/12); o timer `collect` roda a cada 1 min |
 | API | lê o retrato a cada pedido |
 | telas Agentes, Hoje e Infra | 5 s (`REFRESH.fastMs`) |
 
@@ -66,6 +66,15 @@ O consumo é o controle local desse script, não o da conta.
 As diferenças achadas são do AGY, à frente no repositório: `host-snapshot.sh`, `collectors/quotas.py` e a unidade instalada.
 Elas pertencem a [z-cockpit#29](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2329).
 Republicar o repositório não corrige o Codex: a unidade versionada tem a mesma falta.
+
+## Reconferência em 22/12/2026
+
+Verificado no z-server-01, ainda com codex-cli 0.173.0. O defeito continua.
+
+- O retrato tinha as duas janelas (40% em 5 h, 34% na semana), vindas do plano B: `sampled_at` 11:05:29, anterior ao início da unidade às 11:05:31, com uma sessão recente do Codex. A consulta da conta carimba a própria hora; só o plano B usa a hora do evento. A API devolvia `codex_paid=true` com as duas janelas.
+- A unidade instalada segue com `ProtectHome=read-only` e sem `~/.codex` em `ReadWritePaths`. Sem sessão recente, o descarte volta a ocorrer pelo mesmo caminho.
+- O coletor `quotas` instalado roda a cada 180 s.
+- `codex-quota.py`, `host-snapshot.sh` e `agentes.js` publicados são iguais ao repositório. A diferença em `collectors/quotas.py` é o commit `62247fa` ([z-cockpit#31.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.03)), ainda não instalado; as linhas do diff conferidas são do Claude. Isso substitui, para o `host-snapshot.sh`, a comparação de 18/12 acima.
 
 ## Decisão e pendências
 

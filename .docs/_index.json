@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 192108,
+ "tokens_total": 192419,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2366,8 +2366,8 @@
    "parent": "cockpit",
    "children": [],
    "updated": "2026-12-18",
-   "bytes": 5269,
-   "tokens": 1506,
+   "bytes": 6359,
+   "tokens": 1817,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 132, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
     {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 240, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
@@ -2376,7 +2376,7 @@
      "anchor": "tetos-mensais-e-cadência",
      "title": "Tetos mensais e cadência",
      "level": 2,
-     "tokens": 170,
+     "tokens": 183,
      "summary": "Os tetos vêm de /opt/data/MALICE/scripts/agent-control.sh (padrões \"Free tier\": 1.000.000 tokens e 1.000 requisições po…"
     },
     {
@@ -2385,6 +2385,13 @@
      "level": 2,
      "tokens": 163,
      "summary": "codex-quota.py, codex_quota.py, derive.py, api_agent_runs.py, api_infra.py, alert_detectors.py e, na tela publicada, ag…"
+    },
+    {
+     "anchor": "reconferência-em-22122026",
+     "title": "Reconferência em 22/12/2026",
+     "level": 2,
+     "tokens": 299,
+     "summary": "Verificado no z-server-01, ainda com codex-cli 0.173.0. O defeito continua."
     },
     {"anchor": "decisão-e-pendências", "title": "Decisão e pendências", "level": 2, "tokens": 221, "summary": "Nenhum código ou serviço foi alterado nesta auditoria."}
    ]
