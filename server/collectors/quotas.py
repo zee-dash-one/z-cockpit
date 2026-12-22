@@ -419,8 +419,6 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             os.path.join(snapshot_dir, "claude-plan.json"), max_age=CLAUDE_PLAN_MAX_AGE
         )
     if read_claude_plan:
-        res.items += collect_claude_plan(conn, now, read_claude_plan)
-    if read_claude_plan:
         plan_items = collect_claude_plan(conn, now, read_claude_plan)
         res.items += plan_items
         if not plan_items:

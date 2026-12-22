@@ -453,3 +453,32 @@ def test_malformed_window_entry_is_partial(conn, now):
         for r in conn.execute("SELECT window, used FROM quotas WHERE provider='claude:plan'")
     }
     assert rows == {"weekly": 8400}
+
+
+def test_run_reads_claude_plan_once_and_counts_each_window_once(conn, now):
+    from server.collectors import quotas
+
+    calls = []
+    windows = {
+        "5h": {"utilization": 31, "resets_at": "2026-12-02T18:40:00Z"},
+        "weekly": {"utilization": 72, "resets_at": "2026-12-03T04:00:00Z"},
+    }
+
+    def read():
+        calls.append(1)
+        return snapshot(now, windows)()
+
+    sources = {
+        "quotas_agent_control": lambda: "",
+        "quotas_rate_limiter": lambda: "",
+        "quotas_opencode": lambda: '{"v":1,"generated_at":"2026-12-02T12:00:00Z","windows":{}}',
+        "quotas_claude": lambda: '{"v":1,"generated_at":"2026-12-02T12:00:00Z","windows":{"daily":{"requests":0,"tokens_in":0,"tokens_out":0,"top_models":[]},"weekly":{"requests":0,"tokens_in":0,"tokens_out":0,"top_models":[]},"monthly":{"requests":0,"tokens_in":0,"tokens_out":0,"top_models":[]}}}',
+        "quotas_grok": lambda: '{"v":1,"generated_at":"2026-12-02T12:00:00Z","windows":[]}',
+        "quotas_agy": lambda: '{"v":1,"generated_at":"2026-12-02T12:00:00Z","buckets":[],"rows":[]}',
+        "quotas_claude_plan": read,
+    }
+
+    result = quotas.run(conn, now=now, sources=sources)
+    assert calls == [1]
+    assert result.detail["claude_plan"] == {"state": "ok", "items": 2}
+    assert conn.execute("SELECT count(*) FROM quotas WHERE provider='claude:plan'").fetchone()[0] == 2
