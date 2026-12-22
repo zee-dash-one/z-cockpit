@@ -288,3 +288,19 @@ def test_huggin_radar_catalog_explains_daily_checks_and_sequence(conn):
     assert 'sonda' in script['description'].lower()
     assert any('pipeline.checks_daily' in call for call in script['calls'])
     assert any('pipeline.publish' in step for step in script['after'])
+
+
+def test_inventory_keeps_different_script_paths_with_same_name(monkeypatch, conn):
+    import server.script_catalog as script_catalog
+    from server import jobs_core
+
+    monkeypatch.setattr(jobs_core, 'load_targets', lambda: {})
+    monkeypatch.setattr(script_catalog, 'load_discovery_manifest', lambda: [
+        script_catalog._entry('coletor.py', 'custo-zero/other/coletor.py', 'custo-zero', 'Outro coletor'),
+        script_catalog._entry('coletor.py', 'custo-zero/automacao/pipeline-noticias/esteira/coletor.py', 'custo-zero', 'Mesmo coletor'),
+    ])
+    scripts = inventory(conn, 'coletor.py')['scripts']
+    paths = {s['path'] for s in scripts}
+    assert 'custo-zero/other/coletor.py' in paths
+    assert 'custo-zero/automacao/pipeline-noticias/esteira/coletor.py' not in paths
+    assert 'automacao/pipeline-noticias/esteira/coletor.py' in paths

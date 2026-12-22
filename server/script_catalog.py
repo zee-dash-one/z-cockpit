@@ -245,9 +245,15 @@ class ScriptCatalog:
 
 def inventory(conn, query=""):
     catalog = ScriptCatalog(jobs_core.load_targets())
-    curated = {(entry["project"], entry["name"]) for entry in catalog.scripts.values()}
+    def identity(entry):
+        project, path = entry.get("project"), entry.get("path")
+        if project and path and not path.startswith("/"):
+            path = path.removeprefix(project + "/")
+        return project, path
+
+    curated = {identity(entry) for entry in catalog.scripts.values()}
     for entry in load_discovery_manifest():
-        if (entry["project"], entry["name"]) not in curated:
+        if identity(entry) not in curated:
             catalog.scripts.setdefault(entry["path"], entry)
     terms = norm_text(query).split()
 
