@@ -218,8 +218,10 @@ def test_collector_persists_utilization_and_resets_at(conn, now):
         "5h": (5100, 10000, "2026-12-02T18:40:00Z"),
         "weekly": (8450, 10000, "2026-12-03T04:00:00Z"),
     }
-    rows = {(r["provider"], r["window"]): r["pct"] for r in _quotas(conn, now, {"quotas": {"state": "ok"}}, load(conn))}
-    assert rows == {("claude:plan", "5h"): 51.0, ("claude:plan", "weekly"): 84.5}
+    shown = {(r["provider"], r["window"]): r for r in _quotas(conn, now, {"quotas": {"state": "ok"}}, load(conn))}
+    assert {key: row["pct"] for key, row in shown.items()} == {("claude:plan", "5h"): 51.0, ("claude:plan", "weekly"): 84.5}
+    assert shown[("claude:plan", "5h")]["reset_at"] == "2026-12-02T18:40:00Z"
+    assert shown[("claude:plan", "weekly")]["reset_at"] == "2026-12-03T04:00:00Z"
 
 
 def test_deduplicates_the_same_sample(conn, now):
@@ -345,6 +347,30 @@ def test_snapshot_older_than_max_age_is_refused(conn, now):
         "weekly": {"utilization": 84, "resets_at": "2026-12-04T04:00:00Z"},
     }
     assert quotas.collect_claude_plan(conn, now, snapshot(old, windows)) == 0
+
+
+def test_closed_latest_claude_plan_row_still_exposes_last_valid_reading(conn, now):
+    from server.api_infra import _quotas
+    from server.collectors import quotas
+    from server.thresholds import load
+
+    windows = {
+        "5h": {"utilization": 51, "resets_at": "2026-12-02T18:40:00Z"},
+        "weekly": {"utilization": 84, "resets_at": "2026-12-03T04:00:00Z"},
+    }
+    quotas.collect_claude_plan(conn, now, snapshot(now, windows))
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) VALUES ('claude:plan', '5h', '2026-12-02T12:21:00Z')"
+    )
+    conn.execute(
+        "INSERT INTO quotas (provider, window, ts) VALUES ('claude:plan', 'weekly', '2026-12-02T12:21:00Z')"
+    )
+    shown = {(r["provider"], r["window"]): r for r in _quotas(conn, now, {"quotas": {"state": "ok"}}, load(conn))}
+    assert shown[("claude:plan", "5h")]["pct"] == 51.0
+    assert shown[("claude:plan", "5h")]["ts"] == "2026-12-02T12:00:00Z"
+    assert shown[("claude:plan", "5h")]["reset_at"] == "2026-12-02T18:40:00Z"
+    assert shown[("claude:plan", "weekly")]["pct"] == 84.0
+    assert shown[("claude:plan", "weekly")]["available"] is False
 
 
 def test_old_reading_expires_and_fresh_one_returns(conn, now):

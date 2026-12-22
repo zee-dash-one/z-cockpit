@@ -85,14 +85,32 @@ def _certs(conn, now, states, th) -> list[dict]:
 
 def _quotas(conn, now, states, th) -> list[dict]:
     gap = derive._collector_gap(states, "quotas")
-    rows = conn.execute(
-        "SELECT q.provider, q.window, q.ts, q.used, q.lim FROM quotas q JOIN "
+    latest = conn.execute(
+        "SELECT q.provider, q.window, q.ts, q.used, q.lim, q.reset_at FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas GROUP BY provider, window) m ON m.mid = q.id "
-        "WHERE q.used IS NOT NULL "          # linha "encerrada" (conta inativa do ninerouter) não aparece
         "ORDER BY q.provider, q.window LIMIT ?", (MAX_ROWS,)).fetchall()
-    rows = without_local_codex(rows, host_snapshot_dir(), now.timestamp() if hasattr(now, "timestamp") else now)
+    rows = []
+    for r in latest:
+        if r["used"] is not None:
+            rows.append((r, True))
+            continue
+        # linha "encerrada" some, salvo a cota oficial do Claude: a última leitura válida segue visível
+        if r["provider"] != "claude:plan":
+            continue
+        prev = conn.execute(
+            "SELECT provider, window, ts, used, lim, reset_at FROM quotas "
+            "WHERE provider=? AND window=? AND used IS NOT NULL ORDER BY id DESC LIMIT 1",
+            (r["provider"], r["window"]),
+        ).fetchone()
+        if prev is not None:
+            rows.append((prev, False))
+    rows = [(r, available) for r, available in rows]
+    kept = without_local_codex([r for r, _ in rows], host_snapshot_dir(), now.timestamp() if hasattr(now, "timestamp") else now)
+    kept_ids = {(r["provider"], r["window"], r["ts"], r["used"]) for r in kept}
     out = []
-    for r in rows:
+    for r, available in rows:
+        if (r["provider"], r["window"], r["ts"], r["used"]) not in kept_ids:
+            continue
         pct = None
         if r["lim"] and r["lim"] > 0 and r["used"] is not None:
             pct = round(100.0 * r["used"] / r["lim"], 1)
@@ -104,8 +122,11 @@ def _quotas(conn, now, states, th) -> list[dict]:
             level, reason = derive.UNKNOWN, "sem limite conhecido"
         else:
             level, reason = derive.quota_level(pct, th), derive.quota_reason(pct, th)
+        if not available:
+            reason = "leitura oficial indisponível; última coleta válida preservada"
         out.append({"provider": r["provider"], "window": r["window"], "ts": r["ts"], "used": r["used"],
-                    "limit": r["lim"], "pct": pct, "level": level, "reason": reason})
+                    "limit": r["lim"], "pct": pct, "level": level, "reason": reason,
+                    "reset_at": r["reset_at"], "available": available})
     return out
 
 

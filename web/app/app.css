@@ -772,6 +772,8 @@ dialog.z-docedit > .app-ask { position: fixed; inset: auto var(--z-space-4) var(
 .qa-account-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .qa-account-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .qa-meter__track { height: 8px; border-radius: 4px; background: var(--z-divider); }
+.qa-official, .qa-local { margin: 0; }
+.qa-renew { margin: 0; }
 .qa-compact__row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: var(--z-space-2); }
 .qa-compact .agbell__bar { height: 4px; }
 .qa-compact [data-tone="neutral"] .agbell__fill { background: var(--z-accent); }

@@ -2,6 +2,8 @@
 // the shared-collection check and the persisted view state. No DOM here.
 import { splitProvider, isUnlimited, groupQuotas, quotaKind } from "./pulse.js";
 import { stateFromThresholds, compactNumber, pctText, parseTs } from "./format.js";
+
+const pad2 = (n) => String(n).padStart(2, "0");
 import { filterGroups } from "./quota-search.js";
 
 export const TOP_METERS = 3;
@@ -55,9 +57,11 @@ export function accountQuotas(agent, rows) {
     return { label, row: row && (row.metric === metric ? row : { ...row, metric }) };
   };
   if (agent === "claude") {
-    const main = ACCOUNT_WINDOWS.map(([window, label]) => slot("plan", window, label));
-    main.push(slot("fable", "weekly", "Fable"));
-    return { main, detail: main, columns: 3, others: null };
+    const main = [
+      { ...slot("plan", "5h", "Sessão · 5 horas"), short: "5h" },
+      { ...slot("plan", "weekly", "Todos os modelos · Semanal"), short: "Semanal" },
+    ];
+    return { main, detail: main, columns: 2, others: null };
   }
   const main = ACCOUNT_WINDOWS.map(([window, label]) => slot("gemini", window, `Gemini ${label}`));
   const other = ACCOUNT_WINDOWS.map(([window, label]) => slot("3p", window, `Claude/GPT ${label}`));
@@ -94,12 +98,37 @@ export function sharedTs(g) {
 /** Newest collection time among rows, or null. */
 export const latestTs = (g) => allRows(g).reduce((best, q) => (parseTs(q.ts) !== null && (best === null || parseTs(q.ts) > parseTs(best)) ? q.ts : best), null);
 
-/** Highest classified severity of a group: fail > warn > ok > null. */
+/** Highest classified severity of a group: fail > warn > ok > null. Claude uses only the official plan windows. */
 export function groupState(g, th, stale = false) {
   let best = null;
   const rank = { ok: 1, warn: 2, fail: 3 };
-  for (const q of allRows(g)) { const s = classify(q, th, stale); if (s && (!best || rank[s] > rank[best])) best = s; }
+  const rows = g.agent === "claude" ? allRows(g).filter((q) => q.metric === "plan") : allRows(g);
+  for (const q of rows) { const s = classify(q, th, stale || q.available === false); if (s && (!best || rank[s] > rank[best])) best = s; }
   return best;
+}
+
+/** "51% utilizado · 49% disponível" from the official used percent. Missing pct stays "sem medição". */
+export function officialUsageLine(q) {
+  if (!q || typeof q.pct !== "number" || !Number.isFinite(q.pct)) return "sem medição";
+  return `${pctText(q.pct)} utilizado · ${pctText(Math.max(0, 100 - q.pct))} disponível`;
+}
+
+/** Local renewal clock and countdown of one official window. Independent per window. */
+export function renewalLine(resetAt, now = Date.now()) {
+  if (resetAt == null || resetAt === "") return "Renova: sem horário";
+  const t = parseTs(resetAt);
+  if (t === null) return "Renova: sem horário";
+  if (t <= now) return "Renova: horário vencido";
+  const reset = new Date(t);
+  const current = new Date(now);
+  const clock = `${pad2(reset.getHours())}h${pad2(reset.getMinutes())}`;
+  const sameDay = reset.getFullYear() === current.getFullYear() && reset.getMonth() === current.getMonth() && reset.getDate() === current.getDate();
+  const when = sameDay ? clock : `${pad2(reset.getDate())}/${pad2(reset.getMonth() + 1)} às ${clock}`;
+  const remainMs = t - now;
+  const remainH = Math.floor(remainMs / 3600000);
+  const remainM = Math.floor((remainMs % 3600000) / 60000);
+  const remain = remainH ? `${remainH}h${pad2(remainM)}` : `${remainM} min`;
+  return `Renova: ${when} · faltam ${remain}`;
 }
 
 /** Cards sorted by severity (default): worst state first, then highest use, then name. "nome" sorts by name. */

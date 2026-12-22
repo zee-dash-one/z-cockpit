@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, editDistance, tokenMatchesTerm, filterGroups, highlightParts, AGENT_ALIASES } from "../lib/quota-search.js";
-import { METRIC_WORD, classify, topMeters, restRows, compactLine, rowLabel, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW } from "../lib/quota-view.js";
+import { METRIC_WORD, classify, topMeters, restRows, compactLine, rowLabel, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW, accountQuotas, officialUsageLine, renewalLine } from "../lib/quota-view.js";
 import { groupQuotas } from "../lib/pulse.js";
 
 const TS = "2026-12-04T22:21:25Z";
@@ -209,4 +209,45 @@ test("AGY gemini and 3p map friendly labels, 5h window and percent without used/
   ]);
   const found5h = boardModel(rows, view({ q: "5 horas" }), TH);
   assert.equal(found5h.itemsShown, 2);
+});
+
+test("Claude official slots are only the 5h session and the weekly all-models window", () => {
+  const rows = [
+    row("claude:plan", "5h", 5100, 10000, 51),
+    row("claude:plan", "weekly", 8400, 10000, 84),
+    row("claude:fable", "weekly", 1000, 10000, 10),
+    row("claude:tokens", "weekly", 3046965, 500000, 609.4),
+  ];
+  const account = accountQuotas("claude", rows);
+  assert.deepEqual(account.main.map((slot) => slot.label), ["Sessão · 5 horas", "Todos os modelos · Semanal"]);
+  assert.equal(account.main.length, 2);
+  assert.equal(account.columns, 2);
+  assert.equal(account.main[0].row.pct, 51);
+  assert.equal(account.main[1].row.pct, 84);
+});
+
+test("official usage line shows used and available percents from the same reading", () => {
+  assert.equal(officialUsageLine({ pct: 51 }), "51% utilizado · 49% disponível");
+  assert.equal(officialUsageLine({ pct: 84.5 }), "84,5% utilizado · 15,5% disponível");
+  assert.equal(officialUsageLine({ pct: 0 }), "0% utilizado · 100% disponível");
+  assert.equal(officialUsageLine({}), "sem medição");
+});
+
+test("renewal line uses local clock, independent windows and a countdown", () => {
+  const now = Date.parse("2026-12-22T19:25:00Z");
+  const sameDay = new Date(now + (2 * 3600 + 15 * 60) * 1000);
+  const p = (n) => String(n).padStart(2, "0");
+  const sameClock = `${p(sameDay.getHours())}h${p(sameDay.getMinutes())}`;
+  assert.equal(renewalLine(sameDay.toISOString(), now), `Renova: ${sameClock} · faltam 2h15`);
+  const nextDay = new Date(now);
+  nextDay.setDate(nextDay.getDate() + 1);
+  nextDay.setHours(1, 0, 0, 0);
+  const nextClock = `${p(nextDay.getDate())}/${p(nextDay.getMonth() + 1)} às 01h00`;
+  const remainMs = nextDay.getTime() - now;
+  const remainH = Math.floor(remainMs / 3600000);
+  const remainM = Math.floor((remainMs % 3600000) / 60000);
+  const remain = remainH ? `${remainH}h${p(remainM)}` : `${remainM} min`;
+  assert.equal(renewalLine(nextDay.toISOString(), now), `Renova: ${nextClock} · faltam ${remain}`);
+  assert.equal(renewalLine(null, now), "Renova: sem horário");
+  assert.equal(renewalLine("2026-12-22T18:00:00Z", Date.parse("2026-12-22T19:25:00Z")), "Renova: horário vencido");
 });

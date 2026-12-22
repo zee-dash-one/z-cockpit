@@ -22,10 +22,12 @@ test("alerts: requested job, recent failure", () => {
 
 test("quota in danger only with the user's band", () => {
   const overview = { quota: [quota("claude", 95, 100), quota("codex", 50, 100)] };
-  assert.deepEqual(buildAlerts({ jobs: [], runs: [], overview, th: TH }).map((x) => x.id), ["quota-claude"]);
-  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: null }).length, 0);
-  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: { ...TH, enabled: false } }).length, 0);
-  assert.equal(buildAlerts({ jobs: [], runs: [], overview, th: { warn_pct: 99, danger_pct: 99.5 } }).length, 0);
+  assert.deepEqual(buildAlerts({ jobs: [], runs: [], overview, th: TH }).map((x) => x.id), []);
+  const official = { quota: [{ provider: "claude:plan", window: "weekly", used: 95, lim: 100, ts: "2026-12-04T10:00:00Z" }, quota("codex", 50, 100)] };
+  assert.deepEqual(buildAlerts({ jobs: [], runs: [], overview: official, th: TH }).map((x) => x.id), ["quota-claude"]);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview: official, th: null }).length, 0);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview: official, th: { ...TH, enabled: false } }).length, 0);
+  assert.equal(buildAlerts({ jobs: [], runs: [], overview: official, th: { warn_pct: 99, danger_pct: 99.5 } }).length, 0);
 });
 
 test("cards: one per executable agent, meters from quota, unknown agent", () => {

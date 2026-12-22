@@ -46,8 +46,69 @@ test("Claude account slots stay separate from local usage and Fable is disabled 
     { provider: "claude:plan", window: "5h", used: 3000, limit: 10000, pct: 30, ts: TS },
   ];
   const board = quotaBoard({ rows, th: TH, stale: false, store: null });
-  assert.match(board.textContent, /5h.*30%.*Semanal.*20%.*Fable.*Indisponível/);
+  assert.match(board.textContent, /Sessão · 5 horas.*30% utilizado.*70% disponível.*Todos os modelos · Semanal.*20% utilizado.*80% disponível/);
+  assert.doesNotMatch(board.textContent, /Fable/);
+  assert.match(board.textContent, /Métricas locais/);
   assert.match(board.textContent, /tokens semanal/);
+});
+
+test("Claude card shows official renewal, countdown and last update, and keeps local 609% out of the official bars", () => {
+  const now = Date.parse("2026-12-22T19:25:00Z");
+  const sessionReset = new Date(now + (2 * 3600 + 15 * 60) * 1000).toISOString();
+  const weekReset = "2026-12-23T04:00:00Z";
+  const rows = [
+    { provider: "claude:tokens", window: "weekly", used: 3046965, limit: 500000, pct: 609.4, ts: "2026-12-22T19:20:00Z" },
+    { provider: "claude:plan", window: "5h", used: 5100, limit: 10000, pct: 51, ts: "2026-12-22T19:20:00Z", reset_at: sessionReset },
+    { provider: "claude:plan", window: "weekly", used: 8400, limit: 10000, pct: 84, ts: "2026-12-22T19:20:00Z", reset_at: weekReset },
+  ];
+  const board = quotaBoard({ rows, th: TH, stale: false, store: null, now });
+  const text = board.textContent;
+  assert.match(text, /Cota oficial/);
+  assert.match(text, /51% utilizado · 49% disponível/);
+  assert.match(text, /84% utilizado · 16% disponível/);
+  assert.match(text, /faltam 2h15/);
+  assert.match(text, /Renova:/);
+  assert.match(text, /Métricas locais/);
+  const official = text.split("Métricas locais")[0];
+  assert.doesNotMatch(official, /609/);
+  assert.match(text.split("Métricas locais")[1], /609/);
+});
+
+test("Claude card without official reading says unavailable and still lists local metrics apart", () => {
+  const rows = [
+    { provider: "claude:tokens", window: "weekly", used: 3046965, limit: 500000, pct: 609.4, ts: TS },
+  ];
+  const board = quotaBoard({ rows, th: TH, stale: false, store: null });
+  assert.match(board.textContent, /Cota oficial/);
+  assert.match(board.textContent, /indisponível|Sem medição/);
+  assert.match(board.textContent, /Métricas locais/);
+  const official = board.textContent.split("Métricas locais")[0];
+  assert.doesNotMatch(official, /609/);
+});
+
+test("Claude detail keeps official bars above local metrics", () => {
+  const now = Date.parse("2026-12-22T19:25:00Z");
+  const rows = [
+    { provider: "claude:tokens", window: "weekly", used: 3046965, limit: 500000, pct: 609.4, ts: TS },
+    { provider: "claude:plan", window: "5h", used: 5100, limit: 10000, pct: 51, ts: TS, reset_at: "2026-12-22T21:40:00Z" },
+    { provider: "claude:plan", window: "weekly", used: 8400, limit: 10000, pct: 84, ts: TS, reset_at: "2026-12-23T04:00:00Z" },
+  ];
+  const detail = quotaDetail({ rows, th: TH, stale: false, agent: "claude", now });
+  const text = detail.textContent;
+  assert.ok(text.indexOf("Sessão · 5 horas") < text.indexOf("Métricas locais"));
+  assert.ok(text.indexOf("Todos os modelos · Semanal") < text.indexOf("Métricas locais"));
+  assert.match(text, /51% utilizado · 49% disponível/);
+  assert.doesNotMatch(text.split("Métricas locais")[0], /609/);
+});
+
+test("compact Claude keeps short 5h and Semanal labels in the bell", () => {
+  const rows = [
+    { provider: "claude:plan", window: "5h", used: 5100, limit: 10000, pct: 51, ts: TS },
+    { provider: "claude:plan", window: "weekly", used: 8400, limit: 10000, pct: 84, ts: TS },
+  ];
+  const card = compactAccountQuotas("claude", rows, TH);
+  assert.equal(card.textContent, "5hSemanal");
+  assert.doesNotMatch(card.textContent, /Sessão|Todos os modelos/);
 });
 
 test("compact AGY shows both Gemini tracks and summarizes Claude/GPT as text", () => {
