@@ -62,12 +62,14 @@ Para não esperar o intervalo de 15 minutos, forçar a primeira coleta depois de
 
 ```sh
 sudo rm -f /opt/data/z-cockpit/host/.claude-plan-attempt
-sudo systemctl start z-cockpit-host-snapshot.service z-cockpit-collect.service
+sudo systemctl start z-cockpit-host-snapshot.service
 cat /opt/data/z-cockpit/host/claude-plan.json
 ```
 
+O coletor `quotas` roda a cada 180 segundos pelo timer; a tela pode levar cerca de 4 minutos para mostrar a leitura.
+
 A instalação está concluída quando `claude-plan.json` tiver `"v": 2` e a tela mostrar as duas janelas disponíveis. Isso substitui a observação de 21/12/2026 sobre script instalado igual ao do repositório.
 
-**Reconferido em 22/12/2026, 18h02 (America/Sao_Paulo):** o coletor do repositório, rodado como `melchior` sem gravar no host, e o `/usage` (zero turnos, custo zero) mostraram 13% na sessão e 5% na semana, com as mesmas renovações. O código publicado em `/opt/z-cockpit/app` (`quotas.py` e `api_agent_runs.py`) é igual ao do repositório. No ar, `claude:plan` segue `available=false` porque o produtor instalado ainda é o antigo. A execução do agente não pode instalar: a sessão tem `NoNewPrivs` e o `sudo` é recusado.
+**Reconferido em 22/12/2026, 18h02 (America/Sao_Paulo):** o coletor do repositório, rodado como `melchior` sem gravar no host, e o `/usage` (zero turnos, custo zero) mostraram 13% na sessão e 5% na semana, com as mesmas renovações. Com ambiente mínimo (`env -i`, só `HOME`, `USER` e `PATH`), o coletor também devolveu v2. O código publicado em `/opt/z-cockpit/app` (`quotas.py` e `api_agent_runs.py`) é igual ao do repositório. No ar, `claude:plan` segue `available=false` porque o produtor instalado ainda é o antigo. A execução do agente não pode instalar: a sessão tem `NoNewPrivs` e o `sudo` é recusado.
 
 **Limitação:** `get_usage` é experimental no SDK e pode mudar sem aviso; a paridade foi medida em um único instante.
