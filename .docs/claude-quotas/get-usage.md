@@ -51,7 +51,7 @@ O runner chama `claude -p <prompt>` com saída em texto (`server/agent_wrapper.p
 - A amostra v2 passou por `collect_claude_plan` (banco em memória com o schema) e pela montagem de cotas de `/api/agents/overview` em `server/api_agent_runs.py`: `claude:plan` 5h e semanal disponíveis, com os mesmos percentuais e `reset_at`.
 - Renovação independente, fonte indisponível, falha de coleta, recuperação, ausência de prompt e regressão dos outros agentes estão cobertos pela suíte: 2865 testes passaram e 2 foram pulados.
 
-**Pendência de produção:** o host ainda roda o produtor antigo em `/opt/z-cockpit/bin/claude-plan.py` (texto do `/usage`, retrato v1), diferente do repositório, e o coletor instalado só aceita v2. Enquanto o produtor não for instalado, a cota oficial do Claude não é atualizada no ar. O deploy da aplicação não atualiza `/opt/z-cockpit/bin`; a instalação é à parte:
+O deploy da aplicação não atualiza `/opt/z-cockpit/bin`. A instalação do produtor é à parte:
 
 ```sh
 cd /data/git/z-one/z-cockpit
@@ -66,10 +66,12 @@ sudo systemctl start z-cockpit-host-snapshot.service
 cat /opt/data/z-cockpit/host/claude-plan.json
 ```
 
-O coletor `quotas` roda a cada 180 segundos pelo timer; a tela pode levar cerca de 4 minutos para mostrar a leitura.
+O coletor `quotas` entra no ciclo de coleta do cockpit; a tela pode levar cerca de 4 minutos para mostrar a leitura.
 
 A instalação está concluída quando `claude-plan.json` tiver `"v": 2` e a tela mostrar as duas janelas disponíveis. Isso substitui a observação de 21/12/2026 sobre script instalado igual ao do repositório.
 
-**Reconferido em 22/12/2026, 18h02 (America/Sao_Paulo):** o coletor do repositório, rodado como `melchior` sem gravar no host, e o `/usage` (zero turnos, custo zero) mostraram 13% na sessão e 5% na semana, com as mesmas renovações. Com ambiente mínimo (`env -i`, só `HOME`, `USER` e `PATH`), o coletor também devolveu v2. O código publicado em `/opt/z-cockpit/app` (`quotas.py` e `api_agent_runs.py`) é igual ao do repositório. No ar, `claude:plan` segue `available=false` porque o produtor instalado ainda é o antigo. A execução do agente não pode instalar: a sessão tem `NoNewPrivs` e o `sudo` é recusado.
+**Reconferido em 22/12/2026, 18h02 (America/Sao_Paulo):** o coletor do repositório, rodado como `melchior` sem gravar no host, e o `/usage` (zero turnos, custo zero) mostraram 13% na sessão e 5% na semana, com as mesmas renovações. Com ambiente mínimo (`env -i`, só `HOME`, `USER` e `PATH`), o coletor também devolveu v2. O código publicado em `/opt/z-cockpit/app` (`quotas.py` e `api_agent_runs.py`) é igual ao do repositório. Naquele momento o produtor instalado ainda era o antigo, e `claude:plan` seguia `available=false`.
+
+**Instalado no ar em 22/12/2026, 18h21 (America/Sao_Paulo):** `/opt/z-cockpit/bin/claude-plan.py` e `host-snapshot.sh` passaram a ser os do repositório. O retrato `claude-plan.json` saiu com `"v": 2`. Às 18h25, `/usage` (zero turnos, custo zero) e o coletor instalado mostraram 14% na sessão e 5% na semana, com as mesmas renovações: sessão `2026-12-23T01:10:00Z` (22h10 em America/Sao_Paulo) e semana `2026-12-29T04:00:00Z` (1h em America/Sao_Paulo). `/api/infra` e `/api/agents/overview` passaram a trazer `claude:plan` 5h e semanal com `available=true`, os mesmos percentuais e as mesmas renovações.
 
 **Limitação:** `get_usage` é experimental no SDK e pode mudar sem aviso; a paridade foi medida em um único instante.
