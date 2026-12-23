@@ -6,7 +6,7 @@ kind: decision
 tags: [cerebro, tarefas, subtarefas, recorrentes, rotinas, cron]
 parent: cockpit.cerebro
 status: stable
-updated: 2026-12-12
+updated: 2026-12-23
 ---
 
 # Tipos de tarefa: simples, complexa e recorrente
@@ -26,8 +26,9 @@ Decisão do Hil em 12/12/2026: o cockpit é o lugar único de trabalho e de agen
 ## Subtarefas (tarefa complexa)
 
 - Criar: `POST /api/tasks` com `parent` = código da tarefa complexa. A mãe vira `complexa` na primeira subtarefa.
+- Anexar tarefa já existente: `PATCH /api/tasks/{id}` com `parent` = código da mãe. Só tarefa simples, sem subtarefas, do mesmo escopo. O código atual permanece. `depends_on` não muda: a ordem da cadeia continua nas dependências, e ramos paralelos não viram uma fila única. Recusa: mãe `feita` ou `descartada` (409); subtarefa como mãe, tarefa complexa, recorrente ou com filhas (422). Não reparenta: tarefa que já é subtarefa dá 409.
 - **Um nível só:** subtarefa não tem subtarefa, e tarefa recorrente não recebe subtarefa.
-- **Código e ordem:** o código é `<mãe>.NN` (`S-05.01`, `S-05.02`...). Cada subtarefa depende da anterior (`depends_on`), então só começa quando a anterior está `feita`. O despacho automático (`despachar_tarefas`) já respeita `depends_on`; o despacho manual de uma subtarefa fora de ordem dá 409.
+- **Código e ordem:** no `POST`, o código é `<mãe>.NN` (`S-05.01`, `S-05.02`...) e cada subtarefa nova depende da anterior (`depends_on`), então só começa quando a anterior está `feita`. No `PATCH` de anexo, o código e o `depends_on` atuais ficam. O despacho automático (`despachar_tarefas`) já respeita `depends_on`; o despacho manual de uma subtarefa bloqueada dá 409.
 - **A mãe não se despacha:** `POST /api/tasks/{id}/dispatch` numa complexa dá 409 e diz qual é a próxima subtarefa.
 - **Estado da mãe, derivado das filhas:** todas feitas = `feita`; alguma `em_andamento` ou `feita` = `em_andamento`; senão `aberta`. Mãe `proposta` ou `descartada` não muda.
 - **Leitura:** a tarefa complexa traz `progress` (`total`, `done`, `next`) e `subtasks` (na ordem).

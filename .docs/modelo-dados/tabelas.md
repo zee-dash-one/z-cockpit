@@ -6,7 +6,7 @@ kind: reference
 tags: [modelo-dados, tabelas, sqlite]
 parent: cockpit.modelo-dados
 status: stable
-updated: 2026-12-06
+updated: 2026-12-23
 ---
 
 # Modelo de dados: tabelas base
@@ -36,7 +36,7 @@ Não há `status` nem `milestone`/`milestone_at` em `projects`: o estado do proj
 
 ### Tarefas: tipo, subtarefas e rotina
 
-`tasks.kind` (`tarefa` padrão, `complexa`, `recorrente`), `tasks.parent_id` (subtarefa: id da complexa; um nível só; `ON DELETE CASCADE`) e `tasks.routine_id` (recorrente: a rotina que a dispara; `ON DELETE SET NULL`). Índice `idx_tasks_parent`. O estado da complexa é derivado das subtarefas (`jobs_core.sync_parent`). Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md).
+`tasks.kind` (`tarefa` padrão, `complexa`, `recorrente`), `tasks.parent_id` (subtarefa: id da complexa; um nível só; `ON DELETE CASCADE`) e `tasks.routine_id` (recorrente: a rotina que a dispara; `ON DELETE SET NULL`). Índice `idx_tasks_parent`. `POST` com `parent` cria subtarefa `<mãe>.NN`. `PATCH` com `parent` grava `parent_id` numa tarefa simples já existente e não troca `code`. O estado da complexa é derivado das subtarefas (`jobs_core.sync_parent`). Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md).
 
 ### Tarefas: responsável
 

@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 117,
- "tokens_total": 197129,
+ "tokens_total": 197483,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1960,9 +1960,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 9322,
-   "tokens": 2664,
+   "updated": "2026-12-23",
+   "bytes": 9892,
+   "tokens": 2827,
    "sections": [
     {
      "anchor": "contexto",
@@ -1975,7 +1975,7 @@
      "anchor": "tarefas",
      "title": "Tarefas",
      "level": 2,
-     "tokens": 2451,
+     "tokens": 2614,
      "summary": "Tarefas de servidor (scope=servidor) são genéricas, sem projeto, com código S-01, S-02… Tarefas de projeto (scope=proje…"
     },
     {
@@ -1991,14 +1991,14 @@
      "anchor": "patch-apitasksid-escrita",
      "title": "`PATCH /api/tasks/{id}` (escrita)",
      "level": 3,
-     "tokens": 247,
-     "summary": "Altera title, body, status, priority, depends_on ou assigned_to. Campos desconhecidos geram 422; corpo vazio gera 400."
+     "tokens": 389,
+     "summary": "Altera title, body, status, priority, depends_on, assigned_to, routine ou parent. Campos desconhecidos geram 422; corpo…"
     },
     {
      "anchor": "tipos-de-tarefa-kind-parent-routine",
      "title": "Tipos de tarefa: `kind`, `parent`, `routine`",
      "level": 3,
-     "tokens": 315,
+     "tokens": 336,
      "summary": "Desenho em cerebro-tipos-de-tarefa.md. A leitura de toda tarefa traz kind (tarefa, complexa ou recorrente), parent_id e…"
     },
     {
@@ -2222,9 +2222,9 @@
    ],
    "parent": "cockpit.cerebro",
    "children": [],
-   "updated": "2026-12-12",
-   "bytes": 3579,
-   "tokens": 1023,
+   "updated": "2026-12-23",
+   "bytes": 4104,
+   "tokens": 1173,
    "sections": [
     {
      "anchor": "contexto",
@@ -2238,7 +2238,7 @@
      "anchor": "subtarefas-tarefa-complexa",
      "title": "Subtarefas (tarefa complexa)",
      "level": 2,
-     "tokens": 295,
+     "tokens": 445,
      "summary": "Criar: POST /api/tasks com parent = código da tarefa complexa. A mãe vira complexa na primeira subtarefa."
     },
     {
@@ -4757,9 +4757,9 @@
    ],
    "parent": "cockpit.modelo-dados",
    "children": [],
-   "updated": "2026-12-06",
-   "bytes": 6141,
-   "tokens": 1755,
+   "updated": "2026-12-23",
+   "bytes": 6283,
+   "tokens": 1796,
    "sections": [
     {
      "anchor": "contexto",
@@ -4768,12 +4768,12 @@
      "tokens": 73,
      "summary": "Tabelas base do cockpit: núcleo (projetos, tarefas), observação append-only, bancos, espelho de metadados do cofre, açõ…"
     },
-    {"anchor": "núcleo", "title": "Núcleo", "level": 2, "tokens": 498, "summary": "Tabela Papel"},
+    {"anchor": "núcleo", "title": "Núcleo", "level": 2, "tokens": 538, "summary": "Tabela Papel"},
     {
      "anchor": "tarefas-tipo-subtarefas-e-rotina",
      "title": "Tarefas: tipo, subtarefas e rotina",
      "level": 3,
-     "tokens": 126,
+     "tokens": 166,
      "summary": "tasks.kind (tarefa padrão, complexa, recorrente), tasks.parent_id (subtarefa: id da complexa; um nível só; ON DELETE CA…"
     },
     {

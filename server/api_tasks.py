@@ -75,6 +75,7 @@ class TaskPatch(BaseModel):
     depends_on: Optional[list[str]] = None
     assigned_to: Optional[str] = Field(default=None, description="responsável (slug de agente); vazio/null = limpa")
     routine: Optional[str] = Field(default=None, description="recorrente: nome da rotina; vazio/null = desliga o vínculo")
+    parent: Optional[str] = Field(default=None, max_length=40, description="código da tarefa mãe: anexa esta tarefa simples como subtarefa, sem trocar o código")
 
 
 def _clean_assignee(conn: sqlite3.Connection, value: Optional[str]) -> Optional[str]:
@@ -214,14 +215,10 @@ def _routine_id(conn: sqlite3.Connection, name: str) -> int:
     return row["id"]
 
 
-def _parent_for(conn: sqlite3.Connection, body: "TaskCreate", project_id: Optional[int]):
-    """Linha da tarefa complexa onde a subtarefa entra (ou None). Um nível só; a mãe não pode estar encerrada."""
-    if not body.parent:
-        return None
-    if body.kind != "tarefa":
-        raise HTTPException(status_code=422, detail="subtarefa é uma tarefa simples (kind='tarefa')")
+def _mother_row(conn: sqlite3.Connection, scope: str, project_id: Optional[int], code: str):
+    """Mãe no mesmo escopo. Um nível só; mãe feita ou descartada recusa."""
     row = conn.execute("SELECT * FROM tasks WHERE scope = ? AND project_id IS ? AND code = ?",
-                       (body.scope, project_id, body.parent)).fetchone()
+                       (scope, project_id, code)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="tarefa complexa não encontrada neste escopo")
     if row["parent_id"] is not None or row["kind"] == "recorrente":
@@ -229,6 +226,34 @@ def _parent_for(conn: sqlite3.Connection, body: "TaskCreate", project_id: Option
     if row["status"] in ("feita", "descartada"):
         raise HTTPException(status_code=409, detail="a tarefa complexa já está encerrada")
     return row
+
+
+def _parent_for(conn: sqlite3.Connection, body: "TaskCreate", project_id: Optional[int]):
+    """Linha da tarefa complexa onde a subtarefa entra (ou None). Um nível só; a mãe não pode estar encerrada."""
+    if not body.parent:
+        return None
+    if body.kind != "tarefa":
+        raise HTTPException(status_code=422, detail="subtarefa é uma tarefa simples (kind='tarefa')")
+    return _mother_row(conn, body.scope, project_id, body.parent)
+
+
+def _attach_existing(conn: sqlite3.Connection, row: sqlite3.Row, parent_code: Optional[str]):
+    """Anexa tarefa simples já existente. Código e depends_on ficam. Sem reparentar."""
+    if not parent_code:
+        raise HTTPException(status_code=422, detail="informe o código da tarefa mãe")
+    if row["kind"] != "tarefa":
+        raise HTTPException(status_code=422, detail="só tarefa simples vira subtarefa")
+    kids = conn.execute("SELECT 1 FROM tasks WHERE parent_id = ? LIMIT 1", (row["id"],)).fetchone()
+    if kids is not None:
+        raise HTTPException(status_code=422, detail="tarefa com subtarefas não vira subtarefa")
+    mother = _mother_row(conn, row["scope"], row["project_id"], parent_code)
+    if mother["id"] == row["id"]:
+        raise HTTPException(status_code=422, detail="tarefa não pode ser subtarefa de si mesma")
+    if row["parent_id"] is not None:
+        if row["parent_id"] == mother["id"]:
+            return mother
+        raise HTTPException(status_code=409, detail="tarefa já é subtarefa")
+    return mother
 
 
 @router.get("", summary="Listar tarefas")
@@ -494,6 +519,13 @@ def patch_task(
         sets.append("depends_on = ?")
         args.append(json.dumps(changes["depends_on"]) if changes["depends_on"] else None)
         detail["depends_on"] = True
+    mother = None
+    if "parent" in changes:
+        mother = _attach_existing(conn, row, changes["parent"])
+        if row["parent_id"] != mother["id"]:
+            sets.append("parent_id = ?")
+            args.append(mother["id"])
+            detail["parent"] = [row["parent_id"], mother["code"]]
     if "status" in changes and changes["status"] != old["status"]:
         new = changes["status"]
         detail["status"] = [old["status"], new]
@@ -511,6 +543,10 @@ def patch_task(
     args.append(_now())
     args.append(task_id)
     conn.execute(f"UPDATE tasks SET {', '.join(sets)} WHERE id = ?", args)
+    if mother is not None and row["parent_id"] != mother["id"]:
+        if mother["kind"] == "tarefa":
+            conn.execute("UPDATE tasks SET kind = 'complexa', updated_at = ? WHERE id = ?", (_now(), mother["id"]))
+        jc.sync_parent(conn, task_id)
     if "status" in detail:
         jc.sync_parent(conn, task_id)
         if changes.get("status") in ("feita", "descartada"):

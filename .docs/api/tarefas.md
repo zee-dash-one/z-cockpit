@@ -6,7 +6,7 @@ kind: reference
 tags: [api, tarefas, despacho, agentes]
 parent: cockpit.api
 status: stable
-updated: 2026-12-06
+updated: 2026-12-23
 ---
 
 # API: tarefas e despacho
@@ -62,10 +62,11 @@ Cria uma tarefa ou uma proposta.
 
 ### `PATCH /api/tasks/{id}` (escrita)
 
-Altera `title`, `body`, `status`, `priority`, `depends_on` ou `assigned_to`. Campos desconhecidos geram **422**; corpo vazio gera **400**.
+Altera `title`, `body`, `status`, `priority`, `depends_on`, `assigned_to`, `routine` ou `parent`. Campos desconhecidos geram **422**; corpo vazio gera **400**.
 
 - `assigned_to`: slug do responsável; `""` ou `null` limpa. O slug precisa estar em `jobs_core.AGENTS` (`claude`, `codex`, `gemini`, `opencode`, `agy`) ou ser de um agente ativo (não revogado); senão **422** `agente desconhecido`. Mudar `assigned_to` conta como `editar`: agente sem `editar` no escopo recebe **403**, inclusive para atribuir a si mesmo. Atribuir não executa nada. Gera evento `update` com `detail.assigned_to = [antes, depois]` e `message` ("atribuída a X" ou "sem responsável").
 - Mudar para `feita` grava `completed_at`. Reabrir limpa o campo.
+- `parent`: código da mãe no mesmo escopo. Anexa tarefa simples já existente, sem subtarefas, como subtarefa. O código e o `depends_on` atuais permanecem. A mãe vira `complexa` se ainda for simples. Erros: **404** mãe inexistente neste escopo; **422** filha que não é simples, filha com subtarefas, mãe que já é subtarefa ou recorrente, ou autoanexo; **409** mãe `feita` ou `descartada`, ou filha que já é subtarefa de outra. `kind` continua proibido no PATCH.
 - Cada alteração gera um evento de auditoria (`create`, `propose`, `approve`, `update`, `complete`, `discard`).
 
 ### Tipos de tarefa: `kind`, `parent`, `routine`
@@ -74,7 +75,7 @@ Desenho em [cerebro-tipos-de-tarefa.md](../cerebro-tipos-de-tarefa.md). A leitur
 
 - `GET /api/tasks?kind=&parent=`: filtra por tipo ou pelas subtarefas de uma tarefa complexa (`parent` = código dela).
 - `POST /api/tasks` aceita `kind` (padrão `tarefa`), `parent` (código da complexa; cria a subtarefa `<mãe>.NN`, que depende da anterior) e `routine` (nome; só com `kind: "recorrente"`). Erros: 404 mãe ou rotina inexistente; 422 mãe que é subtarefa ou recorrente, ou `parent` com `kind` diferente de `tarefa`, ou `routine` em tarefa que não é recorrente; 409 mãe já `feita` ou `descartada`.
-- `PATCH /api/tasks/{id}` aceita `routine` (só em recorrente; vazio desliga). Mudar o estado de uma subtarefa recalcula o da mãe.
+- `PATCH /api/tasks/{id}` aceita `routine` (só em recorrente; vazio desliga) e `parent` (anexa tarefa simples existente; código e `depends_on` ficam). Mudar o estado de uma subtarefa recalcula o da mãe.
 - Complexa lida: `progress` (`total`, `done`, `next`) e `subtasks`. Recorrente lida: `routine` (`name`, `enabled`, `trigger`).
 - Despacho: tarefa complexa dá 409 (despache a subtarefa); subtarefa fora de ordem dá 409.
 
