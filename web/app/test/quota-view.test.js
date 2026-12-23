@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalize, editDistance, tokenMatchesTerm, filterGroups, highlightParts, AGENT_ALIASES } from "../lib/quota-search.js";
-import { METRIC_WORD, classify, topMeters, restRows, compactLine, rowLabel, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW, accountQuotas, officialUsageLine, renewalLine } from "../lib/quota-view.js";
+import { METRIC_WORD, classify, topMeters, restRows, compactLine, rowLabel, sharedTs, noCeiling, sortGroups, boardModel, loadView, saveView, DEFAULT_VIEW, accountQuotas, officialUsageLine, renewalLine, codexPlanSlots } from "../lib/quota-view.js";
 import { groupQuotas } from "../lib/pulse.js";
 
 const TS = "2026-12-04T22:21:25Z";
@@ -231,6 +231,34 @@ test("official usage line shows used and available percents from the same readin
   assert.equal(officialUsageLine({ pct: 84.5 }), "84,5% utilizado · 15,5% disponível");
   assert.equal(officialUsageLine({ pct: 0 }), "0% utilizado · 100% disponível");
   assert.equal(officialUsageLine({}), "sem medição");
+});
+
+test("codex plan slots read official windows, keep a stale reading, and never turn missing into zero", () => {
+  const now = Date.parse("2026-12-23T22:30:00Z");
+  const slots = codexPlanSlots({
+    interval_minutes: 10,
+    attempted_at: "2026-12-23T22:29:00Z",
+    windows: [
+      { window: "5h", state: "ok", used_pct: 1, resets_at: "2026-12-23T23:20:23Z", sampled_at: "2026-12-23T22:00:00Z" },
+      { window: "weekly", state: "stale", used_pct: 60, resets_at: "2026-12-28T15:52:43Z", sampled_at: "2026-12-23T21:00:00Z" },
+    ],
+  }, now);
+  assert.deepEqual(slots.map((s) => s.label), ["5 horas", "Semanal"]);
+  assert.equal(slots[0].pct, 1);
+  assert.equal(officialUsageLine({ pct: slots[0].pct }), "1% utilizado · 99% disponível");
+  assert.equal(slots[0].notice, null);
+  assert.equal(slots[1].pct, 60);
+  assert.equal(officialUsageLine({ pct: slots[1].pct }), "60% utilizado · 40% disponível");
+  assert.match(slots[1].notice, /desatualizada/);
+  const missing = codexPlanSlots({ windows: [{ window: "5h", state: "missing" }, { window: "weekly", state: "failed" }] }, now);
+  assert.equal(missing[0].pct, null);
+  assert.equal(officialUsageLine({ pct: missing[0].pct }), "sem medição");
+  assert.equal(missing[1].pct, null);
+  assert.match(missing[1].notice, /falhou|sem medição/);
+  const old = codexPlanSlots({
+    windows: [{ window: "5h", state: "ok", used_pct: 9, resets_at: "2026-12-23T23:20:23Z", sampled_at: "2026-12-23T22:00:00Z" }],
+  }, now);
+  assert.equal(old[0].pct, 9);
 });
 
 test("renewal line uses local clock, independent windows and a countdown", () => {

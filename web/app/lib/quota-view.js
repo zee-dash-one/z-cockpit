@@ -175,3 +175,39 @@ export function boardModel(rows, view, th, stale = false) {
 export { splitProvider };
 
 export const codexAllowance = (w) => pctText(100 - w.used_pct) + " disponível";
+
+const CODEX_PLAN_WINDOWS = [
+  ["5h", "5 horas"],
+  ["weekly", "Semanal"],
+];
+
+const CODEX_STATE_NOTICE = {
+  failed: "Leitura oficial falhou; última coleta válida preservada.",
+  stale: "Leitura oficial desatualizada; última coleta válida preservada.",
+  missing: "Sem medição oficial desta janela.",
+};
+
+/** Official Codex 5h and weekly slots from `codex_plan`. Missing percent stays null, never 0. An old ok reading stays visible. */
+export function codexPlanSlots(plan, now = Date.now()) {
+  const windows = Array.isArray(plan && plan.windows) ? plan.windows : [];
+  return CODEX_PLAN_WINDOWS.map(([window, label]) => {
+    const row = windows.find((w) => w && w.window === window) || null;
+    const state = row && typeof row.state === "string" ? row.state : "missing";
+    const pct = row && typeof row.used_pct === "number" && Number.isFinite(row.used_pct) ? row.used_pct : null;
+    const notice = state === "ok" ? null : (CODEX_STATE_NOTICE[state] || CODEX_STATE_NOTICE.missing);
+    return {
+      window, label, state, pct,
+      resets_at: row ? row.resets_at || null : null,
+      sampled_at: row ? row.sampled_at || null : null,
+      notice: pct === null && state === "ok" ? CODEX_STATE_NOTICE.missing : notice,
+      now,
+    };
+  });
+}
+
+/** Newest official Codex sample among the plan windows, or null. */
+export function codexPlanStamp(plan) {
+  const stamps = ((plan && plan.windows) || []).map((w) => w && w.sampled_at).filter(Boolean);
+  if (!stamps.length) return plan && plan.attempted_at ? plan.attempted_at : null;
+  return stamps.reduce((best, ts) => (parseTs(ts) > parseTs(best) ? ts : best));
+}

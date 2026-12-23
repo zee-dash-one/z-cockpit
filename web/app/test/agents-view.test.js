@@ -56,6 +56,17 @@ test("Claude card uses official 5h and weekly windows, never local 668% tokens",
   assert.equal(card.official, true);
 });
 
+test("Codex card keeps local meters and leaves official plan windows to the account panel", () => {
+  const overview = { quota: [
+    { provider: "codex:plan", window: "weekly", metric: "plan", used: 7300, lim: 10000, pct: 73, ts: "2026-12-23T22:28:04Z" },
+    { provider: "codex:plan", window: "5h", metric: "plan", used: 900, lim: 10000, pct: 9, ts: "2026-12-23T22:28:04Z" },
+    { provider: "codex:tokens", window: "monthly", metric: "tokens", used: 388000, lim: 1000000, pct: 38.8, ts: "2026-12-23T22:28:04Z" },
+  ] };
+  const card = agentCards({ runs: [], overview, th: TH }).find((c) => c.agent === "codex");
+  assert.equal(card.meters.some((m) => m.row.metric === "plan" || String(m.row.provider).endsWith(":plan")), false);
+  assert.equal(card.meters.some((m) => m.row.metric === "tokens"), true);
+});
+
 test("Claude card without official reading stays empty instead of local tokens", () => {
   const overview = { quota: [quota("claude", 3341168, 500000)] };
   const card = agentCards({ runs: [], overview, th: TH }).find((c) => c.agent === "claude");

@@ -6,11 +6,11 @@ import { loadAll, errorMessage } from "../lib/errors.js";
 import { rawPost } from "../lib/raw.js";
 import { panel, alertBox, blockError, empty, dataTable, meter, button, link, withBusy, confirmDialog, routeTabs } from "../lib/ui.js";
 import { status, flowState, countBadge } from "../lib/status-ui.js";
-import { agoText, dateTimeText, durationText, pctText, parseTs } from "../lib/format.js";
+import { agoText, dateTimeText, durationText, pctText } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
 import { SECTIONS } from "../lib/sections.js";
 import { filterList, searchBox, installSlashShortcut } from "../lib/smart-search.js";
-import { codexAllowance, rowLabel, compactLine, METRIC_WORD, WINDOW_WORD, officialUsageLine, renewalLine } from "../lib/quota-view.js";
+import { rowLabel, compactLine, METRIC_WORD, WINDOW_WORD, officialUsageLine, renewalLine, codexPlanSlots, codexPlanStamp } from "../lib/quota-view.js";
 import { assignInline, assignDialog, agentSlugs } from "../lib/assign-ui.js";
 import { followJob, reportDialog, runTask } from "../lib/job-toast.js";
 import { jobOfTask } from "../lib/project-flow.js";
@@ -141,17 +141,19 @@ function numbersBlock(n) {
 const codexPaid = (r) => !!(r.overview && r.overview.ok && r.overview.data && r.overview.data.codex_paid);
 const registryOf = (r) => (r.registry && r.registry.ok ? r.registry.data : null);
 
-function accountPanel(r) {
-  const windows = r.overview?.data?.codex_windows || [];
-  const current = windows.filter((w) => Date.now() / 1000 < Math.min(w.resets_at, w.sampled_at + 300));
-  return h("div", { class: "z-stack z-gap-2" }, h("strong", null, "Limites da conta Codex"),
-    codexPaid(r) ? h("span", { class: "app-sub" }, "Plano pago: valem as janelas de 5 horas e semanal (medidas pela própria conta).") : null,
-    current.length ? current.map((w) => {
-      const label = w.minutes === 300 ? "5 horas" : w.minutes === 10080 ? "Semanal" : w.minutes + " min";
-      return h("div", null,
-        meter({ label, pct: w.used_pct, text: pctText(w.used_pct) + " usado · " + codexAllowance(w) }),
-        h("span", { class: "app-sub" }, "Renova em " + dateTimeText(new Date(w.resets_at * 1000).toISOString())));
-    }) : h("span", { class: "app-sub" }, "Sem medição recente da conta."));
+function accountPanel(r, now = Date.now()) {
+  const plan = r.overview?.data?.codex_plan || null;
+  const slots = codexPlanSlots(plan, now);
+  const stamp = plan ? codexPlanStamp(plan) : null;
+  const missing = slots.every((s) => s.pct === null);
+  const degraded = slots.some((s) => s.state && s.state !== "ok");
+  return h("div", { class: "z-stack z-gap-2", "data-official": "codex" },
+    h("strong", null, missing ? "Cota oficial · indisponível" : degraded ? "Cota oficial · leitura desatualizada" : "Cota oficial"),
+    stamp ? h("span", { class: "app-sub" }, `Última atualização ${agoText(stamp, now)}`) : null,
+    slots.map((slot) => h("div", null,
+      meter({ label: slot.label, pct: slot.pct, text: officialUsageLine({ pct: slot.pct }) }),
+      slot.resets_at ? h("div", { class: "app-sub" }, renewalLine(slot.resets_at, now)) : null,
+      slot.notice ? h("div", { class: "app-sub" }, slot.notice) : null)));
 }
 
 function claudeOfficialStamp(meters) {

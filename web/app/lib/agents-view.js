@@ -74,6 +74,13 @@ export function unlimitedNumbers(g) {
   return items.length || freeHits !== null ? { items, freeHits } : null;
 }
 
+const isPlanRow = (q) => q && (q.metric === "plan" || String(q.provider || "").endsWith(":plan"));
+
+/** Codex official windows live in the account panel; the card meters keep only local quotas. */
+function withoutPlanRows(g) {
+  return { ...g, cotas: g.cotas.filter((q) => !isPlanRow(q)), limites: g.limites.filter((q) => !isPlanRow(q)) };
+}
+
 /** Official Claude windows for the agent card: 5h session and weekly all-models. Local tokens stay out. */
 function claudeOfficialMeters(rows, th) {
   return accountQuotas("claude", rows).main.map((slot) => ({
@@ -90,9 +97,10 @@ export function agentCards({ runs, overview, th }) {
     const g = quotaGroupOf(groups, agent);
     const rows = g ? allRows(g) : [];
     const official = agent === "claude";
+    const localGroup = agent === "codex" && g ? withoutPlanRows(g) : g;
     return {
       agent, provider: AGENT_PROVIDER[agent] || "", name: CARD_INFO.get(agent)?.name || agent, setup: CARD_INFO.get(agent)?.setup || "", off: DISABLED.has(agent), last: lastStatus(runs, agent), href: `#/agentes/agente/${agent}`,
-      meters: official ? claudeOfficialMeters(rows, th) : g ? topMeters(g, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
+      meters: official ? claudeOfficialMeters(rows, th) : localGroup ? topMeters(localGroup, th).map((q) => ({ row: q, state: classify(q, th) })) : [],
       numbers: official ? null : g ? unlimitedNumbers(g) : null,
       official,
     };
