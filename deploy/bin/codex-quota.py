@@ -2,41 +2,133 @@
 from datetime import datetime
 from pathlib import Path
 import json
+import os
+import select
 import subprocess
+import sys
 import time
+
+CODEX = "/usr/local/bin/codex"
+TIMEOUT = 12
+MAX_LINE = 1_000_000
+OFFICIAL_WINDOWS = (300, 10080)
+CALLS = (
+    ("initialize", {"clientInfo": {"name": "z_cockpit", "version": "1"}}),
+    ("account/rateLimits/read", {}),
+)
+
+
+class CollectorUnavailable(Exception):
+    """A consulta da conta não devolveu leitura oficial utilizável."""
+
+
+def _used_percent(value):
+    if type(value) is bool or value is None:
+        return None
+    if type(value) is int and 0 <= value <= 100:
+        return value
+    if type(value) is float and value.is_integer() and 0 <= value <= 100:
+        return int(value)
+    return None
+
+
+def _window(raw, now):
+    if not isinstance(raw, dict):
+        return None
+    minutes = raw.get("windowDurationMins")
+    pct = _used_percent(raw.get("usedPercent"))
+    reset = raw.get("resetsAt")
+    if (type(minutes) is int and minutes in OFFICIAL_WINDOWS and pct is not None
+            and type(reset) is int and reset > now):
+        return dict(minutes=minutes, used_pct=pct, resets_at=reset)
+    return None
+
+
+def _limits(result):
+    if not isinstance(result, dict):
+        return {}
+    by_id = result.get("rateLimitsByLimitId")
+    if isinstance(by_id, dict) and isinstance(by_id.get("codex"), dict):
+        return by_id["codex"]
+    limits = result.get("rateLimits")
+    return limits if isinstance(limits, dict) else {}
 
 
 def reduce_limits(result, now):
-    limits = (result.get("rateLimitsByLimitId") or {}).get("codex") or result.get("rateLimits") or {}
-    rows = []
-    if limits.get("limitId") == "codex":
+    limits = _limits(result)
+    found = {}
+    limit_id = limits.get("limitId")
+    if limits and limit_id in (None, "codex"):
         for key in ("primary", "secondary"):
-            window = limits.get(key) or {}
-            minutes, pct, reset = (window.get(k) for k in ("windowDurationMins", "usedPercent", "resetsAt"))
-            if (type(minutes) is int and minutes > 0 and type(pct) in (int, float) and 0 <= pct <= 100
-                    and type(reset) is int and reset > now):
-                rows.append(dict(minutes=minutes, used_pct=pct, resets_at=reset))
-    return dict(sampled_at=now, windows=rows)
+            row = _window(limits.get(key), now)
+            if row:
+                found[row["minutes"]] = row
+    windows = [found[minutes] for minutes in OFFICIAL_WINDOWS if minutes in found]
+    return dict(sampled_at=now, windows=windows)
+
+
+def read_line(stream, deadline):
+    fd = stream.fileno()
+    buf = getattr(stream, "_codex_buf", bytearray())
+    while True:
+        newline = buf.find(b"\n")
+        if newline >= 0:
+            stream._codex_buf = buf[newline + 1:]
+            return buf[:newline].decode("utf-8")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise CollectorUnavailable("timeout")
+        ready, _, _ = select.select([fd], [], [], remaining)
+        if not ready:
+            raise CollectorUnavailable("timeout")
+        chunk = os.read(fd, 4096)
+        if not chunk:
+            stream._codex_buf = buf
+            raise CollectorUnavailable("eof")
+        buf.extend(chunk)
+        if len(buf) > MAX_LINE:
+            raise CollectorUnavailable("protocol")
+
+
+def _await_result(stream, request_id, deadline):
+    while True:
+        try:
+            message = json.loads(read_line(stream, deadline))
+        except (ValueError, UnicodeDecodeError) as exc:
+            raise CollectorUnavailable("protocol") from exc
+        if not isinstance(message, dict):
+            raise CollectorUnavailable("protocol")
+        if message.get("id") != request_id:
+            continue
+        if "error" in message or "result" not in message:
+            raise CollectorUnavailable("protocol")
+        return message["result"]
 
 
 def collect():
-    with subprocess.Popen(["/usr/local/bin/codex", "app-server"], stdin=subprocess.PIPE,
-                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True) as cli:
+    deadline = time.monotonic() + TIMEOUT
+    proc = subprocess.Popen(
+        [CODEX, "app-server"], stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+    )
+    try:
+        result = None
+        for request_id, (method, params) in enumerate(CALLS, 1):
+            proc.stdin.write((json.dumps(dict(id=request_id, method=method, params=params)) + "\n").encode())
+            proc.stdin.flush()
+            result = _await_result(proc.stdout, request_id, deadline)
+        return reduce_limits(result, int(time.time()))
+    except (BrokenPipeError, OSError) as exc:
+        raise CollectorUnavailable("protocol") from exc
+    finally:
+        if proc.stdin:
+            proc.stdin.close()
+        proc.terminate()
         try:
-            calls = [("initialize", {"clientInfo": {"name": "z_cockpit", "version": "1"}}),
-                     ("account/rateLimits/read", {})]
-            for i, (method, params) in enumerate(calls, 1):
-                cli.stdin.write(json.dumps(dict(id=i, method=method, params=params)) + "\n")
-                cli.stdin.flush()
-                while True:
-                    response = json.loads(cli.stdout.readline())
-                    if response.get("id") == i:
-                        break
-                if "result" not in response:
-                    raise ValueError("consulta indisponível")
-            return reduce_limits(response["result"], int(time.time()))
-        finally:
-            cli.terminate()
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait(timeout=1)
 
 
 def recent_session_limits(root, now):
@@ -77,9 +169,17 @@ def recent_session_limits(root, now):
     return best
 
 
-if __name__ == "__main__":
+def main():
     try:
         result = collect()
-    except (ValueError, OSError, KeyError):
+    except (CollectorUnavailable, ValueError, OSError, KeyError, TimeoutError):
         result = recent_session_limits(Path.home() / ".codex/sessions", int(time.time()))
+    if not result.get("windows"):
+        print("codex-quota: unavailable", file=sys.stderr)
+        return 1
     print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
