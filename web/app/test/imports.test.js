@@ -25,3 +25,10 @@ test("named imports of local modules exist in the imported file", () => {
   }
   assert.deepEqual(broken, []);
 });
+
+test("a view that calls parseTs still imports it", () => {
+  const src = readFileSync(join(APP, "views", "agentes.js"), "utf8");
+  if (/\bparseTs\s*\(/.test(src)) {
+    assert.match(src, /import\s*\{[^}]*\bparseTs\b[^}]*\}\s*from\s*["']\.\.\/lib\/format\.js["']/);
+  }
+});
