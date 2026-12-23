@@ -98,6 +98,9 @@ elas vale o teto local mensal (`codex:tokens`, `codex:requests`), que é o limit
 grava as linhas `codex:*` do agent-control, e cada leitor (`overview.quota`, Infra, alertas e a pior cota) ignora as já gravadas. As
 janelas de taxa locais (1 min e 30 min) continuam.
 
+`codex_plan` traz cada janela oficial com `state` (`ok`, `failed`, `stale`, `missing`) e a última medição preservada; as linhas
+`codex:plan` de `quota` levam `state` e `available`. Ver [armazenamento das cotas](../codex-quotas/armazenamento.md).
+
 ## Skills (Agentes · Skills)
 
 Fonte: repositório `z-skills` (skills e fluxos de `fluxos/`, agrupados por tema em `skills_core.THEMES`). `GET /api/skills` (acervo, quem tem instalada, e as nossas fora dele), `GET /api/skills/item?id=`, `POST /api/skills/requests` (só o hil: `save`, `create`, `install`, `import`) e `GET /api/skills/requests/{id}`. A API só grava o pedido em `/opt/data/z-cockpit/skills/inbox`; quem aplica, commita, envia e faz o inventário é `z-cockpit-skills.service` (usuário `melchior`, `server/skills_sync.py`). Contêineres (MALICE, CUBU) são só leitura.

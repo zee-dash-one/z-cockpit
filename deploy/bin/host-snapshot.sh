@@ -30,7 +30,8 @@ CODEX_QUOTA_INTERVAL_MINUTES=${CODEX_QUOTA_INTERVAL_MINUTES:-1}
 case "$CODEX_QUOTA_INTERVAL_MINUTES" in
     ''|*[!0-9]*|0*) CODEX_QUOTA_INTERVAL_MINUTES=1 ;;
 esac
-# `find -mmin -1` arredonda para cima e nunca casaria, mas com 1 minuto nem é consultado.
+# Mesmo teto de 1440 da API. Com 1 minuto o `find` não é consultado, para a folga do timer não pular ciclos.
+[ "$CODEX_QUOTA_INTERVAL_MINUTES" -le 1440 ] || CODEX_QUOTA_INTERVAL_MINUTES=1440
 if [ "$CODEX_QUOTA_INTERVAL_MINUTES" -eq 1 ] ||
     ! find "$OUT" -maxdepth 1 -name .codex-quota-attempt -mmin -"$CODEX_QUOTA_INTERVAL_MINUTES" | grep -q .; then
     touch "$OUT/.codex-quota-attempt"

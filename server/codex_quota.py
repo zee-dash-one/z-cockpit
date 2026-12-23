@@ -95,11 +95,15 @@ def _epoch(stamp):
         return None
 
 
-def snapshot_reading(text):
-    """Leitura do retrato julgada no instante da própria medição: a idade é avaliada depois, por quem consome."""
+def snapshot_reading(text, now):
+    """Leitura do retrato julgada no instante da própria medição: a idade é avaliada depois, por quem consome.
+
+    Medição com data no futuro é recusada: guardada, ela bloquearia as leituras reais até aquela data."""
     try:
         data = json.loads(text)
         instant = datetime.fromtimestamp(data["sampled_at"], timezone.utc)
+        if data["sampled_at"] > now:
+            return None
     except (ValueError, TypeError, KeyError, OverflowError, OSError):
         return None
     return CodexQuotaAdapter().adapt(data, instant)
@@ -116,7 +120,8 @@ def plan_state(conn, directory, now):
     reading = None
     if directory:
         try:
-            reading = snapshot_reading(read_snapshot(Path(directory) / "codex-quota.json", now_ts=now, max_age=PAID_MAX_AGE))
+            reading = snapshot_reading(
+                read_snapshot(Path(directory) / "codex-quota.json", now_ts=now, max_age=PAID_MAX_AGE), now)
         except OSError:
             pass
     fresh = {w.id: w for w in reading.valid_windows()} if reading else {}

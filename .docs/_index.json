@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 117,
- "tokens_total": 196957,
+ "tokens_total": 197028,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -996,8 +996,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-17",
-   "bytes": 7287,
-   "tokens": 2082,
+   "bytes": 7537,
+   "tokens": 2154,
    "sections": [
     {
      "anchor": "contexto",
@@ -1067,7 +1067,7 @@
      "anchor": "agentes-execuções-e-visão-geral",
      "title": "Agentes: execuções e visão geral",
      "level": 2,
-     "tokens": 466,
+     "tokens": 537,
      "summary": "Estas rotas são registradas antes de /api/agents/{slug}, por isso runs e overview não viram slug"
     },
     {
@@ -1081,7 +1081,7 @@
      "anchor": "get-apiagentsoverview",
      "title": "`GET /api/agents/overview`",
      "level": 3,
-     "tokens": 328,
+     "tokens": 399,
      "summary": "recent_runs (10), failures_24h, queue (requested, approved, running), quota (última linha por provider e janela,"
     },
     {
@@ -2457,8 +2457,8 @@
    "parent": "cockpit.codex-quotas",
    "children": [],
    "updated": "2026-12-23",
-   "bytes": 2182,
-   "tokens": 624,
+   "bytes": 2178,
+   "tokens": 623,
    "sections": [
     {
      "anchor": "contexto",
@@ -2471,7 +2471,7 @@
      "anchor": "regras",
      "title": "Regras",
      "level": 2,
-     "tokens": 446,
+     "tokens": 445,
      "summary": "Onde fica: tabela quotas, provedor codex:plan, janelas 5h e weekly. ts é o instante real da medição, used são centésimo…"
     }
    ]

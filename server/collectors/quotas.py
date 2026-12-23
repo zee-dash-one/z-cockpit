@@ -358,10 +358,10 @@ def collect_claude_plan(conn, now, read):
     return len(valid)
 
 
-def collect_codex_plan(conn, read):
+def collect_codex_plan(conn, now, read):
     """Guarda cada janela oficial do Codex com a data real da medição; a que faltar mantém a última linha."""
     try:
-        reading = snapshot_reading(read())
+        reading = snapshot_reading(read(), now.timestamp())
     except (OSError, ValueError):
         return 0
     windows = reading.valid_windows() if reading else ()
@@ -449,7 +449,7 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             os.path.join(snapshot_dir, "codex-quota.json"), max_age=max_age(snapshot_dir, now.timestamp())
         )
     if read_codex_plan:
-        items = collect_codex_plan(conn, read_codex_plan)
+        items = collect_codex_plan(conn, now, read_codex_plan)
         res.items += items
         if not items:
             res.warnings.append("codex-plan: sem leitura válida; última coleta preservada")
