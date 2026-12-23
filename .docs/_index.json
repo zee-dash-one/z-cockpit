@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 117,
- "tokens_total": 197485,
+ "tokens_total": 197741,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -995,9 +995,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-17",
-   "bytes": 7537,
-   "tokens": 2154,
+   "updated": "2026-12-23",
+   "bytes": 7548,
+   "tokens": 2157,
    "sections": [
     {
      "anchor": "contexto",
@@ -1067,7 +1067,7 @@
      "anchor": "agentes-execuções-e-visão-geral",
      "title": "Agentes: execuções e visão geral",
      "level": 2,
-     "tokens": 537,
+     "tokens": 540,
      "summary": "Estas rotas são registradas antes de /api/agents/{slug}, por isso runs e overview não viram slug"
     },
     {
@@ -1081,7 +1081,7 @@
      "anchor": "get-apiagentsoverview",
      "title": "`GET /api/agents/overview`",
      "level": 3,
-     "tokens": 399,
+     "tokens": 402,
      "summary": "recent_runs (10), failures_24h, queue (requested, approved, running), quota (última linha por provider e janela,"
     },
     {
@@ -2382,12 +2382,12 @@
    ],
    "parent": "cockpit",
    "children": ["cockpit.codex-quotas.armazenamento"],
-   "updated": "2026-12-22",
-   "bytes": 11781,
-   "tokens": 3366,
+   "updated": "2026-12-23",
+   "bytes": 11850,
+   "tokens": 3386,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 181, "summary": "Auditoria de z-cockpit#32.01 no z-server-01, em 18/12/2026, com codex-cli 0.173.0."},
-    {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 240, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
+    {"anchor": "caminho", "title": "Caminho", "level": 2, "tokens": 252, "summary": "z-cockpit-host-snapshot.timer roda host-snapshot.sh como root; ele chama codex-quota.py como melchior."},
     {"anchor": "causa-do-descarte", "title": "Causa do descarte", "level": 2, "tokens": 458, "summary": "Elo Verificado Como"},
     {
      "anchor": "tetos-mensais-e-cadência",
@@ -2428,7 +2428,7 @@
      "anchor": "decisão-e-pendências",
      "title": "Decisão e pendências",
      "level": 2,
-     "tokens": 302,
+     "tokens": 309,
      "summary": "Decisão (22/12/2026): o Hil autorizou escrita em ~/.codex e a instalação da unidade com daemon-reload."
     },
     {
@@ -2457,8 +2457,8 @@
    "parent": "cockpit.codex-quotas",
    "children": [],
    "updated": "2026-12-23",
-   "bytes": 2540,
-   "tokens": 726,
+   "bytes": 3354,
+   "tokens": 959,
    "sections": [
     {
      "anchor": "contexto",
@@ -2471,7 +2471,7 @@
      "anchor": "regras",
      "title": "Regras",
      "level": 2,
-     "tokens": 445,
+     "tokens": 677,
      "summary": "Onde fica: tabela quotas, provedor codex:plan, janelas 5h e weekly. ts é o instante real da medição, used são centésimo…"
     }
    ]

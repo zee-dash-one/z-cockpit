@@ -6,7 +6,7 @@ kind: reference
 tags: [codex, quotas, coletores]
 parent: cockpit
 status: stable
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Codex CLI: por que a leitura da conta some do cockpit
@@ -24,7 +24,7 @@ Veja o [caminho](#caminho), a [causa](#causa-do-descarte), os [tetos e a cadênc
 2. `codex-quota.py` consulta `account/rateLimits/read` no `codex app-server`. Se falhar, lê eventos `token_count` das sessões.
 3. O resultado vai para `/opt/data/z-cockpit/host/codex-quota.json`.
 4. `server/codex_quota.py` normaliza na leitura: `account_windows` (barras) e `account_is_paid` (esconde o teto local).
-5. A API expõe `codex_windows` e `codex_paid` em `GET /api/agents/overview`. Só `web/app/views/agentes.js` desenha as janelas.
+5. A API expõe `codex_plan`, `codex_windows` e `codex_paid` em `GET /api/agents/overview`. `web/app/views/agentes.js` desenha as janelas oficiais a partir de `codex_plan`.
 
 As telas Quotas (`/api/infra`), Hoje, sino, `quota_overview` e o detector de alerta não usam as janelas da conta.
 Com conta paga, Quotas mostra só as linhas de 1 min e 30 min do Codex.
@@ -115,7 +115,7 @@ O `bwrap` aproxima a unidade, sem reproduzi-la; a confirmação final é o retra
 **Instalação verificada (17:31):** a unidade em `/etc/systemd/system/` é igual à do repositório (`NeedDaemonReload=no`). Para reverter, restaure a unidade anterior e rode `daemon-reload`.
 
 - [z-cockpit#32.03](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.03) e [z-cockpit#32.05](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.05): falha não sobrescreve a última leitura válida; leitura velha aparece como velha.
-- [z-cockpit#32.06](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.06): levar as janelas às telas que hoje não as mostram.
+- [z-cockpit#32.06](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2332.06): o cartão Codex usa `codex_plan` (publicado em 23/12/2026, commit `3030bcf`).
 
 ## Fonte oficial
 

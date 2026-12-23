@@ -6,7 +6,7 @@ kind: reference
 tags: [api, agentes, concessoes, tokens, contexto]
 parent: cockpit.api
 status: stable
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
 # API: contexto do agente, agentes, concessões e execuções
@@ -91,7 +91,7 @@ com `reset_at` quando a medição trouxe a data de reinício) e `"9router": "nã
 
 Grok: `reset_at` da linha `grok:plan` / `monthly` é o `resets_at` do retrato. O card do agente mostra "Ciclo mensal reinicia em" com essa data.
 
-Codex: `codex_windows` são as janelas da própria conta (5 h e semanal) medidas pelo CLI nos últimos 5 minutos. `codex_paid` diz se o
+Codex: a tela lê `codex_plan.windows[]`. `codex_windows` continua na API como as janelas da própria conta (5 h e semanal). `codex_paid` diz se o
 plano é pago: há uma janela de 5 h ou semanal que ainda não renovou na última medição (vale até 7 dias, mesmo velha, para uma falha
 passageira do coletor não mudar a decisão). **Uma regra só** (`codex_quota.codex_local_applies`): conta paga usa as janelas da conta; sem
 elas vale o teto local mensal (`codex:tokens`, `codex:requests`), que é o limite do plano gratuito. Com conta paga o coletor de cotas não
