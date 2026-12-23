@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 116,
- "tokens_total": 195200,
+ "tokens_total": 196301,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2268,15 +2268,15 @@
    ],
    "parent": "cockpit",
    "children": ["cockpit.claude-quotas.get-usage"],
-   "updated": "2026-12-21",
-   "bytes": 11437,
-   "tokens": 3268,
+   "updated": "2026-12-22",
+   "bytes": 11617,
+   "tokens": 3320,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 258,
+     "tokens": 309,
      "summary": "A investigação de z-cockpit#31.02 procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor."
     },
     {
@@ -2331,8 +2331,8 @@
    "parent": "cockpit.claude-quotas",
    "children": [],
    "updated": "2026-12-22",
-   "bytes": 7556,
-   "tokens": 2159,
+   "bytes": 11225,
+   "tokens": 3208,
    "sections": [
     {"anchor": "contexto", "title": "Contexto", "level": 2, "tokens": 60, "summary": "Verificação da z-cockpit#31.02. A decisão de uso está em cockpit.claude-quotas."},
     {
@@ -2350,10 +2350,17 @@
      "summary": "O commit d731045 instalou deploy/bin/claude-plan.py, chamado pelo retrato do host no máximo a cada 15 minutos. Ele lê o…"
     },
     {
+     "anchor": "contrato-operacional-v2",
+     "title": "Contrato operacional v2",
+     "level": 2,
+     "tokens": 841,
+     "summary": "Fonte: o cliente oficial Claude Code, executado como melchior com a sessão claude.ai já autenticada. O produtor em depl…"
+    },
+    {
      "anchor": "validação-de-ponta-a-ponta",
      "title": "Validação de ponta a ponta",
      "level": 2,
-     "tokens": 867,
+     "tokens": 1075,
      "summary": "z-cockpit#31.07, em 22/12/2026, na mesma conta do servidor. Verificado, com o código do repositório e sem gravar no hos…"
     }
    ]

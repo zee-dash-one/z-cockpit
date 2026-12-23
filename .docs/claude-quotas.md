@@ -6,7 +6,7 @@ kind: reference
 tags: [claude, quotas, coletores]
 parent: cockpit
 status: stable
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Claude Code: fonte das cotas da assinatura
@@ -14,7 +14,7 @@ updated: 2026-12-21
 ## Contexto
 
 A investigação de [z-cockpit#31.02](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.02) procurou ler os mesmos limites da assinatura exibidos no Usage da conta do servidor.
-**Resultado para o cockpit.** A fonte programática identificada é o pedido [`get_usage`](claude-quotas/get-usage.md) do cliente oficial. Ele devolve percentual e renovação por janela, sem inferência, e coincidiu com o `/usage` na conta Pro do servidor. Reconferido no Claude Code 2.1.354 em 21/12/2026, com custo zero e sem resposta do modelo. A Anthropic o marca como experimental. A paridade com o painel web ainda não foi conferida.
+**Resultado para o cockpit.** O pedido [`get_usage`](claude-quotas/get-usage.md) do cliente oficial fornece percentual e renovação por janela sem inferência. Na conta Pro do servidor, coincidiu com `/usage` em observações pontuais; a consulta não iniciou turno nem teve custo. A validação de z-cockpit#31.07 confirmou o contrato v2 no Collector e na API. O produtor tem cadência padrão de 15 minutos e é instalado separadamente em `/opt/z-cockpit/bin`, fora do deploy da aplicação. `get_usage` é experimental: as observações não comprovam estabilidade, frequência permitida ou paridade com o painel web.
 A auditoria de [z-cockpit#31.01](https://z-server-01.mandrill-court.ts.net/cockpit/app/#/tarefas?q=z-cockpit%2331.01) descreve a [telemetria local em vigor](conhecimento/cotas-calculo.md), calculada com transcritos e tetos operacionais.
 
 ## Verificado
