@@ -24,7 +24,7 @@ from typing import Optional
 
 from server import thresholds as thr
 from server.collectors import INTERVALS, NAMES, STALE_FACTOR, iso, parse_iso
-from server.codex_quota import without_local_codex
+from server.codex_quota import PLAN_PROVIDER, without_local_codex
 from server.config import host_snapshot_dir
 import time
 
@@ -297,6 +297,12 @@ def quota_reason(pct: float, th: thr.Thresholds) -> str:
     return f"{pct:.0f}% do limite ({which})"
 
 
+def current_quota_rows(rows, now: float) -> list:
+    """Uma janela oficial do Codex já renovada não descreve a cota atual: sai do sinal e dos alertas."""
+    stamp = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return [r for r in rows if r["provider"] != PLAN_PROVIDER or not r["reset_at"] or r["reset_at"] > stamp]
+
+
 def quota_overview(conn, states: dict, th=None) -> dict:
     """Pior cota do servidor (janelas daily/weekly/monthly), pela régua `quota` do usuário."""
     th = _th(conn, th)
@@ -304,10 +310,10 @@ def quota_overview(conn, states: dict, th=None) -> dict:
         return _off()
     gap = _collector_gap(states, "quotas")
     rows = conn.execute(
-        "SELECT q.provider, q.window, q.used, q.lim FROM quotas q JOIN "
+        "SELECT q.provider, q.window, q.used, q.lim, q.reset_at FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas WHERE window NOT IN ('1m','30m') GROUP BY provider, window) m "
         "ON m.mid = q.id").fetchall()
-    rows = without_local_codex(rows, host_snapshot_dir(), time.time())
+    rows = current_quota_rows(without_local_codex(rows, host_snapshot_dir(), time.time()), time.time())
     usable = [(r["provider"], r["window"], 100.0 * r["used"] / r["lim"]) for r in rows
               if r["lim"] and r["lim"] > 0 and r["used"] is not None]
     if gap:

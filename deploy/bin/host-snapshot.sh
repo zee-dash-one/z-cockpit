@@ -12,9 +12,9 @@ write() {  # write <arquivo> <comando...>: grava atômico; em falha, mantém o a
     name=$1; shift
     tmp=$(mktemp "$OUT/.$name.XXXXXX")
     if timeout 20 "$@" > "$tmp" 2>/dev/null; then
-        chmod 644 "$tmp"; mv -f "$tmp" "$OUT/$name"
+        chmod 644 "$tmp"; mv -f "$tmp" "$OUT/$name"; WRITE_OK=true
     else
-        rm -f "$tmp"
+        rm -f "$tmp"; WRITE_OK=false
     fi
 }
 
@@ -23,7 +23,24 @@ write docker-ps.jsonl docker ps -a --format '{{json .}}'
 write agent-control.txt runuser -u melchior -- "$SCRIPTS/agent-control.sh" status
 write rate-limiter.txt runuser -u melchior -- "$SCRIPTS/rate-limiter.sh" status
 # Uso do OpenCode: agregado do banco local (só session_message; nunca account/credential). Caminho explícito, sem ~.
-write codex-quota.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/codex-quota.py
+# codex-quota:begin
+# Cota oficial do Codex. Cadência em CODEX_QUOTA_INTERVAL_MINUTES (padrão 1: todo disparo do timer).
+# Cada tentativa fica registrada à parte, para a API separar falha de leitura antiga; a falha mantém o retrato anterior.
+CODEX_QUOTA_INTERVAL_MINUTES=${CODEX_QUOTA_INTERVAL_MINUTES:-1}
+case "$CODEX_QUOTA_INTERVAL_MINUTES" in
+    ''|*[!0-9]*|0*) CODEX_QUOTA_INTERVAL_MINUTES=1 ;;
+esac
+# `find -mmin -1` arredonda para cima e nunca casaria, mas com 1 minuto nem é consultado.
+if [ "$CODEX_QUOTA_INTERVAL_MINUTES" -eq 1 ] ||
+    ! find "$OUT" -maxdepth 1 -name .codex-quota-attempt -mmin -"$CODEX_QUOTA_INTERVAL_MINUTES" | grep -q .; then
+    touch "$OUT/.codex-quota-attempt"
+    write codex-quota.json runuser -u melchior -- /usr/bin/python3 -I /opt/z-cockpit/bin/codex-quota.py
+    status=$(mktemp "$OUT/.codex-quota-status.XXXXXX")
+    printf '{"attempted_at": %s, "ok": %s, "interval_minutes": %s}\n' \
+        "$(date +%s)" "$WRITE_OK" "$CODEX_QUOTA_INTERVAL_MINUTES" > "$status"
+    chmod 644 "$status"; mv -f "$status" "$OUT/codex-quota-status.json"
+fi
+# codex-quota:end
 write opencode-usage.json runuser -u melchior -- env OPENCODE_DB=/home/melchior/.local/share/opencode/opencode.db /usr/bin/python3 -I /opt/z-cockpit/bin/opencode-usage.py
 # Uso do Claude Code: soma dos transcritos locais (só id, uso e hora de cada resposta; nunca o conteúdo).
 write claude-usage.json runuser -u melchior -- env CLAUDE_PROJECTS_DIR=/home/melchior/.claude/projects /usr/bin/python3 -I /opt/z-cockpit/bin/claude-usage.py

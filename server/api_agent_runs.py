@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Query
 from server import derive
 from server import jobs_core as jc
 from server.collectors import iso
-from server.codex_quota import account_is_paid, account_windows, without_local_codex
+from server.codex_quota import account_is_paid, account_windows, flag_plan_rows, plan_state, without_local_codex
 from server.config import host_snapshot_dir
 from server.deps import get_conn
 
@@ -64,6 +64,7 @@ def overview(conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     return {"sampled_at": iso(now), "recent_runs": [dict(r) for r in recent], "failures_24h": failures,
             "codex_windows": account_windows(host_snapshot_dir(), now.timestamp()),
             "codex_paid": account_is_paid(host_snapshot_dir(), now.timestamp()),
+            "codex_plan": plan_state(conn, host_snapshot_dir(), now.timestamp()),
             "queue": queue, "quota": quota, "9router": _router_status(conn)}
 
 
@@ -72,7 +73,7 @@ def _overview_quota(conn: sqlite3.Connection, now) -> list[dict]:
     latest = conn.execute(
         "SELECT q.provider, q.window, q.ts, q.used, q.lim, q.reset_at FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas "
-        "WHERE window IN ('daily','weekly','monthly') OR (provider = 'claude:plan' AND window = '5h') "
+        "WHERE window IN ('daily','weekly','monthly') OR (provider IN ('claude:plan','codex:plan') AND window = '5h') "
         "GROUP BY provider, window) m ON m.mid = q.id "
         "ORDER BY q.provider, q.window").fetchall()
     rows = []
@@ -98,4 +99,4 @@ def _overview_quota(conn: sqlite3.Connection, now) -> list[dict]:
         item = dict(r)
         item["available"] = available
         out.append(item)
-    return out
+    return flag_plan_rows(conn, out, host_snapshot_dir(), now.timestamp())

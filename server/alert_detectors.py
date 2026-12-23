@@ -401,10 +401,10 @@ WINDOW_PT = {"daily": "diária", "weekly": "semanal", "monthly": "mensal"}
 
 def quota_rows(conn) -> list[sqlite3.Row]:
     rows = conn.execute(
-        "SELECT q.provider, q.window, q.used, q.lim, q.ts FROM quotas q JOIN "
+        "SELECT q.provider, q.window, q.used, q.lim, q.ts, q.reset_at FROM quotas q JOIN "
         "(SELECT provider, window, MAX(id) mid FROM quotas WHERE window IN ('daily', 'weekly', 'monthly') "
         "GROUP BY provider, window) m ON m.mid = q.id").fetchall()
-    return without_local_codex(rows, host_snapshot_dir(), time.time())
+    return derive.current_quota_rows(without_local_codex(rows, host_snapshot_dir(), time.time()), time.time())
 
 
 def detect_quota(ctx: Context) -> Optional[al.Result]:

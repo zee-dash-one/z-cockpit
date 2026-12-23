@@ -19,7 +19,7 @@ from fastapi import APIRouter, Depends
 from server import derive, thresholds
 from server.collectors import STALE_FACTOR, INTERVALS, iso, parse_iso
 from server.deps import get_conn
-from server.codex_quota import without_local_codex
+from server.codex_quota import flag_plan_rows, without_local_codex
 from server.config import host_snapshot_dir
 
 router = APIRouter(prefix="/api", tags=["infra"])
@@ -122,11 +122,13 @@ def _quotas(conn, now, states, th) -> list[dict]:
             level, reason = derive.UNKNOWN, "sem limite conhecido"
         else:
             level, reason = derive.quota_level(pct, th), derive.quota_reason(pct, th)
-        if not available:
-            reason = "leitura oficial indisponível; última coleta válida preservada"
         out.append({"provider": r["provider"], "window": r["window"], "ts": r["ts"], "used": r["used"],
                     "limit": r["lim"], "pct": pct, "level": level, "reason": reason,
                     "reset_at": r["reset_at"], "available": available})
+    flag_plan_rows(conn, out, host_snapshot_dir(), now.timestamp())
+    for item in out:
+        if not item["available"]:
+            item["reason"] = "leitura oficial indisponível; última coleta válida preservada"
     return out
 
 

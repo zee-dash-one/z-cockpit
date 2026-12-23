@@ -37,7 +37,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from server.collectors import CollectResult, clip, iso, parse_iso
 from server.collectors._util import read_snapshot, run_cmd, safe_env
 from server.claude_adapter import ClaudeQuotaAdapter, MAX_AGE_SECONDS as CLAUDE_PLAN_MAX_AGE
-from server.codex_quota import codex_local_applies
+from server.codex_quota import PLAN_PROVIDER, codex_local_applies, max_age, snapshot_reading
 from server.config import agent_control_path, host_snapshot_dir, rate_limiter_path
 from server.quota_contract import WINDOWS
 
@@ -358,6 +358,23 @@ def collect_claude_plan(conn, now, read):
     return len(valid)
 
 
+def collect_codex_plan(conn, read):
+    """Guarda cada janela oficial do Codex com a data real da medição; a que faltar mantém a última linha."""
+    try:
+        reading = snapshot_reading(read())
+    except (OSError, ValueError):
+        return 0
+    windows = reading.valid_windows() if reading else ()
+    for w in windows:
+        conn.execute(
+            "INSERT INTO quotas (provider, window, ts, used, lim, reset_at) SELECT ?, ?, ?, ?, 10000, ? "
+            "WHERE NOT EXISTS (SELECT 1 FROM quotas WHERE provider=? AND window=? AND ts>=?)",
+            (PLAN_PROVIDER, w.id, w.sampled_at, _grok_hundredths(w.used_pct), w.resets_at,
+             PLAN_PROVIDER, w.id, w.sampled_at),
+        )
+    return len(windows)
+
+
 def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectResult:
     ts = iso(now)
     res = CollectResult()
@@ -426,6 +443,17 @@ def run(conn: sqlite3.Connection, *, now: datetime, sources: dict) -> CollectRes
             res.detail = {**(res.detail or {}), "claude_plan": {"state": "unavailable"}}
         else:
             res.detail = {**(res.detail or {}), "claude_plan": {"state": "ok", "items": plan_items}}
+    read_codex_plan = sources.get("quotas_codex_plan")
+    if read_codex_plan is None and snapshot_dir:
+        read_codex_plan = lambda: read_snapshot(
+            os.path.join(snapshot_dir, "codex-quota.json"), max_age=max_age(snapshot_dir, now.timestamp())
+        )
+    if read_codex_plan:
+        items = collect_codex_plan(conn, read_codex_plan)
+        res.items += items
+        if not items:
+            res.warnings.append("codex-plan: sem leitura válida; última coleta preservada")
+        res.detail = {**(res.detail or {}), "codex_plan": {"state": "ok" if items else "unavailable", "items": items}}
     conn.commit()
     res.warnings = res.warnings[:20]
     if failures == len(jobs):

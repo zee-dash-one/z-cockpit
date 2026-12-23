@@ -138,3 +138,5 @@ Lido no código, sem reproduzir nesta rodada:
 - Fim de arquivo ou erro de protocolo cai no plano B; sem sessão recente ele sai com 0 e retrato vazio, que **sobrescreve** a última leitura boa.
 - Resposta válida sem janela aproveitável também grava `windows: []` e sobrescreve.
 - `readline()` não tem limite próprio. Se o `app-server` travar, o `timeout 20` de `host-snapshot.sh` encerra o script: o arquivo anterior fica e o plano B não roda.
+
+O armazenamento e os estados de leitura estão em [armazenamento e atualização](codex-quotas/armazenamento.md).

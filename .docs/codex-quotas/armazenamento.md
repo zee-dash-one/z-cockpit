@@ -1,0 +1,27 @@
+---
+id: cockpit.codex-quotas.armazenamento
+title: "Cotas do Codex: armazenamento, atualização e estados"
+summary: "Onde as janelas oficiais do Codex ficam guardadas, cadência configurável, estados ok, failed, stale e missing e campos da API. Leia ao mexer na tela ou no coletor de cotas."
+kind: reference
+tags: [codex, quotas, coletores, api]
+parent: cockpit.codex-quotas
+status: stable
+updated: 2026-12-23
+---
+
+# Cotas do Codex: armazenamento, atualização e estados
+
+## Contexto
+
+Implementado em z-cockpit#32.05 (23/12/2026). Está no repositório; a instalação em `/opt` e o reinício da API dependem de deploy.
+
+## Regras
+
+- **Onde fica:** tabela `quotas`, provedor `codex:plan`, janelas `5h` e `weekly`. `ts` é o instante real da medição, `used` são centésimos de percentual sobre `lim` 10000 e `reset_at` é o reset da própria janela. Sem mudança de schema.
+- **Falha parcial:** a janela que não veio mantém a última linha, com data e reset.
+- **Tentativas:** `host-snapshot.sh` grava `codex-quota-status.json` (`attempted_at`, `ok`, `interval_minutes`). Coleta que falha não sobrescreve `codex-quota.json`.
+- **Cadência:** `CODEX_QUOTA_INTERVAL_MINUTES`, padrão 1. A leitura vale três ciclos, no mínimo 5 minutos. Para mudar, use um drop-in do systemd em `z-cockpit-host-snapshot.service` com `Environment=CODEX_QUOTA_INTERVAL_MINUTES=5`.
+- **Estados por janela:** `ok`; `failed` (última tentativa falhou ou a coleta mais nova veio sem a janela); `stale` (medição velha ou reset já passado); `missing` (nunca medida). Só `missing`, ou `failed` sem medição anterior, vem sem percentual. Falha não vira zero.
+- **API:** `GET /api/agent-runs/overview` traz `codex_plan` (`interval_minutes`, `attempted_at`, `windows[]` com `window`, `state`, `used_pct`, `resets_at`, `sampled_at`). As linhas `codex:plan` de cota levam `state` e `available`. `codex_windows` e `codex_paid` continuam.
+- **Sinal e alertas:** janela já renovada sai do sinal geral e dos alertas; leitura velha dentro da janela continua contando.
+- **Limite:** conta sem janelas oficiais (plano gratuito) aparece como `failed`, porque o coletor não distingue esse caso de uma falha.
