@@ -444,6 +444,32 @@ def test_deploy_script_installs_versioned_code_and_restarts(tmp_path):
     assert (app / "server/app.py").read_text() == "v1\n"
 
 
+def test_deploy_keeps_the_live_tree_when_an_old_file_cannot_be_removed(tmp_path):
+    if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode != 0:
+        pytest.skip("sudo -n indisponível para criar arquivo de outro dono")
+    repo = tmp_path / "repo"
+    commit, = _git_repo(repo, [{"server/app.py": "v2\n"}])
+    app = tmp_path / "app"
+    cache = app / "server" / "__pycache__"
+    cache.mkdir(parents=True)
+    (app / "server" / "app.py").write_text("v1\n")
+    locked = cache / "foreign.pyc"
+    locked.write_text("pyc\n")
+    subprocess.run(["sudo", "-n", "chown", "root:root", str(cache), str(locked)], check=True)
+    subprocess.run(["sudo", "-n", "chmod", "555", str(cache)], check=True)
+    ctl = _script(tmp_path / "systemctl", f'echo "$@" > {tmp_path / "ctl"}\n')
+    script = os.path.join(os.path.dirname(os.path.dirname(__file__)), "..", "deploy", "bin", "deploy.sh")
+    env = {**os.environ, "COCKPIT_REPO": str(repo), "COCKPIT_APP_DIR": str(app), "COCKPIT_SYSTEMCTL": str(ctl),
+           "GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}
+    try:
+        r = subprocess.run([script, commit], capture_output=True, text=True, env=env)
+        assert r.returncode == 0, r.stderr
+        assert (app / "server" / "app.py").read_text() == "v2\n"
+    finally:
+        subprocess.run(["sudo", "-n", "chown", "-R", f"{os.getuid()}:{os.getgid()}", str(app)], check=False)
+        subprocess.run(["sudo", "-n", "chmod", "-R", "u+rwx", str(app)], check=False)
+
+
 def _run_under_restrict_suid(argv, env):
     """O runner de deploy sobe com RestrictSUIDSGID=yes; o GNU tar 1.35 falha aí com ENOSYS."""
     systemd_run = subprocess.run(["systemd-run", "--user", "--wait", "--pipe", "--collect",

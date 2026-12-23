@@ -81,8 +81,21 @@ for d in server db zk web; do
   (cd "$SRC" && find "./$d" -type f ! -path '*/__pycache__/*' ! -name '*.pyc' ! -path '*/test*' | sort) | while IFS= read -r rel; do
     install -m 664 "$SRC/${rel#./}" "$stage/${rel#./$d/}"
   done
-  rm -rf "$APP/$d"
-  mv "$stage" "$APP/$d"
+  # Troca por rename. `rm -rf` no diretório vivo apaga o código e, se um arquivo
+  # de outro dono impedir a remoção, o app fica sem server/ e o runner para.
+  old="$APP/.$d.old.$$"
+  rm -rf "$old"
+  if [ -e "$APP/$d" ]; then
+    mv "$APP/$d" "$old"
+  fi
+  if ! mv "$stage" "$APP/$d"; then
+    [ -e "$old" ] && mv "$old" "$APP/$d"
+    echo "não foi possível instalar $APP/$d" >&2
+    exit 4
+  fi
+  if [ -e "$old" ] && ! rm -rf "$old"; then
+    echo "aviso: árvore anterior ficou em $old" >&2
+  fi
 done
 for f in requirements.txt AGENTS.md README.md .env.example .gitignore; do
   [ -f "$SRC/$f" ] && install -m 664 "$SRC/$f" "$APP/$f"
