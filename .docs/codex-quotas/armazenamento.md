@@ -13,7 +13,7 @@ updated: 2026-12-23
 
 ## Contexto
 
-Implementado em z-cockpit#32.05 (23/12/2026). Está no repositório; a instalação em `/opt` e o reinício da API dependem de deploy.
+Implementado em z-cockpit#32.05 (23/12/2026). A API e o coletor estão no ar desde 23/12/2026 (commit `812b517`) e já gravam as duas janelas. O `host-snapshot.sh` é instalado à parte, como root, porque o `deploy.sh` só copia o app. Em 23/12/2026, às 00:48, `/opt/z-cockpit/bin/host-snapshot.sh` ainda era a versão anterior: sem ela não há `codex-quota-status.json`, a cadência fica em 1 minuto, `attempted_at` vem nulo e uma falha total aparece como `stale`, não como `failed`.
 
 ## Regras
 
