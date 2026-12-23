@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 117,
- "tokens_total": 197483,
+ "tokens_total": 197485,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2457,14 +2457,14 @@
    "parent": "cockpit.codex-quotas",
    "children": [],
    "updated": "2026-12-23",
-   "bytes": 2531,
-   "tokens": 724,
+   "bytes": 2540,
+   "tokens": 726,
    "sections": [
     {
      "anchor": "contexto",
      "title": "Contexto",
      "level": 2,
-     "tokens": 144,
+     "tokens": 146,
      "summary": "Implementado em z-cockpit#32.05 (23/12/2026). A API e o coletor estão no ar desde 23/12/2026 (commit 812b517) e já grav…"
     },
     {
