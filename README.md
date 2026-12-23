@@ -12,7 +12,7 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 - **Cérebro de tarefas:** tarefas de servidor e de projeto, com tipos simples, complexa e recorrente. Agentes leem o contexto por API e criam ou concluem tarefas conforme a concessão.
 - **Agente propõe, humano aprova:** agente sem permissão de criar gera uma `proposta`, que só vira tarefa depois da aprovação. Mudar a chave de um agente, por exemplo, é ação exclusiva do dono autenticado.
 - **Concessões por agente e por ação** (criar, concluir, editar), por projeto ou para todos, revogáveis pela tela.
-- **Execução controlada:** jobs de uma allowlist fechada (`run_agent`, `deploy`, `restart_service`, `backup`, `docs_write`). Nenhuma requisição HTTP executa comando; a tela cria um job a partir de um modelo fixo do servidor, e a aprovação é humana ou por permissão revogável, com limite diário e validade.
+- **Execução controlada:** jobs de uma allowlist fechada (`run_agent`, `deploy`, `restart_service`, `backup`, `docs_write`, `script`). Nenhuma requisição HTTP executa comando; a tela cria um job a partir de um modelo fixo do servidor, e a aprovação é humana, por permissão revogável do agente (com limite diário e validade) ou por uma rotina já aprovada.
 - **Rotinas, regras e alertas:** um relógio avalia as rotinas, um portão de regras de vocabulário fechado decide se rodam (janela, uma por vez, limite do dia, pausa por falha, aprovação, só avisar), e os alertas têm severidade, canais e resolução por evento.
 - **Quotas dos agentes:** limite do plano e consumo por provedor (Claude, Codex, Grok, Antigravity, OpenCode) na tela Infra e Quotas.
 - **Conhecimento em níveis:** os `.docs/` de cada projeto são indexados pelo `zk` (`find`, `show`, `--section`), com busca barata em tokens para agentes e pessoas.
@@ -27,14 +27,14 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 - 199 tarefas: 133 feitas, 35 abertas, 22 descartadas, 8 propostas, 1 em andamento.
 - 6 agentes cadastrados; 8 rotinas (7 ligadas); 22 projetos monitorados.
 - 77 alertas: 75 resolvidos, 2 abertos.
-- Jobs de agente (`run_agent`) finalizados: 163 de 185 concluídos (88%); 181 aprovações humanas e 8 por permissão do agente.
+- Jobs de agente (`run_agent`) finalizados: 163 de 185 concluídos (88%). A maior parte das aprovações é do dono; uma parte menor vem de permissão revogável do agente.
 - Mais de 1.700 funções de teste em Python (`tests/blue` para comportamento, `tests/red` para abuso) e centenas de casos de interface em `web/app/test`. A execução da suíte não foi reverificada nesta revisão.
 
 ## Decisões fechadas
 
 | Tema | Decisão |
 | --- | --- |
-| Frontend | SPA estática (Vite + Svelte) e casca estática, servidas pelo nginx; a tela abre mesmo com a API fora |
+| Frontend | A tela publicada em `/cockpit/app/` é HTML, CSS e módulos ES nativos, sem build, sobre o [zui](.docs/zui.md); servida pelo nginx, abre mesmo com a API fora. Há também um front em Svelte/Vite em `web/src` |
 | Backend | Python/FastAPI em um processo, só em loopback, atrás do nginx, com usuário de sistema próprio |
 | Dados | SQLite em modo WAL; fonte do schema em [`db/schema.sql`](db/schema.sql) |
 | Escrita | A tela lê e edita; ação que executa algo vira job de modelo fixo e passa pela fila de aprovação |
@@ -47,7 +47,7 @@ O objetivo não é medir tudo. É reduzir o número de contextos ativos e mostra
 ## Princípios
 
 1. **Barato de manter.** Se um coletor morre, a tela diz que morreu em vez de mentir.
-2. **"Hoje" é calculado, nunca curado.** No máximo três projetos ativos em foco; o resto fica em *parking lot*.
+2. **"Hoje" é calculado, nunca curado.** A regra é manter até três projetos ativos em foco e o resto em *parking lot*; a interface avisa ao passar disso, mas não bloqueia (hoje há mais de três).
 3. **A tela aprova; não compõe comando.** O executor roda só jobs de uma allowlist.
 4. **Teste antes do código.** O comportamento e o abuso têm suítes separadas.
 
