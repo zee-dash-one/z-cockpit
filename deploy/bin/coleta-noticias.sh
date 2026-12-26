@@ -1,5 +1,5 @@
 #!/bin/sh
-# Alvo da rotina "coleta-noticias": rotina semanal do Reserva em Dia no espelho (coleta da semana + poda das brutas sem uso).
+# Alvo da rotina "coleta-noticias": rotina semanal do Preparo Urbano no espelho (coleta da semana + poda das brutas sem uso).
 # O token do painel fica num arquivo do melchior (nunca na rotina nem no log).
 # O executor de rotinas roda sem HOME e com PATH mínimo: os dois vêm do usuário que roda o script.
 export HOME="${HOME:-$(getent passwd "$(id -un)" | cut -d: -f6)}"

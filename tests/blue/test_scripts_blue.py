@@ -272,7 +272,7 @@ def test_live_script_metadata_in_routines_and_knowledge(client, conn, monkeypatc
     assert [s["name"] for s in result["scripts"]][:3] == ["coleta-noticias.sh", "rotina_semanal.sh", "rodar_coleta.sh"]
     assert result["scripts"][0]["path"] == "/opt/z-cockpit/bin/coleta-noticias.sh"
 
-    for term in ("coleta-noticias", "rodar_coleta.sh", "Reserva em Dia"):
+    for term in ("coleta-noticias", "rodar_coleta.sh", "Preparo Urbano"):
         data = client.get("/api/knowledge/automation", params={"q": term}).json()
         assert any(r["name"] == "coleta-noticias" for r in data["routines"])
         assert any(s["name"] == "rodar_coleta.sh" for s in data["scripts"])

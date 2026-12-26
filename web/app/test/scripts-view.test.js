@@ -27,7 +27,7 @@ test("script detail shows triggers, calls and next steps and search includes the
 
   const curated = {
     name: "rodar_coleta.sh", path: "automacao/esteira/rodar_coleta.sh", project: "custo-zero",
-    project_label: "Reserva em Dia", called_by: ["rotina_semanal.sh"], calls: [], after: [],
+    project_label: "Preparo Urbano", called_by: ["rotina_semanal.sh"], calls: [], after: [],
   };
   assert.deepEqual(scriptSections(curated).map((section) => section.label), ["Quem chama"]);
 });

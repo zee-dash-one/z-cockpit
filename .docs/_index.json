@@ -589,11 +589,11 @@
      "summary": "GET /api/knowledge/automation?q=<termos> segue as permissões de leitura do conhecimento. Sem q, lista o inventário inte…"
     },
     {
-     "anchor": "reserva-em-dia",
-     "title": "Reserva em Dia",
+     "anchor": "preparo-urbano",
+     "title": "Preparo Urbano",
      "level": 2,
      "tokens": 107,
-     "summary": "Pesquise coleta-noticias, rotina_semanal.sh, rodar_coleta.sh ou Reserva em Dia. A rotina coleta-noticias seleciona o al…"
+     "summary": "Pesquise coleta-noticias, rotina_semanal.sh, rodar_coleta.sh ou Preparo Urbano. A rotina coleta-noticias seleciona o al…"
     }
    ]
   },
