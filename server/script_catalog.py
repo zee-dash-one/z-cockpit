@@ -13,7 +13,7 @@ SCRIPTS = {
     "rotina_semanal.sh": ("Coleta semanal", (), ("rodar_coleta.sh", "podar_brutas.py"), ("Poda após sucesso da coleta",)),
     "rodar_coleta.sh": ("Coleta principal", ("Execução manual",), ("coletor.py", "carregar_portal.py", "triagem_malice.py"), ("Retorna à rotina semanal",)),
     "coletor.py": ("Leitura e filtros dos feeds", (), ("RSS/Atom", "pautas.py", "aderencia.py", "portao.py"), ("carregar_portal.py (CSV consumido pelo orquestrador)",)),
-    "carregar_portal.py": ("Importação no painel", (), ("API do Reserva em Dia", "portao.py"), ("triagem_malice.py (IDs entregues ao orquestrador)",)),
+    "carregar_portal.py": ("Importação no painel", (), ("API do Preparo Urbano", "portao.py"), ("triagem_malice.py (IDs entregues ao orquestrador)",)),
     "gancho_busca.py": ("Gancho de busca complementar", ("Botão de busca do portal",), ("busca_setores.py",), ()),
     "busca_setores.py": ("Busca complementar", ("busca_setores.sh",), ("Google Notícias", "coletor.py", "carregar_d1.py"), ("Atualiza o pedido de busca",)),
     "carregar_d1.py": ("Importação no D1", ("Execução manual",), ("Wrangler D1", "portao.py", "triagem_malice.py"), ("Triagem no espelho quando habilitada",)),
@@ -217,7 +217,7 @@ def load_discovery_manifest(path=None):
 def _entry(name, path, project, description, *, calls=(), callers=(), after=(), editable=False, gaps=()):
     return {
         "name": name, "path": path, "project": project,
-        "project_label": "Reserva em Dia" if project == "custo-zero" else project,
+        "project_label": "Preparo Urbano" if project == "custo-zero" else project,
         "language": LANGUAGES.get(Path(path).suffix),
         "description": description, "called_by": list(callers), "calls": list(calls), "targets": [],
         "after": list(after), "editable": editable, "gaps": list(gaps),

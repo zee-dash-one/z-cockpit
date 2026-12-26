@@ -26,7 +26,7 @@ def agents() -> list[dict]:
 
 # Skills nossas que ainda vivem fora do z-skills, ao lado do instalador que as lê (pasta relativa a /data/git/z-one).
 OUTSIDE_DIRS = {"z-server-01/scripts/hermes/box-tools/skills": "box (instalador do z-server-01)",
-                "reserva-em-dia-bots/malice/skills": "MALICE (instalador do reserva-em-dia-bots)",
+                "preparo-urbano-bots/malice/skills": "MALICE (instalador do preparo-urbano-bots)",
                 "cubu_bot/core/hermes/skills": "cubu_bot"}
 CATEGORIES = ("conteudo/textos", "conteudo/localizacao", "engenharia", "midia/audio", "midia/imagem", "midia/video",
               "operacao", "projetos/devotio")
@@ -36,7 +36,7 @@ THEMES = (("noticias", "Notícias"), ("textos", "Textos"), ("imagens", "Imagens"
           ("engenharia", "Engenharia"), ("operacao", "Operação"), ("projetos", "Projetos"), ("outros", "Outros"))
 _BY_FOLDER = {"midia/imagem": "imagens", "midia/audio": "audio", "midia/video": "video", "conteudo/textos": "textos",
               "conteudo/localizacao": "textos", "engenharia": "engenharia", "operacao": "operacao"}
-_BY_WORD = (("noticias", r"noticia|desmistific|reserva"), ("imagens", r"imagem|imagens|image|leonardo|tensor"),
+_BY_WORD = (("noticias", r"noticia|desmistific|reserva|preparo-urbano"), ("imagens", r"imagem|imagens|image|leonardo|tensor"),
             ("audio", r"audio|tts|music|suno"), ("video", r"video"), ("textos", r"texto|post|e-?mail-profissional|capitulo|editorial|escrever"),
             ("operacao", r"google|gmail|agenda|^box-|arquivos|senha|delegate|pc$"),
             ("engenharia", r"usabilidade|smoke|pr-flow|estrutura|plan-"))

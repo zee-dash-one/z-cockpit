@@ -25,6 +25,6 @@ Use a consulta de conhecimento para descobrir qual script uma rotina dispara e s
 
 A configuração vigente fornece as rotinas e os alvos do runner. O catálogo fornece os metadados e as chamadas conhecidas. A leitura não abre nem executa scripts.
 
-## Reserva em Dia
+## Preparo Urbano
 
-Pesquise `coleta-noticias`, `rotina_semanal.sh`, `rodar_coleta.sh` ou `Reserva em Dia`. A rotina `coleta-noticias` seleciona o alvo do runner, cujo script chama `rotina_semanal.sh`. A rotina semanal chama `rodar_coleta.sh` para coletar e, após sucesso, faz a poda. Abra `rodar_coleta.sh` no catálogo para consultar as chamadas da coleta e da triagem.
+Pesquise `coleta-noticias`, `rotina_semanal.sh`, `rodar_coleta.sh` ou `Preparo Urbano`. A rotina `coleta-noticias` seleciona o alvo do runner, cujo script chama `rotina_semanal.sh`. A rotina semanal chama `rodar_coleta.sh` para coletar e, após sucesso, faz a poda. Abra `rodar_coleta.sh` no catálogo para consultar as chamadas da coleta e da triagem.
