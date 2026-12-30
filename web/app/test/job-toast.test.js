@@ -80,6 +80,15 @@ test("toast: a request waiting for approval can be approved there", async () => 
   assert.ok(s.calls.includes("POST jobs/7/approve"));
 });
 
+test("toast: says when the previous report was summarized to fit the request, and only then", async () => {
+  for (const flag of [true, false]) {
+    const s = setup({ reply: { "jobs/7": { id: 7, state: "running", previous_summarized: flag, payload: { agent: "codex" } } } });
+    s.toasts.follow({ jobId: 7, taskId: 3, label: "x" });
+    await s.tick();
+    assert.equal(/relatório anterior .* foi resumido/.test(s.container.textContent), flag);
+  }
+});
+
 test("toast: collapse hides the stack without closing or starting a run; expand restores it", async () => {
   const s = setup({ states: ["running", "running", "running"] });
   s.toasts.follow({ jobId: 7, taskId: 3, label: "um" });

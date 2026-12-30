@@ -218,8 +218,10 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
     const delivery = (item.task?.status ?? item.job?.task_status) !== "feita" && item.job && item.job.report
       ? deliveryActionsView(item.job.report, { jobId: item.job.id, api, follow: followDelivery })
       : null;
+    const summarized = item.job?.previous_summarized
+      ? h("span", { class: "z-alert__text app-break app-sub" }, "O relatório anterior não coube inteiro no pedido e foi resumido.") : null;
     for (const el of [h("span", { class: "z-alert__text app-break app-sub" }, item.agent ? `${item.agent} · ` : "", ...linkifyRefs(item.label || "")),
-      text, problem, panel, delivery, h("div", { class: "app-actions" }, actions)]) {
+      summarized, text, problem, panel, delivery, h("div", { class: "app-actions" }, actions)]) {
       if (el) box.children[1].appendChild(el);
     }
     box.appendChild(h("button", { type: "button", class: "app-toast-close", "aria-label": "Fechar aviso", title: "Fechar aviso", onclick: () => watcher.close(item.key) }, "×"));
@@ -239,7 +241,7 @@ export function createJobToasts({ container, api, storage, setTimeout: later, go
       const deliverySig = item.job && item.job.report && Array.isArray(item.job.report.actions)
         ? item.job.report.actions.map((a) => [a && a.id, a && a.available, a && a.job_id, a && a.job_state].join(":")).join(",")
         : "";
-      const signature = [p.title, p.tone, p.actions.join(), item.taskId, item.task && item.task.status, deliverySig].join("|");
+      const signature = [p.title, p.tone, p.actions.join(), item.taskId, item.task && item.task.status, deliverySig, !!item.job?.previous_summarized].join("|");
       const old = nodes.get(item.key);
       if (old && old.signature === signature) { if (old.text.textContent !== p.text) old.text.replaceChildren(...linkifyRefs(p.text)); continue; } // keep focus and buttons
       const holder = old ? old.node : stack.appendChild(h("div", { class: "app-toast" }));
