@@ -108,12 +108,15 @@ with `approved_by = "permissão:<agente>"`. Body: `{"agent": "claude|codex|gemin
   redacted (without secrets) and between the markers `<<<TAREFA` … `TAREFA>>>`, after the rules and as data: the agent may run in a
   sandbox without network or access to the local API, and with only the pointer it would not read the request. The context API
   (`?project=<slug>`; a server task uses `z-cockpit` and runs without a folder) stays as a complement. Everything fits in 24,000 characters
-  (`jobs_core.MAX_PROMPT`). The task text has reserved space (`BODY_RESERVE`, 4,000 characters or the whole text if shorter): when space is
-  short, the previous report is cut first. Every cut is marked `[texto cortado]` (text cut). If not even the reserve fits, the dispatch is refused with **422**.
-- **Repetition.** If the task has already had a run, the prompt also carries the report of the last one (FEITO (done), NÃO FEITO, PRECISA DE VOCÊ and the git, up to 3,000
-  characters) and, with `instruction`, Hil's new instruction, between `<<<REPETICAO` … `REPETICAO>>>`. `instruction` is redacted, without the markers
+  (`jobs_core.MAX_PROMPT`). When space is short, the previous report is summarized (see below) and the task text
+  goes whole. Only a huge task is cut, marked `[texto cortado]` (text cut). If fewer than `BODY_RESERVE` characters of it would fit, **422**.
+- **Repetition.** If the task has already had a run, the prompt also carries the report of the last one (FEITO (done), NÃO FEITO, PRECISA DE VOCÊ and the git) and, with `instruction`, Hil's new instruction, between `<<<REPETICAO` … `REPETICAO>>>`. `instruction` is redacted, without the markers
   (`TAREFA>>>`/`REPETICAO>>>` become `... >>>`) and is stored in the task's `update` event. With `instruction`, a `feita` task can also be dispatched:
   it goes back to `em_andamento` (and `completed_at` is cleared). `descartada` and `proposta` remain rejected.
+- **Summary of the previous report.** The report goes whole when it fits. When it does not, the server summarizes it by rules, with no model call
+  (`run_report.brief`): repeated items are joined with a count, links become their label, long items are shortened, and items are left out (with `(+N itens)`) starting with
+  what was already done; what is missing and what needs Hil go last. The summary opens with a notice that names the job holding the full report. The
+  task event `message` says it too, and the job carries `previous_summarized: true`, shown in the run notice on the screen.
 - Recorded payload: `{agent, tier, prompt, project, task_id, cwd_project}` (`cwd_project = slug`; server task: without
   `cwd_project` and `project = null`). `summary` = `Tarefa <ref> → <agente>`, `requested_by` = `hil`.
 - If the task has no assignee, `assigned_to` becomes the agent. Generates an `update` event with `message`, `job_id` and,

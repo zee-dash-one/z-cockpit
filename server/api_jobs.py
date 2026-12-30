@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from server import delivery_actions
 from server import job_templates as tpl
 from server import jobs_core as jc
+from server import run_report
 from server.collectors import iso
 from server.collectors._util import redact
 from server.config import producer_token_file
@@ -142,6 +143,7 @@ def _job_out(conn: sqlite3.Connection, r: sqlite3.Row) -> dict:
         "ended_at": r["ended_at"], "not_before": r["not_before"], "exit_code": r["exit_code"], "log_path": r["log_path"], "error": r["error"],
         "needs_double_confirm": r["kind"] in jc.DOUBLE_CONFIRM_KINDS,
         "report": _report_of(conn, r),
+        "previous_summarized": r["kind"] == "run_agent" and run_report.previous_summarized(payload.get("prompt")),
         "wait_reason": _wait_reason(conn, r),
     }
 

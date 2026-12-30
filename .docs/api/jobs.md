@@ -51,7 +51,7 @@ template 404; template without a target in the allowlist 422. The created job is
 
 `state` outside the list gives 422. The read expires overdue jobs before responding. Never returns `confirm_hash`.
 
-`wait_reason`: in `run_agent` jobs in `requested` or `approved`, the written reason why they are not yet running (waiting for approval,
+`previous_summarized`: `true` when the prompt took the previous report summarized to fit. `wait_reason`: in `run_agent` jobs in `requested` or `approved`, the written reason why they are not yet running (waiting for approval,
 scheduled, the same agent is already on another task, the same project already has an agent working, no slot because of the global limit, or "nada a segura: entra
 no próximo disparo", meaning nothing is holding it: it starts on the next trigger). It is the same rule as the runner's `claim` (`runner.wait_reason`); the screen shows it in the bell, in the queue and in the run notice.
 In other jobs it is `null`.

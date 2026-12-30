@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server import api_tasks, jobs_core, runner
+from server import api_tasks, jobs_core, run_report, runner
 from tests.blue.test_project_flow_blue import HIL, _script, create, env, tasks_of  # noqa: F401  (env é fixture)
 
 
@@ -114,7 +115,7 @@ def test_a_retry_with_a_huge_body_marks_the_cut(client, env, docker):
     assert body_of(prompt).endswith("[texto cortado]") and body_of(prompt).count("x") >= api_tasks.BODY_RESERVE
 
 
-def test_the_previous_report_gives_way_before_the_task(client, env, docker, monkeypatch):
+def test_the_previous_report_is_summarized_before_the_task_is_cut(client, conn, env, docker, monkeypatch):
     task_id = failed_once(client, docker, "x" * 1500)
     whole = dispatch(client, task_id).json()["job"]
     client.post(f"/api/jobs/{whole['id']}/reject", headers=HIL)
@@ -122,7 +123,18 @@ def test_the_previous_report_gives_way_before_the_task(client, env, docker, monk
     monkeypatch.setattr(jobs_core, "MAX_PROMPT", limit)
     prompt = dispatch(client, task_id).json()["job"]["payload"]["prompt"]
     assert body_of(prompt) == "x" * 1500 and len(prompt) <= limit
-    assert "[texto cortado]" in prompt.split("<<<REPETICAO", 1)[1]
+    assert run_report.SUMMARY_MARK in prompt.split("<<<REPETICAO", 1)[1] and "- token" in prompt
+    assert "[texto cortado]" not in prompt
+    messages = [json.loads(r[0]).get("message", "") for r in
+                conn.execute("SELECT detail_json FROM task_events WHERE task_id = ? ORDER BY id", (task_id,))]
+    assert ["resumido" in m for m in messages if "despachada" in m] == [False, False, True]
+    jobs = [client.get(f"/api/jobs/{whole['id'] + i}").json()["previous_summarized"] for i in (0, 1)]
+    assert jobs == [False, True]
+
+
+def test_a_task_that_talks_about_the_notice_is_not_mistaken_for_a_summary(client, env, docker):
+    task_id = failed_once(client, docker, "texto com " + run_report.SUMMARY_MARK)
+    assert not api_tasks.previous_summarized(dispatch(client, task_id).json()["job"]["payload"])
 
 
 def test_a_task_that_does_not_fit_is_refused_instead_of_sent_empty(client, env, docker, monkeypatch):

@@ -104,7 +104,7 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
     """`only` = {"task_id", "agent", "tier"}: despacha só essa tarefa (ação rodar_agente), simples ou recorrente."""
     from fastapi import HTTPException
 
-    from server.api_tasks import _event, build_dispatch
+    from server.api_tasks import SUMMARIZED_NOTE, _event, build_dispatch, previous_summarized
 
     actor = f"rotina:{routine_name}"
     result: dict = {"created": [], "skipped": [], "paused_agents": [], "stopped": None}
@@ -185,7 +185,8 @@ def run(conn: sqlite3.Connection, *, max_jobs: int = 5, now: Optional[datetime] 
         state = "approved" if approval_info["approved"] else "requested"
         message = (f"rotina {routine_name}: despachada para {agent} ({tier}); job #{job_id} "
                    + (f"aprovado pela permissão #{approval_info['grant_id']} de {agent}" if approval_info["approved"]
-                      else f"aguarda aprovação ({approval_info['reason']})"))
+                      else f"aguarda aprovação ({approval_info['reason']})")
+                   + (SUMMARIZED_NOTE if previous_summarized(payload) else ""))
         detail = {"message": message, "source": "rotina", "routine_id": routine_id, "run_id": run_id,
                   "job_id": job_id, "approved_by": approval_info["approved_by"], "grant_id": approval_info["grant_id"],
                   "auto_approval": approval_info["reason"], "tier": tier}

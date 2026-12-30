@@ -16,7 +16,7 @@ import json
 import re
 import sqlite3
 from datetime import datetime, timedelta, timezone
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field
@@ -622,7 +622,7 @@ DEFAULT_MALICE = ("Você foi designada pelo Hil para a tarefa {ref} do cockpit (
                   "<<<TAREFA\n{body}\nTAREFA>>>\n{followup}")
 MALICE_END = "\nDepois do relatório, termine com uma última linha exatamente \"RESULTADO: OK\" ou \"RESULTADO: FALHOU <motivo>\"."
 INSTRUCTION_MAX = 800
-PREVIOUS_MAX = 3000
+PREVIOUS_MIN = 600          # o resumo do relatório anterior ainda diz o que falta com este tamanho
 BODY_RESERVE = 4000         # espaço garantido ao texto da tarefa (ou o texto inteiro, se for menor)
 DISPATCH_SERVER_SLUG = "z-cockpit"
 DISPATCH_SERVER_REPO = "o servidor (tarefa sem repositório; mudança em projeto exige tarefa do projeto)"
@@ -698,19 +698,33 @@ def _data(text: Optional[str]) -> str:
     return out
 
 
-def _previous_brief(conn: sqlite3.Connection, task_id: int) -> str:
-    """Relatório da última execução de agente desta tarefa, resumido (vazio se nunca houve)."""
-    r = conn.execute("SELECT report_json, state, exit_code FROM jobs WHERE kind = 'run_agent' AND report_json IS NOT NULL "
+def _previous_report(conn: sqlite3.Connection, task_id: int) -> Callable[[int], str]:
+    """Relatório da última execução de agente desta tarefa: função que o devolve inteiro ou resumido para caber no limite."""
+    r = conn.execute("SELECT id, report_json, state, exit_code FROM jobs WHERE kind = 'run_agent' AND report_json IS NOT NULL "
                      "AND json_extract(payload_json, '$.task_id') = ? ORDER BY id DESC LIMIT 1", (task_id,)).fetchone()
     try:
-        if not r:
-            return ""
-        brief = run_report.brief(json.loads(r["report_json"]), PREVIOUS_MAX)
-        if r["state"] == "failed":
-            brief = f"Job anterior falhou (código {r['exit_code']}).\n" + brief
-        return _data(brief)
-    except (ValueError, TypeError):
-        return ""
+        report = json.loads(r["report_json"]) if r else None
+        if not isinstance(report, dict):
+            return lambda limit: ""
+        clean = {k: _data(v) if isinstance(v, str) else [_data(str(i)) for i in v] if isinstance(v, list) and k in run_report.TITLES
+                 else v for k, v in report.items()}
+        head = f"Job anterior falhou (código {r['exit_code']}).\n" if r["state"] == "failed" else ""
+        run_report.brief(clean, 10 ** 9)          # relatório fora do formato gravado: falha aqui, não no meio do prompt
+    except (ValueError, TypeError, AttributeError):
+        return lambda limit: ""
+
+    def fit(limit: int) -> str:
+        text = run_report.brief(clean, limit - len(head), r["id"])
+        return head + text if text else ""
+    return fit
+
+
+def previous_summarized(payload: dict) -> bool:
+    return run_report.previous_summarized(payload.get("prompt") or "")
+
+
+# Aviso para o histórico da tarefa quando o relatório anterior não coube inteiro.
+SUMMARIZED_NOTE = "; o relatório anterior foi resumido para caber no pedido"
 
 
 MARK_CORTADO = "\n[texto cortado]"
@@ -725,14 +739,13 @@ def _shorten(text: str, limit: int) -> str:
     return text[:limit - len(MARK_CORTADO)] + MARK_CORTADO
 
 
-def _followup(previous: str, instruction: Optional[str], previous_max: int = PREVIOUS_MAX) -> str:
+def _followup(previous: str, instruction: Optional[str]) -> str:
     instr = _data(instruction).strip()[:INSTRUCTION_MAX]
-    previous = _shorten(previous, previous_max)
     if not previous and not instr:
         return ""
     parts = ["<<<REPETICAO"]
     if previous:
-        parts += ["Relatório da execução anterior desta tarefa:", previous,
+        parts += [run_report.PREVIOUS_HEAD, previous,
                   "Antes de retomar, confira a entrega e os commits. Preserve o trabalho válido, "
                   "diagnostique a falha e execute apenas o que ainda for necessário."]
     if instr:
@@ -743,11 +756,12 @@ def _followup(previous: str, instruction: Optional[str], previous_max: int = PRE
 
 def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str, row: sqlite3.Row,
              instruction: Optional[str], **fields: str) -> str:
-    """Monta o prompt dentro de MAX_PROMPT. O texto da tarefa tem espaço reservado: quem cede é o relatório anterior.
+    """Monta o prompt dentro de MAX_PROMPT. O texto da tarefa vai inteiro: quem cede é o relatório anterior, resumido e com aviso.
 
-    Se nem assim a reserva couber, recusa (422): agente sem o texto da tarefa trabalha no escuro.
+    Só uma tarefa enorme é cortada, com marca. Se nem a reserva dela couber, recusa (422): agente sem o texto da tarefa
+    trabalha no escuro.
     """
-    previous = _previous_brief(conn, row["id"])
+    previous = _previous_report(conn, row["id"])
     prefix = delegations.completed_deps_context(conn, row)
     if row["parent_id"] is not None:
         sibling = conn.execute(
@@ -767,9 +781,9 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
     # O limite é do prompt inteiro: regras, dependências, relatório anterior, instrução e rodapé também contam.
     body = _data(row["body"])
     reserve = min(len(body), BODY_RESERVE)
-    structure = len(_followup("x", instruction)) - 1
-    previous_max = max(0, jc.MAX_PROMPT - len(build("", "")) - len(prefix) - structure - reserve)
-    followup = prefix + _followup(previous, instruction, previous_max=previous_max)
+    room = jc.MAX_PROMPT - len(build("", "")) - len(prefix) - (len(_followup("x", instruction)) - 1)
+    previous_max = max(0, min(max(room - len(body), PREVIOUS_MIN), room - reserve))
+    followup = prefix + _followup(previous(previous_max), instruction)
     room_body = max(0, jc.MAX_PROMPT - len(build("", followup)))
     if room_body < reserve:
         raise HTTPException(status_code=422, detail="o texto da tarefa não cabe no prompt: encurte a instrução ou o texto "
@@ -864,6 +878,8 @@ def dispatch_task(
                    f"#{approval['grant_id']} de {body.agent}")
     else:
         message = f"despachada para {body.agent} ({body.tier}); job #{job_id} aguarda aprovação"
+    if previous_summarized(payload):
+        message += SUMMARIZED_NOTE
     detail: dict = {"message": message, "job_id": job_id, "approved_by": approval["approved_by"],
                     "grant_id": approval["grant_id"], "auto_approval": approval["reason"]}
     if row["assigned_to"] is None:

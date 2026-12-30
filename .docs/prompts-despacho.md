@@ -20,7 +20,7 @@ The prompts and their section headings stay in Portuguese on purpose: the code f
 - **Where the text is:** in each section, the prompt is the code block; what comes before it is only explanation and does not go to the agent.
 - **Fields** in braces are filled in by the cockpit. To write a literal brace, double it: `{{` and `}}`. An unknown field, or a missing `{body}`, makes the cockpit use the fallback text in the code (and record the warning in the log).
 - **The report footer** (the lines RELATORIO, FEITO, NAO FEITO, PRECISA DE VOCE, ENCAMINHAMENTO, FIM) and MALICE's last line `RESULTADO:` stay in the code, because the report reader depends on them exactly. Do not write them here.
-- The task text goes into `{body}` as data, between the marks `<<<TAREFA` and `TAREFA>>>`, and the prompt limit cuts the previous report first, then the task text, never the rules.
+- The task text goes into `{body}` as data, between the marks `<<<TAREFA` and `TAREFA>>>`, and the prompt limit summarizes the previous report first, then cuts the task text, never the rules.
 
 ## Continuity between subtasks
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections import Counter
 from typing import Callable, Optional
 
 from server.collectors._util import redact
@@ -119,30 +120,94 @@ def unfinished(report: Optional[dict]) -> bool:
     return bool(report) and report.get("structured") is True and bool(report.get("nao_feito") or report.get("precisa"))
 
 
-def brief(report: Optional[dict], limit: int = 900) -> str:
-    """Resumo do relatório para o prompt da próxima execução (já redigido pelo extract)."""
-    if not report:
-        return ""
+SUMMARY_MARK = "[relatório anterior resumido para caber"
+PREVIOUS_HEAD = "Relatório da execução anterior desta tarefa:"
+_SUMMARIZED = re.compile(re.escape(PREVIOUS_HEAD) + r"\n(?:Job anterior falhou[^\n]*\n)?" + re.escape(SUMMARY_MARK))
+TITLES = {"precisa": "PRECISA DE VOCÊ", "nao_feito": "NÃO FEITO", "encaminhamento": "ENCAMINHAMENTO", "feito": "FEITO"}
+LINK = re.compile(r"\[([^\]\n]+)\]\(https?://[^)\s]+\)")     # no resumo fica só o rótulo do link
+ITEM_WIDTHS = (MAX_ITEM, 200, 140, 90, 60)     # largura de cada item: do texto inteiro ao mais curto
+
+
+def _clip(text: str, width: int) -> str:
+    """Encurta no fim de uma palavra, com reticências."""
+    if len(text) <= width:
+        return text
+    cut = text[:width - 1]
+    return (cut.rsplit(" ", 1)[0] if " " in cut[width // 2:] else cut).rstrip(" ,.;:") + "…"
+
+
+def _git_lines(report: dict) -> list[str]:
+    git = report.get("git")
+    if not git:
+        return []
+    return ["GIT: " + c for c in (git.get("commits") or [])[:3]] + ["GIT: %d arquivo(s) sem commit" % git.get("dirty", 0)]
+
+
+def _full(report: dict) -> str:
     if not report.get("structured"):
         text = str(report.get("text") or "").strip()
-        if not text:
-            return ""
-        out = "(sem relatório no formato) " + text
-        return out if len(out) <= limit else out[:max(0, limit - 20)] + "\n[texto cortado]"
+        return "(sem relatório no formato) " + text if text else ""
     lines: list[str] = []
-    for key, title in (("feito", "FEITO"), ("nao_feito", "NÃO FEITO"), ("precisa", "PRECISA DE VOCÊ"),
-                       ("encaminhamento", "ENCAMINHAMENTO")):
+    for key in ("feito", "nao_feito", "precisa", "encaminhamento"):
         items = report.get(key) or []
         if items:
-            lines.append(title + ":")
-            lines += ["- " + str(i) for i in items]
-    git = report.get("git")
-    if git:
-        commits = git.get("commits") or []
-        lines.extend("GIT: " + commit for commit in commits[:3])
-        lines.append("GIT: %d arquivo(s) sem commit" % git.get("dirty", 0))
-    out = "\n".join(lines)
-    return out if len(out) <= limit else out[:max(0, limit - 20)] + "\n[texto cortado]"
+            lines += [TITLES[key] + ":", *("- " + str(i) for i in items)]
+    return "\n".join(lines + _git_lines(report))
+
+
+def _sections(groups: dict, shown: dict, width: int) -> list[str]:
+    lines: list[str] = []
+    for key, items in groups.items():
+        if not items:
+            continue
+        lines.append(TITLES[key] + ":")
+        lines += ["- " + _clip(text, width) + (f" ({n} vezes)" if n > 1 else "") for text, n in items[:shown[key]]]
+        left = sum(n for _, n in items[shown[key]:])
+        if left:
+            lines.append(f"(+{left} itens)")
+    return lines
+
+
+def brief(report: Optional[dict], limit: int = 900, job_id: Optional[int] = None) -> str:
+    """Relatório para o prompt da próxima execução (já redigido pelo extract).
+
+    Se cabe, vai inteiro. Se não, vira um resumo por regras (sem modelo) que começa avisando que é resumo: junta itens
+    repetidos, troca links pelo rótulo, encurta os longos e, por último, deixa itens de fora, começando pelo que já foi feito. O que falta e o
+    que depende do Hil saem por último. Se só o aviso cabe, vai só ele.
+    """
+    full = _full(report) if report else ""
+    if len(full) <= limit:
+        return full
+    notice = SUMMARY_MARK + (f"; o completo está no job #{job_id} do cockpit]" if job_id else "]")
+    room = limit - len(notice) - 1
+    if room < 0:
+        return ""
+    if not report.get("structured"):
+        gap = " […] "
+        if room <= len(gap) + 20:
+            return notice
+        head = (room - len(gap)) // 3
+        return notice + "\n" + full[:head].rstrip() + gap + full[-(room - len(gap) - head):].lstrip()
+    groups = {key: list(Counter(LINK.sub(r"\1", str(i)) for i in report.get(key) or []).items()) for key in TITLES}
+    git = _git_lines(report)
+    shown = {key: len(items) for key, items in groups.items()}
+    text = ""
+    for width in ITEM_WIDTHS:
+        text = "\n".join(_sections(groups, shown, width) + git)
+        if len(text) <= room:
+            return notice + "\n" + text
+    for key in reversed(TITLES):                 # feito, encaminhamento, não feito, precisa
+        while shown[key]:
+            shown[key] -= 1
+            text = "\n".join(_sections(groups, shown, ITEM_WIDTHS[-1]) + git)
+            if len(text) <= room:
+                return notice + "\n" + text
+    return notice
+
+
+def previous_summarized(prompt: str) -> bool:
+    """O prompt levou o relatório anterior resumido? Só olha depois do texto da tarefa, que pode citar o aviso."""
+    return bool(_SUMMARIZED.search(str(prompt or "").partition("\nTAREFA>>>")[2]))
 
 
 def needs_attention(report: dict) -> bool:
