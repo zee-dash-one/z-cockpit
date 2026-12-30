@@ -8,7 +8,8 @@ Uma volta:
    canal desligado ou silenciado, e adia (sem gastar tentativa) as que caem no silêncio noturno e não são críticas;
 3. para cada uma: busca o segredo no cofre PELA REFERÊNCIA, na hora (nunca gravado nem logado), envia pelo
    transporte com timeout e grava `enviada` ou `falhou` com erro de categoria fixa (nunca o texto da exceção, que
-   pode trazer a URL com o token). Nova tentativa limitada (`entrega.max_tentativas`, esperas `esperas_min`).
+   pode trazer a URL com o token). Nova tentativa limitada (`entrega.max_tentativas`, esperas `esperas_min`);
+   se a mensagem nem saiu (`NOT_SENT`), insiste na última espera por até `entrega.insistir_h` horas.
 
 Transportes e busca de segredo são INJETÁVEIS (`deliver(transports=..., secret_getter=...)`): os testes usam
 falsos e nenhuma rede real. Falha de um envio nunca derruba a volta.
@@ -18,8 +19,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import secrets as _secrets
 import sqlite3
+import stat
 import sys
 import time
 from datetime import datetime, timedelta
@@ -33,6 +36,9 @@ from server.collectors._util import redact
 
 CLAIM_LEASE = timedelta(minutes=5)
 BUDGET_S = 40.0
+MAX_SECRET_FILE = 4096
+# Falhas em que a mensagem não saiu daqui: insistir não duplica. Timeout de resposta fica fora (pode ter chegado).
+NOT_SENT = ("telegram: falha de rede", "email: falha de rede", "cofre trancado", "cofre indisponível")
 
 
 class DeliveryError(Exception):
@@ -132,6 +138,40 @@ def vault_secret(ref: str) -> str:
         raise DeliveryError("cofre indisponível") from None
 
 
+def file_secret(ref: str) -> str:
+    """Segredo pela referência z-file://ns/env/KEY: arquivo regular `ns.env.KEY`, sem symlink, do usuário do serviço e
+    fechado para os outros. Erro = mensagem fixa."""
+    from server.config import channel_secrets_dir
+
+    if not al._SECRET_REF.match(ref or "") or not ref.startswith("z-file://"):
+        raise DeliveryError("referência do arquivo inválida")
+    path = os.path.join(channel_secrets_dir(), ref[len("z-file://"):].replace("/", "."))
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    except FileNotFoundError:
+        raise DeliveryError("arquivo do segredo não encontrado") from None
+    except OSError:
+        raise DeliveryError("arquivo do segredo ilegível") from None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.geteuid() or st.st_mode & 0o077:
+            raise DeliveryError("arquivo do segredo inseguro: precisa ser só do serviço (0400)")
+        raw = os.read(fd, MAX_SECRET_FILE + 1)
+    finally:
+        os.close(fd)
+    try:
+        value = raw.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        value = ""
+    if not value or len(raw) > MAX_SECRET_FILE or any(ord(c) < 32 for c in value):
+        raise DeliveryError("arquivo do segredo inválido")
+    return value
+
+
+def channel_secret(ref: str) -> str:
+    return file_secret(ref) if (ref or "").startswith("z-file://") else vault_secret(ref)
+
+
 # ---------------------------------------------------------------- silêncio noturno
 
 def quiet_until(now: datetime, settings: dict) -> Optional[datetime]:
@@ -176,10 +216,11 @@ def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[tupl
             "SELECT d.*, c.kind ckind, c.enabled cen, a.state astate, a.dismissed_at adis, a.oneshot aone, "
             "a.kind akind, a.severity asev, a.routine_id arid FROM deliveries d JOIN channels c ON c.id = d.channel_id "
             "JOIN alerts a ON a.id = d.alert_id WHERE c.kind != 'sininho' AND "
-            "(d.state = 'pendente' OR (d.state = 'falhou' AND d.next_attempt_at IS NOT NULL AND d.attempts < ?)) "
+            "(d.state = 'pendente' OR (d.state = 'falhou' AND d.next_attempt_at IS NOT NULL AND (d.attempts < ? "
+            f"OR d.error IN ({', '.join('?' * len(NOT_SENT))})))) "
             "AND (d.next_attempt_at IS NULL OR julianday(d.next_attempt_at) <= julianday(?)) "
             "AND (d.claimed_at IS NULL OR julianday(d.claimed_at) < julianday(?)) ORDER BY d.id LIMIT ?",
-            (ent["max_tentativas"], t, lease, ent["lote"])).fetchall()
+            (ent["max_tentativas"], *NOT_SENT, t, lease, ent["lote"])).fetchall()
         quiet = quiet_until(now, settings)
         for d in rows:
             test = d["akind"] == "canal.teste"
@@ -217,6 +258,16 @@ def _claim(conn: sqlite3.Connection, now: datetime, settings: dict) -> list[tupl
     return claimed
 
 
+def _retry_wait(attempts: int, error: str, ent: dict) -> Optional[int]:
+    """Minutos até a próxima tentativa; None = desiste."""
+    waits = ent["esperas_min"]
+    wait = waits[min(attempts - 1, len(waits) - 1)]
+    if attempts < ent["max_tentativas"]:
+        return wait
+    waited = sum(waits[:attempts - 1]) + waits[-1] * max(0, attempts - 1 - len(waits))
+    return wait if error in NOT_SENT and waited + wait <= ent["insistir_h"] * 60 else None
+
+
 def _finish(conn: sqlite3.Connection, did: int, cid: str, now: datetime, settings: dict,
             error: Optional[str]) -> None:
     t = iso(now)
@@ -233,18 +284,17 @@ def _finish(conn: sqlite3.Connection, did: int, cid: str, now: datetime, setting
         else:
             ent = settings["entrega"]
             attempts = d["attempts"] + 1
-            nxt = None
-            if attempts < ent["max_tentativas"]:
-                wait = ent["esperas_min"][min(attempts - 1, len(ent["esperas_min"]) - 1)]
-                nxt = iso(now + timedelta(minutes=wait))
+            wait = _retry_wait(attempts, error, ent)
+            nxt = None if wait is None else iso(now + timedelta(minutes=wait))
             conn.execute("UPDATE deliveries SET state = 'falhou', attempts = ?, error = ?, next_attempt_at = ?, "
                          "claimed_at = NULL, claim_id = NULL, updated_at = ? WHERE id = ?",
                          (attempts, error, nxt, t, did))
-            a = conn.execute("SELECT routine_id FROM alerts WHERE id = ?", (d["alert_id"],)).fetchone()
-            al._emit(conn, "delivery.failed", f"entrega #{did} falhou (tentativa {attempts}): {error}",
-                     severity="aviso", routine_id=a["routine_id"] if a else None,
-                     detail={"delivery_id": did, "alert_id": d["alert_id"], "channel_id": d["channel_id"],
-                             "erro": error, "nova_tentativa": nxt})
+            if nxt is None or attempts <= ent["max_tentativas"]:         # insistindo: não repete o evento por horas
+                a = conn.execute("SELECT routine_id FROM alerts WHERE id = ?", (d["alert_id"],)).fetchone()
+                al._emit(conn, "delivery.failed", f"entrega #{did} falhou (tentativa {attempts}): {error}",
+                         severity="aviso", routine_id=a["routine_id"] if a else None,
+                         detail={"delivery_id": did, "alert_id": d["alert_id"], "channel_id": d["channel_id"],
+                                 "erro": error, "nova_tentativa": nxt})
         conn.commit()
     except BaseException:
         if conn.in_transaction:
@@ -277,7 +327,7 @@ def deliver(conn: Optional[sqlite3.Connection] = None, now: Optional[datetime] =
     conn = conn or connect()
     now = now or jc.utcnow()
     transports = DEFAULT_TRANSPORTS if transports is None else transports
-    secret_getter = secret_getter or vault_secret
+    secret_getter = secret_getter or channel_secret
     out: dict = {"sent": 0, "failed": 0, "claimed": 0, "clock": None, "busy": False}
     t0 = clock()
     try:

@@ -117,21 +117,21 @@ export function channelForm({ channel, kind, names, disabled, onSave, saveLabel 
   const isNew = !channel;
   const rows = [];
   const name = textInput(kit, v.name, disabled, { label: "Nome", mono: true, placeholder: "meu-telegram" });
-  const ref = textInput(kit, v.secret_ref, disabled, { label: "Referência do cofre", mono: true, placeholder: A.SECRET_REF_EXAMPLE });
+  const ref = textInput(kit, v.secret_ref, disabled, { label: "Referência do segredo", mono: true, placeholder: A.SECRET_REF_EXAMPLE });
   rows.push(kit.fld("name", "Nome", name.el, "2 a 40 caracteres: minúsculas, dígitos, - e _"));
   const cfg = {};
   if (v.kind === "telegram") {
     cfg.chat_id = textInput(kit, v.chat_id, disabled, { label: "chat_id", mono: true, placeholder: "-100123" });
     rows.push(kit.fld("chat_id", "Chat (chat_id)", cfg.chat_id.el, "Número (pode ser negativo) ou @canal."));
   } else {
-    for (const [k, label, hint] of [["para", "Para", "Endereço que recebe."], ["de", "De", "Endereço remetente."], ["smtp_host", "Servidor SMTP", ""], ["smtp_porta", "Porta SMTP", "1 a 65535 (465 ssl, 587 starttls)."], ["smtp_usuario", "Usuário SMTP", "A senha NÃO vai aqui: fica no cofre."]]) {
+    for (const [k, label, hint] of [["para", "Para", "Endereço que recebe."], ["de", "De", "Endereço remetente."], ["smtp_host", "Servidor SMTP", ""], ["smtp_porta", "Porta SMTP", "1 a 65535 (465 ssl, 587 starttls)."], ["smtp_usuario", "Usuário SMTP", "A senha NÃO vai aqui: fica no cofre ou no arquivo do servidor."]]) {
       cfg[k] = textInput(kit, v[k], disabled, { label, mono: true });
       rows.push(kit.fld(k, label, cfg[k].el, hint));
     }
     cfg.tls = selectOf(kit, [["ssl", "ssl (direto)"], ["starttls", "starttls"]], v.tls, disabled, "Criptografia");
     rows.push(kit.fld("tls", "Criptografia", cfg.tls.el));
   }
-  rows.push(kit.fld("secret_ref", "Referência do segredo no cofre", ref.el, "É só o endereço do segredo (z-vault://<ns>/<env>/<CHAVE>). O cockpit nunca pede, guarda nem mostra o valor: ele é lido do cofre na hora de enviar."));
+  rows.push(kit.fld("secret_ref", "Referência do segredo", ref.el, "É só o endereço do segredo. O cockpit nunca pede, guarda nem mostra o valor. z-vault://<ns>/<env>/<CHAVE> lê do cofre, que precisa estar aberto na hora do envio. z-file://<ns>/<env>/<CHAVE> lê de um arquivo do servidor que só o cockpit abre."));
   const collect = () => { const o = { ...v, name: name.inp.value, secret_ref: ref.inp.value }; for (const [k, c] of Object.entries(cfg)) o[k] = c.inp ? c.inp.value : c.sel.value; return o; };
   const submit = async () => {
     const cur = collect();
@@ -169,7 +169,7 @@ function channelCard({ ch, deliveries, names, access, ctx, deps, onBlock }) {
   return h("li", { "data-channel": ch.id },
     h("div", { class: "app-row" }, h("strong", { class: "app-mono app-break" }, ch.name), h("span", { class: "app-sub" }, A.CHANNEL_KIND_WORD[ch.kind] || ch.kind), flowState(ch.enabled ? "ligado" : "desligado", ch.enabled ? null : "warn")),
     ...A.configLines(ch).map((t) => h("span", { class: "app-sub app-break" }, t)),
-    ch.secret_ref ? h("span", { class: "app-sub app-break" }, `segredo (referência do cofre): ${ch.secret_ref}`) : null,
+    ch.secret_ref ? h("span", { class: "app-sub app-break" }, `segredo (${ch.secret_ref.startsWith("z-file://") ? "arquivo do servidor" : "cofre"}): ${ch.secret_ref}`) : null,
     sin ? h("span", { class: "app-sub" }, "O sininho existe sempre: não se edita, não se desliga e não se apaga.") : null,
     ...hints.map((t) => alertBox("info", "Para ligar", t)),
     h("div", { class: "app-actions", "data-slot": "channel-actions" }, test, toggle),
@@ -381,7 +381,7 @@ function readOnlyCard(eff) {
   const conta = eff.quota_contas && eff.quota_contas.provedores ? Object.keys(eff.quota_contas.provedores) : [];
   const e = eff.entrega || {};
   const lines = [`Contas de cota por provedor: ${conta.length ? conta.join(", ") : "nenhuma cadastrada"}.`,
-    `Entrega: até ${e.max_tentativas ?? "?"} tentativa(s), esperas ${(e.esperas_min || []).join(", ")} min, timeout ${e.timeout_s ?? "?"} s, lote ${e.lote ?? "?"}.`,
+    `Entrega: até ${e.max_tentativas ?? "?"} tentativa(s), esperas ${(e.esperas_min || []).join(", ")} min, timeout ${e.timeout_s ?? "?"} s, insiste por até ${e.insistir_h ?? "?"} h se a mensagem não saiu, lote ${e.lote ?? "?"}.`,
     `Link das mensagens: ${e.link_base ? e.link_base : "não configurado (mensagens saem sem o link \"abrir no cockpit\")"}.`];
   return panel({ title: "Só leitura", meta: "edição fora desta tela" }, h("ul", { class: "app-items", "data-slot": "settings-readonly" }, lines.map((t) => h("li", null, h("span", { class: "app-sub app-break" }, t)))));
 }

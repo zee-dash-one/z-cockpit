@@ -30,7 +30,7 @@ Design in [agendamento/motor-alertas.md](../agendamento/motor-alertas.md). An al
 | `GET /api/alerts/{id}` | alert + `deliveries` |
 | `GET /api/alerts/catalog` | `kinds` (title, `oneshot`, `resolve_on_ack`, default channels per severity), `detectors` (name, types, mode `evento`/`estado` (event/state), where it runs), `not_implemented` (with the reason) |
 | `GET /api/alerts/settings` | `effective` and `defaults` of the configuration (below) |
-| `GET /api/alert-channels` | channels: `id`, `kind` (`sininho`, `telegram`, `email`), `name`, `enabled`, `config` (only non-secret fields), `secret_ref` (`z-vault://...` reference, never the secret) |
+| `GET /api/alert-channels` | channels: `id`, `kind` (`sininho`, `telegram`, `email`), `name`, `enabled`, `config` (only non-secret fields), `secret_ref` (`z-vault://...` or `z-file://...` reference, never the secret) |
 | `GET /api/alert-deliveries?alert_id=&channel_id=&state=&limit=` | deliveries: `state` (`pendente`, `enviada`, `falhou`, `pulada`), `round` (1 = alert, 2.. = reminders), `attempts`, `next_attempt_at`, `sent_at`, `error` (fixed category), `reason` (why it was skipped or postponed) |
 | `GET /api/notify-rules` | notify rules |
 
@@ -70,7 +70,7 @@ deliveries (no escalation to another channel).
 | `quota_contas` | `{"provedores": {}}` | accounts per provider: `{"openrouter": {"unidade": "requests", "contas": [{"nome": "a", "limite": 1000}]}}`; the account's `quotas` row is `openrouter-a:requests`. What writes the rows is the `ninerouter` collector (one per **active** 9router account, name in lowercase, limit from the registration or 1000); an active account outside the registration also alerts, with the limit the collector wrote. An account that stops being active receives a "closed" row (`used` and `lim` null), which `/api/infra` and `/api/agents/overview` omit |
 | `tarefas` | `{"alta_sem_responsavel_dias": 3, "em_andamento_parada_dias": 7, "bloqueada_parada_dias": 7}` | deadlines for "tarefa em danger" (task in danger) |
 | `prazos` | `{"aprovacao_horas": 4, "relogio_parado_min": 5, "login_falhas": 10, "login_janela_min": 15}` | job waiting for approval, stopped clock, repeated failed logins |
-| `entrega` | `{"max_tentativas": 3, "esperas_min": [1, 5, 30], "timeout_s": 10, "lote": 20, "link_base": null}` | sending; `link_base` (https, without query) builds the "abrir no cockpit" (open in the cockpit) link of the messages |
+| `entrega` | `{"max_tentativas": 3, "esperas_min": [1, 5, 30], "timeout_s": 10, "insistir_h": 24, "lote": 20, "link_base": null}` | sending; `insistir_h` (0 to 72, 0 = off): when the message never left (network down, vault closed), keep trying at the last wait for up to these hours; `link_base` (https, without query) builds the "abrir no cockpit" (open in the cockpit) link of the messages |
 
 Detectors and types added on 2026-12-06 (closing the gaps of phases 1 and 2):
 

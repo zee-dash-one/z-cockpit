@@ -57,6 +57,9 @@ routine on the single clock `python -m server.routines --tick` (timer `z-cockpit
   secret (bot token, private key...) in any field: 422, without echoing the value. The secret is fetched from the vault
   **by reference, at send time**, only by the step `python -m server.notify --deliver`; it is never stored, logged,
   put in an event, alert or response.
+- **Secret in a file (`z-file://<ns>/<env>/<CHAVE>`).** The vault locks after 15 min, so automatic messages would fail. Reads
+  `/etc/z-cockpit/channel-secrets/<ns>.<env>.<CHAVE>`: regular file, no symlink, owned by `zcockpit`, `0400`; otherwise refused.
+  Trade-off: readable by `zcockpit` or root without the passphrase; use only for channels.
 - **A delivery error is a fixed category** (`telegram: HTTP 401`, `telegram: falha de rede`, `email: autenticação
   recusada`, `cofre trancado`...), never the exception text (the Telegram API URL contains the token); it still goes
   through `redact` and the explicit replacement of the secret's value. A red test sweeps all tables, the log and all reads
@@ -84,7 +87,7 @@ routine on the single clock `python -m server.routines --tick` (timer `z-cockpit
   maximum size. The serial login alert never carries the attempted user (attacker's text; it could be a password).
 - **Silencing by type or routine: at most 24 h** (validated on write; a tampered value in the database is ignored).
   Night silence never holds back `critico` (critical).
-- A send failure becomes `falhou` (up to `max_tentativas`, waits of 1/5/30 min) and never brings down the loop; a defective
+- A send failure becomes `falhou` (up to `max_tentativas`, waits of 1/5/30 min; if it never left, up to `insistir_h`, without repeating the event) and never brings down the loop; a defective
   detector is isolated (savepoint) and does not bring down the tick.
 
 ## Gaps closed on 2026-12-06 (so_avisar, examples, quota, disk, deploys)

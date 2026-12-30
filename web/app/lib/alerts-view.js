@@ -1,7 +1,7 @@
 // Tela "Notificações" (plano 09, fase 3, segunda parte): lógica pura (textos, estados, filtros, validação local, corpos, erros e chamadas).
 // Contrato: server/api_alerts.py + server/alerts.py. GET é aberto; TODA escrita (inclusive "Ciente" e dispensar) é só do `hil` com sessão LOCAL.
 // Regras:
-// - o segredo NUNCA passa por aqui: o canal guarda só a REFERÊNCIA do cofre (z-vault://<ns>/<env>/<CHAVE>); valor com cara de segredo é recusado antes de sair;
+// - o segredo NUNCA passa por aqui: o canal guarda só a REFERÊNCIA (z-vault:// ou z-file://<ns>/<env>/<CHAVE>); valor com cara de segredo é recusado antes de sair;
 // - "sem limite / nunca" é escolha explícita e vai como `null`, nunca como omissão;
 // - toda validação local espelha o servidor; o servidor valida de novo e o 422 por campo aparece na tela;
 // - texto vindo da API é sempre texto (a camada de DOM usa h()).
@@ -187,7 +187,7 @@ export function mapAlertError(err, known = null) {
 // ---------------------------------------------------------------- canais (formulário)
 
 export const NAME_RE = /^[a-z0-9][a-z0-9_-]{1,39}$/;
-export const SECRET_REF_RE = /^z-vault:\/\/[a-z0-9][a-z0-9-]{0,62}\/(dev|homol|prod)\/[A-Z][A-Z0-9_]{0,127}$/;
+export const SECRET_REF_RE = /^z-(?:vault|file):\/\/[a-z0-9][a-z0-9-]{0,62}\/(dev|homol|prod)\/[A-Z][A-Z0-9_]{0,127}$/;
 const CHAT_RE = /^(-?[0-9]{1,20}|@[A-Za-z][A-Za-z0-9_]{4,31})$/;
 const EMAIL_RE = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,63}$/;
 const HOST_RE = /^(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]{0,62})(\.[A-Za-z0-9]([A-Za-z0-9-]{0,62}))*$/;
@@ -214,8 +214,8 @@ export function validateChannelForm(v, { names = [], selfName = null } = {}) {
   if (!NAME_RE.test(name)) e.name = "2 a 40 caracteres: minúsculas, dígitos, - e _";
   else if (name !== selfName && names.includes(name)) e.name = "já existe um canal com esse nome";
   const ref = String(v.secret_ref || "").trim();
-  if (looksLikeSecret(ref)) e.secret_ref = "isto parece um segredo. Aqui vai só a referência do cofre (z-vault://<ns>/<env>/<CHAVE>); o valor fica no cofre.";
-  else if (!SECRET_REF_RE.test(ref)) e.secret_ref = `referência do cofre: z-vault://<ns>/<env>/<CHAVE> (env dev, homol ou prod), ex.: ${SECRET_REF_EXAMPLE}`;
+  if (looksLikeSecret(ref)) e.secret_ref = "isto parece um segredo. Aqui vai só a referência (z-vault:// ou z-file://<ns>/<env>/<CHAVE>); o valor fica no cofre ou no arquivo do servidor.";
+  else if (!SECRET_REF_RE.test(ref)) e.secret_ref = `referência: z-vault:// ou z-file://<ns>/<env>/<CHAVE> (env dev, homol ou prod), ex.: ${SECRET_REF_EXAMPLE}`;
   if (v.kind === "telegram") {
     const c = String(v.chat_id || "").trim();
     if (!CHAT_RE.test(c)) e.chat_id = "número (pode ser negativo) ou @canal";
@@ -256,8 +256,8 @@ export function channelPatchBody(orig, v) {
 /** O que falta para ligar um canal externo, em frases. Vazio = pode ligar (depois do teste). */
 export function enableHints(ch, deliveries = []) {
   if (!ch || ch.kind === "sininho" || ch.enabled) return [];
-  const out = ["Nasceu desligado. Cadastre o segredo no cofre com a chave da referência (o cockpit só guarda a referência), clique em Testar e confira se chegou, e só então ligue."];
-  if (!ch.secret_ref) out.push("Sem referência do cofre: edite e informe.");
+  const out = ["Nasceu desligado. Guarde o segredo no cofre ou no arquivo do servidor, com a chave da referência (o cockpit só guarda a referência), clique em Testar e confira se chegou, e só então ligue."];
+  if (!ch.secret_ref) out.push("Sem referência do segredo: edite e informe.");
   const mine = (deliveries || []).filter((d) => d.channel_id === ch.id);
   if (!mine.length) out.push("Nenhum teste ainda. O teste só enfileira a mensagem; quem envia é o passo de entrega, que o Hil precisa ligar.");
   else if (mine[0].state === "falhou") out.push(`O último teste falhou${mine[0].error ? ` (${mine[0].error})` : ""}. Confira a referência e o cofre.`);

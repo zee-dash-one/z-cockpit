@@ -295,6 +295,8 @@ class Entrega(_Strict):
     max_tentativas: int = Field(default=3, ge=1, le=5)
     esperas_min: list[int] = Field(default_factory=lambda: [1, 5, 30], min_length=1, max_length=5)
     timeout_s: int = Field(default=10, ge=1, le=30)
+    # Falha em que a mensagem não saiu (rede, cofre fechado): insiste na última espera por até estas horas. 0 = não.
+    insistir_h: int = Field(default=24, ge=0, le=72)
     lote: int = Field(default=20, ge=1, le=100)
     link_base: Optional[str] = Field(default=None, max_length=200)
 
@@ -844,7 +846,8 @@ def apply_retention(conn: sqlite3.Connection, now: datetime) -> int:
 
 # ---------------------------------------------------------------- canais
 
-_SECRET_REF = re.compile(r"^z-vault://[a-z0-9][a-z0-9-]{0,62}/(dev|homol|prod)/[A-Z][A-Z0-9_]{0,127}\Z")
+# z-vault:// = no cofre; z-file:// = arquivo só do serviço (envio sem o cofre aberto). O valor nunca entra no banco.
+_SECRET_REF = re.compile(r"^z-(?:vault|file)://[a-z0-9][a-z0-9-]{0,62}/(dev|homol|prod)/[A-Z][A-Z0-9_]{0,127}\Z")
 _TOKENISH = re.compile(r"\d{5,}:[A-Za-z0-9_-]{20,}|(?i:bot\d{5,}:)|-----BEGIN|(?i:xox[abp]-)|(?i:sk-[a-z0-9]{16,})")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{1,39}\Z")
 _EMAIL = re.compile(r"^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,63}\Z")
@@ -915,7 +918,7 @@ def _no_secret_shape(values: list[Any]) -> None:
     for v in values:
         if isinstance(v, str) and _TOKENISH.search(v):
             raise AlertError([{"field": "(corpo)", "message": "parece um segredo: o segredo fica no cofre; informe "
-                                                              "só a referência z-vault://<ns>/<env>/<CHAVE>"}])
+                                                              "só a referência z-vault:// ou z-file://<ns>/<env>/<CHAVE>"}])
 
 
 def _flat_strings(obj: Any, depth: int = 0) -> list[str]:
@@ -932,7 +935,7 @@ def _flat_strings(obj: Any, depth: int = 0) -> list[str]:
 
 def _check_ref(ref: str) -> str:
     if not _SECRET_REF.match(ref):
-        raise AlertError([{"field": "secret_ref", "message": "referência do cofre: z-vault://<ns>/<env>/<CHAVE> "
+        raise AlertError([{"field": "secret_ref", "message": "referência: z-vault:// ou z-file://<ns>/<env>/<CHAVE> "
                                                              "(env dev, homol ou prod)"}])
     return ref
 

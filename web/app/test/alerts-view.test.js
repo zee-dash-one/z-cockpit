@@ -101,6 +101,8 @@ test("erros: 401, 403, 422 por campo (config.x vira x) e campo desconhecido vai 
 test("canal telegram: validação espelha o servidor e recusa valor com cara de segredo", () => {
   const ok = { ...A.formFromChannel(null, "telegram"), name: "meu-telegram", chat_id: "-100123", secret_ref: "z-vault://z-cockpit/prod/TELEGRAM_BOT_TOKEN" };
   assert.equal(A.validateChannelForm(ok).ok, true);
+  assert.equal(A.validateChannelForm({ ...ok, secret_ref: "z-file://z-cockpit/prod/TELEGRAM_BOT_TOKEN" }).ok, true);
+  for (const bad of ["z-file://../prod/K", "file://x/prod/K", "z-file:///etc/passwd"]) assert.ok(A.validateChannelForm({ ...ok, secret_ref: bad }).errors.secret_ref, bad);
   assert.ok(A.validateChannelForm({ ...ok, name: "A" }).errors.name);
   assert.ok(A.validateChannelForm({ ...ok, name: "meu-telegram" }, { names: ["meu-telegram"] }).errors.name);
   assert.equal(A.validateChannelForm({ ...ok }, { names: ["meu-telegram"], selfName: "meu-telegram" }).ok, true);
@@ -282,7 +284,7 @@ test("formulário de canal: só referência, nenhum campo de segredo", () => {
     assert.ok(inputs.length >= 3);
     assert.ok(inputs.every((i) => i.getAttribute("type") !== "password"), "nenhum campo de senha");
     const labels = inputs.map((i) => (i.getAttribute("aria-label") || "").toLowerCase());
-    assert.ok(labels.includes("referência do cofre"));
+    assert.ok(labels.includes("referência do segredo"));
     assert.ok(!labels.some((l) => /^(senha|token|segredo|secret|password)/.test(l)));
     assert.match(text(f.el), /nunca pede, guarda nem mostra o valor/);
   }

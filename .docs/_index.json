@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 179853,
+ "tokens_total": 180022,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1037,8 +1037,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-29",
-   "bytes": 10403,
-   "tokens": 2973,
+   "bytes": 10582,
+   "tokens": 3024,
    "sections": [
     {
      "anchor": "context",
@@ -1051,7 +1051,7 @@
      "anchor": "alerts-channels-deliveries-and-notify-rules-plan-09-phase-2",
      "title": "Alerts, channels, deliveries and notify rules (plan 09, phase 2)",
      "level": 2,
-     "tokens": 2735,
+     "tokens": 2786,
      "summary": "Design in agendamento/motor-alertas.md. An alert is born from a detector"
     }
    ]
@@ -4759,8 +4759,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 11753,
-   "tokens": 3358,
+   "bytes": 12166,
+   "tokens": 3476,
    "sections": [
     {
      "anchor": "context",
@@ -4780,7 +4780,7 @@
      "anchor": "alerts-channels-and-deliveries-plan-09-phase-2",
      "title": "Alerts, channels and deliveries (plan 09, phase 2)",
      "level": 2,
-     "tokens": 1042,
+     "tokens": 1160,
      "summary": "A channel secret is never in the database. channels stores only secret_ref (z-vault://<ns>/<env>/<CHAVE>, closed"
     },
     {

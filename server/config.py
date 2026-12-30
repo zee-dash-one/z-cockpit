@@ -217,6 +217,14 @@ def zvault_socket() -> str:
     return env_path("COCKPIT_ZVAULT_SOCKET") or ZVAULT_SOCKET_DEFAULT
 
 
+CHANNEL_SECRETS_DEFAULT = "/etc/z-cockpit/channel-secrets"
+
+
+def channel_secrets_dir() -> str:
+    """Pasta dos segredos de canal guardados em arquivo (referência z-file://), só do usuário do serviço."""
+    return env_path("COCKPIT_CHANNEL_SECRETS_DIR") or CHANNEL_SECRETS_DEFAULT
+
+
 SCRIPT_CANDIDATES_DEFAULT = "/opt/data/z-cockpit/script-candidates.json"
 
 
