@@ -125,7 +125,10 @@ def brief(report: Optional[dict], limit: int = 900) -> str:
         return ""
     if not report.get("structured"):
         text = str(report.get("text") or "").strip()
-        return ("(sem relatório no formato) " + text)[:limit] if text else ""
+        if not text:
+            return ""
+        out = "(sem relatório no formato) " + text
+        return out if len(out) <= limit else out[:max(0, limit - 20)] + "\n[texto cortado]"
     lines: list[str] = []
     for key, title in (("feito", "FEITO"), ("nao_feito", "NÃO FEITO"), ("precisa", "PRECISA DE VOCÊ"),
                        ("encaminhamento", "ENCAMINHAMENTO")):
