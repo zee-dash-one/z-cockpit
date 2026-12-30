@@ -6,6 +6,7 @@ import { blockError, dataTable, button, alertBox, confirmDialog } from "../lib/u
 import { openDatabase } from "../lib/db-view.js";
 import { status, statusOfLevel, flowState } from "../lib/status-ui.js";
 import { runForm, doWrite } from "../lib/crud.js";
+import { sinais } from "../lib/db-signals.js";
 import { validateDatabase, databaseBody, DB_ENGINE, DB_SCOPE, DB_ROLE } from "../lib/forms.js";
 import { sizeText, levelInfo } from "../lib/format.js";
 import { REFRESH } from "../lib/config.js";
@@ -49,15 +50,7 @@ function sinal(d) {
   return el;
 }
 
-function sinais(d) {
-  const out = [];
-  if (d.stats && d.stats.total_bytes === 0) out.push({ text: "vazio: candidato a limpeza", warn: true });
-  if (/só metadados/.test(d.reason || "")) out.push({ text: "só metadados" });
-  if (d.monitored === false) out.push({ text: "não monitorado" });
-  return out;
-}
-
-// Texto só; ícone de aviso apenas para "vazio".
+// Texto só; ícone de aviso para "vazio" e para arquivo que não abre.
 function observacao(d) {
   const parts = sinais(d).map((s) => (s.warn ? flowState(s.text, "warn") : s.text));
   return parts.length ? h("span", { class: "app-sub" }, parts.flatMap((x, i) => (i ? [" · ", x] : [x]))) : null;
