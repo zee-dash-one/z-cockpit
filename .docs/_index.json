@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 179536,
+ "tokens_total": 179664,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -577,9 +577,9 @@
    ],
    "parent": "cockpit.agendamento",
    "children": [],
-   "updated": "2026-12-28",
-   "bytes": 10272,
-   "tokens": 2935,
+   "updated": "2026-12-29",
+   "bytes": 10444,
+   "tokens": 2984,
    "sections": [
     {
      "anchor": "context",
@@ -592,7 +592,7 @@
      "anchor": "code-execution-and-detectors",
      "title": "Code, execution and detectors",
      "level": 2,
-     "tokens": 533,
+     "tokens": 582,
      "summary": "Code: server/alerts.py (engine, catalog, configuration, channels, rules, summary), server/alert_detectors.py"
     },
     {"anchor": "rules-in-force", "title": "Rules in force", "level": 2, "tokens": 939, "summary": "These apply today (Hil may change any of them):"},
@@ -1036,9 +1036,9 @@
    ],
    "parent": "cockpit.api",
    "children": [],
-   "updated": "2026-12-28",
-   "bytes": 9643,
-   "tokens": 2756,
+   "updated": "2026-12-29",
+   "bytes": 9921,
+   "tokens": 2835,
    "sections": [
     {
      "anchor": "context",
@@ -1051,7 +1051,7 @@
      "anchor": "alerts-channels-deliveries-and-notify-rules-plan-09-phase-2",
      "title": "Alerts, channels, deliveries and notify rules (plan 09, phase 2)",
      "level": 2,
-     "tokens": 2518,
+     "tokens": 2598,
      "summary": "Design in agendamento/motor-alertas.md. An alert is born from a detector"
     }
    ]

@@ -6,7 +6,7 @@ kind: reference
 tags: [api, alertas, canais, entregas, agendamento]
 parent: cockpit.api
 status: stable
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # API: alerts, channels, deliveries and notify rules
@@ -80,6 +80,7 @@ Detectors and types added on 2026-12-06 (closing the gaps of phases 1 and 2):
 | `disco.enchendo` | aviso (yellow) / critico (red) | disk of the last host snapshot (`infra_samples.disks_json`) in the `thresholds.disk` band | goes back below aviso (`infra` collector without data or `null` disk: keeps it) |
 | `git.main_a_frente_de_prod` | info (history and summary only) | `git_state.main_commit` different from the `deploys.commit_sha` of the last ok deploy to prod | published (same commit; short x long by prefix). Without a prod commit or with git stopped: keeps it |
 | `deploy.sem_backup` | aviso | new deploy to prod and the last backup of the service with the same name **up to the time of the deploy** is empty or beyond the aviso level of `thresholds.backup` | current backup signal green or `backup` scale disabled. A project without a registered backup does not alert |
+| `triagem.rodada_atrasada` | aviso (critico if the event is `critical`) | open event (`events`, `kind=alert`) of project `preparo-urbano` whose body starts with `[TR-`; one alert per event. Added on 2026-12-29 | the event gets `resolved_at` (`POST /api/events/{id}/resolve`) |
 
 The link of external messages is `<link_base>#/notificacoes?alerta=<id>`: **it only opens the screen**. There is no token in the URL,
 no GET changes state and "Ciente" requires logging into the cockpit (hil's local session).

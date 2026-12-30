@@ -100,6 +100,8 @@ KINDS: dict[str, Kind] = {
     "deploy.sem_backup": Kind("Deploy sem backup recente", "deploy em prod sem backup ok dentro da faixa do usuário "
                                                            "(thresholds.backup) no momento do deploy; resolve com "
                                                            "backup ok"),
+    "triagem.rodada_atrasada": Kind("Triagem: rodada atrasada", "evento de alerta aberto pela triagem de notícias "
+                                                                "(uma por rodada); resolve quando o evento é resolvido"),
     "seguranca.login_serie": Kind("Segurança: login falhando em série", "resolve quando o Hil dá Ciente",
                                   resolve_on_ack=True),
     "resumo.diario": Kind("Resumo diário", "rotina das 7h (script fixo)", oneshot=True),

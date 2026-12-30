@@ -641,6 +641,28 @@ def detect_deploy_backup(ctx: Context) -> Optional[al.Result]:
     return res if touched or res.findings else None
 
 
+# ---------------------------------------------------------------- rodada da triagem atrasada (estado)
+
+TRIAGE_PROJECT = "preparo-urbano"
+TRIAGE_PREFIX = "[TR-"
+MAX_TRIAGE_EVENTS = 200
+
+
+def detect_overdue_triage(ctx: Context) -> al.Result:
+    """Um alerta por evento aberto (`events`, kind alert) que a triagem registrou com o código da rodada no começo.
+    Quem decide o prazo e resolve o evento é o projeto da triagem; aqui só espelha. `info` sobe para aviso: info não
+    tem canal e o alerta não chegaria ao sininho."""
+    res = al.Result(complete=True)
+    for e in ctx.conn.execute(
+            "SELECT e.id, e.severity, e.body, p.slug FROM events e JOIN projects p ON p.id = e.project_id "
+            "WHERE p.slug = ? AND e.kind = 'alert' AND e.resolved_at IS NULL AND substr(e.body, 1, ?) = ? "
+            "ORDER BY e.id LIMIT ?", (TRIAGE_PROJECT, len(TRIAGE_PREFIX), TRIAGE_PREFIX, MAX_TRIAGE_EVENTS)):
+        res.findings.append(al.Finding(f"triagem.rodada_atrasada:{e['id']}", "triagem.rodada_atrasada",
+                                       "critico" if e["severity"] == "critical" else "aviso", e["body"],
+                                       project=e["slug"], detail={"evento": e["id"]}))
+    return res
+
+
 REGISTRY: list[Detector] = [
     Detector("rotina.falhou", ("rotina.falhou",), "evento", "run.failed final abre; run.succeeded resolve",
              detect_routine_failed),
@@ -671,6 +693,8 @@ REGISTRY: list[Detector] = [
              "último deploy ok em prod (deploys.commit_sha)", detect_main_ahead),
     Detector("deploy.backup", ("deploy.sem_backup",), "evento", "deploy novo em prod sem backup ok na faixa "
              "thresholds.backup no momento do deploy; resolve com o sinal de backup verde", detect_deploy_backup),
+    Detector("triagem.rodada", ("triagem.rodada_atrasada",), "estado", "eventos de alerta abertos da triagem de "
+             "notícias (texto iniciado pelo código da rodada); resolve com o evento", detect_overdue_triage),
     Detector("seguranca.login", ("seguranca.login_serie",), "estado", "login_attempts na janela (prazos)",
              detect_login_burst),
 ]

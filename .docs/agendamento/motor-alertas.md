@@ -6,7 +6,7 @@ kind: reference
 tags: [agendamento, alertas, canais]
 parent: cockpit.agendamento
 status: stable
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Alerts: engine, detectors and deliveries
@@ -33,7 +33,8 @@ approval, homol/prod publication (`deploys` with `env` and `project_changes` of 
 cases), vault broker down (reason `broker_fora` written by the `vault` collector), vault locked with a routine that needs
 it (the action's `uses_vault` flag; no action uses it today, so it never fires), overdue backup and certificate
 (`derive.py` and the user's threshold bands), service and container down (last `infra_samples` and detail from the `docker` collector; a container stopped with exit 0, such as the on-demand `zlab-box`, goes to `stopped` and does not alert, only an exit other than 0 or a restart count as `down`),
-agent quota and serial failing login (`login_attempts`).
+agent quota, serial failing login (`login_attempts`) and overdue news triage round (`triagem.rodada_atrasada`: mirrors each open
+`[TR-...` alert event of `preparo-urbano`; the deadline and the resolution belong to that project).
 
 **Not implemented** (reason also in the catalog): unusual vault access (no definition of "unusual" and no source).
 
