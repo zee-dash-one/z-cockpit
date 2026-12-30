@@ -24,7 +24,7 @@ MAX_FANOUT_PER_JOB = 3
 MAX_OPEN_DELEGATIONS = 5
 DETAIL_MIN = 15
 SERVER_CODE_PREFIX = "S-"
-MODES = ("handoff", "retomar")
+MODES = ("handoff", "retomar", "paralelo")
 
 
 class DelegationError(ValueError):
@@ -210,9 +210,13 @@ def create_delegation(
     agent_hint: Optional[str] = None,
     job_id: Optional[int] = None,
     git_dirty: int = 0,
+    pending: bool = False,
 ) -> dict[str, Any]:
     """Create a cross-project delegated task `B`, transition `source_row` (`A`) to `aguardando`,
-    and auto-enqueue `B` through `run_grants` when eligible."""
+    and auto-enqueue `B` through `run_grants` when eligible.
+
+    `paralelo` leaves `A` untouched. A `handoff` whose report still has `pending` work becomes `retomar`,
+    so finishing `B` cannot silently close `A`."""
     target_clean = (target or "").strip().lower()
     if not target_clean:
         raise DelegationError("informe o projeto destino (ou 'servidor')")
@@ -230,7 +234,7 @@ def create_delegation(
 
     mode_clean = (mode or "").strip().lower()
     if mode_clean not in MODES:
-        raise DelegationError("modo inválido: use 'handoff' ou 'retomar'")
+        raise DelegationError("modo inválido: use 'handoff', 'retomar' ou 'paralelo'")
     title_clean = " ".join(redact(title or "").split())[:200]
     if len(title_clean) < 3:
         raise DelegationError("título da delegação muito curto (mínimo 3 caracteres)")
@@ -262,6 +266,9 @@ def create_delegation(
     if effective_mode == "handoff" and git_dirty > 0:
         effective_mode = "retomar"
         downgraded = True
+    downgraded_pending = effective_mode == "handoff" and pending
+    if downgraded_pending:
+        effective_mode = "retomar"
 
     depth = delegation_depth(conn, source_row["id"]) + 1
     candidate_agent = (agent_hint or source_row["assigned_to"] or "").strip() or None
@@ -308,26 +315,32 @@ def create_delegation(
     _event(conn, b_id, b_ref, actor, "propose" if b_status == "proposta" else "create",
            {"title": title_clean, "status": b_status, "delegated_from": src_ref, "depth": depth})
 
-    cur_deps = _loads_deps(source_row["depends_on"])
-    if b_ref not in cur_deps:
-        cur_deps.append(b_ref)
-    if has_cycle(conn, source_row["id"], cur_deps, source_row["scope"], source_row["project_id"], src_slug):
-        conn.rollback()
-        raise DelegationError("delegação criaria ciclo de dependência")
+    merged_mode = effective_mode
+    if effective_mode == "paralelo":
+        _event(conn, source_row["id"], src_ref, actor, "update", {
+            "delegated": b_ref, "message": f"abriu {b_ref} em paralelo"})
+    else:
+        cur_deps = _loads_deps(source_row["depends_on"])
+        if b_ref not in cur_deps:
+            cur_deps.append(b_ref)
+        if has_cycle(conn, source_row["id"], cur_deps, source_row["scope"], source_row["project_id"], src_slug):
+            conn.rollback()
+            raise DelegationError("delegação criaria ciclo de dependência")
 
-    prev_mode = source_row["awaiting_mode"] if "awaiting_mode" in source_row.keys() else None
-    merged_mode = "retomar" if "retomar" in (prev_mode, effective_mode) else effective_mode
-    conn.execute(
-        "UPDATE tasks SET status = 'aguardando', awaiting_mode = ?, depends_on = ?, updated_at = ? WHERE id = ?",
-        (merged_mode, json.dumps(cur_deps), now_str, source_row["id"]),
-    )
-    _event(conn, source_row["id"], src_ref, actor, "update", {
-        "status": [source_row["status"], "aguardando"],
-        "awaiting_mode": merged_mode,
-        "delegated": b_ref,
-        "downgraded_dirty": downgraded,
-        "message": f"aguardando {b_ref} ({merged_mode})",
-    })
+        prev_mode = source_row["awaiting_mode"] if "awaiting_mode" in source_row.keys() else None
+        merged_mode = "retomar" if "retomar" in (prev_mode, effective_mode) else effective_mode
+        conn.execute(
+            "UPDATE tasks SET status = 'aguardando', awaiting_mode = ?, depends_on = ?, updated_at = ? WHERE id = ?",
+            (merged_mode, json.dumps(cur_deps), now_str, source_row["id"]),
+        )
+        _event(conn, source_row["id"], src_ref, actor, "update", {
+            "status": [source_row["status"], "aguardando"],
+            "awaiting_mode": merged_mode,
+            "delegated": b_ref,
+            "downgraded_dirty": downgraded,
+            "downgraded_pending": downgraded_pending,
+            "message": f"aguardando {b_ref} ({merged_mode})",
+        })
     conn.commit()
 
     dispatched_job_id: Optional[int] = None
@@ -341,6 +354,7 @@ def create_delegation(
         "status": b_status,
         "mode": merged_mode,
         "downgraded_dirty": downgraded,
+        "downgraded_pending": downgraded_pending,
         "depth": depth,
         "job_id": dispatched_job_id,
         "approval": approval_info,
@@ -395,6 +409,7 @@ def apply_from_report(conn: sqlite3.Connection, *, task_id: Optional[int], job_i
     created: list[dict] = []
     errors: list[str] = []
     git_dirty = int((report.get("git") or {}).get("dirty") or 0)
+    pending = bool(report.get("nao_feito") or report.get("precisa"))
     for idx, item in enumerate(items):
         if idx >= MAX_FANOUT_PER_JOB:
             errors.append(f"item #{idx + 1} ignorado: máximo de {MAX_FANOUT_PER_JOB} delegações por execução")
@@ -417,6 +432,7 @@ def apply_from_report(conn: sqlite3.Connection, *, task_id: Optional[int], job_i
                 agent_hint=item.get("agent") or agent,
                 job_id=job_id,
                 git_dirty=git_dirty,
+                pending=pending,
             )
             created.append(res)
         except DelegationError as exc:
@@ -425,6 +441,10 @@ def apply_from_report(conn: sqlite3.Connection, *, task_id: Optional[int], job_i
         report["delegations"] = created
     if errors:
         report["delegation_errors"] = errors
+        # A refused sibling leaves work behind: the origin must not close by itself.
+        conn.execute("UPDATE tasks SET awaiting_mode = 'retomar' WHERE id = ? AND status = 'aguardando' "
+                     "AND awaiting_mode = 'handoff'", (task_id,))
+        conn.commit()
         report.setdefault("nao_feito", []).extend(f"delegação recusada pelo cockpit: {e}"[:300] for e in errors)
     return created
 

@@ -262,3 +262,53 @@ def test_discarded_dependency_does_not_auto_close_or_loop_origin(client, multi_e
     a_now = client.get(f"/api/tasks/{t_a['id']}").json()
     assert a_now["status"] == "aguardando"
     assert a_now["blocking_issue"] is not None
+
+
+def _run_report(client, env, task, *, left="nada", needs="nada", mode="handoff"):
+    env["behavior"].write_text(
+        f"cat <<EOF\nRELATORIO\nFEITO:\n- parte feita\nNAO FEITO:\n- {left}\nPRECISA DE VOCE:\n- {needs}\nDELEGAR:\n"
+        f"- projeto: beta | modo: {mode} | titulo: Ajustar o coletor | detalhe: Ajustar o coletor de consumo do beta.\n"
+        "FIM\nEOF\n")
+    assert client.post(f"/api/tasks/{task['id']}/dispatch", json={"agent": "codex", "tier": "padrao"},
+                       headers=HIL).status_code == 201
+    runner.run_once(kinds=["run_agent"])
+    return client.get(f"/api/tasks/{task['id']}").json()
+
+
+@pytest.mark.parametrize("pending", [{"left": "falta a tela"}, {"needs": "aprovar o prazo"}])
+def test_handoff_with_pending_work_reopens_instead_of_closing(client, multi_env, pending):
+    _allow_auto_run(client, "codex")
+    t_a = _make_task(client)
+    a = _run_report(client, multi_env, t_a, **pending)
+    assert (a["status"], a["awaiting_mode"]) == ("aguardando", "retomar")
+    client.patch(f"/api/tasks/{a['delegations'][0]['id']}", json={"status": "feita"}, headers=HIL)
+    assert client.get(f"/api/tasks/{t_a['id']}").json()["status"] == "aberta"
+
+
+def test_parallel_delegation_does_not_hold_the_origin(client, conn, multi_env):
+    _allow_auto_run(client, "codex")
+    t_a = _make_task(client)
+    a = _run_report(client, multi_env, t_a, mode="paralelo")
+    assert a["status"] == "feita" and not a["depends_on"] and a["awaiting_mode"] is None
+    b_id = a["delegations"][0]["id"]
+    assert conn.execute("SELECT state FROM jobs WHERE json_extract(payload_json, '$.task_id') = ?",
+                        (b_id,)).fetchone()["state"] == "approved"
+    report = client.get(f"/api/tasks/{t_a['id']}/reports").json()["reports"][0]["report"]
+    assert report["delegations"][0]["mode"] == "paralelo"
+
+
+def test_parallel_delegation_keeps_pending_origin_open(client, multi_env):
+    _allow_auto_run(client, "codex")
+    a = _run_report(client, multi_env, _make_task(client), left="falta a tela", mode="paralelo")
+    assert a["status"] == "aberta" and a["deps_ready"]
+
+
+def test_parallel_delegation_by_api_leaves_a_waiting_origin_as_it_was(client, multi_env):
+    t_a = _make_task(client)
+    url = f"/api/tasks/{t_a['id']}/delegate"
+    body = {"project": "beta", "detail": "Ajustar o coletor de consumo do beta."}
+    assert client.post(url, json={**body, "mode": "handoff", "title": "Primeira parte"}, headers=HIL).status_code == 201
+    r = client.post(url, json={**body, "mode": "paralelo", "title": "Parte lateral"}, headers=HIL)
+    assert r.status_code == 201, r.text
+    assert r.json()["delegation"]["mode"] == "paralelo"
+    assert r.json()["origin"]["awaiting_mode"] == "handoff" and r.json()["origin"]["depends_on"] == ["beta#01"]

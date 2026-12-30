@@ -634,14 +634,14 @@ class DelegateIn(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     project: str = Field(min_length=1, max_length=64, description="slug do projeto destino, ou 'servidor'")
-    mode: Literal["handoff", "retomar"]
+    mode: Literal["handoff", "retomar", "paralelo"]
     title: str = Field(min_length=3, max_length=200)
     detail: str = Field(min_length=15, max_length=3000)
     agent: Optional[str] = Field(default=None, pattern=r"^[a-z][a-z0-9-]{1,39}$")
 
 
 @router.post("/{task_id}/delegate", status_code=201, dependencies=[Depends(require_write)],
-             summary="Delegar parte do trabalho a outro projeto: cria a tarefa destino e deixa esta `aguardando`")
+             summary="Delegar parte do trabalho a outro projeto: cria a tarefa destino e, fora do modo `paralelo`, deixa esta `aguardando`")
 def delegate_task(
     task_id: int,
     body: DelegateIn,
@@ -870,9 +870,17 @@ def dispatch_task(
 
     # Abre a própria transação (BEGIN IMMEDIATE): roda antes de qualquer UPDATE aqui. A permissão de
     # execução do agente (tarefa 40) é avaliada dentro dela: vigente -> job `approved`; senão `requested`.
+    def one_open_job(c: sqlite3.Connection) -> None:
+        busy = c.execute("SELECT id FROM jobs WHERE kind = 'run_agent' AND state IN ('requested', 'approved', 'running') "
+                         "AND json_extract(payload_json, '$.task_id') = ? LIMIT 1", (task_id,)).fetchone()
+        if busy:
+            raise HTTPException(status_code=409, detail=f"esta tarefa já tem a execução #{busy['id']} na fila ou rodando: "
+                                                        "espere terminar ou rejeite o pedido pendente antes de despachar de novo")
+
+    jc.expire_stale(conn)
     job_id, approval = run_grants.create_dispatch_job(conn, payload=payload, project_id=project_id, task=row,
                                                       summary=f"Tarefa {ref} → {body.agent}"[:200],
-                                                      requested_by=actor, not_before=not_before)
+                                                      requested_by=actor, not_before=not_before, guard=one_open_job)
     if approval["approved"]:
         message = (f"despachada para {body.agent} ({body.tier}); job #{job_id} aprovado pela permissão "
                    f"#{approval['grant_id']} de {body.agent}")

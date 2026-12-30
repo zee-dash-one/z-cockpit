@@ -38,8 +38,9 @@ RULES = [
     "Ajuste pequeno (estilo, texto, planos, testes, documentação auxiliar) não precisa de tarefa.",
     "Resolva tudo que couber no próprio projeto. Se o objetivo exigir mudança em OUTRO repositório (ou em tarefa de servidor), "
     "commite o seu e declare no relatório uma linha por destino: `DELEGAR:` seguida de "
-    "`- projeto: <slug|servidor> | modo: handoff|retomar | titulo: ... | detalhe: ...`. O cockpit cria a tarefa lá "
-    "e deixa esta `aguardando` (handoff: fecha sozinha quando a delegada terminar; retomar: volta a rodar com o resultado). "
+    "`- projeto: <slug|servidor> | modo: handoff|retomar|paralelo | titulo: ... | detalhe: ...`. O cockpit cria a tarefa lá "
+    "e deixa esta `aguardando` (handoff: fecha sozinha quando a delegada terminar; retomar: volta a rodar com o resultado), "
+    "exceto em `paralelo`, que não segura esta. "
     "Delegar para o mesmo projeto é recusado; não peça ao Hil para criar tarefa.",
     "Depois de merge na main, push relevante, homologação ou produção, registre a mudança em "
     "POST /api/projects/{slug}/changes.",

@@ -254,7 +254,11 @@ def test_rejecting_the_waiting_job_gives_the_task_back(client, conn, env):
 def test_rejecting_one_of_two_jobs_keeps_the_task_in_progress(client, conn, env):
     t = make_task(client)
     first = dispatch(client, t["id"]).json()["job"]["id"]
-    dispatch(client, t["id"])                                      # segundo pedido para a mesma tarefa
+    # A second open job for the same task only exists in data from before the duplicate guard.
+    conn.execute("INSERT INTO jobs (project_id, kind, summary, payload_json, state, requested_by, requested_at) "
+                 "SELECT project_id, kind, summary, payload_json, state, requested_by, requested_at FROM jobs WHERE id = ?",
+                 (first,))
+    conn.commit()
     client.post(f"/api/jobs/{first}/reject", headers=HIL)
     assert status_of(client, t["id"]) == "em_andamento"
 
@@ -267,3 +271,32 @@ def test_an_expired_request_gives_the_task_back(client, conn, env):
     conn.commit()
     jc.expire_stale(conn)
     assert status_of(client, t["id"]) == "aberta"
+
+
+@pytest.mark.parametrize("state", ["requested", "approved", "running"])
+def test_dispatch_refuses_a_second_job_while_one_is_open(client, conn, env, state):
+    t = make_task(client)
+    first = dispatch(client, t["id"]).json()["job"]["id"]
+    conn.execute("UPDATE jobs SET state = ? WHERE id = ?", (state, first))
+    conn.commit()
+    r = dispatch(client, t["id"], agent="claude")
+    assert r.status_code == 409 and f"#{first}" in r.json()["detail"]
+    assert conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("state", ["done", "failed", "rejected"])
+def test_dispatch_accepts_a_new_job_after_the_previous_one_ended(client, conn, env, state):
+    t = make_task(client)
+    first = dispatch(client, t["id"]).json()["job"]["id"]
+    conn.execute("UPDATE jobs SET state = ? WHERE id = ?", (state, first))
+    conn.commit()
+    assert dispatch(client, t["id"]).status_code == 201
+    assert dispatch(client, make_task(client)["id"]).status_code == 201
+
+
+def test_an_expired_request_does_not_block_dispatch(client, conn, env):
+    t = make_task(client)
+    first = dispatch(client, t["id"]).json()["job"]["id"]
+    conn.execute("UPDATE jobs SET requested_at = '2020-01-01T00:00:00Z' WHERE id = ?", (first,))
+    conn.commit()
+    assert dispatch(client, t["id"]).status_code == 201

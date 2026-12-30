@@ -173,8 +173,7 @@ def test_repos_null_still_bound_to_base_at_run_time(client, conn, env):
 
 def test_daily_limit_reached_waits(client, conn, env):
     grant(conn, daily_limit=2)
-    t = make_task(client)
-    states = [dispatch(client, t["id"])["state"] for _ in range(3)]
+    states = [dispatch(client, make_task(client)["id"])["state"] for _ in range(3)]
     assert states == ["approved", "approved", "requested"]
 
 
@@ -186,7 +185,7 @@ def test_daily_limit_not_reset_by_reissuing_grant(client, conn, env):
     conn.execute("UPDATE agent_run_grants SET revoked_at = ? WHERE revoked_at IS NULL", (iso(jc.utcnow()),))
     conn.commit()
     grant(conn, daily_limit=1)
-    assert_waits(dispatch(client, t["id"]))
+    assert_waits(dispatch(client, make_task(client)["id"]))
 
 
 def test_daily_limit_race_is_atomic(client, conn, env, monkeypatch):

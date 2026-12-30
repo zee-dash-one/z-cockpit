@@ -129,11 +129,10 @@ def test_daily_limit_counts_per_utc_day(client, conn, env, monkeypatch):
     t0 = jc.utcnow().replace(hour=23, minute=59, second=0, microsecond=0)
     monkeypatch.setattr(jc, "utcnow", lambda: t0)
     grant(conn, daily_limit=1)
-    t = make_task(client)
-    assert dispatch(client, t["id"])["job"]["state"] == "approved"
-    assert dispatch(client, t["id"])["job"]["state"] == "requested"
+    assert dispatch(client, make_task(client)["id"])["job"]["state"] == "approved"
+    assert dispatch(client, make_task(client)["id"])["job"]["state"] == "requested"
     monkeypatch.setattr(jc, "utcnow", lambda: t0 + timedelta(minutes=2))
-    assert dispatch(client, t["id"])["job"]["state"] == "approved"
+    assert dispatch(client, make_task(client)["id"])["job"]["state"] == "approved"
 
 
 # ------------------------------------------------------------------ rotas
