@@ -84,6 +84,8 @@ sudo install -m 755 -o root -g root deploy/bin/<script> /opt/z-cockpit/bin/
 sudo install -m 644 -o root -g root deploy/lib/* /opt/z-cockpit/lib/
 ```
 
+`promover-reserva.sh` runs the promotion script of another project. This repository is public, so that path stays on the host, in `/etc/z-cockpit/promover-reserva.target` (one absolute path, readable by the runner user). Without the file, the script exits with 2 and publishes nothing. Never run it as a check: with a pending change it publishes to production.
+
 `extract-tar.py` extracts the `git archive` without GNU tar, which fails with `RestrictSUIDSGID=yes`.
 
 Changed something in `zk/`? `sudo python3 deploy/zk-sync.py --host` checks and updates all copies (see `.docs/conhecimento/ferramentas.md`).
