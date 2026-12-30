@@ -19,12 +19,14 @@ import json
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from typing import Callable, Optional
 
 import math
 import re
 
 from server import alerts as al
+from server import cronexpr
 from server import derive
 from server import thresholds as thr
 from server.executors import AUTO_AGENTS as _AUTO_AGENTS   # fonte única da lista de agentes
@@ -663,6 +665,99 @@ def detect_overdue_triage(ctx: Context) -> al.Result:
     return res
 
 
+# ---------------------------------------------------------------- Huggin Radar (evento único por semana e por mês)
+
+RADAR_PROJECT = "huggin-radar"
+RADAR_WEEKLY = Path("/opt/data/huggin-radar/weekly.json")
+RADAR_MAX_BYTES = 256 * 1024
+RADAR_MAX_AGE = timedelta(hours=36)
+RADAR_TOP = 5
+RADAR_WEEK = re.compile(r"(\d{4})-W(\d{2})")
+# Do mais grave para o mais leve: nível, nome no singular e no plural, título da seção.
+RADAR_LEVELS = (
+    ("off", "desativado", "desativados", "Desativado no site: 4 semanas ou mais sem responder"),
+    ("red", "vermelho", "vermelhos", "Vermelho: 3 semanas sem responder"),
+    ("orange", "laranja", "laranjas", "Laranja: 2 semanas sem responder"),
+    ("yellow", "amarelo", "amarelos", "Amarelo: 1 semana sem responder"),
+)
+RADAR_SECTORS = (("reasoning", "Raciocínio"), ("coding", "Coding"))
+MONTHS = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
+          "novembro", "dezembro")
+
+
+def _radar_report(now: datetime) -> Optional[dict]:
+    try:
+        with RADAR_WEEKLY.open("rb") as stream:
+            report = json.loads(stream.read(RADAR_MAX_BYTES))
+        at = parse_iso(report["at"])
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+    if at is None or not timedelta(0) <= now - at <= RADAR_MAX_AGE:
+        return None
+    return report
+
+
+def _radar_week(report: dict) -> Optional[al.Finding]:
+    week = RADAR_WEEK.fullmatch(str(report.get("week")))
+    models = report.get("models")
+    if week is None or not isinstance(models, list):
+        return None
+    counts, sections, worst = [], [], "aviso"
+    for level, one, many, title in RADAR_LEVELS:
+        lines = [f"{m.get('model')} ({m.get('provider')})" for m in models
+                 if isinstance(m, dict) and m.get("level") == level]
+        if not lines:
+            continue
+        if level in ("off", "red"):
+            worst = "critico"
+        counts.append(f"{len(lines)} {one if len(lines) == 1 else many}")
+        sections.append({"titulo": title, "linhas": [al.one_line(line) for line in lines]})
+    if not counts:
+        return None
+    return al.Finding(f"radar.semana:{week[0]}", "radar.semana", worst,
+                      f"Huggin Radar, semana {int(week[2])} de {week[1]}: {', '.join(counts)}",
+                      detail={"secoes": sections}, project=RADAR_PROJECT)
+
+
+def _score(value: float) -> str:
+    return f"{value:.1f}".replace(".", ",")
+
+
+def _radar_month(report: dict, now: datetime) -> Optional[al.Finding]:
+    top = report.get("top")
+    if not isinstance(top, dict):
+        return None
+    local = now.astimezone(cronexpr.zone("America/Sao_Paulo"))
+    sections = []
+    for sector, title in RADAR_SECTORS:
+        rows = [r for r in top.get(sector) or [] if isinstance(r, dict) and isinstance(r.get("score"), (int, float))]
+        lines = [f"{n}. {r.get('model')}: {_score(r['score'])} ({', '.join(map(str, r.get('providers') or []))})"
+                 for n, r in enumerate(rows[:RADAR_TOP], 1)]
+        if not rows:
+            lines.append("Nenhum modelo gratuito tem nota neste ranking.")
+        elif len(rows) < RADAR_TOP:
+            lines.append("Só 1 modelo gratuito tem nota neste ranking." if len(rows) == 1
+                         else f"Só {len(rows)} modelos gratuitos têm nota neste ranking.")
+        sections.append({"titulo": title, "linhas": [al.one_line(line) for line in lines]})
+    if report.get("benchmark"):
+        sections.append({"titulo": "Fonte das notas", "linhas": [al.one_line(report["benchmark"], 120)]})
+    return al.Finding(f"radar.mensal:{local:%Y-%m}", "radar.mensal", "info",
+                      f"Huggin Radar, melhores modelos gratuitos de {MONTHS[local.month - 1]} de {local.year}",
+                      detail={"secoes": sections}, project=RADAR_PROJECT)
+
+
+def detect_radar(ctx: Context) -> Optional[al.Result]:
+    """Mensagem da última semana fechada e lista do mês, do resumo que o Radar grava. A lista só nasce com um canal
+    de e-mail ligado: é evento único, e nascer sem canal gastaria o mês sem enviar."""
+    report = _radar_report(ctx.now)
+    if report is None:
+        return None
+    findings = [_radar_week(report)]
+    if ctx.conn.execute("SELECT 1 FROM channels WHERE kind = 'email' AND enabled = 1").fetchone():
+        findings.append(_radar_month(report, ctx.now))
+    return al.Result(findings=[f for f in findings if f is not None])
+
+
 REGISTRY: list[Detector] = [
     Detector("rotina.falhou", ("rotina.falhou",), "evento", "run.failed final abre; run.succeeded resolve",
              detect_routine_failed),
@@ -695,6 +790,8 @@ REGISTRY: list[Detector] = [
              "thresholds.backup no momento do deploy; resolve com o sinal de backup verde", detect_deploy_backup),
     Detector("triagem.rodada", ("triagem.rodada_atrasada",), "estado", "eventos de alerta abertos da triagem de "
              "notícias (texto iniciado pelo código da rodada); resolve com o evento", detect_overdue_triage),
+    Detector("radar", ("radar.semana", "radar.mensal"), "evento", "resumo gravado pelo Huggin Radar: níveis da "
+             "semana fechada e cinco melhores do mês", detect_radar),
     Detector("seguranca.login", ("seguranca.login_serie",), "estado", "login_attempts na janela (prazos)",
              detect_login_burst),
 ]

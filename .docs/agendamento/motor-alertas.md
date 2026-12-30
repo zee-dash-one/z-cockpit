@@ -34,7 +34,8 @@ cases), vault broker down (reason `broker_fora` written by the `vault` collector
 it (the action's `uses_vault` flag; no action uses it today, so it never fires), overdue backup and certificate
 (`derive.py` and the user's threshold bands), service and container down (last `infra_samples` and detail from the `docker` collector; a container stopped with exit 0, such as the on-demand `zlab-box`, goes to `stopped` and does not alert, only an exit other than 0 or a restart count as `down`),
 agent quota, serial failing login (`login_attempts`) and overdue news triage round (`triagem.rodada_atrasada`: mirrors each open
-`[TR-...` alert event of `preparo-urbano`; the deadline and the resolution belong to that project).
+`[TR-...` alert event of `preparo-urbano`; the deadline and the resolution belong to that project) and Huggin Radar (`radar`: weekly levels and the monthly
+top five, both one-off, read from the file the project writes; a missing, broken or older than 36 h file sends nothing).
 
 **Not implemented** (reason also in the catalog): unusual vault access (no definition of "unusual" and no source).
 

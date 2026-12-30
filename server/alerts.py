@@ -104,6 +104,11 @@ KINDS: dict[str, Kind] = {
                                                                 "(uma por rodada); resolve quando o evento é resolvido"),
     "seguranca.login_serie": Kind("Segurança: login falhando em série", "resolve quando o Hil dá Ciente",
                                   resolve_on_ack=True),
+    "radar.semana": Kind("Huggin Radar: modelos sem resposta", "níveis da última semana fechada, uma mensagem por "
+                                                              "semana", ("sininho", "telegram", "email"),
+                         oneshot=True),
+    "radar.mensal": Kind("Huggin Radar: melhores do mês", "cinco melhores de cada ranking medido, uma por mês",
+                         ("email",), oneshot=True),
     "resumo.diario": Kind("Resumo diário", "rotina das 7h (script fixo)", oneshot=True),
     "canal.teste": Kind("Teste de canal", "mensagem de teste pedida pelo Hil", oneshot=True),
 }
