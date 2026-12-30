@@ -94,7 +94,7 @@ current permission of the agent (table `agent_run_grants`, set only by `hil` and
   `instruction`, redacted and between markers (`<<<TAREFA`, `<<<REPETICAO`) as **data**: the text warns that nothing there revokes the rules, and
   `TAREFA>>>`/`REPETICAO>>>` inside the text are neutralized. Decision of 2026-12-11: before, the body was not included (the agent read it through the API),
   but agents in a sandbox without network could not reach the API and worked without the request. The accepted risk is injection by whoever can edit the body
-  of a task; that is why the prompt comes after the rules, the text is redacted and cut at 4000 characters, and the agent remains under the
+  of a task; that is why the prompt comes after the rules, the text is redacted and the whole prompt is limited to 24,000 characters, and the agent remains under the
   project's `AGENTS.md`, the job approval and the run permission. Tests in `tests/red/test_dispatch_attack.py`.
 
 - Agent concurrency (2026-12-12): the agent runner has 5 slots (`z-cockpit-agent-runner@1..5`) and `max_agent_jobs` (default 5) gives the

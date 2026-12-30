@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server import api_tasks, runner
+from server import api_tasks, jobs_core, runner
 from tests.blue.test_project_flow_blue import HIL, _script, create, env, tasks_of  # noqa: F401  (env é fixture)
 
 
@@ -70,28 +70,71 @@ def test_malice_without_a_clean_verdict_is_a_failure(client, conn, env, docker, 
 def test_a_long_task_text_still_fits_the_prompt_limit(client, env, docker):
     task01(client)
     made = client.post("/api/tasks", json={"scope": "projeto", "project": "bots-discord", "title": "grande",
-                                           "body": "x" * 20000, "status": "aberta"}, headers=HIL).json()
+                                           "body": "x" * 40000, "status": "aberta"}, headers=HIL).json()
     res = dispatch(client, made["id"])
     assert res.status_code == 201, res.text
-    assert len(res.json()["job"]["payload"]["prompt"]) <= 4000
+    assert len(res.json()["job"]["payload"]["prompt"]) <= jobs_core.MAX_PROMPT
+    assert "[texto cortado]\nTAREFA>>>" in res.json()["job"]["payload"]["prompt"]
     assert "RESULTADO: OK" in res.json()["job"]["payload"]["prompt"]
 
 
-def test_a_retry_with_a_long_body_and_a_failed_report_still_fits(client, env, docker):
-    """O relatório anterior e a instrução não podem estourar o limite: S-14.02 falhava com 422 (prompt > 4000)."""
-    made = client.post("/api/tasks", json={"scope": "servidor", "title": "grande",
-                                           "body": "x" * 6000, "status": "aberta"}, headers=HIL).json()
+def failed_once(client, docker, body):
+    """Tarefa do servidor que já falhou uma vez, com um relatório longo."""
+    made = client.post("/api/tasks", json={"scope": "servidor", "title": "grande", "body": body, "status": "aberta"},
+                       headers=HIL).json()
     docker["out"].write_text("RELATORIO\nFEITO:\n- nada\nNAO FEITO:\n" + "- credencial\n" * 60 +
                              "PRECISA DE VOCE:\n- token\nFIM\nRESULTADO: FALHOU sem token\n")
     first = dispatch(client, made["id"]).json()["job"]["id"]
     client.post(f"/api/jobs/{first}/approve", headers=HIL)
     runner.run_once(kinds=["run_agent"])
-    res = dispatch(client, made["id"], tier="padrao", instruction="y" * 400)
+    return made["id"]
+
+
+def body_of(prompt):
+    return prompt.split("<<<TAREFA\n", 1)[1].split("\nTAREFA>>>", 1)[0]
+
+
+@pytest.mark.parametrize("size", [6000, 12000])
+def test_a_retry_sends_the_whole_task_the_report_and_the_instruction(client, env, docker, size):
+    """A maior tarefa real tem 11.734 caracteres: repetir não pode encurtar o pedido nem calar o corte."""
+    task_id = failed_once(client, docker, "x" * size)
+    res = dispatch(client, task_id, tier="padrao", instruction="y" * 800)
     assert res.status_code == 201, res.text
     prompt = res.json()["job"]["payload"]["prompt"]
-    assert len(prompt) <= 4000
-    assert "[texto cortado]" in prompt and "y" * 400 in prompt
+    assert body_of(prompt) == "x" * size
+    assert "y" * 800 in prompt and "PRECISA DE VOCÊ:\n- token" in prompt
+    assert "[texto cortado]" not in prompt and len(prompt) <= jobs_core.MAX_PROMPT
     assert prompt.endswith(api_tasks.MALICE_END)
+
+
+def test_a_retry_with_a_huge_body_marks_the_cut(client, env, docker):
+    task_id = failed_once(client, docker, "x" * 60000)
+    prompt = dispatch(client, task_id, instruction="y" * 800).json()["job"]["payload"]["prompt"]
+    assert len(prompt) <= jobs_core.MAX_PROMPT
+    assert body_of(prompt).endswith("[texto cortado]") and body_of(prompt).count("x") >= api_tasks.BODY_RESERVE
+
+
+def test_the_previous_report_gives_way_before_the_task(client, env, docker, monkeypatch):
+    task_id = failed_once(client, docker, "x" * 1500)
+    whole = dispatch(client, task_id).json()["job"]
+    client.post(f"/api/jobs/{whole['id']}/reject", headers=HIL)
+    limit = len(whole["payload"]["prompt"]) - 200
+    monkeypatch.setattr(jobs_core, "MAX_PROMPT", limit)
+    prompt = dispatch(client, task_id).json()["job"]["payload"]["prompt"]
+    assert body_of(prompt) == "x" * 1500 and len(prompt) <= limit
+    assert "[texto cortado]" in prompt.split("<<<REPETICAO", 1)[1]
+
+
+def test_a_task_that_does_not_fit_is_refused_instead_of_sent_empty(client, env, docker, monkeypatch):
+    task_id = failed_once(client, docker, "x" * 1500)
+    monkeypatch.setattr(jobs_core, "MAX_PROMPT", 3600)
+    res = dispatch(client, task_id)
+    assert res.status_code == 422 and "não cabe" in res.text
+
+
+def test_the_prompt_limit_fits_one_process_argument():
+    """O agente recebe o prompt como um argumento só; o Linux aceita até 128 KiB, com até 4 bytes por caractere."""
+    assert jobs_core.MAX_PROMPT * 4 < 128 * 1024
 
 
 def test_scheduled_run_waits_for_its_time(client, conn, env, docker):

@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-from server import run_report, runner
+from server import jobs_core, run_report, runner
 
 HIL = {"X-Actor": "hil"}
 
@@ -199,7 +199,7 @@ def test_the_next_prompt_carries_the_previous_report_and_the_new_instruction(cli
     assert "<<<REPETICAO\nRelatório da execução anterior desta tarefa:" in prompt
     assert "NÃO FEITO:\n- nao revisei o css" in prompt and "PRECISA DE VOCÊ:\n- diga se posso preservar" in prompt
     assert "Pode preservar as alterações locais e seguir." in prompt
-    assert len(prompt) <= 4000
+    assert len(prompt) <= jobs_core.MAX_PROMPT
 
 
 def test_a_done_task_can_be_sent_again_only_with_an_instruction(client, conn, env, tmp_path, monkeypatch):
@@ -226,13 +226,13 @@ def test_a_discarded_task_is_not_reopened_by_an_instruction(client, conn, env):
 
 
 def test_a_long_body_plus_report_plus_instruction_still_fits_the_prompt_limit(client, conn, env, tmp_path, monkeypatch):
-    t = make_task(client, body="linha longa " * 600)
+    t = make_task(client, body="linha longa " * 3000)
     run_with(client, env, tmp_path, monkeypatch, PARTIAL, t)
     r = client.post(f"/api/tasks/{t['id']}/dispatch", headers=HIL,
                     json={"agent": "codex", "tier": "light", "instruction": "x" * 800})
     assert r.status_code == 201, r.text
     prompt = r.json()["job"]["payload"]["prompt"]
-    assert len(prompt) <= 4000 and "[texto cortado]" in prompt and "x" * 800 in prompt and prompt.endswith(run_report.PROMPT_TAIL)
+    assert len(prompt) <= jobs_core.MAX_PROMPT and "[texto cortado]" in prompt and "x" * 800 in prompt and prompt.endswith(run_report.PROMPT_TAIL)
 
 
 # ------------------------------------------------------------------ tarefa despachada fica em andamento

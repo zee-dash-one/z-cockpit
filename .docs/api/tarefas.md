@@ -107,9 +107,10 @@ with `approved_by = "permissão:<agente>"`. Body: `{"agent": "claude|codex|gemin
   (redacted, without line breaks, up to 200), the slug and the folder `<COCKPIT_REPOS_BASE>/<slug>`. **The task text goes along**,
   redacted (without secrets) and between the markers `<<<TAREFA` … `TAREFA>>>`, after the rules and as data: the agent may run in a
   sandbox without network or access to the local API, and with only the pointer it would not read the request. The context API
-  (`?project=<slug>`; a server task uses `z-cockpit` and runs without a folder) stays as a complement. Everything fits in 4000 characters: when
-  space is short, the task text is what gets cut (`[texto cortado]`, text cut).
-- **Repetition.** If the task has already had a run, the prompt also carries the report of the last one (FEITO (done), NÃO FEITO, PRECISA DE VOCÊ and the git, up to 900
+  (`?project=<slug>`; a server task uses `z-cockpit` and runs without a folder) stays as a complement. Everything fits in 24,000 characters
+  (`jobs_core.MAX_PROMPT`). The task text has reserved space (`BODY_RESERVE`, 4,000 characters or the whole text if shorter): when space is
+  short, the previous report is cut first. Every cut is marked `[texto cortado]` (text cut). If not even the reserve fits, the dispatch is refused with **422**.
+- **Repetition.** If the task has already had a run, the prompt also carries the report of the last one (FEITO (done), NÃO FEITO, PRECISA DE VOCÊ and the git, up to 3,000
   characters) and, with `instruction`, Hil's new instruction, between `<<<REPETICAO` … `REPETICAO>>>`. `instruction` is redacted, without the markers
   (`TAREFA>>>`/`REPETICAO>>>` become `... >>>`) and is stored in the task's `update` event. With `instruction`, a `feita` task can also be dispatched:
   it goes back to `em_andamento` (and `completed_at` is cleared). `descartada` and `proposta` remain rejected.

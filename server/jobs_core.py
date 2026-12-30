@@ -35,7 +35,8 @@ Tier = Literal["junior", "padrao", "senior", "light", "heavy"]
 
 EXPIRE_AFTER = timedelta(hours=24)
 CONFIRM_TTL = timedelta(minutes=5)
-MAX_PROMPT = 4000
+# O prompt vai ao agente como um argumento de processo só: o Linux aceita até 128 KiB, e um caractere ocupa até 4 bytes.
+MAX_PROMPT = 24000
 MAX_PENDING = 200          # jobs `requested` ao mesmo tempo; acima disso a criação recusa (429)
 
 TARGET_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")

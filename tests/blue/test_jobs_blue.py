@@ -172,7 +172,7 @@ def test_kind_outside_allowlist_is_422(client, env, kind):
     {"agent": "bash", "tier": "light", "prompt": "x"},
     {"agent": "codex", "tier": "medium", "prompt": "x"},
     {"agent": "codex", "tier": "light", "prompt": ""},
-    {"agent": "codex", "tier": "light", "prompt": "x" * 4001},
+    {"agent": "codex", "tier": "light", "prompt": "x" * (jc.MAX_PROMPT + 1)},
     {"agent": "codex", "tier": "light", "prompt": "x", "cmd": "id"},
     {"agent": "codex", "tier": "light"},
     {"agent": "codex", "tier": "light", "prompt": 5},
@@ -190,7 +190,7 @@ def test_target_must_be_in_allowlist(client, env, kind):
 
 
 def test_prompt_exactly_4000_ok_and_project_slug_checked(client, env, conn, pid):
-    ok = create(client, "run_agent", {**AGENT_PAYLOAD, "prompt": "é" * 4000, "project": "alpha"})
+    ok = create(client, "run_agent", {**AGENT_PAYLOAD, "prompt": "é" * jc.MAX_PROMPT, "project": "alpha"})
     assert ok.status_code == 201 and ok.json()["project"] == "alpha"
     assert create(client, "run_agent", {**AGENT_PAYLOAD, "project": "nao-existe"}).status_code == 422
 

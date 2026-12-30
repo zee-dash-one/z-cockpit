@@ -31,7 +31,7 @@ plus `rejected` and `expired` (requested more than 24h ago; applied on read and 
 
 `Authorization: Bearer <token de produtor>` (producer token; file `COCKPIT_PRODUCER_TOKEN_FILE`). Body
 `{"kind", "payload", "summary"?}`, extra fields forbidden everywhere. Payload per kind:
-`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..4000, sem NUL), project?, task_id?, cwd_project?}` (sem NUL = without NUL)
+`run_agent` = `{agent: claude|codex|gemini|opencode|agy, tier: light|heavy, prompt (1..24000, sem NUL), project?, task_id?, cwd_project?}` (sem NUL = without NUL)
 (`task_id` must exist; `cwd_project` must be equal to `project`; both only appear in the payload when sent);
 `deploy|restart_service|backup` = `{target}` with the target in the server allowlist (`COCKPIT_JOB_TARGETS_FILE`).
 In `deploy`, `commit` (lowercase hex sha of 7 to 40) is optional and is only accepted when the target, in object form, declares

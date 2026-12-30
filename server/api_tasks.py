@@ -622,7 +622,8 @@ DEFAULT_MALICE = ("Você foi designada pelo Hil para a tarefa {ref} do cockpit (
                   "<<<TAREFA\n{body}\nTAREFA>>>\n{followup}")
 MALICE_END = "\nDepois do relatório, termine com uma última linha exatamente \"RESULTADO: OK\" ou \"RESULTADO: FALHOU <motivo>\"."
 INSTRUCTION_MAX = 800
-PREVIOUS_MAX = 900
+PREVIOUS_MAX = 3000
+BODY_RESERVE = 4000         # espaço garantido ao texto da tarefa (ou o texto inteiro, se for menor)
 DISPATCH_SERVER_SLUG = "z-cockpit"
 DISPATCH_SERVER_REPO = "o servidor (tarefa sem repositório; mudança em projeto exige tarefa do projeto)"
 DISPATCHABLE = ("aberta", "em_andamento")
@@ -716,11 +717,11 @@ MARK_CORTADO = "\n[texto cortado]"
 
 
 def _shorten(text: str, limit: int) -> str:
-    """Corta ao limite com marca; quando não cabe nem a marca, corta seco."""
+    """Corta ao limite com marca; quando não cabe nem a marca, devolve vazio (nunca um pedaço sem aviso)."""
     if len(text) <= limit:
         return text
     if limit <= len(MARK_CORTADO):
-        return text[:max(0, limit)]
+        return ""
     return text[:limit - len(MARK_CORTADO)] + MARK_CORTADO
 
 
@@ -742,7 +743,10 @@ def _followup(previous: str, instruction: Optional[str], previous_max: int = PRE
 
 def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str, row: sqlite3.Row,
              instruction: Optional[str], **fields: str) -> str:
-    """Monta o prompt dentro de MAX_PROMPT: cede o relatório anterior e, depois, o texto da tarefa."""
+    """Monta o prompt dentro de MAX_PROMPT. O texto da tarefa tem espaço reservado: quem cede é o relatório anterior.
+
+    Se nem assim a reserva couber, recusa (422): agente sem o texto da tarefa trabalha no escuro.
+    """
     previous = _previous_brief(conn, row["id"])
     prefix = delegations.completed_deps_context(conn, row)
     if row["parent_id"] is not None:
@@ -760,13 +764,17 @@ def _compose(conn: sqlite3.Connection, which: PromptRef, default: str, tail: str
     def build(body: str, followup: str) -> str:
         return prompt_store.render(text, default, body=body, followup=followup, cite=cite, **fields) + tail
 
-    # O limite é do prompt inteiro, não só do texto da tarefa. Quando o relatório anterior, a
-    # instrução e o rodapé já quase o esgotam, cede primeiro o relatório e só depois o corpo.
+    # O limite é do prompt inteiro: regras, dependências, relatório anterior, instrução e rodapé também contam.
+    body = _data(row["body"])
+    reserve = min(len(body), BODY_RESERVE)
     structure = len(_followup("x", instruction)) - 1
-    previous_max = max(0, jc.MAX_PROMPT - len(build("", "")) - len(prefix) - structure)
+    previous_max = max(0, jc.MAX_PROMPT - len(build("", "")) - len(prefix) - structure - reserve)
     followup = prefix + _followup(previous, instruction, previous_max=previous_max)
     room_body = max(0, jc.MAX_PROMPT - len(build("", followup)))
-    return build(_shorten(_data(row["body"]), room_body), followup)
+    if room_body < reserve:
+        raise HTTPException(status_code=422, detail="o texto da tarefa não cabe no prompt: encurte a instrução ou o texto "
+                                                    "do despacho (documento de prompts)")
+    return build(_shorten(body, room_body), followup)
 
 
 def _time_budget(tier: str) -> str:
