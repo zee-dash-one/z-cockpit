@@ -6,7 +6,7 @@ kind: reference
 tags: [prompt, agentes, tarefas]
 parent: cockpit.cerebro
 status: stable
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Task dispatch prompts
@@ -29,6 +29,20 @@ When closing a step, check the acceptance criteria and the impact on the next on
 If there is a new action that requires a decision from Hil, describe the recommended option, the effect and the condition for continuing. Update the next subtask or record a proposal when your permissions allow it. A pending item becomes a dependency only when it blocks the next step.
 
 After a failure, **Verificar entrega e retomar** (check delivery and resume) dispatches a new execution with instructions to check the previous delivery, reuse valid commits and handle only what is missing. Completion still requires the task's criteria and the permissions in force.
+
+## What keeps a task open
+
+Write one delivery per task, with its acceptance criteria. When they are missing, the footer tells the agent to define them first. Any item in `NAO FEITO` or `PRECISA DE VOCE` keeps the task open, so the footer limits both to what blocks acceptance now. Future decisions, waits for data, tests on physical devices outside the criteria, out-of-scope findings and matters of other tasks go to `ENCAMINHAMENTO`.
+
+Work in another project goes through `DELEGAR` (`server/delegations.py`):
+
+| Mode | Effect on the origin task |
+| --- | --- |
+| `handoff` | Waits and closes by itself when the delegated task is done. With uncommitted files, pending report items or a refused sibling, it becomes `retomar` |
+| `retomar` | Waits and reopens when the delegated task is done |
+| `paralelo` | Nothing changes: the delegated task runs on its own |
+
+When the checkout has no new commits, the report lists the new commits of other local branches, such as `dev` in a worktree. Those never offer a deploy action.
 
 ## Projeto
 

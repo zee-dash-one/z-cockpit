@@ -29,12 +29,18 @@ _KEYS = {"projeto": "target", "destino": "target", "escopo": "target", "modo": "
 # Texto que os prompts de despacho acrescentam; o parser acima lê exatamente esse formato.
 PROMPT_TAIL = (" Ao terminar, escreva no fim da resposta um relatório em linhas separadas: a linha RELATORIO, a linha FEITO: "
                "seguida de itens começando por \"- \", a linha NAO FEITO: com itens, a linha PRECISA DE VOCE: com itens e a "
-               "linha ENCAMINHAMENTO: com itens e a linha FIM (use \"- nada\" onde não houver). Use NAO FEITO só para aceite pendente desta tarefa. Antes de fechar, confira o impacto na próxima etapa. Resolva o que couber nesta execução e atualize a próxima tarefa pelo cockpit se autorizado. Em ENCAMINHAMENTO, cite a tarefa seguinte, o que pode avançar e o que depende de decisão. Para bloqueios, informe responsável, ação concreta e condição de saída. Em PRECISA DE VOCE, deixe a decisão pronta para aprovar."
+               "linha ENCAMINHAMENTO: com itens e a linha FIM (use \"- nada\" onde não houver). Atenção: qualquer item em NAO FEITO ou PRECISA DE VOCE mantém a tarefa aberta. "
+               "Trate a tarefa como uma entrega: se o aceite não estiver escrito, defina-o antes de começar e julgue só por ele. "
+               "Use NAO FEITO só para aceite pendente desta tarefa. Em PRECISA DE VOCE, ponha só a decisão que impede esse aceite agora, pronta para aprovar. "
+               "Vão em ENCAMINHAMENTO, nunca nas duas anteriores: decisões futuras ou que esperam dados, testes em aparelho físico fora do aceite, "
+               "achados fora do escopo e assuntos de outras tarefas. "
+               "Antes de fechar, confira o impacto na próxima etapa. Resolva o que couber nesta execução e atualize a próxima tarefa pelo cockpit se autorizado. Em ENCAMINHAMENTO, cite a tarefa seguinte, o que pode avançar e o que depende de decisão. Para bloqueios, informe responsável, ação concreta e condição de saída."
                " Se faltar apenas reiniciar a API já instalada do Cockpit, escreva um item isolado "
                "\"- Reiniciar Cockpit\" em PRECISA DE VOCE para oferecer o botão ao Hil. Se faltar instalar código, informe o deploy necessário."
-               " Resolva aqui tudo o que couber neste repositório e commite. Só se o objetivo exigir mudança em OUTRO projeto, "
-               "acrescente antes do FIM a linha DELEGAR: e, abaixo, \"- projeto: <slug> | modo: handoff ou retomar | titulo: ... | "
-               "detalhe: ...\" (handoff: o que falta lá é o fim da tarefa; retomar: você precisa do resultado para continuar). "
+               " Resolva aqui tudo o que couber neste repositório e commite. Só se precisar de mudança em OUTRO projeto, "
+               "acrescente antes do FIM a linha DELEGAR: e, abaixo, \"- projeto: <slug> | modo: handoff, retomar ou paralelo | titulo: ... | "
+               "detalhe: ...\" (handoff: o que falta lá é o fim da tarefa, então deixe NAO FEITO e PRECISA DE VOCE vazios; "
+               "retomar: você precisa do resultado para continuar; paralelo: trabalho lateral que não segura esta tarefa). "
                "O cockpit cria e segue a tarefa; não peça ao Hil para criá-la nem delegue dentro do mesmo projeto.")
 
 
@@ -93,15 +99,22 @@ def git_facts(cwd: str, since_iso: str, run: Callable = subprocess.run) -> Optio
             raise OSError("git falhou")
         return r.stdout
     try:
-        raw = [l.strip() for l in git("log", f"--since={since_iso}", "--format=%h %s", "-n", "10").splitlines() if l.strip()]
+        def recent(*refs):
+            return [l.strip() for l in git("log", *refs, f"--since={since_iso}", "--format=%h %s", "-n", "10").splitlines()
+                    if l.strip()]
+        raw, refs = recent(), ()
+        if not raw:     # projects that work on another branch (e.g. `dev` in a worktree)
+            refs = ("--branches",)
+            raw = recent(*refs)
         commits = [redact(c)[:120] for c in raw]
         head, files = None, []
         if commits:
-            found = git("log", f"--since={since_iso}", "--format=%H", "-n", "1").strip().splitlines()
-            candidate = found[0].strip() if found else ""
-            if COMMIT_RE.match(candidate):
-                head = candidate
-            touched = git("log", f"--since={since_iso}", "--name-only", "--format=", "-n", "10").splitlines()
+            if not refs:    # `head` feeds delivery actions: only a commit of the checkout may be deployed
+                found = git("log", f"--since={since_iso}", "--format=%H", "-n", "1").strip().splitlines()
+                candidate = found[0].strip() if found else ""
+                if COMMIT_RE.match(candidate):
+                    head = candidate
+            touched = git("log", *refs, f"--since={since_iso}", "--name-only", "--format=", "-n", "10").splitlines()
             files = sorted({redact(l.strip())[:300] for l in touched if l.strip()})[:MAX_FILES]
         dirty = len([l for l in git("status", "--porcelain", "--untracked-files=all").splitlines()
                      if l.strip() and not any(e in l[3:] for e in EPHEMERAL)])

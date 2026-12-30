@@ -91,7 +91,7 @@ Turns a proposal into an `aberta` task. Other statuses produce **409**.
 
 **Task state on dispatch:** as soon as there is a job (waiting for approval, queued or running) the task becomes `em_andamento`, and the event
 stores `status: [anterior, "em_andamento"]`. If the job is not going to run (rejected, cancelled, expired or permission revoked) and the task has no
-other active job, it goes back to `aberta`.
+other active job, it goes back to `aberta`. A second dispatch while a job of the same task is active gets **409**.
 
 **State at the end of the run** (`runner`): the task becomes `feita` when the agent finished well **and** the structured report has no items in
 NÃO FEITO (not done) or PRECISA DE VOCÊ (needs you). With something pending, it goes back to `aberta` (as on failure), for a new round. A report out of format does not

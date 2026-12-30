@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 180022,
+ "tokens_total": 180335,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1894,8 +1894,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 11027,
-   "tokens": 3151,
+   "bytes": 11098,
+   "tokens": 3171,
    "sections": [
     {
      "anchor": "context",
@@ -1908,7 +1908,7 @@
      "anchor": "tasks",
      "title": "Tasks",
      "level": 2,
-     "tokens": 2941,
+     "tokens": 2961,
      "summary": "Server tasks (scope=servidor) are generic, without a project, with code S-01, S-02… Project tasks (scope=projeto) live…"
     },
     {
@@ -1952,7 +1952,7 @@
      "anchor": "post-apitasksiddispatch-write-only-the-human-hil",
      "title": "`POST /api/tasks/{id}/dispatch` (write, only the human `hil`)",
      "level": 3,
-     "tokens": 1426,
+     "tokens": 1446,
      "summary": "Task state on dispatch: as soon as there is a job (waiting for approval, queued or running) the task becomes em_andamen…"
     }
    ]
@@ -4483,9 +4483,9 @@
    ],
    "parent": "cockpit.cerebro",
    "children": [],
-   "updated": "2026-12-28",
-   "bytes": 6495,
-   "tokens": 1856,
+   "updated": "2026-12-30",
+   "bytes": 7519,
+   "tokens": 2149,
    "sections": [
     {
      "anchor": "context",
@@ -4500,6 +4500,13 @@
      "level": 2,
      "tokens": 287,
      "summary": "When closing a step, check the acceptance criteria and the impact on the next one. Resolve whatever is within reach of…"
+    },
+    {
+     "anchor": "what-keeps-a-task-open",
+     "title": "What keeps a task open",
+     "level": 2,
+     "tokens": 293,
+     "summary": "Write one delivery per task, with its acceptance criteria. When they are missing, the footer tells the agent to define…"
     },
     {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 128, "summary": "Fields: {ref} (project#code), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
     {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 181, "summary": "Fields: {ref}, {title}, {host} (SSH access to the server), {repo}, {cite}, {body}, {followup}."},

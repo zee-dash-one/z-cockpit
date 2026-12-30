@@ -88,3 +88,51 @@ def test_git_facts_uses_fixed_arguments_and_survives_failure():
         raise OSError("sem git")
 
     assert rr.git_facts("/repo", "2026-12-09T18:00:00Z", run=broken) is None
+
+
+def _git(repo, *args):
+    import subprocess
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=T", "-c", "user.email=t@example.com", *args],
+                          check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _repo_with_old_main(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    monkeypatch.setenv("GIT_COMMITTER_DATE", "2020-01-01T00:00:00Z")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "old")
+    monkeypatch.delenv("GIT_COMMITTER_DATE")
+    return repo
+
+
+def test_git_facts_sees_commits_made_in_another_worktree_without_offering_them_for_deploy(tmp_path, monkeypatch):
+    repo = _repo_with_old_main(tmp_path, monkeypatch)
+    tree = tmp_path / "tree"
+    _git(repo, "worktree", "add", "-q", "-b", "dev", str(tree))
+    (tree / "a.txt").write_text("a")
+    _git(tree, "add", "a.txt")
+    _git(tree, "commit", "-q", "-m", "feat: on dev")
+    g = rr.git_facts(str(repo), "2021-01-01T00:00:00Z")
+    assert len(g["commits"]) == 1 and g["commits"][0].endswith("feat: on dev")
+    assert g["files"] == ["a.txt"]
+    assert g["head"] is None      # delivery actions only deploy what is on the checkout
+
+
+def test_git_facts_prefers_the_checkout_when_it_has_new_commits(tmp_path, monkeypatch):
+    repo = _repo_with_old_main(tmp_path, monkeypatch)
+    tree = tmp_path / "tree"
+    _git(repo, "worktree", "add", "-q", "-b", "dev", str(tree))
+    _git(tree, "commit", "-q", "--allow-empty", "-m", "elsewhere")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "here")
+    g = rr.git_facts(str(repo), "2021-01-01T00:00:00Z")
+    assert [c.split(" ", 1)[1] for c in g["commits"]] == ["here"]
+    assert g["head"] == _git(repo, "rev-parse", "HEAD")
+
+
+def test_prompt_keeps_out_of_scope_items_from_holding_the_task():
+    tail = rr.PROMPT_TAIL
+    assert "qualquer item em NAO FEITO ou PRECISA DE VOCE mantém a tarefa aberta" in tail
+    for phrase in ("decisões futuras", "aparelho físico", "outras tarefas", "uma entrega"):
+        assert phrase in tail
+    assert "paralelo" in tail
