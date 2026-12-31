@@ -175,7 +175,6 @@ def test_agent_cannot_do_owner_only_actions(client, conn):
     tid = client.post("/api/tasks", json=TASK | {"status": "proposta"}, headers=bearer(other)).json()["id"]
     assert client.post(f"/api/jobs/{jid}/approve", headers=h).status_code == 403
     assert client.post(f"/api/jobs/{jid}/reject", headers=h).status_code == 403
-    assert client.post(f"/api/tasks/{tid}/approve", headers=h).status_code == 403
     assert client.post("/api/grants", json={"agent": "codex", "scope": "servidor", "actions": ALL}, headers=h).status_code == 403
     assert client.post("/api/agents", json={"slug": "novo", "name": "Novo"}, headers=h).status_code == 403
     assert client.delete("/api/agents/gemini", headers=h).status_code == 403
@@ -189,12 +188,24 @@ def test_agent_cannot_do_owner_only_actions(client, conn):
     assert conn.execute("SELECT revoked_at FROM agents WHERE slug = 'gemini'").fetchone()[0] is None
 
 
-def test_agent_cannot_self_approve_its_proposal_through_patch(client, conn):
+def test_agent_can_change_proposal_status_with_task_grant(client, conn):
     token = add_agent(conn, "codex", [("projetos", None, ALL)])
-    tid = client.post("/api/tasks", json=TASK | {"status": "proposta"}, headers=bearer(token)).json()["id"]
-    for status in ("aberta", "em_andamento", "feita"):
-        assert client.patch(f"/api/tasks/{tid}", json={"status": status}, headers=bearer(token)).status_code == 403
-    assert client.patch(f"/api/tasks/{tid}", json={"status": "descartada"}, headers=bearer(token)).status_code == 200
+    url = "/api/tasks"
+    h = bearer(token)
+    for status in ("aberta", "em_andamento", "feita", "descartada"):
+        tid = client.post(url, json=TASK | {"status": "proposta"}, headers=h).json()["id"]
+        assert client.patch(f"{url}/{tid}", json={"status": status}, headers=h).json()["status"] == status
+    tid = client.post(url, json=TASK | {"status": "proposta"}, headers=h).json()["id"]
+    assert client.post(f"{url}/{tid}/approve", headers=h).json()["status"] == "aberta"
+
+
+def test_agent_without_edit_grant_cannot_open_proposal(client, conn):
+    token = add_agent(conn, "codex", [("projetos", None, ["criar"])])
+    h = bearer(token)
+    tid = client.post("/api/tasks", json=TASK | {"status": "proposta"}, headers=h).json()["id"]
+    assert client.patch(f"/api/tasks/{tid}", json={"status": "aberta"}, headers=h).status_code == 403
+    assert client.post(f"/api/tasks/{tid}/approve", headers=h).status_code == 403
+    assert conn.execute("SELECT status FROM tasks WHERE id = ?", (tid,)).fetchone()[0] == "proposta"
 
 
 def test_human_non_owner_has_no_owner_powers(client, conn, local_mode):

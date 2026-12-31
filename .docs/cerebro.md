@@ -64,7 +64,7 @@ Granting and revoking are done on the screen. Any agent write without a grant is
 ## Write flow
 
 - Hil's write: applies immediately.
-- Write by an agent with permission: enters as a **proposal** and only becomes a task after Hil's approval. Uses the same approval flow as jobs.
+- An agent changes task status within its grant. `editar` allows opening a proposal and other active statuses. `concluir` allows marking a task done or discarded.
 
 **Creating a task (corrects the earlier decision of 2026-12-01):** an agent without the create action only generates a **proposal**. An agent with the create action can create the task **automatically**, without prior approval. Completing and editing follow the grant.
 

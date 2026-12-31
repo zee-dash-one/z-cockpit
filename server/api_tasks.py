@@ -3,7 +3,7 @@
 Regras (ver .docs/cerebro.md):
 - tarefa de servidor não tem projeto; tarefa de projeto tem.
 - criar com status 'proposta' é a forma de um agente sem a ação de criar.
-- aprovar uma proposta a transforma em 'aberta' (ação do Hil).
+- aprovar uma proposta a transforma em 'aberta' (ação de editar no escopo da tarefa).
 - toda alteração gera uma linha em task_events.
 
 Autenticação ainda não existe. O autor da ação vem do header X-Actor (padrão 'hil').
@@ -479,9 +479,6 @@ def patch_task(
         needed.add("editar")
     for needed_action in sorted(needed):
         authorize(conn, principal, needed_action, perm_scope, row["project_id"])
-    if (principal.kind == "agent" and row["status"] == "proposta" and "status" in changes
-            and changes["status"] not in ("proposta", "descartada")):
-        raise HTTPException(status_code=403, detail="aprovar proposta é só do humano (POST /api/tasks/{id}/approve)")
     old = {k: row[k] for k in ("title", "status", "priority")}
     sets, args, detail = [], [], {}
     if "assigned_to" in changes:
@@ -577,11 +574,13 @@ def complete_run(task_id: int, job_id: int, principal: Principal = Depends(requi
              dependencies=[Depends(require_write)])
 def approve_task(
     task_id: int,
-    principal: Principal = Depends(require_human_owner),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     actor = principal.id
     row = _task_row(conn, task_id)
+    scope = "servidor" if row["scope"] == "servidor" else "projetos"
+    authorize(conn, principal, "editar", scope, row["project_id"])
     if row["status"] != "proposta":
         raise HTTPException(status_code=409, detail="só propostas podem ser aprovadas")
     conn.execute("UPDATE tasks SET status = 'aberta', updated_at = ? WHERE id = ?", (_now(), task_id))

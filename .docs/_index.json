@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 180752,
+ "tokens_total": 180816,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1901,8 +1901,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 11098,
-   "tokens": 3171,
+   "bytes": 11304,
+   "tokens": 3230,
    "sections": [
     {
      "anchor": "context",
@@ -1915,7 +1915,7 @@
      "anchor": "tasks",
      "title": "Tasks",
      "level": 2,
-     "tokens": 2961,
+     "tokens": 3020,
      "summary": "Server tasks (scope=servidor) are generic, without a project, with code S-01, S-02… Project tasks (scope=projeto) live…"
     },
     {
@@ -1926,12 +1926,12 @@
      "summary": "Lists tasks. Optional filters. assigned_to=<slug> filters by assignee; assigned_to=none brings those without an assigne…"
     },
     {"anchor": "get-apitasksid", "title": "`GET /api/tasks/{id}`", "level": 3, "tokens": 215, "summary": "One task, with the body (goal and checklist in markdown)."},
-    {"anchor": "post-apitasks-write", "title": "`POST /api/tasks` (write)", "level": 3, "tokens": 182, "summary": "Creates a task or a proposal."},
+    {"anchor": "post-apitasks-write", "title": "`POST /api/tasks` (write)", "level": 3, "tokens": 188, "summary": "Creates a task or a proposal."},
     {
      "anchor": "patch-apitasksid-write",
      "title": "`PATCH /api/tasks/{id}` (write)",
      "level": 3,
-     "tokens": 416,
+     "tokens": 459,
      "summary": "Changes title, body, status, priority, depends_on, assigned_to, routine or parent. Unknown fields produce 422; an empty…"
     },
     {
@@ -1952,8 +1952,8 @@
      "anchor": "post-apitasksidapprove-write",
      "title": "`POST /api/tasks/{id}/approve` (write)",
      "level": 3,
-     "tokens": 34,
-     "summary": "Turns a proposal into an aberta task. Other statuses produce 409."
+     "tokens": 44,
+     "summary": "Turns a proposal into an aberta task. Requires editar on the task scope. Other statuses produce 409."
     },
     {
      "anchor": "post-apitasksiddispatch-write-only-the-human-hil",
@@ -2095,8 +2095,8 @@
    "parent": "cockpit",
    "children": ["cockpit.engenharia", "cockpit.cerebro-tipos-de-tarefa", "cockpit.prompts-despacho"],
    "updated": "2026-12-29",
-   "bytes": 8915,
-   "tokens": 2548,
+   "bytes": 8933,
+   "tokens": 2553,
    "sections": [
     {
      "anchor": "context",
@@ -2115,7 +2115,7 @@
      "summary": "Read API with its own token per agent, revocable. The token stays outside the repo."
     },
     {"anchor": "write-permissions", "title": "Write permissions", "level": 2, "tokens": 314, "summary": "Two levels, both exist:"},
-    {"anchor": "write-flow", "title": "Write flow", "level": 2, "tokens": 134, "summary": "Hil's write: applies immediately."},
+    {"anchor": "write-flow", "title": "Write flow", "level": 2, "tokens": 139, "summary": "Hil's write: applies immediately."},
     {"anchor": "rule-in-the-projects", "title": "Rule in the projects", "level": 2, "tokens": 138, "summary": "Each project AGENTS.md gains the rule:"},
     {
      "anchor": "relation-with-other-documents",

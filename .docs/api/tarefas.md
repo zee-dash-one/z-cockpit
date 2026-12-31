@@ -54,7 +54,7 @@ Creates a task or a proposal.
 { "scope": "projeto", "project": "z-cockpit", "title": "Validar a SPA no navegador", "status": "aberta" }
 ```
 
-- `status`: `aberta` (default) or `proposta`. A proposal waits for Hil's approval.
+- `status`: `aberta` (default) or `proposta`. An actor with the task's edit grant can open a proposal.
 - `code`: optional. If empty, it is generated (next number of the scope).
 - `project`: required in the `projeto` scope, forbidden in the `servidor` scope.
 - `assigned_to`: optional; agent slug (see `PATCH`). An agent can only assign if it has `editar` on the scope (otherwise **403**).
@@ -65,7 +65,7 @@ Creates a task or a proposal.
 Changes `title`, `body`, `status`, `priority`, `depends_on`, `assigned_to`, `routine` or `parent`. Unknown fields produce **422**; an empty body produces **400**.
 
 - `assigned_to`: assignee slug; `""` or `null` clears it. The slug must be in `jobs_core.AGENTS` (`claude`, `codex`, `gemini`, `opencode`, `agy`) or belong to an active (not revoked) agent; otherwise **422** `agente desconhecido` (unknown agent). Changing `assigned_to` counts as `editar`: an agent without `editar` on the scope receives **403**, including to assign itself. Assigning executes nothing. Generates an `update` event with `detail.assigned_to = [antes, depois]` (before, after) and `message` ("atribuída a X" (assigned to X) or "sem responsável" (no assignee)).
-- Changing to `feita` writes `completed_at`. Reopening clears the field.
+- Agents use the task grant for status changes, including on proposals. `concluir` allows `feita` or `descartada`, and `editar` allows other statuses. Changing to `feita` writes `completed_at`. Reopening clears the field.
 - `parent`: code of the parent in the same scope. Attaches an existing simple task, without subtasks, as a subtask. The current code and `depends_on` remain. The parent becomes `complexa` if it is still simple. Errors: **404** parent nonexistent in this scope; **422** child that is not simple, child with subtasks, parent that is already a subtask or recurring, or self-attachment; **409** parent `feita` or `descartada`, or child already a subtask of another. `kind` remains forbidden in PATCH.
 - Each change generates an audit event (`create`, `propose`, `approve`, `update`, `complete`, `discard`).
 
@@ -85,7 +85,7 @@ Every task (in the API and in the agent context) brings `ref` (`projeto#código`
 
 ### `POST /api/tasks/{id}/approve` (write)
 
-Turns a proposal into an `aberta` task. Other statuses produce **409**.
+Turns a proposal into an `aberta` task. Requires `editar` on the task scope. Other statuses produce **409**.
 
 ### `POST /api/tasks/{id}/dispatch` (write, only the human `hil`)
 
