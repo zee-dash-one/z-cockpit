@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 181234,
+ "tokens_total": 181378,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -1577,8 +1577,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 3929,
-   "tokens": 1123,
+   "bytes": 4432,
+   "tokens": 1267,
    "sections": [
     {
      "anchor": "context",
@@ -1591,7 +1591,7 @@
      "anchor": "per-agent-execution-permission-task-40",
      "title": "Per-agent execution permission (task 40)",
      "level": 2,
-     "tokens": 900,
+     "tokens": 1044,
      "summary": "Table agent_run_grants (separate from agent_grants, which is the task write grant). One active"
     },
     {

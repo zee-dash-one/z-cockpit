@@ -23,6 +23,11 @@ Table `agent_run_grants` (separate from `agent_grants`, which is the task write 
 permission per agent in the execution list (`claude`, `codex`, `gemini`, `opencode`, `agy`); another slug gives **404**.
 Default for an agent without permission: **does not run on its own** (every job waits for Hil).
 
+**Dispatch by an agent (since 2026-12-31):** an agent with `editar` on the task dispatches without this permission. When the permission does not
+cover the request (tier, repository, daily limit, sensitive task), the job is still born `approved`, in the name of the agent that dispatched it.
+The permission keeps deciding what the `despachar-tarefas` routine runs on its own. An agent with `editar` can also approve a `run_agent` job
+that a routine left waiting. To be revisited in the security review.
+
 ### `GET /api/agents/{agent}/run-grant?history=true`
 
 `{"agent", "grant": {...} | null, "default", "used_today", "history": [...]}`. `grant` brings `id`, `auto_run`,
