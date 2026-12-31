@@ -86,13 +86,15 @@ Every new project is born with `01 Brainstorming` → `02 PRD` → `03 Plano de 
 - Before the first run of a **registered** project, `scaffold.ensure_project` creates what is missing: folder, `git init`,
   `AGENTS.md` (how to work and how to talk to the API), `.gitignore`, `.docs/INDEX.md` and `zk`. It never overwrites.
   An unregistered slug never gets a folder.
-- OpenCode runs headless: `opencode run --standalone --auto --archived -m <modelo> "<pedido>"` in the project folder, 15 minutes at most.
+- OpenCode runs headless in the project folder, 15 minutes at most: `opencode run --auto --archived -m <modelo> "<pedido>"`.
+  It uses the shared background service (no `--standalone`), a single fixed model (default `opencode/hy4-flash-free`,
+  `COCKPIT_OPENCODE_MODELS` takes only the first entry — there is no fallback), and calls are serialized by a lock with
+  a minimum interval (`COCKPIT_OPENCODE_INTERVAL`, 12 s default) anchored in `COCKPIT_OPENCODE_PACE_FILE` so the runner
+  slots never fire a burst. A `429 provider.free-limit` from the free tier is retried with bounded backoff
+  (`COCKPIT_OPENCODE_BACKOFF`, 20/40/60 s); other errors return immediately.
 - Grok Build runs headless: `grok --always-approve --sandbox disabled -p "<pedido>"` (`COCKPIT_GROK`). The sandbox is
   disabled so that `grok usage` can write its state in `~/.grok`. The runner still has no `sudo`. Like MALICE,
   it only runs when Hil asks.
-- Models (free ones from OpenCode): `opencode/deepseek-v4.1-flash-free` and, as fallback, `opencode/hy4-flash-free`
-  (`COCKPIT_OPENCODE_MODELS`, comma separated). The fallback only kicks in when OpenCode ends in `Error:`; the two
-  share the 15 minutes. Whatever the first model already wrote in the folder stays.
 - On start, the task becomes `em_andamento`; on finishing without error, `feita` (the agent needs no permission for that).
   Failed or interrupted: the task goes back to `aberta`.
 

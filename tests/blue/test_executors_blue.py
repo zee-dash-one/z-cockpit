@@ -119,10 +119,12 @@ def test_malice_takes_model_and_reasoning(client, programs, owner):
     assert sent[i - 4:i] == ["-m", "prov/m", "--reasoning", "minimal"]
 
 
-def test_opencode_models_and_effort(client, env, owner):
+def test_opencode_fixed_model_and_effort(client, env, owner):
     assert patch(client, "opencode", model="a/um, b/dois", effort="high").status_code == 200
     assert run(client, "opencode") == "done"
-    assert env["args"].read_text().splitlines()[4:6] == ["-m", "a/um#high"]
+    sent = env["args"].read_text().splitlines()
+    assert "--standalone" not in sent
+    assert sent[3:5] == ["-m", "a/um#high"]
 
 
 @pytest.mark.parametrize("body", [

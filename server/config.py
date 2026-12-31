@@ -115,13 +115,34 @@ def opencode_path() -> str:
     return env_path("COCKPIT_OPENCODE") or OPENCODE_DEFAULT
 
 
-# modelos gratuitos do próprio OpenCode: o primeiro é o padrão, os seguintes são reserva, nesta ordem
-OPENCODE_MODELS_DEFAULT = "opencode/deepseek-v4.1-flash-free,opencode/hy4-flash-free"
+# OpenCode usa o serviço de fundo compartilhado, modelo fixo e chamadas serializadas e espaçadas.
+OPENCODE_MODEL_DEFAULT = "opencode/hy4-flash-free"
+OPENCODE_INTERVAL_DEFAULT = 12.0   # segundos mínimos entre o fim de uma chamada e o início da próxima
+OPENCODE_BACKOFF_429_DEFAULT = (20.0, 40.0, 60.0)   # esperas antes de retentar o 429 do free tier
+OPENCODE_PACE_FILE_DEFAULT = "/opt/data/z-cockpit/opencode-pace.lock"
 
 
 def opencode_models() -> list[str]:
-    raw = env_path("COCKPIT_OPENCODE_MODELS") or OPENCODE_MODELS_DEFAULT
-    return [m.strip() for m in raw.split(",") if m.strip()]
+    """Modelo configurado para o OpenCode; lista mantém o contrato do cadastro, sem fallback."""
+    raw = env_path("COCKPIT_OPENCODE_MODELS") or OPENCODE_MODEL_DEFAULT
+    models = [m.strip() for m in raw.split(",") if m.strip()]
+    return models[:1]
+
+
+def opencode_interval() -> float:
+    raw = env_path("COCKPIT_OPENCODE_INTERVAL")
+    return float(raw) if raw else OPENCODE_INTERVAL_DEFAULT
+
+
+def opencode_backoff_429() -> tuple[float, ...]:
+    raw = env_path("COCKPIT_OPENCODE_BACKOFF")
+    if not raw:
+        return OPENCODE_BACKOFF_429_DEFAULT
+    return tuple(float(x.strip()) for x in raw.split(",") if x.strip())
+
+
+def opencode_pace_file() -> str:
+    return env_path("COCKPIT_OPENCODE_PACE_FILE") or OPENCODE_PACE_FILE_DEFAULT
 
 
 def docker_path() -> str:

@@ -78,6 +78,10 @@ def _isolated_env(tmp_path, monkeypatch):
     monkeypatch.setenv("COCKPIT_AGENT_FALLBACK", str(tmp_path / "no-agent-fallback.sh"))
     monkeypatch.setenv("COCKPIT_SYSTEMCTL", str(tmp_path / "no-systemctl"))
     monkeypatch.setenv("COCKPIT_AGENT_CONTROL", str(tmp_path / "no-agent-control.sh"))
+    # OpenCode: trava e ritmo temporários por teste (nunca o arquivo de produção).
+    monkeypatch.setenv("COCKPIT_OPENCODE_PACE_FILE", str(tmp_path / "opencode-pace.lock"))
+    monkeypatch.setenv("COCKPIT_OPENCODE_INTERVAL", "0")
+    monkeypatch.setenv("COCKPIT_OPENCODE_BACKOFF", "0")
     monkeypatch.setenv("COCKPIT_TRAFFIC_SAMPLER", "0")   # sem thread lendo /sys real nos testes
     # Diretório publicado (snapshot.json): nunca o de produção durante os testes.
     monkeypatch.setenv("COCKPIT_WWW", str(tmp_path / "www"))
