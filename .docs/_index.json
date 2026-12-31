@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 181048,
+ "tokens_total": 181135,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -5239,8 +5239,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 7595,
-   "tokens": 2170,
+   "bytes": 7811,
+   "tokens": 2232,
    "sections": [
     {
      "anchor": "context",
@@ -5295,7 +5295,7 @@
      "anchor": "what-the-runner-does",
      "title": "What the runner does",
      "level": 2,
-     "tokens": 344,
+     "tokens": 406,
      "summary": "Before the first run of a registered project, scaffold.ensure_project creates what is missing: folder, git init,"
     },
     {
@@ -5323,8 +5323,8 @@
    "parent": "cockpit.web",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 3717,
-   "tokens": 1062,
+   "bytes": 3803,
+   "tokens": 1087,
    "sections": [
     {"anchor": "context", "title": "Context", "level": 2, "tokens": 36, "summary": "Hil adds and manages agents from the Agentes (Agents) screen, without asking for a code change for each one."},
     {"anchor": "paths-considered", "title": "Paths considered", "level": 2, "tokens": 105, "summary": "Path Gain and cost"},
@@ -5335,7 +5335,7 @@
      "tokens": 220,
      "summary": "Type stays in the code: OpenCode, Claude, Codex, Gemini, Antigravity, Grok Build, MALICE. It defines the command."
     },
-    {"anchor": "model-and-effort-by-type", "title": "Model and effort by type", "level": 2, "tokens": 416, "summary": "Type Model is passed as Accepted effort"},
+    {"anchor": "model-and-effort-by-type", "title": "Model and effort by type", "level": 2, "tokens": 440, "summary": "Type Model is passed as Accepted effort"},
     {"anchor": "rules", "title": "Rules", "level": 2, "tokens": 120, "summary": "Only Hil, with a local session, adds or changes."},
     {"anchor": "out-of-scope", "title": "Out of scope", "level": 2, "tokens": 30, "summary": "Free command, installing programs from the screen, quota measurement for new agents."},
     {"anchor": "to-publish", "title": "To publish", "level": 2, "tokens": 24, "summary": "One restart of z-cockpit.service, with authorization at the time."}
