@@ -35,7 +35,7 @@ TYPES: dict[str, dict] = {
     "gemini": {"label": "Gemini", "efforts": (), "suggestions": [],
                "on_request": False, "direct": True, "provider": "Google"},
     "opencode": {"label": "OpenCode", "efforts": _LMH,
-                 "suggestions": ["opencode/deepseek-v4.1-flash-free", "opencode/hy4-flash-free",
+                 "suggestions": ["opencode/hy4-flash-free", "opencode/deepseek-v4.1-flash-free",
                                  "9router/opencode_zserver01"],
                  "on_request": False, "direct": False, "provider": "OpenCode", "ask_first": True},
     "agy": {"label": "Antigravity", "efforts": _FIVE,

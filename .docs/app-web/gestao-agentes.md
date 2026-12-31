@@ -37,7 +37,7 @@ Hil adds and manages agents from the **Agentes** (Agents) screen, without asking
 
 | Type | Model is passed as | Accepted effort |
 |---|---|---|
-| OpenCode | `-m provedor/modelo#esforço`; several comma separated = fallbacks | low, medium, high |
+| OpenCode | `-m provedor/modelo#esforço`; single fixed model (first entry only, no fallback) | low, medium, high |
 | Grok Build | `-m` | low, medium, high, xhigh |
 | MALICE | `-m` | none, minimal, low, medium, high, xhigh, max, ultra |
 | Claude | `--model` | low, medium, high, xhigh, max |
@@ -45,9 +45,10 @@ Hil adds and manages agents from the **Agentes** (Agents) screen, without asking
 | Codex | `-m` | low, medium, high, xhigh (`-c model_reasoning_effort=`) |
 | Gemini | `-m` | none |
 
-- In the free OpenCode models (tested on 2026-12-08): DeepSeek accepts low and high; Hy4, only high. The effort goes only
-  to the first model; the fallback runs at the default. If the first refuses the effort, the fallback takes over.
-- OpenCode without a model uses DeepSeek with Hy4 fallback. With a model filled in, it uses only the ones you write.
+- In the free OpenCode models (tested on 2026-12-08): DeepSeek accepts low and high; Hy4, only high. The effort goes
+  with `-m <modelo>#<esforço>` on the fixed model; there is no fallback to another model.
+- OpenCode without a model uses `opencode/hy4-flash-free`. With a model filled in, only the first entry is used;
+  calls are serialized with a 12 s minimum interval and retry a `429 free-limit` with bounded backoff.
 - Claude, Codex, Gemini and Antigravity without model or effort go through `agent-fallback.sh`. With one of them
   filled in, the program runs directly, with the same quota check, **without switching to another agent**.
 - MALICE with no saved level uses effort `low`, `medium` and `high` in junior, standard and senior. The model remains that

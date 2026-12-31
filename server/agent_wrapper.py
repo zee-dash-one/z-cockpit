@@ -7,6 +7,7 @@ O prompt vai como argumento único; nada passa por shell.
 
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 import sqlite3
@@ -18,7 +19,10 @@ from server import jobs_core as jc
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors.quotas import parse_agent_control
-from server.config import agent_control_path, agent_fallback_path, agent_timeout, job_timeout, grok_path, opencode_models, opencode_path, program_path, rate_limiter_path, docker_path, malice_container, malice_hermes, repos_base
+from server.config import (agent_control_path, agent_fallback_path, agent_timeout, job_timeout, grok_path,
+                           opencode_backoff_429, opencode_interval, opencode_models, opencode_pace_file,
+                           opencode_path, program_path, rate_limiter_path, docker_path, malice_container,
+                           malice_hermes, repos_base)
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
 TOKENS_ESTIMATE = {"junior": 2000, "light": 2000, "padrao": 4000, "senior": 8000, "heavy": 8000}
@@ -56,7 +60,7 @@ def agent_argv(agent: str, tier: str, prompt: str, model: Optional[str] = None,
                 *_flag("--reasoning-effort", effort), "-p", prompt]
     if agent == "opencode":
         chosen = model or opencode_models()[0]
-        return [opencode_path(), "run", "--standalone", "--auto", "--archived", "-m",
+        return [opencode_path(), "run", "--auto", "--archived", "-m",
                 f"{chosen}#{effort}" if effort else chosen, prompt]
     if not model and not effort:
         return [agent_fallback_path(), task_type(agent, tier), str(TOKENS_ESTIMATE[tier]), prompt]
@@ -107,31 +111,69 @@ def run_direct(kind: str, tier: str, argv: list[str], *, cwd: Optional[str], tim
                 _gate(agent_control_path(), "release", kind, metric, n)
 
 
-def _opencode_error(result: ExecResult) -> bool:
-    """O OpenCode desistiu (provedor, limite, modelo): a última linha escrita começa com `Error:`."""
-    text = re.sub(r"\x1b\[[0-9;]*m", "", result.tail.decode("utf-8", errors="replace"))
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
-    return result.rc != 0 and bool(lines) and lines[-1].startswith("Error:")
+def _opencode_free_limit(result: ExecResult) -> bool:
+    """O gateway do free tier devolveu 429; outros erros não são de cota e não devem ser repetidos."""
+    text = re.sub(r"\x1b\[[0-9;]*m", "", (result.output + result.tail).decode("utf-8", errors="replace")).lower()
+    return result.rc != 0 and any(mark in text for mark in (
+        "provider.free-limit", "freeusagelimiterror", "free usage limit", "http 429",
+    ))
+
+
+def _ultima_chamada(arq) -> Optional[float]:
+    try:
+        arq.seek(0)
+        return float(arq.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def _registrar_chamada(arq) -> None:
+    arq.seek(0)
+    arq.truncate()
+    arq.write(f"{time.time():.6f}")
+    arq.flush()
 
 
 def run_opencode(prompt: str, *, cwd: Optional[str], timeout: float, models: Optional[list[str]] = None,
                  effort: Optional[str] = None) -> ExecResult:
-    """Tenta os modelos em ordem. Só passa ao próximo em erro do OpenCode; o tempo total é um só."""
-    deadline = time.monotonic() + timeout
+    """Modelo fixo, sem fallback e sem paralelismo; respeita intervalo mínimo e retenta só o 429 do free tier.
+
+    A trava no arquivo de ritmo serializa as vagas do runner e guarda o instante da última chamada,
+    para que o cockpit não dispare rajadas ao OpenCode.
+    """
+    chosen = (models or opencode_models())[0]
+    argv = agent_argv("opencode", "light", prompt, chosen, effort)
+    deadline = time.time() + timeout
+    interval = opencode_interval()
+    backoff = opencode_backoff_429()
+    tentativas = len(backoff) + 1
     log = b""
-    models = models or opencode_models()
-    for i, model in enumerate(models):
-        try:
-            result = run_limited(agent_argv("opencode", "light", prompt, model, effort if i == 0 else None),   # a reserva pode não ter essa variante
-                                 timeout=max(0.1, deadline - time.monotonic()),
-                                 env=minimal_env(with_home=True), cwd=cwd)
-        except ExecTimeout as exc:
-            exc.result.output = log + exc.result.output
-            raise
-        result.output = log + result.output
-        if i + 1 == len(models) or not _opencode_error(result):
-            break
-        log = result.output + f"\n[cockpit] {model} falhou; tentando {models[i + 1]}\n".encode()
+    with os.fdopen(os.open(opencode_pace_file(), os.O_CREAT | os.O_RDWR, 0o660), "r+") as arq:
+        fcntl.flock(arq, fcntl.LOCK_EX)
+        for tentativa in range(tentativas):
+            restante = deadline - time.time()
+            if restante <= 0:
+                return ExecResult(rc=124, output=log + b"timeout antes da chamada ao OpenCode\n")
+            ultima = _ultima_chamada(arq)
+            if ultima is not None:
+                espera = interval - (time.time() - ultima)
+                if espera > 0:
+                    time.sleep(min(espera, restante))
+            restante = deadline - time.time()
+            if restante <= 0:
+                return ExecResult(rc=124, output=log + b"timeout antes da chamada ao OpenCode\n")
+            try:
+                result = run_limited(argv, timeout=restante, env=minimal_env(with_home=True), cwd=cwd)
+            except ExecTimeout as exc:
+                exc.result.output = log + exc.result.output
+                raise
+            _registrar_chamada(arq)
+            result.output = log + result.output
+            espera = backoff[tentativa] if tentativa < len(backoff) else 0
+            if not _opencode_free_limit(result) or not espera or espera >= deadline - time.time():
+                return result
+            time.sleep(espera)
+            log = result.output + f"\n[cockpit] 429 do OpenCode; retentando em {espera:g}s com {chosen}\n".encode()
     return result
 
 
