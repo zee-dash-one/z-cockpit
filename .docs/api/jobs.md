@@ -15,7 +15,7 @@ updated: 2026-12-28
 
 ## Context
 
-No route runs a command: the runner executes only `approved` jobs. Approving and rejecting is only for the authenticated human `hil`. Part of the API reference: index in [api.md](../api.md).
+No route runs a command: the runner executes only `approved` jobs. `hil` approves and rejects any job; an agent with `editar` on the scope decides only `run_agent` jobs. Part of the API reference: index in [api.md](../api.md).
 
 ## Jobs and approvals (task 03; live after deploy)
 
@@ -58,7 +58,7 @@ In other jobs it is `null`.
 
 ### `POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (write)
 
-Only the authenticated human `hil` (session); an agent, another user or a producer token give 403/401. Atomic transition:
+The authenticated human `hil` (session) decides any job. An agent with `editar` on the scope decides only `run_agent`; `deploy`, `restart_service`, `backup` and `script` stay with `hil`. Another user or a producer token give 403/401. Atomic transition:
 deciding again, approving a rejected or expired one gives **409**. `deploy` and `restart_service`: the 1st approve returns
 **428** with `confirm_token` (single use, 5 min, stored only as sha256); the 2nd approve sends
 `{"confirm_token": "..."}`. A wrong token, one from another job, used or expired gives 403; asking again generates another and invalidates the previous one.

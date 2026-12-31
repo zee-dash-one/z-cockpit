@@ -156,14 +156,15 @@ def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: 
                         summary: str, requested_by: str, require_grant: bool = False,
                         force_requested: bool = False, routine_run_id: Optional[int] = None,
                         guard: Optional[Callable[[sqlite3.Connection], None]] = None,
-                        not_before: Optional[str] = None) -> tuple[int, dict]:
+                        not_before: Optional[str] = None, approve_as: Optional[str] = None) -> tuple[int, dict]:
     """Cria o job `run_agent` do despacho, avaliando a permissão na mesma transação. (job_id, aprovação).
 
     `require_grant` (rotina): sem permissão vigente nada é criado (levanta NoGrant, transação desfeita);
     com permissão vigente mas fora do escopo (tier, repositório) o job nasce `requested`. `force_requested`
     (regra `aprovacao: sempre_humana` ou `sensivel: pedir_aprovacao`): o job nasce `requested` mesmo dentro
     da permissão, mas a exigência de permissão vigente continua. `guard(conn)` roda na mesma transação antes
-    de decidir e pode levantar Skipped."""
+    de decidir e pode levantar Skipped. `approve_as` (despacho feito por agente autorizado na tarefa): sem permissão
+    de execução que cubra o pedido, o job nasce aprovado em nome de quem despachou, sem esperar o Hil."""
     from server.api_jobs import _insert_job
 
     info: dict = {"approved": False, "approved_by": None, "grant_id": None, "reason": ""}
@@ -177,6 +178,9 @@ def create_dispatch_job(conn: sqlite3.Connection, *, payload: dict, project_id: 
         if g is None:
             if require_grant and vigente(c, payload["agent"], now)[0] is None:
                 raise NoGrant(reason)      # revogada/vencida entre a seleção e a criação: não cria nada
+            if approve_as is not None:
+                info.update(approved=True, approved_by=approve_as, reason=f"despachado por {approve_as}")
+                return {"approved_by": approve_as, "event": f"aprovado no despacho por {approve_as}"}
             return None
         if force_requested:
             info["reason"] = "regra da rotina: aprovação humana"

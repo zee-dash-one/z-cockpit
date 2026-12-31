@@ -71,12 +71,51 @@ def insert_approved(conn, payload, project_id=None):
 
 # ------------------------------------------------------------------ quem despacha
 
-def test_agent_token_cannot_dispatch(client, conn, env):
+def test_agent_without_edit_on_the_task_cannot_dispatch_or_decide(client, conn, env):
     t = make_task(client)
-    token = add_agent(conn, "claude", [("projetos", "alpha", ALL), ("servidor", None, ALL)])
-    r = dispatch(client, t["id"], headers=bearer(token))
-    assert r.status_code == 403
+    token = add_agent(conn, "claude", [("projetos", "alpha", ["criar", "concluir"]), ("projetos", "beta", ALL), ("servidor", None, ALL)])
+    assert dispatch(client, t["id"], headers=bearer(token)).status_code == 403
     assert jobs_count(conn) == 0
+    jid = dispatch(client, t["id"]).json()["job"]["id"]
+    for action in ("approve", "reject"):
+        assert client.post(f"/api/jobs/{jid}/{action}", headers=bearer(token)).status_code == 403
+    assert conn.execute("SELECT state FROM jobs WHERE id = ?", (jid,)).fetchone()[0] == "requested"
+
+
+def test_agent_with_edit_dispatches_and_the_job_is_ready_to_run(client, conn, env):
+    t = make_task(client)
+    token = add_agent(conn, "claude", [("projetos", "alpha", ALL)])
+    r = dispatch(client, t["id"], headers=bearer(token))
+    assert r.status_code == 201, r.text
+    job = r.json()["job"]
+    assert (job["state"], job["requested_by"], job["approved_by"]) == ("approved", "claude", "claude")
+    assert r.json()["task"]["status"] == "em_andamento"
+    assert dispatch(client, t["id"], headers=bearer(token)).status_code == 409      # uma execução por vez
+
+
+def test_agent_decides_a_waiting_agent_run_only(client, conn, env):
+    token = add_agent(conn, "claude", [("projetos", "alpha", ALL), ("servidor", None, ALL)])
+    jid = dispatch(client, make_task(client)["id"]).json()["job"]["id"]
+    assert client.post(f"/api/jobs/{jid}/approve", headers=bearer(token)).json()["approved_by"] == "claude"
+    for kind in ("deploy", "restart_service", "backup", "script"):
+        cur = conn.execute("INSERT INTO jobs (kind, summary, payload_json, state, requested_by, requested_at) "
+                           "VALUES (?, 'x', '{}', 'requested', 'hil', ?)", (kind, iso(jc.utcnow())))
+        conn.commit()
+        for action in ("approve", "reject"):
+            assert client.post(f"/api/jobs/{cur.lastrowid}/{action}", headers=bearer(token)).status_code == 403, kind
+
+
+def test_agents_cannot_redispatch_the_same_task_forever(client, conn, env, monkeypatch):
+    monkeypatch.setenv("COCKPIT_AGENT_DISPATCH_DAILY", "2")
+    t = make_task(client)
+    token = add_agent(conn, "claude", [("projetos", "alpha", ALL)])
+    for _ in range(2):
+        assert dispatch(client, t["id"], headers=bearer(token)).status_code == 201
+        conn.execute("UPDATE jobs SET state = 'failed'")
+        conn.commit()
+    r = dispatch(client, t["id"], headers=bearer(token))
+    assert r.status_code == 409 and "2 vezes" in r.json()["detail"]
+    assert dispatch(client, t["id"]).status_code == 201                              # o Hil continua podendo
 
 
 def test_other_stub_actor_cannot_dispatch(client, conn, env):

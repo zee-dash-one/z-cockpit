@@ -31,8 +31,8 @@ routine on the single clock `python -m server.routines --tick` (timer `z-cockpit
 - **Permission is not reevaluated elsewhere.** An agent without a current permission never receives a job, not even `requested`,
   nor with `aprovacao: sempre_humana` or `sensivel: pedir_aprovacao` (`create_dispatch_job(require_grant=True,
   force_requested=...)`). Tier, repository, sensitive tasks and daily limit remain those of the permission.
-- **Writing** routines, rules and defaults: only `hil` with an own `local` session (same dependency as `run-grant`,
-  `local_owner_dependency`). An agent reads routines and events, never creates or changes them; there is no route that writes events.
+- **Writing** routines, rules and defaults: `hil` with an own `local` session, or an agent token with the `editar` action on the
+  server (`require_editor`). The event records the author; there is no route that writes events. Hil's decision, 2026-12-30.
 - **Two ticks at the same time** do not duplicate: claim in a short `BEGIN IMMEDIATE` transaction, compare-and-set
   on `next_due_at` and `UNIQUE(routine_id, scheduled_for, attempt)`. Database busy: the tick exits cleanly (`busy`); a firing the
   gate has not yet decided goes back to the queue, without counting as a failure. A firing abandoned in `processando` for more than
@@ -46,7 +46,7 @@ routine on the single clock `python -m server.routines --tick` (timer `z-cockpit
 - **Retries:** only transient failures, only idempotent actions, up to 3 (waits of 1, 5 and 30 min, configurable),
   each one going through the gate again and counting toward the daily limit. A `deploy` or `restart_service` job **never**
   retries on its own, whatever the configuration. Exhausted quota, permanent failure and timeout without heartbeat do not
-  repeat. N consecutive final failures (default 3) pause the routine; only hil resumes it.
+  repeat. N consecutive final failures (default 3) pause the routine; `hil` or an agent with the server `editar` action resumes it.
 - **Global concurrency** in the runner (`claim`, inside the transaction): default 1 agent job and 2 scripts, and never
   two jobs of the same agent; the rest wait `approved`. An invalid value in `routine_settings` falls back to the code default.
 
@@ -97,7 +97,7 @@ routine on the single clock `python -m server.routines --tick` (timer `z-cockpit
   (`info|aviso|critico`); a tampered value in the database closes the gate (skipped) and does not alert. The routine description goes into
   the summary only after `redact` and `one_line` (no line breaks, no bidi, up to 300). `so_avisar` never creates a job.
 - **Operator command `python -m server.routines_cli seed-examples|remove-examples`** runs on the server with the database
-  from `COCKPIT_DB`; it is not a route and does not change the route rules (writing routines is still only for hil with a local session;
+  from `COCKPIT_DB`; it is not a route and does not change the route rules (
   the author `seed:exemplos` does not even fit in an `X-Actor`). It uses the same validation path (`create_routine`,
   `upsert_rule`, `update_routine`), writes `created_by = seed:exemplos` and the event `seed.examples`. The examples are born
   disabled, receive the rule and only then are enabled (failure midway = routine disabled, never fires without the rule). A name

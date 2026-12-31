@@ -24,7 +24,7 @@ Each rule has a type and validated parameters; Hil turns them on, off and adjust
 | `janela` | start and end time, days of the week, time zone | `pular` |
 | `uma_por_vez` | (none) | `pular` if the routine still has an open job |
 | `limite_dia` | integer or no limit | `pular` |
-| `pausa_por_falha` | N consecutive failures | `pular` until Hil resumes (generates an alert) |
+| `pausa_por_falha` | N consecutive failures | `pular` until Hil or an agent resumes (generates an alert) |
 | `aprovacao` | `automatica_por_permissao`, `sempre_humana` | `pedir aprovação` |
 | `so_avisar` | `severidade` (`info`, `aviso` default, `critico`) | creates only the event and the `rotina.aviso` alert, no job |
 | `sensivel` | `bloquear`, `pedir_aprovacao` | handles security, deploy and vault (same word list as the permission) |
@@ -74,7 +74,7 @@ General rules (proposal): an **acknowledged** alert stops re-notifying and using
 | Agent quota in the **long** windows (weekly and monthly; band of the user's yardstick, `thresholds.quota`). Daily window and rate limit (1 min, 30 min) do **not** alert, except per provider (below) | aviso / critico | below the band or reset |
 | **OpenRouter** quota (exception): limit of 2000 requests per day, 1000 per account; only a daily window exists, so it alerts (band of the user's yardstick) **per account**, not by the total; the number of accounts and the limit of each are Hil's registration (today 2 accounts of 1000; a third may come in this month) | aviso / critico | below the band or daily reset |
 | Job awaiting approval for more than 4 h | aviso | approved or rejected |
-| Routine paused due to failures | aviso | Hil resumes |
+| Routine paused due to failures | aviso | Hil or an agent resumes |
 | Clock (`tick`) stopped for more than 5 min | critico | `tick` returns |
 | Service or container down | critico | back to normal |
 | Disk filling up (`thresholds.disk` band, default 80 / 90) | aviso / critico | below the warning |

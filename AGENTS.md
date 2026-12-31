@@ -79,7 +79,7 @@ Publishing the front end: `deploy/publish-web.sh` copies `web/app/` to `/opt/dat
 - The service listens **only** on `127.0.0.1:9090`. No `0.0.0.0`.
 - No HTTP handler runs a command. Execution only through the runner, from `jobs` with `state=approved`.
 - The job allowlist is closed: `run_agent`, `deploy`, `restart_service`, `backup` and `docs_write`. `docs_write` is only born from a request by `hil` with their own local session in docs management (`POST /api/knowledge/changes`), is only approved at `POST /api/knowledge/changes/{id}/approve` (same rule) and only runs in the `z-cockpit-docs-writer` runner: it writes only to `.docs/` of the repositories in the fixed list, validates with `zk` first, refuses a `.docs/` with uncommitted changes, always generates one commit with only those paths and one event, and never pushes. No other path (producer, template, routine, dispatch, generic runner) accepts `docs_write`; agents only suggest (validate and open a `proposta` task). The UI only creates a job by choosing the id of a fixed server template **or by dispatching an existing task (task id + agent + tier, closed lists); the prompt and the working directory are assembled by the server, with no text from the client.** Every job created by the UI or by a routine goes through approval: human (`hil`), or in advance through a permission of the agent that is in force (defined by `hil`, revocable, with optional weight, repositories, daily limit and expiry; without a permission in force the job waits in the queue).
-- Automation means a **routine** (single clock, rule gate, events and alerts). Only `hil` with their own local session creates or changes routines, rules, notification channels and execution permissions; agents only read. System cron and loose timers do not create jobs. See [.docs/agendamento.md](.docs/agendamento.md).
+- Automation means a **routine** (single clock, rule gate, events and alerts). `hil`, and agents with the `editar` action on the server, create and change routines and rules through the API. Notification channels and execution permissions are changed only by `hil`. After changing a routine, say so in the report. System cron and loose timers do not create jobs. See [.docs/agendamento.md](.docs/agendamento.md).
 - Every permission belongs to Hil first. Agents receive and lose grants. Only `melchior` (in the cockpit, the user `hil`: the same person) approves jobs and reveals secrets; MALICE and SIX only read.
 - No secrets in the database. Only names and references (SSH keys included: only the name).
 - Restarting a container, server or unit requires Hil's "yes".
@@ -100,11 +100,15 @@ Publishing the front end: `deploy/publish-web.sh` copies `web/app/` to `/opt/dat
 
 ## Tasks and decisions (z-cockpit)
 
-Before editing any file in this project, check the tasks and decisions in z-cockpit. If the task does not exist, propose one. Do not implement without an approved task.
+Before editing any file in this project, check the tasks and decisions in z-cockpit. Hil's request is the approval: use the existing task or create one (`"status": "aberta"`), do the work and mark it `feita`, whether you run inside or outside the cockpit.
+
+- **One task per request.** Finish what is left in the same task. Do not open new tasks for leftovers, nor tasks for Hil. What only Hil can do (pay, record, decide, test on a device) goes in one short list at the end of the report.
+- **An idea Hil did not ask for:** mention it in the report. It only becomes a task if he wants it.
+- **Another agent should do it:** `POST /api/tasks/{id}/dispatch` with `{"agent": "...", "tier": "..."}`. The run goes straight to the queue.
 
 - **A small adjustment does not require a task:** it is whatever does not touch security, data, how services run or access. Examples: CSS, text, plan files, tests and auxiliary documentation.
 - **Query (read):** `curl -s "http://127.0.0.1:9090/api/tasks?scope=projeto&project=z-cockpit"`, on the server machine.
-- **Propose (write):** `POST /api/tasks` with `"status": "proposta"` and your agent's token in `/etc/z-cockpit/agent-tokens/` (`Authorization: Bearer` header). The token never goes into a repository, prompt or log.
+- **Write:** `POST /api/tasks` and `PATCH /api/tasks/{id}` with your agent's token in `/etc/z-cockpit/agent-tokens/` (`Authorization: Bearer` header). The token never goes into a repository, prompt or log.
 - Full design and permissions: `.docs/cerebro.md` in z-cockpit.
 
 ## Syncing with main

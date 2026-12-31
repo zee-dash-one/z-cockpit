@@ -89,7 +89,7 @@ current permission of the agent (table `agent_run_grants`, set only by `hil` and
   start with `realpath(base) + "/"` (symlink pointing outside, the base itself). The resolved path goes to `run_limited(cwd=)`.
   Without `cwd_project`, the project only links the record. `agent_runs.task` receives the ref of the dispatched task. The "after" quota
   is that of the requested agent, even if `agent-fallback.sh` switches agents.
-- Dispatch: the body accepts `agent`, `tier`, `not_before` and `instruction` (up to 800 characters, only Hil). The prompt is a fixed server text
+- Dispatch: the body accepts `agent`, `tier`, `not_before` and `instruction` (up to 800 characters; an agent's one is signed with its name). The prompt is a fixed server text
   with ref, redacted title (up to 200), slug and folder, and **after the rules** the task text, the report of the previous execution and the
   `instruction`, redacted and between markers (`<<<TAREFA`, `<<<REPETICAO`) as **data**: the text warns that nothing there revokes the rules, and
   `TAREFA>>>`/`REPETICAO>>>` inside the text are neutralized. Decision of 2026-12-11: before, the body was not included (the agent read it through the API),

@@ -40,7 +40,7 @@ Fixed rules:
 - only an action marked as **idempotent** retries on its own; deploy and service restart **never** retry on their own;
 - a **script** gets more time on each attempt: 100%, 150%, 200% of the limit, capped at 60 min (see below);
 - each attempt counts toward the daily limit and writes `run.retry_scheduled`;
-- N consecutive failures **pause** the routine and open an alert; only Hil resumes (rule `pausa_por_falha`);
+- N consecutive failures **pause** the routine and open an alert; Hil or an agent with the server `editar` action resumes (rule `pausa_por_falha`);
 - retries and waits have a global default and Hil changes them per routine.
 
 ### Script time limit
@@ -107,8 +107,7 @@ Runner `deploy` jobs (explicit commit, marker `z-cockpit-deploy-commit:`) are an
 
 ## Security
 
-- Writing routines, rules, channels and permissions: only `hil` with a local session (same rule as the vault and the per-agent permission).
-- An agent reads its own routines and events; it does not create or change routines.
+- Writing routines, rules and defaults: `hil`, or an agent with the `editar` action on the server. Channels and execution permissions: only `hil` with a local session.
 - `pipeline_events` is append-only; `detail_json` goes through the same secret redaction as the logs.
 - The `tick` runs as `zcockpit`, without network and without access to the vault.
 - Each new action type requires a red test (escalation, repetition, race between two `tick`, bypassed rule).

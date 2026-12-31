@@ -397,11 +397,21 @@ def _load_requested(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row:
     return row
 
 
+def _may_decide(conn: sqlite3.Connection, principal: Principal, job_id: int) -> str:
+    """Quem decide o job: o Hil, qualquer um; agente com `editar` no escopo, só a execução de agente (`run_agent`)."""
+    if principal.kind == "agent":
+        row = conn.execute("SELECT kind, project_id FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        if row is not None and row["kind"] == "run_agent":
+            authorize(conn, principal, "editar", "servidor" if row["project_id"] is None else "projetos", row["project_id"])
+            return principal.id
+    return require_human_owner(principal).id
+
+
 @router.post("/jobs/{job_id}/approve", dependencies=[Depends(require_write)],
              summary="Aprova (deploy e restart_service: dois passos com confirm_token)")
-async def approve(job_id: int, request: Request, owner: Principal = Depends(require_human_owner),
+async def approve(job_id: int, request: Request, principal: Principal = Depends(require_principal),
                   conn: sqlite3.Connection = Depends(get_conn)):
-    actor = owner.id
+    actor = _may_decide(conn, principal, job_id)
     body = await _decision_body(request)
     row = _load_requested(conn, job_id)
     now = jc.utcnow()
@@ -447,9 +457,9 @@ async def approve(job_id: int, request: Request, owner: Principal = Depends(requ
 
 @router.post("/jobs/{job_id}/reject", dependencies=[Depends(require_write)],
              summary="Rejeita um job requested, ou cancela um agendado que ainda não começou")
-async def reject(job_id: int, request: Request, owner: Principal = Depends(require_human_owner),
+async def reject(job_id: int, request: Request, principal: Principal = Depends(require_principal),
                  conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    actor = owner.id
+    actor = _may_decide(conn, principal, job_id)
     await _decision_body(request)
     now = iso(jc.utcnow())
     row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()

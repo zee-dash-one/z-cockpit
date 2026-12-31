@@ -63,10 +63,11 @@ Projeto gerenciado pelo z-cockpit. As tarefas moram no cockpit, não em arquivos
 3. Documentação em português, em `.docs/` (um arquivo por assunto, com o cabeçalho de `.docs/INDEX.md`).
    Rode `python3 zk build && python3 zk validate` depois de mexer em `.docs/`.
 4. Faça commit do que mudou (mensagem em inglês). Não faça push, deploy nem convite de bot sem pedido do Hil.
-5. Para sugerir tarefas novas: `POST {API}/tasks` com
+5. O pedido do Hil já é a aprovação: uma tarefa por pedido, executada até o fim. Não abra tarefa nova para o que sobrou nem
+   para o Hil: o que só ele pode fazer vai numa lista curta no relatório. Pedido sem tarefa: `POST {API}/tasks` com
    `Authorization: Bearer $(cat /etc/z-cockpit/agent-tokens/opencode.token)` e corpo
    `{{"project": "{slug}", "code": "10", "title": "...", "body": "objetivo e checklist", "depends_on": ["..."]}}`.
-   Entram como proposta; o Hil aprova.
+   Outro agente deve executar: `POST {API}/tasks/<id>/dispatch` com `{{"agent": "...", "tier": "..."}}`.
 6. Nunca grave senha, token ou chave em arquivo, log ou resposta.
 
 O cockpit marca a tarefa como em andamento ao começar e como feita quando você termina sem erro.

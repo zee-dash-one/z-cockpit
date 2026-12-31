@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 180816,
+ "tokens_total": 181048,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -664,8 +664,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-29",
-   "bytes": 7892,
-   "tokens": 2255,
+   "bytes": 7874,
+   "tokens": 2250,
    "sections": [
     {
      "anchor": "context",
@@ -675,7 +675,7 @@
      "summary": "How a routine behaves in production: what the agent reports, when it retries, how much it keeps, which screens exist, h…"
     },
     {"anchor": "agent-contract", "title": "Agent contract", "level": 2, "tokens": 131, "summary": "Every agent runs through the wrapper (agent_wrapper) and follows the same contract:"},
-    {"anchor": "failures-and-retries", "title": "Failures and retries", "level": 2, "tokens": 588, "summary": "The failure is classified first, because each type calls for a reaction:"},
+    {"anchor": "failures-and-retries", "title": "Failures and retries", "level": 2, "tokens": 600, "summary": "The failure is classified first, because each type calls for a reaction:"},
     {
      "anchor": "script-time-limit",
      "title": "Script time limit",
@@ -710,8 +710,8 @@
      "anchor": "security",
      "title": "Security",
      "level": 2,
-     "tokens": 152,
-     "summary": "Writing routines, rules, channels and permissions: only hil with a local session (same rule as the vault and the per-ag…"
+     "tokens": 136,
+     "summary": "Writing routines, rules and defaults: hil, or an agent with the editar action on the server. Channels and execution per…"
     }
    ]
   },
@@ -731,8 +731,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 7127,
-   "tokens": 2037,
+   "bytes": 7151,
+   "tokens": 2044,
    "sections": [
     {
      "anchor": "context",
@@ -745,12 +745,12 @@
      "anchor": "execution-rules-closed-vocabulary-chosen-by-hil",
      "title": "Execution rules (closed vocabulary, chosen by Hil)",
      "level": 2,
-     "tokens": 335,
+     "tokens": 338,
      "summary": "Each rule has a type and validated parameters; Hil turns them on, off and adjusts them on screen. First list:"
     },
-    {"anchor": "alerts-part-of-the-pipe", "title": "Alerts (part of the pipe)", "level": 2, "tokens": 1486, "summary": "Closed:"},
+    {"anchor": "alerts-part-of-the-pipe", "title": "Alerts (part of the pipe)", "level": 2, "tokens": 1490, "summary": "Closed:"},
     {"anchor": "severity-and-channels", "title": "Severity and channels", "level": 3, "tokens": 332, "summary": "Severity Channels Re-notify while open"},
-    {"anchor": "alert-catalog-approved-with-proposed-values", "title": "Alert catalog (approved) with proposed values", "level": 3, "tokens": 628, "summary": "Alert Severity Resolves when"},
+    {"anchor": "alert-catalog-approved-with-proposed-values", "title": "Alert catalog (approved) with proposed values", "level": 3, "tokens": 632, "summary": "Alert Severity Resolves when"},
     {
      "anchor": "approved-routines",
      "title": "Approved routines",
@@ -1506,21 +1506,21 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 6755,
-   "tokens": 1930,
+   "bytes": 6922,
+   "tokens": 1978,
    "sections": [
     {
      "anchor": "context",
      "title": "Context",
      "level": 2,
-     "tokens": 59,
-     "summary": "No route runs a command: the runner executes only approved jobs. Approving and rejecting is only for the authenticated…"
+     "tokens": 69,
+     "summary": "No route runs a command: the runner executes only approved jobs. hil approves and rejects any job; an agent with editar…"
     },
     {
      "anchor": "jobs-and-approvals-task-03-live-after-deploy",
      "title": "Jobs and approvals (task 03; live after deploy)",
      "level": 2,
-     "tokens": 1707,
+     "tokens": 1744,
      "summary": "Every run_agent job brings task_ref (projeto#código (project#code), read from the payload's task_id) and task_url (open…"
     },
     {
@@ -1548,8 +1548,8 @@
      "anchor": "post-apijobsidapprove--post-apijobsidreject-write",
      "title": "`POST /api/jobs/{id}/approve` · `POST /api/jobs/{id}/reject` (write)",
      "level": 3,
-     "tokens": 164,
-     "summary": "Only the authenticated human hil (session); an agent, another user or a producer token give 403/401. Atomic transition:"
+     "tokens": 202,
+     "summary": "The authenticated human hil (session) decides any job. An agent with editar on the scope decides only run_agent; deploy…"
     },
     {
      "anchor": "post-apijobsidactionsaction_id-write",
@@ -1808,15 +1808,15 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 10380,
-   "tokens": 2966,
+   "bytes": 10578,
+   "tokens": 3023,
    "sections": [
     {
      "anchor": "context",
      "title": "Context",
      "level": 2,
-     "tokens": 64,
-     "summary": "Plan 09, phase 1: a routine never executes, it only creates jobs; only hil with a local session writes. Design in agend…"
+     "tokens": 75,
+     "summary": "Plan 09, phase 1: a routine never executes, it only creates jobs; hil with a local session and agents with the server e…"
     },
     {
      "anchor": "routines-execution-rules-and-events-plan-09-phase-1",
@@ -1826,7 +1826,13 @@
      "summary": "Design in agendamento.md. Routine = everything that runs without Hil clicking. It never executes: the"
     },
     {"anchor": "reading", "title": "Reading", "level": 2, "tokens": 678, "summary": "Follows COCKPIT_AUTH_READS, like the other reads. Agents read the routines and the events."},
-    {"anchor": "writing", "title": "Writing", "level": 2, "tokens": 1760, "summary": "Only the human hil with an own local session (same rule as run-grant). 401 without a session; 403"},
+    {
+     "anchor": "writing",
+     "title": "Writing",
+     "level": 2,
+     "tokens": 1800,
+     "summary": "The human hil with an own local session, or an agent token with the editar action on the server (Hil's decision,"
+    },
     {
      "anchor": "post-apiroutines-201",
      "title": "`POST /api/routines` (201)",
@@ -1845,7 +1851,7 @@
      "anchor": "post-apiroutinesidpause--post-apiroutinesidresume--delete-apiroutinesid",
      "title": "`POST /api/routines/{id}/pause` · `POST /api/routines/{id}/resume` · `DELETE /a…",
      "level": 3,
-     "tokens": 125,
+     "tokens": 137,
      "summary": "Pausing does not cancel jobs already created. Resuming (including a routine paused by the gate for consecutive failures…"
     },
     {
@@ -1880,7 +1886,7 @@
      "anchor": "routines-in-place-of-cron-2026-12-13",
      "title": "Routines in place of cron (2026-12-13)",
      "level": 2,
-     "tokens": 194,
+     "tokens": 199,
      "summary": "Actions: script_zcron creates a script job with a target from the script list of /etc/z-cockpit/job-targets.json; what…"
     }
    ]
@@ -1901,8 +1907,8 @@
    "parent": "cockpit.api",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 11304,
-   "tokens": 3230,
+   "bytes": 11588,
+   "tokens": 3311,
    "sections": [
     {
      "anchor": "context",
@@ -1915,7 +1921,7 @@
      "anchor": "tasks",
      "title": "Tasks",
      "level": 2,
-     "tokens": 3020,
+     "tokens": 3105,
      "summary": "Server tasks (scope=servidor) are generic, without a project, with code S-01, S-02… Project tasks (scope=projeto) live…"
     },
     {
@@ -1956,11 +1962,11 @@
      "summary": "Turns a proposal into an aberta task. Requires editar on the task scope. Other statuses produce 409."
     },
     {
-     "anchor": "post-apitasksiddispatch-write-only-the-human-hil",
-     "title": "`POST /api/tasks/{id}/dispatch` (write, only the human `hil`)",
+     "anchor": "post-apitasksiddispatch-write",
+     "title": "`POST /api/tasks/{id}/dispatch` (write)",
      "level": 3,
-     "tokens": 1446,
-     "summary": "Task state on dispatch: as soon as there is a job (waiting for approval, queued or running) the task becomes em_andamen…"
+     "tokens": 1531,
+     "summary": "hil, or an agent token with editar on the task's scope (Hil's decision, 2026-12-31). When an agent dispatches, the job…"
     }
    ]
   },
@@ -4600,8 +4606,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 9674,
-   "tokens": 2764,
+   "bytes": 9809,
+   "tokens": 2803,
    "sections": [
     {
      "anchor": "context",
@@ -4639,7 +4645,7 @@
      "summary": "Implement HumanAuthProvider (see the docstring of server/auth/oidc.py): login validates the external flow and opens a r…"
     },
     {"anchor": "csrf", "title": "CSRF", "level": 2, "tokens": 94, "summary": "A write with a cookie requires Origin (or, without it, Referer) with the same host as the request (X-Forwarded-Host or…"},
-    {"anchor": "action-per-route", "title": "Action per route", "level": 2, "tokens": 904, "summary": "Route Requires"},
+    {"anchor": "action-per-route", "title": "Action per route", "level": 2, "tokens": 942, "summary": "Route Requires"},
     {
      "anchor": "default-grants-will-change",
      "title": "Default grants (will change)",
@@ -4722,8 +4728,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 10646,
-   "tokens": 3042,
+   "bytes": 10676,
+   "tokens": 3051,
    "sections": [
     {
      "anchor": "context",
@@ -4751,7 +4757,7 @@
      "anchor": "jobs-and-runner-implemented-in-task-03",
      "title": "Jobs and runner (implemented in task 03)",
      "level": 2,
-     "tokens": 1150,
+     "tokens": 1159,
      "summary": "payload validated by kind with extra=\"forbid\" and strict types; target is a name that the server resolves in the allowl…"
     },
     {"anchor": "docs-management-docs_write", "title": "Docs management (`docs_write`)", "level": 2, "tokens": 519, "summary": "Fifth job type (2026-12-06), with its own rules. Design in gestao.md."}
@@ -4773,8 +4779,8 @@
    "parent": "cockpit.seguranca",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 12166,
-   "tokens": 3476,
+   "bytes": 12151,
+   "tokens": 3472,
    "sections": [
     {
      "anchor": "context",
@@ -4787,7 +4793,7 @@
      "anchor": "routines-and-gate-plan-09-phase-1-replaces-the-task-cron",
      "title": "Routines and gate (plan 09, phase 1; replaces the task cron)",
      "level": 2,
-     "tokens": 975,
+     "tokens": 988,
      "summary": "The old server/task_cron.py became the despachar_tarefas action (server/routine_dispatch.py), fired by a"
     },
     {
@@ -4801,7 +4807,7 @@
      "anchor": "gaps-closed-on-2026-12-06-so_avisar-examples-quota-disk-deploys",
      "title": "Gaps closed on 2026-12-06 (so_avisar, examples, quota, disk, deploys)",
      "level": 2,
-     "tokens": 1139,
+     "tokens": 1122,
      "summary": "rotina.aviso comes from state, not from a loose event: active routine + effective so_avisar (notify only) rule + last"
     }
    ]
