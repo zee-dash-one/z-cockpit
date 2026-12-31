@@ -654,13 +654,26 @@ def _unchanged(conn, rid):
     assert conn.execute("SELECT params_json FROM gate_rules").fetchone()[0] == '{"max": 1}'
 
 
-def test_agent_token_cannot_write_routines(client, conn, local_mode, seeded):
+def test_agent_without_server_edit_cannot_write_routines(client, conn, local_mode, seeded):
     rid, rule_id = seeded
-    token = add_agent(conn, "codex", grants=[("servidor", None, ["criar", "concluir", "editar"])])
+    token = add_agent(conn, "codex", grants=[("servidor", None, ["criar", "concluir"]), ("projetos", None, ["editar"])])
     for method, url, body in _writes(client, rid, rule_id):
         r = _call(client, method, url, body, bearer(token))
         assert r.status_code == 403, (method, url, r.text)
     _unchanged(conn, rid)
+
+
+def test_agent_with_server_edit_writes_and_signs_the_event(client, conn, local_mode, seeded):
+    rid, rule_id = seeded
+    token = add_agent(conn, "codex", grants=[("servidor", None, ["editar"])])
+    for method, url, body in _writes(client, rid, rule_id):
+        r = _call(client, method, url, body, bearer(token))
+        assert r.status_code in (200, 201, 202, 409), (method, url, r.text)
+    assert routine(conn, rid)["deleted_at"] is not None
+    assert any("codex" in (e["message"] if "message" in e.keys() else e["summary"]) for e in evs(conn))
+    conn.execute("UPDATE agents SET revoked_at = '2026-12-30T00:00:00Z'")
+    conn.commit()
+    assert client.post("/api/routines", json={**GOOD, "name": "depois"}, headers=bearer(token)).status_code == 401
 
 
 def test_agent_token_in_stub_mode_cannot_write(client, conn, seeded):
@@ -807,16 +820,16 @@ def test_settings_body_strict(client, conn, hil):
     assert client.put("/api/routines/settings", json=bad, headers=hil).status_code == 422
 
 
-def test_paused_by_gate_only_hil_resumes(client, conn, local_mode, clock):
+def test_paused_by_gate_resumes_for_an_editor_only(client, conn, local_mode, clock):
     rid = make_routine(conn, expr=YEARLY)
     conn.execute("UPDATE routines SET paused_at = ?, paused_by = 'portão', fail_streak = 3 WHERE id = ?",
                  (iso(clock()), rid))
     conn.commit()
-    token = add_agent(conn, "codex", grants=[("servidor", None, ["criar", "concluir", "editar"])])
-    assert client.post(f"/api/routines/{rid}/resume", headers=bearer(token)).status_code == 403
+    reader = add_agent(conn, "gemini", grants=[("servidor", None, ["criar"])])
+    assert client.post(f"/api/routines/{rid}/resume", headers=bearer(reader)).status_code == 403
     assert routine(conn, rid)["paused_at"] is not None
-    add_user(conn)
-    assert client.post(f"/api/routines/{rid}/resume", headers=session_headers(client)).status_code == 200
+    editor = add_agent(conn, "codex", grants=[("servidor", None, ["editar"])])
+    assert client.post(f"/api/routines/{rid}/resume", headers=bearer(editor)).status_code == 200
     assert routine(conn, rid)["paused_at"] is None
 
 

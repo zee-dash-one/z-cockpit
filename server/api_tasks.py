@@ -30,7 +30,7 @@ from server.api_jobs import _job_out
 from server.auth import Principal, authorize, can, require_human_owner, require_principal
 from server.collectors import iso, parse_iso
 from server.collectors._util import redact
-from server.config import agent_timeout, malice_ssh, repos_base
+from server.config import agent_dispatch_daily, agent_timeout, malice_ssh, repos_base
 from server.deps import get_conn, require_write
 from server import prompt_store
 from server.prompt_store import PromptRef
@@ -748,7 +748,7 @@ def _followup(previous: str, instruction: Optional[str]) -> str:
                   "Antes de retomar, confira a entrega e os commits. Preserve o trabalho válido, "
                   "diagnostique a falha e execute apenas o que ainda for necessário."]
     if instr:
-        parts += ["Nova instrução do Hil para esta execução (vale onde divergir do texto da tarefa):", instr]
+        parts += ["Nova instrução para esta execução (vale onde divergir do texto da tarefa):", instr]
     parts.append("REPETICAO>>>")
     return "\n".join(parts) + "\n"
 
@@ -840,16 +840,20 @@ def build_dispatch(conn: sqlite3.Connection, row: sqlite3.Row, agent: str, tier:
 
 
 @router.post("/{task_id}/dispatch", status_code=201, dependencies=[Depends(require_write)],
-             summary="Despachar tarefa para um agente (job run_agent `requested`, ou `approved` com permissão vigente; só o Hil)")
+             summary="Despachar tarefa para um agente (job run_agent `requested`, ou `approved` com permissão vigente ou quando um agente despacha)")
 def dispatch_task(
     task_id: int,
     body: DispatchIn,
-    principal: Principal = Depends(require_human_owner),
+    principal: Principal = Depends(require_principal),
     conn: sqlite3.Connection = Depends(get_conn),
 ) -> dict:
     actor = principal.id
     row = _task_row(conn, task_id)
+    by_agent = principal.kind == "agent"
+    authorize(conn, principal, "editar", "servidor" if row["scope"] == "servidor" else "projetos", row["project_id"])
     instruction = (body.instruction or "").strip() or None
+    if instruction and by_agent:
+        instruction = f"(enviada pelo agente {actor}) {instruction}"[:INSTRUCTION_MAX]
     if row["kind"] == "complexa":
         nxt = conn.execute("SELECT code FROM tasks WHERE parent_id = ? AND status NOT IN ('feita', 'descartada') "
                            "ORDER BY id LIMIT 1", (task_id,)).fetchone()
@@ -861,6 +865,8 @@ def dispatch_task(
             f"tarefa bloqueada: aguarda {', '.join(st['blocking'][:5])}"
         raise HTTPException(status_code=409, detail=what)
     reopen = row["status"] == "feita" and instruction is not None
+    if reopen and by_agent:
+        raise HTTPException(status_code=403, detail="tarefa concluída só o hil reabre")
     if row["status"] not in DISPATCHABLE and not reopen:
         raise HTTPException(status_code=409, detail="só tarefas 'aberta' ou 'em_andamento' podem ser despachadas "
                                                     "(uma tarefa 'feita' só com uma instrução nova)")
@@ -875,12 +881,22 @@ def dispatch_task(
         if busy:
             raise HTTPException(status_code=409, detail=f"esta tarefa já tem a execução #{busy['id']} na fila ou rodando: "
                                                         "espere terminar ou rejeite o pedido pendente antes de despachar de novo")
+        if by_agent:         # freio contra agente que redespacha a mesma tarefa sem parar
+            used = c.execute("SELECT COUNT(*) n FROM jobs WHERE kind = 'run_agent' AND requested_by IN (SELECT slug FROM agents) "
+                             "AND json_extract(payload_json, '$.task_id') = ? AND julianday(requested_at) > julianday('now', '-1 day')",
+                             (task_id,)).fetchone()["n"]
+            if used >= agent_dispatch_daily():
+                raise HTTPException(status_code=409, detail=f"agentes já despacharam esta tarefa {used} vezes em 24 h: "
+                                                            "veja por que ela não termina antes de insistir (o Hil pode despachar)")
 
     jc.expire_stale(conn)
     job_id, approval = run_grants.create_dispatch_job(conn, payload=payload, project_id=project_id, task=row,
                                                       summary=f"Tarefa {ref} → {body.agent}"[:200],
-                                                      requested_by=actor, not_before=not_before, guard=one_open_job)
-    if approval["approved"]:
+                                                      requested_by=actor, not_before=not_before, guard=one_open_job,
+                                                      approve_as=actor if by_agent else None)
+    if approval["approved"] and approval["grant_id"] is None:
+        message = f"despachada para {body.agent} ({body.tier}) por {actor}; job #{job_id} na fila"
+    elif approval["approved"]:
         message = (f"despachada para {body.agent} ({body.tier}); job #{job_id} aprovado pela permissão "
                    f"#{approval['grant_id']} de {body.agent}")
     else:

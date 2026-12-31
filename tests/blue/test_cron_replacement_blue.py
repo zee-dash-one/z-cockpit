@@ -109,7 +109,7 @@ def test_event_trigger_fires_once_per_event(conn, clock, targets):
     assert len(runs(conn, rid)) == 1
 
 
-def test_agent_can_only_propose_a_disabled_routine(client, conn, local_mode):
+def test_agent_without_edit_permission_can_only_propose_a_disabled_routine(client, conn, local_mode):
     head = bearer(add_agent(conn, "codex"))
     body = {"name": "toda-manha", "owner": "servidor", "enabled": True,
             "trigger": {"kind": "cron", "expr": "0 7 * * *", "timezone": "America/Sao_Paulo"},

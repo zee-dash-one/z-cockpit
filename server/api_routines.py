@@ -4,8 +4,8 @@ Leitura (segue COCKPIT_AUTH_READS, como as outras leituras; agentes leem):
 - GET /api/routines · /api/routines/{id} · /api/routines/{id}/runs · /api/routines/runs
 - GET /api/routines/catalog · /api/routines/settings · /api/gate-rules · /api/pipeline-events
 
-Escrita só do humano `hil` com sessão `local` própria (mesma regra da permissão de execução): agente e outro
-humano 403, sem sessão 401, modo stub e sessão emprestada 403. Corpo estrito, até 16 KB, 422 em português por campo.
+Escrita do humano `hil` com sessão `local` própria e, desde 30/12/2026 (decisão do Hil), do agente com token e a ação
+`editar` no servidor. Outro humano 403, sem sessão 401, modo stub e sessão emprestada 403. Corpo estrito, até 16 KB, 422 em português por campo.
 - POST /api/routines · PATCH /api/routines/{id} · DELETE /api/routines/{id}
 - POST /api/routines/{id}/pause|resume|run-now
 - PUT /api/gate-rules · DELETE /api/gate-rules/{id}
@@ -24,8 +24,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from server import gate, jobs_core, routines
+from server.auth import settings as auth_settings
 from server.api_run_grants import local_owner_dependency
-from server.auth import Principal, require_principal
+from server.auth import Principal, authorize, require_principal
 from server.deps import get_conn, require_write
 from server.script_catalog import ScriptCatalog
 
@@ -33,7 +34,21 @@ MAX_PROPOSALS = 5        # propostas de rotina esperando o hil, por autor
 router = APIRouter(prefix="/api", tags=["rotinas"])
 
 BODY_MAX = 16_384
-require_owner = local_owner_dependency("rotinas e regras")
+_hil_session = local_owner_dependency("rotinas e regras")
+
+
+def require_editor(request: Request, principal: Principal = Depends(require_principal),
+                   conn: sqlite3.Connection = Depends(get_conn)) -> Principal:
+    """O hil com sessão local própria ou um agente com token e a ação `editar` no servidor. O autor fica nos eventos."""
+    if principal.kind != "agent":
+        return _hil_session(request, principal, conn)
+    if auth_settings.mode() != "local":
+        raise HTTPException(status_code=403, detail="rotinas e regras exige autenticação local "
+                                                    "(o modo stub não é autenticação)")
+    authorize(conn, principal, "editar", "servidor")
+    return principal
+
+
 
 
 async def _body(request: Request) -> Any:
@@ -226,22 +241,22 @@ def list_events(routine_id: Optional[int] = None, kind: Optional[str] = None, ag
     return {"events": out, "next_before_id": out[-1]["id"] if len(out) == _limit(limit) else None}
 
 
-# ---------------------------------------------------------------- escrita (só o hil, sessão local)
+# ---------------------------------------------------------------- escrita (hil ou agente com `editar` no servidor)
 
 @router.post("/routines", status_code=201, dependencies=[Depends(require_write)],
-             summary="Criar rotina (só o hil, sessão local)")
-async def create_routine(request: Request, owner: Principal = Depends(require_owner),
+             summary="Criar rotina")
+async def create_routine(request: Request, editor: Principal = Depends(require_editor),
                          conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     data = await _body(request)
     try:
-        rid = routines.create_routine(conn, data, actor=owner.id)
+        rid = routines.create_routine(conn, data, actor=editor.id)
     except routines.RoutineError as exc:
         raise _http(exc) from None
     return _routine_out(conn, _routine_or_404(conn, rid))
 
 
 @router.post("/routines/propose", status_code=201, dependencies=[Depends(require_write)],
-             summary="Agente (ou o hil) propõe uma rotina: ela nasce desligada e só o hil liga")
+             summary="Agente (ou o hil) propõe uma rotina: ela nasce desligada")
 async def propose_routine(request: Request, principal: Principal = Depends(require_principal),
                           conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     data = await _body(request)
@@ -263,12 +278,12 @@ async def propose_routine(request: Request, principal: Principal = Depends(requi
 
 @router.patch("/routines/{rid}", dependencies=[Depends(require_write)],
               summary="Editar rotina: descrição, gatilho, parâmetros da ação, ligada, tentativas e timeout")
-async def update_routine(rid: int, request: Request, owner: Principal = Depends(require_owner),
+async def update_routine(rid: int, request: Request, editor: Principal = Depends(require_editor),
                          conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     data = await _body(request)
     _routine_or_404(conn, rid)
     try:
-        ok = routines.update_routine(conn, rid, data, actor=owner.id)
+        ok = routines.update_routine(conn, rid, data, actor=editor.id)
     except routines.RoutineError as exc:
         raise _http(exc) from None
     if not ok:
@@ -277,19 +292,19 @@ async def update_routine(rid: int, request: Request, owner: Principal = Depends(
 
 
 @router.post("/routines/{rid}/pause", dependencies=[Depends(require_write)], summary="Pausar rotina")
-def pause_routine(rid: int, owner: Principal = Depends(require_owner),
+def pause_routine(rid: int, editor: Principal = Depends(require_editor),
                   conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    if not routines.pause(conn, rid, actor=owner.id):
+    if not routines.pause(conn, rid, actor=editor.id):
         raise HTTPException(status_code=404, detail="rotina não encontrada")
     return _routine_out(conn, _routine_or_404(conn, rid))
 
 
 @router.post("/routines/{rid}/resume", dependencies=[Depends(require_write)],
-             summary="Retomar rotina (inclusive a pausada pelo portão por falhas; só o hil)")
-def resume_routine(rid: int, owner: Principal = Depends(require_owner),
+             summary="Retomar rotina (inclusive a pausada pelo portão por falhas)")
+def resume_routine(rid: int, editor: Principal = Depends(require_editor),
                    conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     try:
-        ok = routines.resume(conn, rid, actor=owner.id)
+        ok = routines.resume(conn, rid, actor=editor.id)
     except routines.RoutineError as exc:
         raise _http(exc) from None
     if not ok:
@@ -298,13 +313,13 @@ def resume_routine(rid: int, owner: Principal = Depends(require_owner),
 
 
 @router.post("/routines/{rid}/run-now", status_code=202, dependencies=[Depends(require_write)],
-             summary="Solicitar disparo manual no próximo tick (só o Hil)")
-async def run_now(rid: int, request: Request, owner: Principal = Depends(require_owner),
+             summary="Solicitar disparo manual no próximo tick")
+async def run_now(rid: int, request: Request, editor: Principal = Depends(require_editor),
                   conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     if await _body(request) != {}:
         raise HTTPException(status_code=422, detail="o disparo manual não recebe parâmetros")
     try:
-        row = routines.request_run(conn, rid, actor=owner.id)
+        row = routines.request_run(conn, rid, actor=editor.id)
     except routines.RoutineError as exc:
         raise HTTPException(status_code=exc.status, detail=exc.errors[0]["message"]) from None
     if row is None:
@@ -314,9 +329,9 @@ async def run_now(rid: int, request: Request, owner: Principal = Depends(require
 
 @router.delete("/routines/{rid}", dependencies=[Depends(require_write)],
                summary="Apagar rotina (o histórico de disparos e eventos fica)")
-def delete_routine(rid: int, owner: Principal = Depends(require_owner),
+def delete_routine(rid: int, editor: Principal = Depends(require_editor),
                    conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    if not routines.delete_routine(conn, rid, actor=owner.id):
+    if not routines.delete_routine(conn, rid, actor=editor.id):
         raise HTTPException(status_code=404, detail="rotina não encontrada")
     return {"id": rid, "deleted": True}
 
@@ -331,8 +346,8 @@ class RuleIn(BaseModel):
 
 
 @router.put("/gate-rules", dependencies=[Depends(require_write)],
-            summary="Definir regra de execução (cria ou substitui a do mesmo tipo e escopo; só o hil)")
-async def put_rule(request: Request, owner: Principal = Depends(require_owner),
+            summary="Definir regra de execução (cria ou substitui a do mesmo tipo e escopo)")
+async def put_rule(request: Request, editor: Principal = Depends(require_editor),
                    conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     data = await _body(request)
     if not isinstance(data, dict):
@@ -343,26 +358,26 @@ async def put_rule(request: Request, owner: Principal = Depends(require_owner),
         raise HTTPException(status_code=422, detail=gate.errors_pt(exc)) from None
     try:
         rule_id = gate.upsert_rule(conn, body.routine_id, body.kind, body.params, enabled=body.enabled,
-                                   actor=owner.id)
+                                   actor=editor.id)
     except gate.RuleError as exc:
         raise _http(exc) from None
     return gate.rule_dict(conn.execute("SELECT * FROM gate_rules WHERE id = ?", (rule_id,)).fetchone())
 
 
 @router.delete("/gate-rules/{rule_id}", dependencies=[Depends(require_write)], summary="Remover regra de execução")
-def delete_rule(rule_id: int, owner: Principal = Depends(require_owner),
+def delete_rule(rule_id: int, editor: Principal = Depends(require_editor),
                 conn: sqlite3.Connection = Depends(get_conn)) -> dict:
-    if not gate.delete_rule(conn, rule_id, actor=owner.id):
+    if not gate.delete_rule(conn, rule_id, actor=editor.id):
         raise HTTPException(status_code=404, detail="regra não encontrada")
     return {"id": rule_id, "deleted": True}
 
 
 @router.put("/routines/settings", dependencies=[Depends(require_write)],
-            summary="Alterar os padrões globais das rotinas (só o hil, sessão local)")
-async def put_settings(request: Request, owner: Principal = Depends(require_owner),
+            summary="Alterar os padrões globais das rotinas")
+async def put_settings(request: Request, editor: Principal = Depends(require_editor),
                        conn: sqlite3.Connection = Depends(get_conn)) -> dict:
     data = await _body(request)
     try:
-        return routines.set_settings(conn, data, actor=owner.id)
+        return routines.set_settings(conn, data, actor=editor.id)
     except routines.RoutineError as exc:
         raise _http(exc) from None

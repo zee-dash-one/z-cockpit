@@ -57,15 +57,15 @@ A write with a cookie requires `Origin` (or, without it, `Referer`) with the sam
 | --- | --- |
 | `POST /api/tasks` | `criar` (create) in the scope (project or server). An agent without `criar` still proposes: status forced to `proposta`, 201 with `note` |
 | `PATCH /api/tasks/{id}` | status `feita`/`descartada`: `concluir` (complete); any other field or status: `editar` (edit). An agent does not take a proposal out of `proposta` (it can only discard it, with `concluir`) |
-| `POST /api/tasks/{id}/approve` | only the human `hil` |
-| `POST /api/tasks/{id}/dispatch` | only the human `hil`; closed body `{agent, tier}`; creates a `run_agent` job `requested` (Hil's approval), or `approved` if the agent has a current run permission (`approved_by = "permissão:<agente>"`) |
+| `POST /api/tasks/{id}/approve` | `editar` on the task scope |
+| `POST /api/tasks/{id}/dispatch` | `hil` or an agent with `editar` on the task scope (its job is born `approved`); closed body `{agent, tier}`; creates a `run_agent` job `requested` (Hil's approval), or `approved` if the agent has a current run permission (`approved_by = "permissão:<agente>"`) |
 | `PUT` and `DELETE /api/agents/{agent}/run-grant` | only the human `hil` with an own session of the `local` provider (not stub, not a loaned session); agent and other user 403, no session 401 |
-| `POST/PATCH/DELETE /api/routines*`, `POST /api/routines/{id}/pause|resume`, `PUT/DELETE /api/gate-rules*`, `PUT /api/routines/settings` | same rule as `run-grant`: only `hil` with an own `local` session |
+| `POST/PATCH/DELETE /api/routines*`, `POST /api/routines/{id}/pause|resume`, `PUT/DELETE /api/gate-rules*`, `PUT /api/routines/settings` | `hil` with an own `local` session, or an agent token with the `editar` action on the server |
 | `POST /api/knowledge/changes`, `POST /api/knowledge/changes/{id}/approve|reject`, `GET /api/knowledge/changes/{id}/content` | same rule as `run-grant`: only `hil` with an own `local` session (docs management) |
 | `POST /api/knowledge/validate` | any authenticated principal (writes nothing) |
 | `POST /api/alerts/{id}/ack|dismiss|task`, `POST/PATCH /api/alert-channels*`, `POST /api/alert-channels/{id}/test`, `POST/PATCH/DELETE /api/notify-rules*`, `PUT /api/alerts/settings` | same rule as `run-grant`: only `hil` with an own `local` session, **including "Ciente" (Acknowledge), "Chamar agente" (Call agent) and dismiss** (see Alerts) |
 | `/api/agents*` and `/api/grants*` (POST, PATCH, DELETE) | only the human `hil` |
-| `POST /api/jobs/{id}/approve` and `/reject` | only the human `hil` |
+| `POST /api/jobs/{id}/approve` and `/reject` | `hil`; an agent with `editar` on the scope, only for `run_agent` |
 | `PUT /api/settings/today_layout` | only the human `hil` |
 | `POST /api/projects/{slug}/changes` and `/changes/summaries` | `editar` on the project |
 | `POST` and `PATCH /api/projects/{slug}/docs` | `editar` on the project |

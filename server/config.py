@@ -208,6 +208,12 @@ def script_timeout(attempt: int = 1) -> float:
     return min(job_timeout("script") * (1 + 0.5 * (max(1, attempt) - 1)), float(SCRIPT_TIMEOUT_MAX))
 
 
+def agent_dispatch_daily() -> int:
+    """Quantas vezes por dia agentes podem despachar a mesma tarefa. O Hil não tem esse limite."""
+    raw = os.environ.get("COCKPIT_AGENT_DISPATCH_DAILY", "").strip()
+    return int(raw) if raw.isdigit() and 1 <= int(raw) <= 100 else 5
+
+
 # Limite de um job run_agent por nível. O sênior faz trabalho longo (treino, build, testes grandes) e precisa de mais
 # tempo que o júnior. Teto abaixo do TimeoutStartSec=3900 de z-cockpit-agent-runner@.service: o runner precisa de folga
 # para matar o agente, gravar o log e o relatório antes que o systemd mate o próprio runner.

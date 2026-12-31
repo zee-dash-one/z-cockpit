@@ -15,7 +15,7 @@ updated: 2026-12-28
 
 ## Context
 
-Plan 09, phase 1: a routine never executes, it only creates jobs; only `hil` with a local session writes. Design in [agendamento.md](../agendamento.md). Part of the API reference: index in [api.md](../api.md).
+Plan 09, phase 1: a routine never executes, it only creates jobs; `hil` with a local session and agents with the server `editar` action write. Design in [agendamento.md](../agendamento.md). Part of the API reference: index in [api.md](../api.md).
 
 ## Routines, execution rules and events (plan 09, phase 1)
 
@@ -40,8 +40,8 @@ Follows `COCKPIT_AUTH_READS`, like the other reads. Agents read the routines and
 
 ## Writing
 
-Only the human `hil` with an own `local` session (same rule as `run-grant`). **401** without a session; **403**
-agent token, another user, `stub` mode, borrowed session or `Origin` of another host. Strict body (extra
+The human `hil` with an own `local` session, or an agent token with the `editar` action on the server (Hil's decision,
+2026-12-30). The author goes into the event. **401** without a session; **403** agent without that action, another user, `stub` mode, borrowed session or `Origin` of another host. Strict body (extra
 field, wrong type or missing: **422** with `detail = [{"field", "message"}]` in Portuguese), up to 16 KB (**413**).
 
 ### `POST /api/routines` (201)
@@ -73,7 +73,7 @@ Accepted fields: `description`, `trigger`, `action_params` (of the same action),
 ### `POST /api/routines/{id}/pause` · `POST /api/routines/{id}/resume` · `DELETE /api/routines/{id}`
 
 Pausing does not cancel jobs already created. Resuming (including a routine paused by the gate for consecutive failures) zeroes
-`fail_streak`, cancels pending attempts and recalculates the next firing; only hil resumes. Deleting is a soft delete:
+`fail_streak`, cancels pending attempts and recalculates the next firing; `hil` or an agent with the server `editar` action resumes. Deleting is a soft delete:
 the name becomes free, the routine's rules go away, the triggers and events remain.
 
 ### `POST /api/routines/{id}/run-now`
@@ -122,5 +122,5 @@ deleted|due|notice`, `rule.set|deleted`, `settings.updated`, `gate.passed|queued
 
 - Actions: `script_zcron` creates a `script` job with a target from the `script` list of `/etc/z-cockpit/job-targets.json`; what runs it is `z-cockpit-script-runner` (`melchior` user). `rodar_agente` delivers a simple or recurring task to an agent, under its permissions; the recurring one goes back to `aberta`.
 - `evento` trigger: `tarefa_aprovada`, `execucao_terminou` or `alerta_aberto`.
-- `POST /api/routines/propose`: an agent proposes; the routine is born disabled and only hil enables it (up to 5 waiting per author).
+- `POST /api/routines/propose`: an agent proposes; the routine is born disabled until someone with write access enables it (up to 5 waiting per author).
 - Quota resets: routines linked to tasks servidor#S-03, S-04 and S-05 (before, they were 3 crontab lines).

@@ -11,7 +11,7 @@ updated: 2026-12-28
 
 # API: tasks and dispatch
 
-> **TL;DR:** Routes: `GET /api/tasks`, `GET /api/tasks/{id}`, `POST /api/tasks`, `PATCH /api/tasks/{id}`, `POST /api/tasks/{id}/approve`, `POST /api/tasks/{id}/dispatch` (only `hil`).
+> **TL;DR:** Routes: `GET /api/tasks`, `GET /api/tasks/{id}`, `POST /api/tasks`, `PATCH /api/tasks/{id}`, `POST /api/tasks/{id}/approve`, `POST /api/tasks/{id}/dispatch`.
 
 ## Context
 
@@ -87,7 +87,11 @@ Every task (in the API and in the agent context) brings `ref` (`projeto#código`
 
 Turns a proposal into an `aberta` task. Requires `editar` on the task scope. Other statuses produce **409**.
 
-### `POST /api/tasks/{id}/dispatch` (write, only the human `hil`)
+### `POST /api/tasks/{id}/dispatch` (write)
+
+`hil`, or an agent token with `editar` on the task's scope (Hil's decision, 2026-12-31). When an agent dispatches, the job is born
+`approved` in its name. Two brakes: agents dispatch the same task at most 5 times in 24 h (`COCKPIT_AGENT_DISPATCH_DAILY`), and only
+`hil` reopens a `feita` task.
 
 **Task state on dispatch:** as soon as there is a job (waiting for approval, queued or running) the task becomes `em_andamento`, and the event
 stores `status: [anterior, "em_andamento"]`. If the job is not going to run (rejected, cancelled, expired or permission revoked) and the task has no
@@ -125,7 +129,7 @@ with `approved_by = "permissão:<agente>"`. Body: `{"agent": "claude|codex|gemin
   `reason` says why the job waits for Hil (e.g. `sem permissão vigente` (no permission in force), `tier heavy fora da permissão` (tier heavy outside the permission),
   `limite diário atingido (3/3)` (daily limit reached)) or `dentro da permissão` (within the permission). The task event carries `approved_by`, `grant_id` and
   `auto_approval`.
-- Errors: 403 agent token or another user; 404 nonexistent task; 409 `proposta` or `descartada` task, or `feita` without
+- Errors: 403 agent without `editar` on the task, or another user; 404 nonexistent task; 409 `proposta` or `descartada` task, or `feita` without
   `instruction` (without an instruction only `aberta` and `em_andamento`), or code/slug outside the pattern; 422 invalid body; 429 approval queue full.
 
 **Author:** it is the authenticated principal (agent token slug, or the session's human user). `X-Actor` only counts in `stub` mode (tests); in `local` it is ignored, and with an agent token a value different from its slug gives 403. Each route requires a grant action (see the table in [seguranca.md](../seguranca.md)).
