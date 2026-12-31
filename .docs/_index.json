@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 180335,
+ "tokens_total": 180752,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -499,8 +499,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-29",
-   "bytes": 3293,
-   "tokens": 941,
+   "bytes": 3511,
+   "tokens": 1004,
    "sections": [
     {
      "anchor": "context",
@@ -513,7 +513,7 @@
      "anchor": "querying",
      "title": "Querying",
      "level": 2,
-     "tokens": 696,
+     "tokens": 758,
      "summary": "GET /api/knowledge/automation?q=<termos> follows the read permissions of the knowledge base. Without q, it lists the wh…"
     },
     {
@@ -627,8 +627,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-28",
-   "bytes": 8973,
-   "tokens": 2564,
+   "bytes": 9094,
+   "tokens": 2599,
    "sections": [
     {
      "anchor": "context",
@@ -638,7 +638,7 @@
      "summary": "Behavior in force for the clock and the gate (Hil may change any rule). The design is in desenho.md and regras-alertas.…"
     },
     {"anchor": "code-and-tests", "title": "Code and tests", "level": 2, "tokens": 128, "summary": "Code: server/routines.py (tick, firings, retries, events, defaults), server/gate.py (gate),"},
-    {"anchor": "rules-in-force", "title": "Rules in force", "level": 2, "tokens": 1393, "summary": "These apply today:"},
+    {"anchor": "rules-in-force", "title": "Rules in force", "level": 2, "tokens": 1427, "summary": "These apply today:"},
     {
      "anchor": "notice-without-executing-so_avisar-and-examples",
      "title": "Notice without executing (so_avisar) and examples",
@@ -664,8 +664,8 @@
    "parent": "cockpit.agendamento",
    "children": [],
    "updated": "2026-12-29",
-   "bytes": 6776,
-   "tokens": 1936,
+   "bytes": 7892,
+   "tokens": 2255,
    "sections": [
     {
      "anchor": "context",
@@ -675,7 +675,14 @@
      "summary": "How a routine behaves in production: what the agent reports, when it retries, how much it keeps, which screens exist, h…"
     },
     {"anchor": "agent-contract", "title": "Agent contract", "level": 2, "tokens": 131, "summary": "Every agent runs through the wrapper (agent_wrapper) and follows the same contract:"},
-    {"anchor": "failures-and-retries", "title": "Failures and retries", "level": 2, "tokens": 270, "summary": "The failure is classified first, because each type calls for a reaction:"},
+    {"anchor": "failures-and-retries", "title": "Failures and retries", "level": 2, "tokens": 588, "summary": "The failure is classified first, because each type calls for a reaction:"},
+    {
+     "anchor": "script-time-limit",
+     "title": "Script time limit",
+     "level": 3,
+     "tokens": 286,
+     "summary": "COCKPIT_JOB_TIMEOUT_SCRIPT in the service environment sets the limit of the first attempt (seconds; the code default is…"
+    },
     {"anchor": "retention", "title": "Retention", "level": 2, "tokens": 50, "summary": "pipeline_events: 90 days."},
     {"anchor": "screens-new-crud", "title": "Screens (new CRUD)", "level": 2, "tokens": 138, "summary": "Screen Does"},
     {

@@ -37,7 +37,7 @@ from server.agent_wrapper import CwdError, resolve_cwd, run_agent_job
 from server.collectors import iso
 from server.collectors._util import redact
 from server.collectors import knowledge
-from server.config import agent_timeout, job_log_dir, job_timeout, systemctl_path
+from server.config import agent_timeout, job_log_dir, job_timeout, script_timeout, systemctl_path
 from server.db import connect, migrate
 from server.execproc import ExecResult, ExecTimeout, minimal_env, run_limited
 
@@ -346,6 +346,14 @@ def execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
         beater.join(timeout=5)
 
 
+def _limit(conn: sqlite3.Connection, row: sqlite3.Row) -> float:
+    """Limite em segundos; o script de uma rotina ganha mais tempo a cada nova tentativa do mesmo disparo."""
+    if row["kind"] != "script":
+        return job_timeout(row["kind"])
+    run = conn.execute("SELECT attempt FROM routine_runs WHERE id = ?", (row["routine_run_id"],)).fetchone()
+    return script_timeout(run["attempt"] if run else 1)
+
+
 def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
     kind = row["kind"]
     try:
@@ -386,13 +394,14 @@ def _execute(conn: sqlite3.Connection, row: sqlite3.Row) -> dict:
                 result.rc = 1
                 error = "target não está mais na allowlist do servidor"
             else:
+                limit = _limit(conn, row)
                 try:
-                    result = run_limited(argv, timeout=job_timeout(kind), env=minimal_env())
+                    result = run_limited(argv, timeout=limit, env=minimal_env())
                     if result.rc != 0:
                         error = redact(result.output.decode("utf-8", errors="replace"))[-ERROR_MAX:] \
                             or f"saiu com código {result.rc}"
                 except ExecTimeout as exc:
-                    result, error = exc.result, f"timeout após {job_timeout(kind):g}s"
+                    result, error = exc.result, f"timeout após {limit:g}s"
                     result.rc = 124
                 except FileNotFoundError:
                     result.rc, error = 127, f"executável não encontrado: {argv[0]}"

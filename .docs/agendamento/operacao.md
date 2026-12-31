@@ -30,7 +30,7 @@ The failure is classified first, because each type calls for a reaction:
 
 | Type | Example | Reaction |
 |------|---------|--------|
-| **Transient** | timeout, network, agent usage limit | retry with growing wait: 1 min, 5 min, 30 min |
+| **Transient** | timeout, network, a script that exits with 75 | retry with growing wait: 1 min, 5 min, 30 min |
 | **Exhausted quota** | the agent hit the limit | does not insist: waits for the reset or moves to the next agent in the existing fallback chain |
 | **Permanent** | logic error, permission denied, repeated exit ≠ 0 | no retry; opens an alert |
 
@@ -38,9 +38,22 @@ Fixed rules:
 
 - at most **3 retries** per firing;
 - only an action marked as **idempotent** retries on its own; deploy and service restart **never** retry on their own;
+- a **script** gets more time on each attempt: 100%, 150%, 200% of the limit, capped at 60 min (see below);
 - each attempt counts toward the daily limit and writes `run.retry_scheduled`;
 - N consecutive failures **pause** the routine and open an alert; only Hil resumes (rule `pausa_por_falha`);
 - retries and waits have a global default and Hil changes them per routine.
+
+### Script time limit
+
+`COCKPIT_JOB_TIMEOUT_SCRIPT` in the service environment sets the limit of the first attempt (seconds; the code default is 600). `script_timeout(attempt)` in `server/config.py` adds half of it per retry. The cap, `SCRIPT_TIMEOUT_MAX` (3600 s), stays below the `TimeoutStartSec=3900` of `z-cockpit-script-runner.service`, so the runner ends the script and records the reason before systemd does. The runner starts for each job, so a new value needs no restart.
+
+A script that may retry must be safe to run again and must **resume**, not only repeat:
+
+- exit **75** when the work is incomplete and a new run can finish it; any other non-zero exit stays permanent;
+- keep on disk what is already done, so the retry does the missing part instead of finding "nothing new" and ending as a success;
+- save cursors and feed state only after the data they cover is stored.
+
+Scripts run one at a time in this unit: a long retry delays the next scheduled script, it does not cancel it.
 
 ## Retention
 

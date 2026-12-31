@@ -16,7 +16,7 @@ TARGET_METADATA = {
 }
 
 RELATED_SCRIPTS = {
-    "agent-cron-reset.sh": (None, "Redefine as cotas dos agentes.", "/opt/data/MALICE/scripts/agent-cron-reset.sh"),
+    "agent-cron-reset.sh": (None, "Redefine as cotas dos agentes.", "/opt/data/MALICE/scripts/agent-cron-reset.sh", [], []),
 }
 
 LANGUAGES = {".sh": "Shell", ".py": "Python"}
@@ -255,13 +255,15 @@ class ScriptCatalog:
             for name, item in curated["scripts"].items()
         }
         related = {**RELATED_SCRIPTS, **{
-            name: (_text(item.get("project")), _text(item.get("description")), item["path"])
+            name: (_text(item.get("project")), _text(item.get("description")), item["path"],
+                   _texts(item.get("calls")), _texts(item.get("called_by")))
             for name, item in curated["related"].items()}}
-        for name, (project, description, path) in related.items():
-            gaps = ["Chamadas internas a documentar"]
+        for name, (project, description, path, calls, callers) in related.items():
+            gaps = [] if calls else ["Chamadas internas a documentar"]
             if not project:
                 gaps.append("Projeto a documentar")
-            self.scripts[path] = _entry(name, path, project, description, label=labels.get(project), gaps=gaps)
+            self.scripts[path] = _entry(name, path, project, description, label=labels.get(project), calls=calls, callers=callers,
+                                        gaps=gaps)
         self.related = {s["name"]: s for s in self.scripts.values()}
         metadata = {**TARGET_METADATA, **{
             name: (_text(item.get("project")), _text(item.get("description")), _texts(item.get("calls")))
