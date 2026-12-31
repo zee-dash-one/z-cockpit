@@ -5,7 +5,7 @@
  "docs_dir": ".docs",
  "budgets": {"index_bytes": 4096, "doc_bytes": 12288, "section_bytes": 6144},
  "count": 109,
- "tokens_total": 181135,
+ "tokens_total": 181234,
  "tags": {
   "9router": ["cockpit.seguranca.segredos"],
   "a11y": ["cockpit.design.graficos", "cockpit.design.prd.componentes", "cockpit.design.prd.estados-acessibilidade"],
@@ -2101,8 +2101,8 @@
    "parent": "cockpit",
    "children": ["cockpit.engenharia", "cockpit.cerebro-tipos-de-tarefa", "cockpit.prompts-despacho"],
    "updated": "2026-12-29",
-   "bytes": 8933,
-   "tokens": 2553,
+   "bytes": 9133,
+   "tokens": 2610,
    "sections": [
     {
      "anchor": "context",
@@ -2121,8 +2121,8 @@
      "summary": "Read API with its own token per agent, revocable. The token stays outside the repo."
     },
     {"anchor": "write-permissions", "title": "Write permissions", "level": 2, "tokens": 314, "summary": "Two levels, both exist:"},
-    {"anchor": "write-flow", "title": "Write flow", "level": 2, "tokens": 139, "summary": "Hil's write: applies immediately."},
-    {"anchor": "rule-in-the-projects", "title": "Rule in the projects", "level": 2, "tokens": 138, "summary": "Each project AGENTS.md gains the rule:"},
+    {"anchor": "write-flow", "title": "Write flow", "level": 2, "tokens": 165, "summary": "Hil's write: applies immediately."},
+    {"anchor": "rule-in-the-projects", "title": "Rule in the projects", "level": 2, "tokens": 169, "summary": "Each project AGENTS.md gains the rule:"},
     {
      "anchor": "relation-with-other-documents",
      "title": "Relation with other documents",
@@ -4497,8 +4497,8 @@
    "parent": "cockpit.cerebro",
    "children": [],
    "updated": "2026-12-30",
-   "bytes": 7519,
-   "tokens": 2149,
+   "bytes": 7666,
+   "tokens": 2191,
    "sections": [
     {
      "anchor": "context",
@@ -4511,7 +4511,7 @@
      "anchor": "continuity-between-subtasks",
      "title": "Continuity between subtasks",
      "level": 2,
-     "tokens": 287,
+     "tokens": 302,
      "summary": "When closing a step, check the acceptance criteria and the impact on the next one. Resolve whatever is within reach of…"
     },
     {
@@ -4521,7 +4521,7 @@
      "tokens": 293,
      "summary": "Write one delivery per task, with its acceptance criteria. When they are missing, the footer tells the agent to define…"
     },
-    {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 128, "summary": "Fields: {ref} (project#code), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
+    {"anchor": "projeto", "title": "Projeto", "level": 2, "tokens": 154, "summary": "Fields: {ref} (project#code), {title}, {repo}, {slug}, {cite}, {body}, {followup}."},
     {"anchor": "malice", "title": "MALICE", "level": 2, "tokens": 181, "summary": "Fields: {ref}, {title}, {host} (SSH access to the server), {repo}, {cite}, {body}, {followup}."},
     {
      "anchor": "citar-tarefa-e-documento",

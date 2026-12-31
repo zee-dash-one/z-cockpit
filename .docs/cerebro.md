@@ -66,13 +66,13 @@ Granting and revoking are done on the screen. Any agent write without a grant is
 - Hil's write: applies immediately.
 - An agent changes task status within its grant. `editar` allows opening a proposal and other active statuses. `concluir` allows marking a task done or discarded.
 
-**Creating a task (corrects the earlier decision of 2026-12-01):** an agent without the create action only generates a **proposal**. An agent with the create action can create the task **automatically**, without prior approval. Completing and editing follow the grant.
+**Creating a task (corrects the earlier decision of 2026-12-01):** an agent without the create action only generates a **proposal**. An agent with the create action can create the task **automatically**, without prior approval. Completing and editing follow the grant. With `editar`, the agent also dispatches the task and decides its agent run (2026-12-31).
 
 ## Rule in the projects
 
 Each project `AGENTS.md` gains the rule:
 
-> Before editing any file of this project, consult the tasks and decisions in z-cockpit. If the task does not exist, propose one. Do not implement without an approved task.
+> Before editing any file of this project, consult the tasks and decisions in z-cockpit. Hil's request is the approval: use the existing task or create one, do the work and mark it `feita`. One task per request; no new tasks for leftovers or for Hil. (Changed by Hil on 2026-12-31.)
 
 **Small adjustment (decided on 2026-12-01):** does not require a task. A small adjustment is one that does **not** touch security, data, the operation of services or access. Examples: CSS, text, plan files, tests, auxiliary documentation.
 
