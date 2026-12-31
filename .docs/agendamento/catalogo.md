@@ -28,7 +28,7 @@ The candidate scripts of every project come from an inventory file that exists o
 Hand-kept details of those scripts (description, calls, who calls them and next steps) live in a second server-only file, for the same reason: `COCKPIT_SCRIPT_CATALOG`, default `/opt/data/z-cockpit/script-catalog.json`. All keys are optional:
 
 - `project`, `root` and `folder`: the project whose scripts can be edited by name, its folder on disk and the scripts folder inside it. `scripts` is ignored unless the three are present.
-- `scripts`, `targets`, `related` and `overrides`: details by script name (or by path, in `overrides`), with `description`, `calls`, `called_by`, `after`, `project` and `path`.
+- `scripts`, `targets`, `related` and `overrides`: details by script name (or by path, in `overrides`), with `description`, `calls`, `called_by`, `after`, `project` and `path`. A `related` script with `calls` joins the chain like any other; without them it keeps the gap "Chamadas internas a documentar". In `called_by`, also record callers that are not scripts, such as a systemd user service.
 - `labels`: display name by project slug.
 
 The current configuration provides the routines and the runner targets. The catalog provides the metadata and the known calls. Reading neither opens nor executes scripts.

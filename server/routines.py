@@ -680,11 +680,15 @@ _TRANSIENT = re.compile(r"(?i)(timeout|timed out|rate limit|too many requests|\b
                         r"network|database is locked)")
 
 
+# 124 = passou do limite; 75 (EX_TEMPFAIL) = o próprio script avisa que ficou incompleto e pode rodar de novo.
+_RETRY_EXIT_CODES = (75, 124)
+
+
 def classify_job(job: sqlite3.Row) -> str:
     text = job["error"] or ""
     if _QUOTA.search(text):
         return "cota"
-    if job["exit_code"] == 124 or _TRANSIENT.search(text):
+    if job["exit_code"] in _RETRY_EXIT_CODES or _TRANSIENT.search(text):
         return "transitoria"
     return "permanente"
 

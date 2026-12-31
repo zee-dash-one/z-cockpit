@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from server import routines, runner
+from server import config, routines, runner
 from server.collectors import iso
 from tests.authkit import add_agent, add_user, bearer, local_mode  # noqa: F401
 from tests.routinekit import clock, make_due, make_routine, repos, routine, runs  # noqa: F401
@@ -35,6 +35,41 @@ def test_script_routine_runs_the_allowlisted_script_without_agent(conn, clock, t
     assert (targets / "marca").read_text().strip() == "zerado"
     routines.tick()
     assert runs(conn, rid)[0]["state"] == "concluido"
+
+
+def test_script_limit_grows_with_each_attempt_and_stays_under_the_unit_limit(monkeypatch):
+    monkeypatch.setenv("COCKPIT_JOB_TIMEOUT_SCRIPT", "1800")
+    assert [config.script_timeout(n) for n in (1, 2, 3, 4)] == [1800, 2700, 3600, 3600]
+    monkeypatch.setenv("COCKPIT_JOB_TIMEOUT_SCRIPT", "99999")
+    assert config.script_timeout(1) == config.SCRIPT_TIMEOUT_MAX < 3900
+
+
+def test_script_cut_by_the_limit_runs_again_with_more_time(conn, clock, targets, monkeypatch):
+    monkeypatch.setenv("COCKPIT_JOB_TIMEOUT_SCRIPT", "0.4")
+    (targets / "zerar.sh").write_text("#!/bin/sh\nexec sleep 20\n")
+    rid = make_routine(conn, action="script_zcron", params={"script": "zerar"}, expr="0 0 1 1 *", max_retries=1)
+    make_due(conn, rid)
+    routines.tick()
+    assert runner.run_once(kinds=["script"])[0]["exit_code"] == 124
+    routines.tick()
+    clock.advance(minutes=2)
+    routines.tick()
+    assert runner.run_once(kinds=["script"])[0]["exit_code"] == 124
+    errors = [r["error"] for r in conn.execute("SELECT error FROM jobs ORDER BY id")]
+    assert errors == ["timeout após 0.4s", "timeout após 0.6s"]
+    routines.tick()
+    assert sorted((r["attempt"], r["state"]) for r in runs(conn, rid)) == [(1, "falhou"), (2, "falhou")]
+
+
+@pytest.mark.parametrize("code,attempts", [(75, 2), (1, 1)])
+def test_only_the_incomplete_exit_code_is_retried(conn, clock, targets, code, attempts):
+    (targets / "zerar.sh").write_text(f"#!/bin/sh\necho incompleto\nexit {code}\n")
+    rid = make_routine(conn, action="script_zcron", params={"script": "zerar"}, expr="0 0 1 1 *", max_retries=1)
+    make_due(conn, rid)
+    routines.tick()
+    runner.run_once(kinds=["script"])
+    routines.tick()
+    assert len(runs(conn, rid)) == attempts
 
 
 def test_script_outside_the_list_fails_without_job(conn, clock, targets):

@@ -177,6 +177,16 @@ def job_timeout(kind: str) -> float:
     return float(JOB_TIMEOUTS[kind])
 
 
+# Um script de rotina que passou do limite volta com mais tempo: cada nova tentativa ganha metade do limite inicial.
+# Teto abaixo do TimeoutStartSec=3900 de z-cockpit-script-runner.service: quem encerra o script é o runner, não o systemd.
+SCRIPT_TIMEOUT_MAX = 3600
+
+
+def script_timeout(attempt: int = 1) -> float:
+    """Segundos de um script na tentativa `attempt` (1 = primeira): 100%, 150%, 200%... do limite, até o teto."""
+    return min(job_timeout("script") * (1 + 0.5 * (max(1, attempt) - 1)), float(SCRIPT_TIMEOUT_MAX))
+
+
 # Limite de um job run_agent por nível. O sênior faz trabalho longo (treino, build, testes grandes) e precisa de mais
 # tempo que o júnior. Teto abaixo do TimeoutStartSec=3900 de z-cockpit-agent-runner@.service: o runner precisa de folga
 # para matar o agente, gravar o log e o relatório antes que o systemd mate o próprio runner.

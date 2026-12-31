@@ -49,6 +49,16 @@ def test_missing_or_invalid_curated_file_leaves_only_the_cockpit_scripts(tmp_pat
     assert exc.value.status_code == 404
 
 
+def test_related_script_shows_its_own_calls_and_who_starts_it(curated, conn):
+    data = json.loads(curated.read_text(encoding="utf-8"))
+    data["related"]["promote.sh"].update(calls=["triage.py"], called_by=["portal.service"])
+    curated.write_text(json.dumps(data), encoding="utf-8")
+    scripts = {s["name"]: s for s in inventory(conn)["scripts"]}
+    assert scripts["promote.sh"]["calls"] == ["triage.py"] and scripts["promote.sh"]["called_by"] == ["portal.service"]
+    assert "Chamadas internas a documentar" not in scripts["promote.sh"]["gaps"]
+    assert "promote.sh" in scripts["triage.py"]["called_by"]
+
+
 def test_discover_candidates_uses_tracked_script_paths_and_reports_metadata_gaps(tmp_path):
     repo = tmp_path / "alpha"
     repo.mkdir()

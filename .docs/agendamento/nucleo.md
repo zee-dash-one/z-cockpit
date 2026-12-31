@@ -29,17 +29,17 @@ These apply today:
 1. **"Up to 3 retries" = up to 3 new executions after the failure** (glossary: attempt = a new execution after
    a failure), with waits of 1, 5 and 30 min: at most 4 executions per firing. Global default `max_retries` and
    `retry_delays_min`; per routine, `max_retries` from 0 to 3 (0 = never retries).
-2. **Idempotency belongs to the action type** (server catalog), not a field Hil ticks: `despachar_tarefas` and
-   `coletor` yes; `rodar_agente` and `script_zcron` no. A `deploy` or `restart_service` job never retries, whatever
+2. **Idempotency belongs to the action type** (server catalog), not a field Hil ticks: `despachar_tarefas`,
+   `resumo_diario`, `script_zcron` and `coletor` yes; `rodar_agente` no. A `deploy` or `restart_service` job never retries, whatever
    the action or configuration.
 3. **Failure classification:** database-busy, timeout or connection exception = transient; text with quota/cota/
-   "usage limit" = exhausted quota; exit 124, "timeout", "rate limit", 429 = transient; the rest = permanent
+   "usage limit" = exhausted quota; exit 124, exit 75 (the script says it is incomplete), "timeout", "rate limit", 429 = transient; the rest = permanent
    (fails closed: when in doubt, do not retry).
 4. **Timeout without heartbeat:** the heartbeat today belongs to the **runner** (a thread that writes `jobs.heartbeat_at` every
    minute while the process runs), not to the agent. It serves to catch a dead or stuck runner. The tick marks the
    firing `falhou`/`timeout` and writes `run.timeout`, but **does not kill the process** (there is no channel for that) and does not
-   retry (the process may be alive). The runner's total duration cap per job type remains (agent 900 s,
-   backup 3600 s): the 30 min default without heartbeat only matters for jobs longer than that. A heartbeat coming from the
+   retry (the process may be alive). The runner's total duration cap per job type remains (agent by level,
+   backup 3600 s, script growing per attempt: [operacao.md](operacao.md)): the 30 min default without heartbeat only matters for jobs longer than that. A heartbeat coming from the
    agent itself (wrapper contract) is left for later.
 5. **Global concurrency** in the runner's `claim` (inside the transaction): default 1 `run_agent` and 2 scripts `running`,
    and never two jobs of the same agent (applies even if Hil raises the agent limit).
@@ -63,8 +63,8 @@ These apply today:
 13. **Deleting a routine is a soft delete:** firings and events remain; the name becomes free.
 14. **`pipeline_events`:** no FK, `UPDATE` always refused and `DELETE` refused before 90 days (retention
     may delete); detail redacted by key and by value, up to 4000 characters.
-15. **`evento` trigger** and the actions `rodar_agente`, `script_zcron`, `coletor`: modeled (database CHECK and parameter
-    schema in the catalog), refused by the API; if they show up in the database, the gate skips.
+15. **`evento` trigger** and the actions `rodar_agente` and `script_zcron` are in use. `coletor` is only modeled
+    (parameter schema in the catalog) and refused by the API; if it shows up in the database, the gate skips.
 16. **Dispatch `requested_by`:** `rotina:<nome>` (it used to be `cron`); `task_events.actor` likewise, `source = "rotina"`.
     The pause for 3 agent failures became the event `dispatch.agent_paused` (before, it went to `events`).
 17. **Database busy in the middle of the tick:** a firing the gate has not yet decided goes back to the queue (`pendente`), without
